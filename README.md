@@ -7,7 +7,13 @@ This project contains the Zook and Bizook Lean formalizations, targeting the sam
 - `Review/IOPContract.lean`: shared completeness, knowledge soundness, honest-verifier zero knowledge and query bounds.
 - `Upstream/Lift.lean`: proved transfer along relation encodings.
 
-Neither complete protocol has an IOP/Fulfils proof yet. See [STATUS.txt](STATUS.txt) for proved results and open obligations, and [README.txt](README.txt) for build details.
+**The characteristic-two protocol is proved.** `Bizook/Capstone/Work/H04All.lean`
+`corollary_profileAll` establishes, premise-free over GF(2^128) for sizes 2^16..2^24, the
+contract capstone + knowledge soundness (named extractor E_B, native state function) + HVZK
+with error 0 (named simulator `bizookSim`); `#print axioms` = {propext, Classical.choice,
+Quot.sound}, 0 sorries (verified 2026-11-26). The *generic* `Zook/` model remains an unproved
+scaffold (no Fulfils proof). See [STATUS.txt](STATUS.txt) for the full obligation map and
+[README.txt](README.txt) for build details.
 
 The [current Bizook proof map](Bizook/Model/OBLIGATIONS.md) records the November
 19 progress: recursive sumcheck completeness, conditional fresh-challenge

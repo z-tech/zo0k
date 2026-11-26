@@ -27,8 +27,17 @@ Bizook/Proofs.lean now imports proofs of all 41 algebra/component targets.
 Bizook/Model/OBLIGATIONS.md is the current map of backend versus frontend scope,
 new whole-stage sumcheck completeness, conditional probability bounds, joint
 pad-distribution results, and novel-basis degree/FFT and interleaved-distance
-proofs. These are now in the default build. The named full IOP/capstone still
-requires its explicit Query program, state function, extractor and simulator.
+proofs. These are now in the default build.
+
+[CORRECTION 2026-11-26] The sentence that stood here — "The named full IOP/capstone
+still requires its explicit Query program, state function, extractor and simulator"
+— is OUTDATED. The named full capstone IS proved: Bizook/Capstone/Work/H04All.lean
+`corollary_profileAll` is premise-free over GF(2^128) (characteristic 2), for sizes
+2^16..2^24, establishing the contract capstone + knowledge soundness with the named
+straight-line extractor E_B and native state function + HVZK (error 0) with the named
+simulator `bizookSim`. `#print axioms` = {propext, Classical.choice, Quot.sound} only;
+0 sorries (verified live 2026-11-26). The generic Zook model under Zook/ remains an
+unproved scaffold.
 Perfect finite hash-root binding was identified as an impossible assumption
 for large message spaces; CommitmentBoundary proves the counting obstruction.
 The ideal IOP and cryptographic compiler must stay separate.
