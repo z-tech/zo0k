@@ -1,6 +1,6 @@
 name = "zook"
 version = "0.1.0"
-defaultTargets = ["Review", "Upstreaming", "Zook", "Zook.Char2", "Zook.Char2.ScheduleTests", "Review.EIDPolicyTests", "Review.EIDStructuredTests"]
+defaultTargets = ["Review", "Upstreaming", "Zook.Char2", "Zook.Char2.ScheduleTests"]
 
 [leanOptions]
 autoImplicit = false
@@ -10,10 +10,6 @@ relaxedAutoImplicit = false
 name = "mathlib"
 scope = "leanprover-community"
 rev = "v4.35.0"
-
-[[require]]
-name = "credential_policy"
-path = "../anonymous_credentials/shared/credential-policy"
 
 # G01 (proposed): one CompPoly for z-lean and ArkLib. z-lean d6202f1f asks for the
 # CompPoly tag v4.35.0 (06686e4c); ArkLib 51a35e41 needs a1ac8925 (7 commits later,

@@ -2,8 +2,6 @@ import Review.ProofTargets
 import Review.IOPContract
 import Review.Encoding
 import Review.R1CS
-import Review.EID
-import Review.EIDStructured
 import Review.Conformance
 
 /-!
