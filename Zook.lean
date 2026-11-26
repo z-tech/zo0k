@@ -16,7 +16,7 @@ import Zook.Tests.SumcheckVectors
 /-!
 # Zook — Lean model
 
-The common target for Zook and Bizook is Review.IOPContract. No concrete full
+The common target for Zook and Zook.Char2 is Review.IOPContract. No concrete full
 IOPContract.IOP or Fulfils proof for Zook has been constructed yet. The existing
 Zook.IOR is an internal reduction model, not a second shared security interface.
 

@@ -33,7 +33,7 @@
 \renewcommand{\todo}[1]{}
 \newcommand{\pending}[1]{\textcolor{red}{#1}}
 
-\title{Bizook: Zero-Knowledge Proofs at Flock Speed}
+\title{Zook: Zero-Knowledge Proofs at Flock Speed}
 \author{[authors]}
 \date{}
 
@@ -55,13 +55,13 @@ constraints into a binary field and proves hundreds of thousands of hash evaluat
 a public challenge to speed it up has multiplied the throughput of its prover. Flock proofs are not
 zero knowledge.
 
-We present Bizook, a zero-knowledge interactive oracle proof for rank-one constraint systems, and an
+We present Zook, a zero-knowledge interactive oracle proof for rank-one constraint systems, and an
 implementation. On the workload of the Flock challenge ($2^{18}$ BLAKE3 compressions, a proof under
 500{,}000 bytes, 100 bits of security) our prover is 14--20\% faster than the challenge's
 Flock prover on the same machine, and its proofs are zero knowledge. Zero knowledge costs about \pending{2\%}
 of proving time.
 
-Bizook follows the code-switching design of Zook and removes Zook's restriction to fields of
+Zook follows the code-switching design of Zook and removes Zook's restriction to fields of
 characteristic other than two: neither the construction nor its analysis depends on the
 characteristic. We prove completeness, knowledge soundness and honest-verifier zero knowledge in the
 list-decoding regime and in the unique-decoding regime. The proofs are checked in Lean~4.
@@ -108,7 +108,7 @@ be proved secure with a machine-checked proof.
 \subsection{Our results}\label{sec:results}
 
 \begin{enumerate}[leftmargin=*]
-\item \textbf{A zero-knowledge IOP over any field.} Bizook is an honest-verifier zero-knowledge IOP
+\item \textbf{A zero-knowledge IOP over any field.} Zook is an honest-verifier zero-knowledge IOP
 for R1CS with round-by-round knowledge soundness, built by recursive code switching as in Zook. It is
 defined over an arbitrary finite field and an arbitrary family of linear codes with pad coordinates.
 No statement assumes anything about the characteristic. The overhead of zero knowledge over the
@@ -132,7 +132,7 @@ with Reed--Solomon codes over $\F_{2^{128}}$ at nine instance sizes.
 $2^{18}$ BLAKE3 compressions, one core & zero knowledge & proving time & proof size & security \\
 \midrule
 Flock (challenge prover) & no & 2.12--2.28\,s & 436{,}559 B & 100 bits \\
-Bizook (this work) & yes & 1.82\,s & 465{,}840--472{,}464 B & 100 bits \\
+Zook (this work) & yes & 1.82\,s & 465{,}840--472{,}464 B & 100 bits \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -193,7 +193,7 @@ first round, and to the linear check. Because the front end sees only block-shap
 prover can reuse Flock's kernels unchanged (Section~\ref{sec:packing}).
 
 \subsection{Zero knowledge at $1+o(1)$}
-The commitment of the witness dominates the prover. Bizook adds to it one salt per Merkle leaf and a
+The commitment of the witness dominates the prover. Zook adds to it one salt per Merkle leaf and a
 number of pad rows equal to the number of queries, a few hundred out of $2^{18}$ or more. Everything
 else that zero knowledge adds acts on vectors of polylogarithmic size.
 
@@ -954,7 +954,7 @@ degree over $|\F|$. The extractor outputs the first candidate of the first level
 satisfies the relation.
 
 \begin{theorem}[List decoding]\label{thm:ld}
-For every admissible parameter set with radii below the Johnson radius, Bizook has perfect
+For every admissible parameter set with radii below the Johnson radius, Zook has perfect
 completeness, perfect honest-verifier zero knowledge, and round-by-round knowledge soundness with
 per-round errors as in Theorem~\ref{thm:main}, where each fold term is multiplied by the list-size
 bound of its level and each switch round gains the out-of-domain term $L_s^2\,K_s/|\F|$.
@@ -991,7 +991,7 @@ quarter-size computations.
 code of rate $0.6$ on a union of cosets of the standard domain chosen so that the pad coordinates do
 not vanish on it, and with salted Merkle leaves.
 
-\begin{theorem}[Packed Bizook]\label{thm:packed}
+\begin{theorem}[Packed Zook]\label{thm:packed}
 The packed protocol has perfect completeness, perfect honest-verifier zero knowledge and
 round-by-round knowledge soundness for block R1CS over $\F_2$, with the error ledger of
 Theorem~\ref{thm:main} extended by the terms of the packed zero-check.
@@ -1010,7 +1010,7 @@ performance core, with BLAKE3 for Merkle trees and Fiat--Shamir, in the same ses
 witness generation to the finished proof. Our prover reuses Flock's zero-check, linear-check and
 transform kernels at the block shape they are tuned for.
 
-\paragraph{Parameters.} Bizook's parameters satisfy the summed error ledger of
+\paragraph{Parameters.} Zook's parameters satisfy the summed error ledger of
 Theorem~\ref{thm:main} at $2^{-100}$, which is stricter than the per-term accounting of Flock's
 parameter check. As that check permits, we spend 16 bits of proof of work before each of the four
 query rounds, about one twelfth of the proof of work in Flock's challenge profile.
@@ -1018,7 +1018,7 @@ query rounds, about one twelfth of the proof of work in Flock's challenge profil
 \begin{center}
 \begin{tabular}{lrr}
 \toprule
- & Flock & Bizook \\
+ & Flock & Zook \\
 \midrule
 zero knowledge & no & yes \\
 proving time & 2.12--2.28\,s & 1.82\,s \\
@@ -1039,7 +1039,7 @@ verification time & 2--3\,ms & 3.4\,ms \\
 shortens every phase by a quarter; a first-level code of rate $0.6$ instead of $1/2$, which shortens
 the commitment; and narrower Merkle leaves, which pay for the higher rate in proof size. The first is
 an arithmetization and would benefit Flock equally. We report it as part of our prover and state it
-plainly: against a Flock that adopted the same circuit, Bizook would be about as fast, and zero
+plainly: against a Flock that adopted the same circuit, Zook would be about as fast, and zero
 knowledge.
 
 %======================================================================

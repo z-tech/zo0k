@@ -46,7 +46,7 @@ HISTORICAL INVENTORY (read with the current update above)
 
 Formal status: Zook and Zook.Char2
 
-Both models live directly in the bizook repository and target the same
+Both models live directly in this repository and target the same
 specification, Review/IOPContract.lean. Neither complete Zook nor complete Zook.Char2
 is currently an IOPContract.IOP value with a proof of IOPContract.IOP.Fulfils.
 Organizing their sources under one package is an integration step, not that

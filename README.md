@@ -36,8 +36,8 @@ Expected: build completes (4107 jobs); the axiom report is exactly
 - [`Review/IOPContract.lean`](Review/IOPContract.lean): the shared completeness, knowledge-soundness,
   HVZK and query-bound definitions.
 - [`Upstreaming/`](Upstreaming/): proved transfer along relation encodings.
-- `rust/`: implementations and benchmarks (the `bizook3` crate/ABI name is a wire identifier, kept
-  fixed for protocol/proof-byte compatibility).
+- `rust/`: implementations and benchmarks (crate `zook3`; the `bz3_*` C-ABI symbols and BLAKE3 wire
+  tags are kept fixed only where protocol/proof-byte compatibility requires it).
 
 ## Out of scope of the theorem above
 

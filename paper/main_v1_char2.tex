@@ -27,7 +27,7 @@
 \newcommand{\status}[1]{\par\noindent{\small\textsf{[Status: #1]}}\par}
 \newcommand{\todo}[1]{{\small\textsf{[TODO: #1]}}}
 
-\title{Bizook: Zero-Knowledge IOPs with Code Switching\\ in Characteristic Two\\[4pt]
+\title{Zook: Zero-Knowledge IOPs with Code Switching\\ in Characteristic Two\\[4pt]
 \large Working draft, not for circulation}
 \author{[authors]}
 \date{Draft of November 19, 2026}
@@ -42,7 +42,7 @@ zero-knowledge statement in that work assumes a field of odd characteristic. We 
 sumcheck mask vanishes from all but the last two rounds in characteristic two, and we give an explicit
 example over $\F_4$ in which the masked transcript depends on the witness.
 
-We then construct Bizook, a public-coin IOP for R1CS over any finite field of characteristic two,
+We then construct Zook, a public-coin IOP for R1CS over any finite field of characteristic two,
 with perfect honest-verifier zero knowledge, round-by-round knowledge soundness with a straight-line
 extractor that reads only the first prover message, and a recursive code-switching back end whose
 query complexity does not grow with the witness length. The construction replaces Zook's mask by a
@@ -230,9 +230,9 @@ interleaved code has no factor for the number of columns, by a recent result on 
 correlated agreement~\cite{Jo26} that is available as a kernel-checked theorem in ArkLib.
 
 
-\subsection{Zook and Bizook side by side}\label{sec:sidebyside}
+\subsection{Zook and Zook side by side}\label{sec:sidebyside}
 
-Bizook keeps the architecture of Zook and changes the steps that depend on the characteristic or on
+Zook keeps the architecture of Zook and changes the steps that depend on the characteristic or on
 the decoding regime. Figure~\ref{fig:sidebyside} lists the steps of both protocols for R1CS in
 order. A wide box is a step the two share; a pair of boxes is a step where they differ.
 
@@ -247,7 +247,7 @@ order. A wide box is a step the two share; a pair of boxes is a step where they 
   rg/.style={draw, dashed, rounded corners=2pt, fill=green!14, text width=6.0cm, align=left, minimum height=11.5mm}]
 \def\xl{-3.3}\def\xr{3.3}\def\xlab{-8.0}
 \node[font=\footnotesize\bfseries] at (\xl,1.0) {Zook};
-\node[font=\footnotesize\bfseries] at (\xr,1.0) {Bizook (this work)};
+\node[font=\footnotesize\bfseries] at (\xr,1.0) {Zook (this work)};
 
 \node[lab] at (\xlab,0) {field and codes};
 \node[zk] at (\xl,0) {odd characteristic; any additive code with a zero-knowledge encoding (error $\zeta$)};
@@ -291,8 +291,8 @@ order. A wide box is a step the two share; a pair of boxes is a step where they 
 \node[lab] at (\xlab,-14.2) {base case};
 \node[shared] at (0,-14.2) {blind the last small message, combine with a challenge $\gamma$, open it in full, spot-check};
 \end{tikzpicture}
-\caption{The steps of Zook and of Bizook for R1CS, in protocol order. Wide grey boxes are shared.
-Solid paired boxes (blue for Zook, orange for Bizook) are the changes that characteristic two forces:
+\caption{The steps of Zook and of Zook for R1CS, in protocol order. Wide grey boxes are shared.
+Solid paired boxes (blue for Zook, orange for Zook) are the changes that characteristic two forces:
 the two masks and the end of the reduction. The dashed green pair is a choice of decoding regime, not
 a consequence of the characteristic: our proof is for unique decoding, and nothing in the other rows
 depends on that choice.}
@@ -996,7 +996,7 @@ table: no code switching, full blinder, small masks.}
 
 The protocol of this paper is proved in the unique-decoding regime. Zook~\cite{Zook} works up to the
 list-decoding radius, using out-of-domain samples whose answers are hidden by private cells. This
-section records a parameter study of the same extension for Bizook. \emph{Nothing in this section is
+section records a parameter study of the same extension for Zook. \emph{Nothing in this section is
 proved for the composed protocol, and none of it is part of Theorem~\ref{thm:main}.} Proof sizes and
 prover costs below are estimates from a stated cost model, not measurements.
 
