@@ -1,7 +1,7 @@
 import Review.IOPContract
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 
-/-! Shared proof-work interface for Zook and Bizook.
+/-! Shared proof-work interface for Zook and Zook.Char2.
 
 These are typed goals, not security assumptions or completed protocol instances.
 The relation and field-symbol alphabet are fixed by the Model type parameters.

@@ -1,6 +1,6 @@
 name = "bizook"
 version = "0.1.0"
-defaultTargets = ["Review", "Upstreaming", "Zook", "Bizook", "Bizook.ScheduleTests", "Review.EIDPolicyTests", "Review.EIDStructuredTests"]
+defaultTargets = ["Review", "Upstreaming", "Zook", "Zook.Char2", "Zook.Char2.ScheduleTests", "Review.EIDPolicyTests", "Review.EIDStructuredTests"]
 
 [leanOptions]
 autoImplicit = false
@@ -43,6 +43,3 @@ name = "Upstreaming"
 
 [[lean_lib]]
 name = "Zook"
-
-[[lean_lib]]
-name = "Bizook"
