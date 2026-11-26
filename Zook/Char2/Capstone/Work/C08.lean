@@ -25,8 +25,7 @@ Delivered (namespace `Zook.Char2.Capstone.C08`):
   is C00 `levelDom_injective` / `auxDom_injective`.
 -/
 
-open IOPContract
-open Zook.Char2.Bsm2
+open IOPContract Zook.Char2.Bsm2
 open scoped BigOperators
 open LinearCodes.NovelBasis Polynomial
 

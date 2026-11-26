@@ -25,9 +25,7 @@ Pure specialization of the integrated H04 (`H04.target`, `H04.corollary_zookMode
 -/
 
 
-open IOPContract
-open Zook.Char2.Bsm2
-open G06R2
+open IOPContract Zook.Char2.Bsm2 G06R2
 
 namespace Zook.Char2.Capstone.H04All
 open Zook.Char2.Capstone

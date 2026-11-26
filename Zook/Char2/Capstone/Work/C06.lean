@@ -45,9 +45,7 @@ Delivered beyond the frozen target (for S03/S04/I06 consumers):
 No `sorry`, no `admit`, no `axiom`, no `native_decide`.
 -/
 
-open IOPContract
-open Zook.Char2.Bsm2
-open G06R2
+open IOPContract Zook.Char2.Bsm2 G06R2
 open scoped BigOperators
 
 namespace Zook.Char2.Capstone.C06

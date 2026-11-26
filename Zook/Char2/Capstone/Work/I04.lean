@@ -46,8 +46,7 @@ Delivered (namespace `Zook.Char2.Capstone.I04`):
   from `C02.level_u` + `F04.rs_normalizers`), `target_rs`.
 -/
 
-open Zook.Char2.Bsm2
-open IOPContract
+open Zook.Char2.Bsm2 IOPContract
 open scoped BigOperators
 
 namespace Zook.Char2.Capstone.I04

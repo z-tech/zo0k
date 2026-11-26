@@ -47,11 +47,7 @@ Delivered (namespace `Zook.Char2.Capstone.R09`).
 No `sorry`, no `axiom`, no `native_decide`. No new hypotheses beyond the frozen premise `¬ Sat`.
 -/
 
-open Zook.Char2.Bsm2
-open G06R2
-open Zook.Char2.Capstone.R1CSIndex
-open IOPContract
-open Matrix
+open Zook.Char2.Bsm2 G06R2 Zook.Char2.Capstone.R1CSIndex IOPContract Matrix
 open scoped BigOperators
 
 namespace Zook.Char2.Capstone.R09

@@ -66,9 +66,7 @@ No `sorry`, no `axiom`, no `native_decide` (`decide +kernel` over exact naturals
 -/
 
 
-open IOPContract
-open Zook.Char2.Bsm2
-open G06R2
+open IOPContract Zook.Char2.Bsm2 G06R2
 open scoped BigOperators
 
 namespace Zook.Char2.Capstone.V04

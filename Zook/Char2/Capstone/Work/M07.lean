@@ -46,9 +46,7 @@ over `UniformMask`). `Generic.seedProb_joint_of_fiber` below is its verbatim cop
 `Generic.prob_joint_of_fiber` is the contract (`prob`) form that the proofs use.
 -/
 
-open IOPContract
-open Zook.Char2.Bsm2
-open G06R2
+open IOPContract Zook.Char2.Bsm2 G06R2
 open scoped BigOperators
 
 namespace Zook.Char2.Capstone.M07

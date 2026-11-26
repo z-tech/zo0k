@@ -27,8 +27,7 @@ vectors (no honesty, no code hypothesis), arbitrary challenges (zeros included),
 No `sorry`, no `axiom`, no `native_decide`.
 -/
 
-open Zook.Char2.Bsm2
-open G06R2
+open Zook.Char2.Bsm2 G06R2
 open scoped BigOperators
 
 namespace Zook.Char2.Capstone.C09

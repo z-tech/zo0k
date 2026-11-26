@@ -57,8 +57,7 @@ change log). `M07.Target` is false for the same reasons but is NOT edited: the i
 `the design notes` pins its unfolding by `rfl` (coordinator decision pending).
 -/
 
-open IOPContract
-open Zook.Char2.Bsm2
+open IOPContract Zook.Char2.Bsm2
 open scoped BigOperators
 
 namespace G06R2
