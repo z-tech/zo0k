@@ -19,15 +19,15 @@ goals, not proofs, axioms, or assumptions to be imported as security evidence.
 Do not change a target merely to make it provable. Report a counterexample or
 model/source discrepancy before changing its mathematical meaning.
 
-Add proofs in separate files, e.g. Bizook/Proofs/Mask.lean, and prove named results
+Add proofs in separate files, e.g. Zook.Char2/Proofs/Mask.lean, and prove named results
 whose types are the existing Targets definitions. No sorry, custom axiom,
 admitted instance, constant-true verifier, vacuous relation, or error bound 1.
 Do not assume the theorem being proved as a constructor field or hypothesis.
 
-The final result must concern a named Bizook.model constructed from the actual
+The final result must concern a named Zook.Char2.model constructed from the actual
 protocol. Proving that SOME Candidate exists does not count: the interface does
 not bound time and would allow an unrelated exhaustive satisfiability protocol.
-Both Zook and Bizook use the same Review.IOPContract and Review.ProofTargets.
+Both Zook and Zook.Char2 use the same Review.IOPContract and Review.ProofTargets.
 
 00. Establish the reproducible boundary [construction; prerequisite to all]
     Keep a source digest manifest for r1cs.rs, packed_r1cs.rs, field.rs,
@@ -128,7 +128,7 @@ Both Zook and Bizook use the same Review.IOPContract and Review.ProofTargets.
 11. Full frontend construction [NOT YET SPECIFIED AS A Lean IOP; depends 01-10]
     Define honest source layout, all public messages, independent finite coin
     spaces, the prefix-dependent prover, and verifier query program. Construct
-    the named Bizook.model : Candidate F n m only from those definitions.
+    the named Zook.Char2.model : Candidate F n m only from those definitions.
     Add exact typed construction obligations once those functions exist:
       a. zero-pad rows to 2^k, k=max(1,ceil(log2 m)); prove index order agrees with
          Rust eq_weights and half-array folding (first challenge is the most
@@ -152,7 +152,7 @@ Both Zook and Bizook use the same Review.IOPContract and Review.ProofTargets.
     Test fixtures are regression evidence, not replacements for these lemmas.
 
 12. Named-model completeness [C01; depends on 11 and component completeness]
-    Prove Targets.completenessFor Bizook.model using the actual honest messages.
+    Prove Targets.completenessFor Zook.Char2.model using the actual honest messages.
     Do not prove a relation saying merely that this verifier already accepts.
     Mathematical perfect completeness is distinct from Rust RNG/allocation or
     finite rejection-sampling failure behavior; record those external limits.
@@ -184,7 +184,7 @@ Both Zook and Bizook use the same Review.IOPContract and Review.ProofTargets.
     unlinkability. Do not expose per-member blinder evaluations in the simulator.
 
 15. Exact query theorem and useful budgets [C04/C05; depends 11-14]
-    Prove queriesFor Bizook.model against Query.run, not against Schedule alone.
+    Prove queriesFor Zook.Char2.model against Query.run, not against Schedule alone.
     Prove nonnegative per-round errors, sum them, and show each total is below
     its declared budget <1. NONZERO challenges have denominator |F|-1; the
     row point and sumcheck gamma include zero. Ordered distinct query tuples
@@ -193,7 +193,7 @@ Both Zook and Bizook use the same Review.IOPContract and Review.ProofTargets.
     deployment risk requires separate approved parameter/resource assumptions.
 
 16. Named capstone [depends 12-15 AND source/schedule/view agreement from 11]
-    State and prove a theorem of type Targets.capstoneFor Bizook.model, with
+    State and prove a theorem of type Targets.capstoneFor Zook.Char2.model, with
     the actual named implementation, using ProofTargets.Model.capstone_of_parts.
     The assembly theorem supplies no security argument. Keep Model data-only.
     No current target template, import, or successful compilation is this result.

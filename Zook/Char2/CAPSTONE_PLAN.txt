@@ -11,7 +11,7 @@ BIZOOK CAPSTONE: REMAINING STATEMENT CHECKLIST
 
 Scope
 -----
-Close Targets.capstoneFor Bizook.model for the packed Boolean-R1CS frontend
+Close Targets.capstoneFor Zook.Char2.model for the packed Boolean-R1CS frontend
 specified in ContractTargets.lean, TASKS.txt and PROTOCOL_AUDIT.txt, with the
 ZJ01 nonrecursive joint terminal. Keep Review/IOPContract unchanged.
 
@@ -72,7 +72,7 @@ B08. Prove schedule, proof-string lengths and entire view agree with the
      audited ideal interpretation: k+8 phases, bundled ring/square publication,
      and bundled three-blinder/single-aggregate publication. Preserve public
      context/version/parameter association. This is not a machine-code proof.
-B09. Construct the data-only named Bizook.model : Candidate, with total prover,
+B09. Construct the data-only named Zook.Char2.model : Candidate, with total prover,
      verifier, coin instances and bounds; no security assumption as a field.
 
 C. Integrated honest completeness (7 obligations)
@@ -88,7 +88,7 @@ C05. Prove packed ring responses, all Horner/square equations and the final
 C06. Prove the joint terminal's aggregate and all paired oracle checks accept
      those honest sources and blinders, for every allowed query tuple.
 C07. Lift C01-C06 through the actual Query program to
-     Targets.completenessFor Bizook.model (acceptance probability exactly 1).
+     Targets.completenessFor Zook.Char2.model (acceptance probability exactly 1).
 
 D. Joint terminal/codeword extraction mathematics (8 obligations)
 ---------------------------------------------------------------
@@ -135,7 +135,7 @@ E09. Prove StateFunction.full: a final false state forces rejection; prove the
      extracted witness satisfies the ORIGINAL Relation.Holds on the good case.
 E10. Quantify over arbitrary finite prior malicious randomness P1/T and
      adaptive P2, handle empty conditioning events, and conclude
-     Targets.knowledgeFor Bizook.model with explicit per-round errors.
+     Targets.knowledgeFor Zook.Char2.model with explicit per-round errors.
 
 F. Entire-view honest-verifier zero knowledge (9 obligations)
 ------------------------------------------------------------
@@ -157,7 +157,7 @@ F07. Simulate all six paired oracle-answer vectors jointly with F06, preserving
 F08. Compose the conditional distributions in actual transcript order and
      prove equality, or an explicit justified statistical bound, for EVERY
      Boolean test of the complete view, including verifier randomness.
-F09. Discharge Targets.privacyFor Bizook.model; use zero privacy error only
+F09. Discharge Targets.privacyFor Zook.Char2.model; use zero privacy error only
      if F08 actually proves exact equality.
 
 G. Exact queries and nonvacuous budgets (6 obligations)
@@ -166,14 +166,14 @@ G01. Bound the distinct positions actually read by Query.run in every oracle
      round: q per oracle, paired reuse, six oracles in total.
 G02. Account for all scalar and coefficient messages in their respective
      rounds. Prove the total visibility agrees with Schedule; 6q is not total.
-G03. Prove Targets.queriesFor Bizook.model for arbitrary proof strings and
+G03. Prove Targets.queriesFor Zook.Char2.model for arbitrary proof strings and
      verifier coins, including rejecting execution paths.
 G04. Define each per-round knowledge error from E10 and prove nonnegativity;
      retain |F|-1 for nonzero challenges and |F| for full-field challenges.
 G05. Sum the actual errors and prove declared knowledge/privacy budgets <1
      for the admissible parameter family; give useful concrete specializations.
      Do not claim a production security level from this inequality alone.
-G06. Prove Targets.budgetsFor Bizook.model, including the privacy bound from
+G06. Prove Targets.budgetsFor Zook.Char2.model, including the privacy bound from
      F09 and every parameter side condition rather than assumed inequalities.
 
 H. Final integration and verification (4 obligations)
@@ -181,7 +181,7 @@ H. Final integration and verification (4 obligations)
 H01. Instantiate the model and five properties at the concrete field/basis and
      supported parameters; ensure no field/table/proximity assumption remains
      hidden in a generic wrapper.
-H02. Prove Targets.capstoneFor Bizook.model with capstone_of_parts applied to
+H02. Prove Targets.capstoneFor Zook.Char2.model with capstone_of_parts applied to
      C07, E10, F09, G03 and G06 for that SAME model.
 H03. Import the complete dependency chain in the default build and audit the
      capstone's axioms: no sorry/admit/custom axioms/native_decide substitute.
@@ -221,7 +221,7 @@ terminal proximity and joint-distribution arguments could push it above this
 range. Conversely strong reusable library lemmas could reduce it substantially.
 Do not infer proof completeness from LOC or count these 60 items equally.
 
-Measured baseline: wc -l over Bizook/Model/*.lean, Bizook/Proofs/*.lean,
+Measured baseline: wc -l over Zook.Char2/Model/*.lean, Zook.Char2/Proofs/*.lean,
 Upstreaming/NovelBasis*.lean and Upstreaming/InterleavedDistance.lean gives
 3,622 lines. That includes backend-specific work and comments, and excludes
 other target/shared/library files: it is NOT the size of the finished frontend

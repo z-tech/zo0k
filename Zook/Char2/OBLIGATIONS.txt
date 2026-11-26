@@ -2,12 +2,12 @@ BIZOOK — IOP CONTRACT MAPPING AND PROOF OBLIGATIONS
 
 Target: the IMPLEMENTED packed Boolean frontend (ZK01/ZK02, linear-size ZJ01
 terminal), not an assumed characteristic-two instance of the original zo0k paper.
-The name Bizook denotes this binary-field backend; the native-q ML-DSA companion
+The name Zook.Char2 denotes this binary-field backend; the native-q ML-DSA companion
 and full credential composition are separate layers.
 
 Shared authoritative contract: Review/IOPContract.lean in this repository.
 Do not duplicate it or supply a Fulfils instance by assuming its own conclusions.
-The source schedule and accounting live in Bizook.Schedule.
+The source schedule and accounting live in Zook.Char2.Schedule.
 That module does not yet define the whole prover, verifier, or verifier view.
 
 FIRST FINDING: RANDOMNESS-SPACE VACUITY
@@ -99,7 +99,7 @@ MAPPING / STATUS / NEXT EVIDENCE
     Prove verifier/prover serialization and implementation refinement, fresh secret
     randomness assumptions, and operational failure accounting. Prove the ML-DSA
     and mdoc constraint encoding, native-q/binary connection and wrapper contracts.
-    Existing complete GordieHowe proofs and Bizook component tests are regression
+    Existing complete GordieHowe proofs and Zook.Char2 component tests are regression
     evidence, not these theorems. Preserve our AES-128-equivalent resource target.
 
 PRIORITY

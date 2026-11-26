@@ -13,7 +13,7 @@ and low effort, otherwise ArkLib; unsupported reusable work goes into z-lean.
 Accepted target
 ---------------
 Ownership and migration: see OWNERSHIP_PLAN.txt. Reusable mathematics and
-protocol infrastructure belong in z-lean; this repository owns Bizook's actual
+protocol infrastructure belong in z-lean; this repository owns Zook.Char2's actual
 construction, specializations, security composition instances and capstone.
 Mathlib results remain imported from Mathlib. Current location is not ownership.
 ArkLib correction: see ARKLIB_REUSE.txt for the substantive R1CS/Spartan,
@@ -28,9 +28,9 @@ Batching repeated computations is optional, not a restriction of the relation.
 Existing Rust layouts and Boolean-only targets do not determine this target.
 
 Review/R1CS.lean already defines the needed matrix satisfaction predicate.
-Bizook/Capstone/Targets.lean now supplies general-R1CS target definitions and
+Zook.Char2/Capstone/Targets.lean now supplies general-R1CS target definitions and
 Capstone/Field.lean specializes Mathlib's GF128 field. Historical
-Bizook/ContractTargets.lean still fixes the older Boolean-witness relation;
+Zook.Char2/ContractTargets.lean still fixes the older Boolean-witness relation;
 it is not the new final target. No full protocol-security theorem is claimed.
 The prior 60-item CAPSTONE_PLAN.txt and implementation-specific TASKS.txt are
 historical worklists, not the current project's complete dependency graph.
@@ -46,7 +46,7 @@ Record all of the following BEFORE starting a substantial proof:
   5. Smallest bridge needed to apply that result to the chosen protocol.
   6. Classification: IMPORT, SPECIALIZE/ADAPT, FORMALIZE KNOWN PROOF, or GAP.
   7. Dependencies, quantitative loss and what evidence closes this obligation.
-  8. Owner (z-lean/Bizook/existing Mathlib), current location, upstream library
+  8. Owner (z-lean/Zook.Char2/existing Mathlib), current location, upstream library
      area, and the downstream bridge. Split mixed generic/application tasks.
 
 Search order: current repo -> pinned dependencies AND current ArkLib/VCVio ->
@@ -59,7 +59,7 @@ An abstract hypothesis is an outstanding dependency, not completed evidence.
 Initial dependency map and reuse decisions
 ------------------------------------------
 R01 FIELD — IMPORT/SPECIALIZE
-  Owner: Mathlib theory; Bizook field specialization.
+  Owner: Mathlib theory; Zook.Char2 field specialization.
   Source: Mathlib/FieldTheory/Finite/GaloisField.lean at pinned Mathlib v4.35.0.
   Existing: GaloisField 2 128, GaloisField.card, GaloisField.finrank and inherited
   field/characteristic/finite structure. These provide the abstract field and
@@ -71,16 +71,16 @@ R01 FIELD — IMPORT/SPECIALIZE
   of scope. Abstract field existence is not an executable implementation.
 
 R02 RELATION — REUSE DEFINITION; ADAPT TARGET
-  Owner: z-lean generic R1CS; Bizook chosen instance and capstone target.
+  Owner: z-lean generic R1CS; Zook.Char2 chosen instance and capstone target.
   Source: Zook Def.11.2; local Review/R1CS.lean (R1CS.Sat).
   Existing: arbitrary-field public/private matrix relation; Zook/ContractTargets
   already packages that relation in ProofTargets.Model.
-  Bridge: use it for Bizook and fix padding/constant-coordinate conventions.
+  Bridge: use it for Zook.Char2 and fix padding/constant-coordinate conventions.
   Do not retain BooleanWitness for all private coordinates. Bits are an
   optional specialization constrained by b^2=b. No Flock batch restriction.
 
 R03 R1CS REDUCTION — FORMALIZE KNOWN PROOF + COMPATIBILITY CHECK
-  Owner: Bizook construction; reusable matrix/polynomial helpers in z-lean.
+  Owner: Zook.Char2 construction; reusable matrix/polynomial helpers in z-lean.
   Existing ArkLib priority: general-R1CS embedding and Spartan's seven-stage
   reduction already have completeness/RBR knowledge proofs; see ARKLIB_REUSE
   A02 before doing a fresh formalization. ZK adaptation is still separate.
@@ -97,21 +97,21 @@ R03 R1CS REDUCTION — FORMALIZE KNOWN PROOF + COMPATIBILITY CHECK
   ZK reduction is being used (see R06), not just non-ZK algebraic correctness.
 
 R04 SUMCHECK AND ROOT BOUNDS — IMPORT/SPECIALIZE
-  Owner: z-lean generic theory; Bizook message/event specialization.
+  Owner: z-lean generic theory; Zook.Char2 message/event specialization.
   Existing ArkLib priority: full RBR sumcheck is available, not merely ordinary
   soundness. Compare interfaces with our pinned z-lean before extending either.
   Pinned dependency: z-tech/z-lean d6202f1fd5d51d001158313e20a66bc26a0be414.
   Existing: SumcheckProtocol/Properties/Theorems/Completeness.lean and
   Soundness.lean, including perfect_completeness and soundness_per_round.
-  Local: Bizook/Model/ChallengeSoundness.lean supplies conditional fresh-field
+  Local: Zook.Char2/Model/ChallengeSoundness.lean supplies conditional fresh-field
   challenge bounds; SumcheckProtocol.lean supplies the chosen quadratic-loop
-  completeness. Local Bizook/Proofs/Sumcheck.lean has cubic algebra.
+  completeness. Local Zook.Char2/Proofs/Sumcheck.lean has cubic algebra.
   Bridge: identify the exact polynomial/message format and fixed-prefix event,
   then transfer the bound to Review.IOPContract.condProb and the real verifier.
   Ordinary sumcheck completeness/soundness is not a ZK proof.
 
 R05 CODE PROXIMITY — IMPORT/SPECIALIZE FIRST
-  Owner: z-lean code/MCA theory; Bizook chosen code and transcript-event bridges.
+  Owner: z-lean code/MCA theory; Zook.Char2 chosen code and transcript-event bridges.
   Existing ArkLib priority: Johnson-range MCA, interleaving transfer and the
   constrained-code reduction/extractor are concrete reuse candidates. See
   ARKLIB_REUSE A04-A05 before porting a stronger paper theorem from scratch.
@@ -131,9 +131,9 @@ R05 CODE PROXIMITY — IMPORT/SPECIALIZE FIRST
   the sharper parameter regime described in Flock. Check the budget first.
 
 R06 CHARACTERISTIC-TWO MASKING — REUSE LOCAL ALGEBRA; CHECK FULL BRIDGE
-  Owner: z-lean reusable mask/sumcheck lemmas; Bizook full protocol simulator.
+  Owner: z-lean reusable mask/sumcheck lemmas; Zook.Char2 full protocol simulator.
   Sources: Zook sections 4 and 6; existing local characteristic-two mask work.
-  Existing: Bizook/Proofs/Mask*.lean, Model/PadPrivacy.lean and the novel-pad
+  Existing: Zook.Char2/Proofs/Mask*.lean, Model/PadPrivacy.lean and the novel-pad
   modules prove inverses, uniform-image laws and joint observations.
   Important source limitation: the inspected Feb.25,2026 Zook text requires
   char(F) != 2 for its HVZK claims in Thms.6.2 and 11.3. That hypothesis is false
@@ -151,7 +151,7 @@ R06 CHARACTERISTIC-TWO MASKING — REUSE LOCAL ALGEBRA; CHECK FULL BRIDGE
   with our RBR extractor contract still require checking before adoption.
 
 R07 SECURITY COMPOSITION — FORMALIZE/ADAPT EXISTING FRAMEWORK
-  Owner: z-lean generic composition; Bizook concrete hypotheses and adapters.
+  Owner: z-lean generic composition; Zook.Char2 concrete hypotheses and adapters.
   Existing ArkLib priority: generic completeness/knowledge/RBR composition
   theorems already exist. z-lean's role is adapters/extensions where needed,
   not duplicate proofs. Inspected ArkLib HVZK layer remains unfinished.
@@ -167,7 +167,7 @@ R07 SECURITY COMPOSITION — FORMALIZE/ADAPT EXISTING FRAMEWORK
   No automatic equivalence between security definitions from different libraries.
 
 R08 PARAMETERS AND CAPSTONE — SPECIALIZE/ASSEMBLE
-  Owner: Bizook; generic arithmetic/assembly combinators may be in z-lean.
+  Owner: Zook.Char2; generic arithmetic/assembly combinators may be in z-lean.
   Existing: Model/Bounds.lean, Model/ModelBounds.lean and
   ProofTargets.Model.capstone_of_parts.
   Bridge: derive errors from R03-R07 (not from an implementation's heuristic
@@ -187,7 +187,7 @@ Source ledger / reading priority
 2. Flock: Fast Proving for Batch Boolean Computations, arXiv v1, July29,2026
    https://arxiv.org/html/2607.27491v1
    Priority: section3 baseline, section4 optimizations, AppendixC.3 proximity.
-   It is a non-ZK reference, not a ready-made Bizook ZK theorem. Preserve its
+   It is a non-ZK reference, not a ready-made Zook.Char2 ZK theorem. Preserve its
    distinction between a stated theorem and an opening-security proof sketch.
 3. All Polynomial Generators Preserve Distance with Mutual Correlated Agreement
    https://eprint.iacr.org/2025/2051

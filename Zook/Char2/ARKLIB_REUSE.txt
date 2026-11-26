@@ -16,7 +16,7 @@ only read, not reset/updated. Documentation pages expose DIFFERENT source pins:
   608f550b89b881cc1c9c6c32825fcc61b53c96ab — sumcheck/Spartan inspected source
   51a35e417c2ebbace76e4fff746d3f521bf1f812 — proximity/toy-reduction docs source links
 These are candidate evidence revisions, not one tested dependency combination.
-The a17 revision uses Lean4.35.0, matching Bizook, but that alone does not prove
+The a17 revision uses Lean4.35.0, matching Zook.Char2, but that alone does not prove
 compatibility of its entire dependency graph with our z-lean pin.
 
 Actual proof bodies were inspected for the named sumcheck/Spartan/security
@@ -97,11 +97,11 @@ A05. A complete constrained-code reduction with extraction — HIGH PRIORITY
   combination/response/spot-check reduction. The related IRS implementation:
   https://verified-zkevm.github.io/ArkLib/docs/ArkLib/ProofSystem/ToyProblem/Impl/IRS.html
   supplies concrete extraction machinery for interleaved RS.
-  Reuse: structural starting point for Bizook's code-consistency/state/extractor
+  Reuse: structural starting point for Zook.Char2's code-consistency/state/extractor
   obligations. Despite the directory name, this is parametric reduction theory.
   Boundary: symbolic error terms still require numerical instantiation; the
   generic choice extractor is not the concrete erasure decoder, and there is
-  no automatic runtime theorem. It is not already Bizook's protocol or its ZK.
+  no automatic runtime theorem. It is not already Zook.Char2's protocol or its ZK.
 
 A06. Honest-verifier zero knowledge — NOT FOUND AS A FINISHED FRAMEWORK
   https://github.com/Verified-zkEVM/ArkLib/blob/a17d4deeb416624d567aea5f7212935f5a111a0d/ArkLib/OracleReduction/Security/Basic.lean
@@ -121,7 +121,7 @@ bridge and still-missing HVZK layer as separate obligations.
 
 Existing ArkLib results remain owned by ArkLib. z-lean should import them where
 compatible or contain a justified, attributed adapter/extension; it should not
-become a fork of an already-proved ArkLib library. Bizook owns its concrete
+become a fork of an already-proved ArkLib library. Zook.Char2 owns its concrete
 protocol and final instantiations. Porting a narrow lemma is an alternative
 only after checking dependency/version/API cost, with source/license preserved.
 No ArkLib dependency, source tree, or Lean theorem was changed by this audit.

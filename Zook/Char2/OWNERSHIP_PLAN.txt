@@ -4,13 +4,13 @@ BIZOOK / Z-LEAN OWNERSHIP AND UPSTREAMING PLAN
 Execution and reuse priority (user decision): Scaffold/README.txt and its task
 ledger take precedence. Use z-lean where applicable/low effort, otherwise
 ArkLib; if neither supports reusable theory, add it in z-lean. Concrete
-Bizook construction stays here. This is not a request to move existing ArkLib
+Zook.Char2 construction stays here. This is not a request to move existing ArkLib
 results to z-lean. Task ownership below is eventual ownership, not current status.
 
 Boundary
 --------
 z-lean owns reusable mathematical/protocol libraries. This repository owns the
-particular Bizook construction and its security theorem. Generality is judged
+particular Zook.Char2 construction and its security theorem. Generality is judged
 by a declaration's statement and dependencies, not its present folder/name.
 Existing Mathlib results stay in Mathlib and are imported, never duplicated.
 Existing ArkLib/VCVio results likewise stay upstream. See ARKLIB_REUSE.txt:
@@ -18,13 +18,13 @@ ArkLib already supplies significant R1CS, sumcheck, composition and proximity
 theory. "z-lean owns reusable libraries" below applies to missing extensions
 and our contributions; it does not mean reimplement or relocate ArkLib results.
 
-Dependency direction: Mathlib/CompPoly -> z-lean -> Bizook.
+Dependency direction: Mathlib/CompPoly -> z-lean -> Zook.Char2.
 With ArkLib reuse, allow Mathlib/VCVio -> ArkLib -> z-lean adapters/extensions
-and/or Bizook imports, subject to a compatible pinned dependency graph. Exact
-integration is not yet selected; no reverse dependency on Bizook is allowed.
-An upstream z-lean module must not import Bizook, Zook, or this repo's Review.
+and/or Zook.Char2 imports, subject to a compatible pinned dependency graph. Exact
+integration is not yet selected; no reverse dependency on Zook.Char2 is allowed.
+An upstream z-lean module must not import Zook.Char2, Zook, or this repo's Review.
 Protocol-specific specializations may depend on generic upstream results;
-generic results must never depend on their Bizook specializations.
+generic results must never depend on their Zook.Char2 specializations.
 
 These are ownership decisions and a migration queue, NOT a claim that the
 files have already been moved, merged upstream or changed in the dependency.
@@ -47,7 +47,7 @@ U02. Uniform masks and distributions of joint observations.
      Current source: Model/PadPrivacy.lean (prob_bijective,
      prob_surjective_addHom, prob_masked_surjective, prob_joint_mask,
      prob_adaptive_joint_mask and their generic definitions).
-     Split off the current Bizook.Proofs.Joint2 import. A generic distribution
+     Split off the current Zook.Char2.Proofs.Joint2 import. A generic distribution
      lemma must not depend on the joint terminal that applies it.
 
 U03. Polynomial encodings, novel bases, transforms, rank and distance.
@@ -55,7 +55,7 @@ U03. Polynomial encodings, novel bases, transforms, rank and distance.
      Upstreaming/InterleavedDistance.lean.
      Destination area: existing z-lean LinearCodes library.
      Keep field/basis/domain/normalizer parameters general. Rust parameter
-     values and statements that a particular Bizook round uses these objects
+     values and statements that a particular Zook.Char2 round uses these objects
      belong downstream. Reconcile NovelBasis with its existing unmerged
      upstream work; do not introduce two competing definitions.
 
@@ -66,8 +66,8 @@ U04. Query-limited privacy of generic padded encodings.
      Generic novel-basis privacy and repeated-position correlation results
      from Model/NovelPadPrivacy.lean and Model/NovelPadQueries.lean.
      Destination area: LinearCodes, built on U02 and U03.
-     Current namespace Bizook.Model does not make these protocol-specific.
-     Concrete query-schedule/coin-independence instantiations stay in Bizook.
+     Current namespace Zook.Char2.Model does not make these protocol-specific.
+     Concrete query-schedule/coin-independence instantiations stay in Zook.Char2.
 
 U05. Parameterized sumcheck constructions and their security/completeness.
      Check ArkLib's complete RBR sumcheck as well as pinned z-lean; do not
@@ -77,7 +77,7 @@ U05. Parameterized sumcheck constructions and their security/completeness.
      sumcheck belongs here if its full interface is independently specified.
      Candidate source: the generic recursion/invariants in
      Model/SumcheckProtocol.lean and algebra in Model/FoldRound.lean.
-     Its two-stage Bizook wiring and sampled-form obligations stay downstream.
+     Its two-stage Zook.Char2 wiring and sampled-form obligations stay downstream.
      Do not relocate a protocol-specific algorithm just by adding parameters.
 
 U06. General IOP/IOR interfaces, encodings and security composition.
@@ -103,7 +103,7 @@ U07. R1CS relation and genuinely generic reduction facts.
      is generic despite its Zook namespace. Reuse an existing upstream relation
      or add the neutral definition there with a downstream compatibility lemma.
      Generic matrix/MLE/row-padding and semantics-preserving circuit encodings
-     also belong upstream when absent. The chosen Bizook R1CS-to-IOP reduction,
+     also belong upstream when absent. The chosen Zook.Char2 R1CS-to-IOP reduction,
      its masks and its state transitions stay here.
 
 U08. General commitment impossibility lemma, if upstreamed.
@@ -111,30 +111,30 @@ U08. General commitment impossibility lemma, if upstreamed.
      generic once separated from Model/Scheme.lean's CodeCommit interface.
      Destination area: z-lean VectorCommitment or existing finite-cardinality
      infrastructure. The GF128/256-bit numerical counterexample and audit of
-     Bizook's old commitment interface remain in this repository.
+     Zook.Char2's old commitment interface remain in this repository.
      This is a low-priority cleanup, not a dependency of the ideal-IOP capstone.
 
 What stays in this repository
 -----------------------------
-B01. The agreed Bizook general-R1CS capstone and its public statement boundary.
+B01. The agreed Zook.Char2 general-R1CS capstone and its public statement boundary.
      A specialization to GF(2^128), admissible parameter family and explicit
      knowledge/privacy/query budget choices. The abstract field itself is
      reused from Mathlib; no mandatory Rust coefficient or byte convention.
-B02. Bizook's actual honest prover, message/oracle layout, challenge order,
+B02. Zook.Char2's actual honest prover, message/oracle layout, challenge order,
      explicit Query verifier and complete observed transcript.
 B03. Its R1CS reduction and linking constraints, including public-input binding
      and all arbitrary-field witness/extraction obligations.
-B04. The selected characteristic-two masking strategy as wired into Bizook;
+B04. The selected characteristic-two masking strategy as wired into Zook.Char2;
      its full-view simulator, knowledge state function and extractor.
 B05. Instantiation of generic sumcheck, proximity, masks, code encodings and
      composition results at this protocol's real conditional events.
 B06. Product/square/batch forgery corollaries in ChallengeSoundness.lean that
-     name Bizook residuals or message formulas; twoStage_complete and other
+     name Zook.Char2 residuals or message formulas; twoStage_complete and other
      claims connecting this protocol's two stages and query forms.
 B07. Exact parameter arithmetic, query counts and the final capstone proof.
 B08. Protocol regression cases, source/version ledger, research scaffold and
      evidence explaining which model the final theorem actually covers.
-     Existing Zook/Bizook-specific proof files remain here; isolate reusable
+     Existing Zook/Zook.Char2-specific proof files remain here; isolate reusable
      sublemmas only where there is a real independent library interface.
 
 Do not require an upstream migration of every historical module before doing
@@ -143,16 +143,16 @@ not a mandatory dependency chain for general field-witness R1CS.
 
 Ownership of the research scaffold's obligations
 ------------------------------------------------
-R01 field:          Mathlib owns theory; Bizook owns GF128 specialization.
-R02 relation:       z-lean owns generic R1CS; Bizook owns chosen instance/target.
-R03 reduction:      Bizook owns construction; general algebra helpers upstream.
-R04 sumcheck:       z-lean owns reusable protocol; Bizook owns its application.
-R05 proximity:      z-lean owns code/MCA theorems; Bizook owns code/event bridges.
-R06 masking:        z-lean owns generic mask/sumcheck lemmas; Bizook owns full
+R01 field:          Mathlib owns theory; Zook.Char2 owns GF128 specialization.
+R02 relation:       z-lean owns generic R1CS; Zook.Char2 owns chosen instance/target.
+R03 reduction:      Zook.Char2 owns construction; general algebra helpers upstream.
+R04 sumcheck:       z-lean owns reusable protocol; Zook.Char2 owns its application.
+R05 proximity:      z-lean owns code/MCA theorems; Zook.Char2 owns code/event bridges.
+R06 masking:        z-lean owns generic mask/sumcheck lemmas; Zook.Char2 owns full
                     protocol simulator and characteristic-two instantiation.
-R07 composition:    z-lean owns generic theorems; Bizook owns discharge of their
+R07 composition:    z-lean owns generic theorems; Zook.Char2 owns discharge of their
                     hypotheses for its concrete model and contract adapters.
-R08 capstone:       Bizook owns budgets/query theorem/assembly; reusable
+R08 capstone:       Zook.Char2 owns budgets/query theorem/assembly; reusable
                     arithmetic and assembly combinators may live upstream.
 
 Every new scaffold task should record: mathematical owner, current file,
@@ -174,7 +174,7 @@ Migration order and completion criteria
 
 For each upstream batch: build it in z-lean without this repo on the import
 path, check the exact theorem types and axiom dependencies, preserve source
-attribution/license, and verify downstream Bizook after changing the pin.
+attribution/license, and verify downstream Zook.Char2 after changing the pin.
 Do not edit .lake/packages as if it were an upstream checkout; those are cached
 dependencies. Changes belong in the real z-lean source checkout/branch.
 

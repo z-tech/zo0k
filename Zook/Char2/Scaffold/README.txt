@@ -13,7 +13,7 @@ RESOLVE_CONSTRUCTION_PROMPT.txt before resuming a paper-writing assignment.
 
 READ THIS BEFORE PICKING A TASK
 ==============================
-The target is ONE specified parameterized paper-level Bizook IOP for general
+The target is ONE specified parameterized paper-level Zook.Char2 IOP for general
 R1CS over finite characteristic-two fields, with a GF128 corollary:
 perfect completeness, round-by-round knowledge soundness,
 honest-verifier ZK, actual field-cell query bounds and nonvacuous error budgets.
@@ -29,7 +29,7 @@ Reuse priority (user decision)
 2. Otherwise use existing ArkLib results. Compare theorem TYPES, hypotheses,
    versions and required bridge work, not just theorem/file names.
 3. If neither supports a reusable result, implement the missing generic theory
-   in z-lean. Protocol-specific construction and applications remain in Bizook.
+   in z-lean. Protocol-specific construction and applications remain in Zook.Char2.
 Existing ArkLib results stay owned there; do not copy a whole library merely
 to put it under z-lean. Record the choice and why in each task's closure note.
 An unsuccessful short search is not evidence a result is absent: consult
@@ -40,8 +40,8 @@ What has actually been created
 ../Capstone/GenericTargets.lean supplies the main parameterized target predicates.
 ../Capstone/Field.lean reuses Mathlib's GaloisField 2 128 and proves its size
 and dimension. ../Capstone/Targets.lean defines the correct fixed-relation
-Candidate and five target predicates. They are in the default Bizook import.
-These do NOT construct a secure protocol. No Bizook.model exists here yet.
+Candidate and five target predicates. They are in the default Zook.Char2 import.
+These do NOT construct a secure protocol. No Zook.Char2.model exists here yet.
 Historical ../ContractTargets.lean still describes the old Boolean frontend;
 do not use that predicate as the new final result.
 
@@ -57,7 +57,7 @@ Two early design gates are essential
 ------------------------------------
 G03: choose and justify the complete characteristic-two masked R1CS protocol.
 The inspected older Zook HVZK proof excludes characteristic two. ArkLib's
-Spartan reduction is non-ZK. Neither is a ready-made masked Bizook theorem.
+Spartan reduction is non-ZK. Neither is a ready-made masked Zook.Char2 theorem.
 The existing local mask algebra is useful but not a complete simulator.
 
 G04: reconcile extractor access/security semantics. ArkLib's RBR extractor may
@@ -82,8 +82,8 @@ WORKER_PROMPT.txt       Copyable assignment + completion template.
 ../OWNERSHIP_PLAN.txt   Generic/upstream versus concrete/downstream ownership.
 
 Run from repo root:
-  python3 Bizook/Scaffold/check_scaffold.py
-  python3 Bizook/Scaffold/check_scaffold.py --render
+  python3 Zook.Char2/Scaffold/check_scaffold.py
+  python3 Zook.Char2/Scaffold/check_scaffold.py --render
 The checker validates the ledger; it does not verify mathematical truth or Lean.
 Statuses: open, working, proved, integrated, needs-resolution. Only integrated
 satisfies a dependency. A proof can be proved while still awaiting integration
@@ -110,13 +110,13 @@ lakefile.toml, lake-manifest.json, lean-toolchain, root import aggregators,
 Review/IOPContract.lean, accepted Capstone targets, frozen interface definitions,
 tasks.json and parameter profiles. Workers propose changes to these; they do
 not make independent semantic/package changes. Default local worker location:
-Bizook/Capstone/Work/<TASK_ID>.lean, unless assigned a stable module explicitly.
+Zook.Char2/Capstone/Work/<TASK_ID>.lean, unless assigned a stable module explicitly.
 Generic upstream tasks use a coordinator-allocated writable z-lean checkout
 and module path. Staging locally does not count as merged upstream ownership.
 
 Environment and upstream hygiene
 --------------------------------
-Bizook: /Users/zitek/Documents/GitHub/bizook, Lean4.35.0.
+Zook.Char2: /Users/zitek/Documents/GitHub/bizook, Lean4.35.0.
 Pinned z-lean: d6202f1fd5d51d001158313e20a66bc26a0be414 (package sumcheck).
 Real z-lean: /Users/zitek/Documents/GitHub/z-lean; read its AGENTS.md and relevant
 stability docs. At audit it had untracked LinearCodes/NovelBasis.lean: preserve

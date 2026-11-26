@@ -1,9 +1,9 @@
-Continue the existing Bizook swarm. Preserve completed tasks, source evidence
+Continue the existing Zook.Char2 swarm. Preserve completed tasks, source evidence
 and worker results. This is a scope refinement, not a restart.
 
-Read Bizook/Scaffold/SCOPE_UPDATE.txt, README.txt and the updated tasks.json.
+Read Zook.Char2/Scaffold/SCOPE_UPDATE.txt, README.txt and the updated tasks.json.
 Use z-lean when applicable/low effort; otherwise ArkLib; missing reusable
-theory goes into z-lean. Bizook-specific construction remains here.
+theory goes into z-lean. Zook.Char2-specific construction remains here.
 
 THE TARGET NOW HAS FOUR LAYERS
 1. Reusable generic component theorems.

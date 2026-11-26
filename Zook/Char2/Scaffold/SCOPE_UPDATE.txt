@@ -6,7 +6,7 @@ otherwise ArkLib, otherwise new reusable mathematics in z-lean.
 
 FOUR DELIVERABLES
 1. Generic reusable component theorems with explicit hypotheses.
-2. ONE named Bizook R1CS construction over finite characteristic-two fields,
+2. ONE named Zook.Char2 R1CS construction over finite characteristic-two fields,
    parameterized by code/encoding and admissible dimensions/security parameters.
    Code hypotheses are concrete algebra/rank/proximity properties; never assume
    the full desired soundness or ZK conclusion. Small fields/huge dimensions

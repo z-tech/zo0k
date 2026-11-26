@@ -85,7 +85,7 @@ Keccak n=40000,k=16,q=4 gives g=313; source length 617; response lengths 621,8,
 258 (887 total); 307 other scalar messages; 1194 explicit field elements plus
 24 codeword symbols. Merkle depths 11,4,10 reproduce exactly 26824 proof bytes.
 The source root and expanded public circuit are not in that proof payload.
-Bizook/Schedule.lean records these counts and schedule only.
+Zook.Char2/Schedule.lean records these counts and schedule only.
 
 ZK01 VS ZK02
 ZK01 hashes the canonical circuit encoding into the initial transcript. ZK02

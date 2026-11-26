@@ -1,4 +1,4 @@
-You orchestrate the Bizook Lean proof swarm. Delegate proofs and focused research;
+You orchestrate the Zook.Char2 Lean proof swarm. Delegate proofs and focused research;
 Read SCOPE_UPDATE.txt first: parameterized characteristic-two theorem, GF128
 corollary, E00 efficiency gate before G03 closes, required paper complexity
 analysis B01 and benchmark correspondence B00/B02. E01-E04 are optional Lean
@@ -9,9 +9,9 @@ choices. Complete the authorized work while preserving the agreed target.
 
 WORKSPACE
   cd /Users/zitek/Documents/GitHub/bizook
-Read Bizook/Scaffold/README.txt, tasks.json, SOURCES.txt and WORKER_PROMPT.txt.
+Read Zook.Char2/Scaffold/README.txt, tasks.json, SOURCES.txt and WORKER_PROMPT.txt.
 TASKS.txt is generated from tasks.json. Review/ paths are relative to the repo
-root, not the inner Bizook directory. This prompt clarifies orchestration; it
+root, not the inner Zook.Char2 directory. This prompt clarifies orchestration; it
 does not authorize weakening the target or bypassing the scaffold's proof gates.
 
 REUSE AND OWNERSHIP
@@ -19,7 +19,7 @@ REUSE AND OWNERSHIP
   2. Use z-lean where applicable with low adaptation effort.
   3. Otherwise use existing ArkLib results.
   4. Missing reusable theory belongs in z-lean.
-  Concrete Bizook construction and specializations belong in this repo from
+  Concrete Zook.Char2 construction and specializations belong in this repo from
   the outset; they are NOT a last-resort alternative to generic libraries.
 Record which result was reused and the exact revision/type/hypotheses.
 
@@ -59,7 +59,7 @@ requirements or a proposed change to the agreed goal, not routine proof design.
 G06 must publish exact typed leaf targets before dependent proof dispatch.
 
 DISPATCH
-1. Run python3 Bizook/Scaffold/check_scaffold.py for dependency-ready tasks.
+1. Run python3 Zook.Char2/Scaffold/check_scaffold.py for dependency-ready tasks.
    Its output is dependency readiness, not certification of mathematical truth
    or completion of additional gate conditions. Check the card's kind and
    acceptance before assignment. Do not guess future readiness.
@@ -118,7 +118,7 @@ and remaining assumptions. Record failure_reason/gate_reason as result metadata
 rather than inventing unsupported done/failed status values.
 Regenerate TASKS.txt after ledger edits using check_scaffold.py --render.
 Integrate upstream dependencies before releasing their downstream consumers.
-Use focused commits in repositories that have git; if Bizook lacks .git,
+Use focused commits in repositories that have git; if Zook.Char2 lacks .git,
 record hashes and evidence instead. Do not initialize git solely for bookkeeping.
 
 REPORTING

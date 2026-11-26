@@ -24,10 +24,10 @@ Admissible fixes the existing corrected MaskWeights.fixed convention:
   - evaluation points are distinct and nonzero in each domain.
 These conditions are explicit component hypotheses, not a cryptographic
 security profile. They do not yet account for combined or adaptive query reuse.
-Do not use this profile for Bizook: its characteristic-two masks are different.
+Do not use this profile for Zook.Char2: its characteristic-two masks are different.
 The bound 3 comes from the ACTUAL old honestRound: two multilinear folds are
 multiplied, giving degree at most 2 in the current variable. It is not the cubic
-Bizook R1CS polynomial. Adding a cubic term later requires changing this bound.
+Zook.Char2 R1CS polynomial. Adding a cubic term later requires changing this bound.
 
 DEFINITION AND PROOF RULES
 

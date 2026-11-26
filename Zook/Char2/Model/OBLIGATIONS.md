@@ -1,15 +1,15 @@
-# Bizook proof work: verified results and next obligations
+# Zook.Char2 proof work: verified results and next obligations
 
 Updated 2026-11-19. The remaining work is a list of mathematical constructions
 and proofs, not a category of tasks declared impossible to do autonomously.
-The full named `Bizook.model` capstone is still open. This file distinguishes
+The full named `Zook.Char2.model` capstone is still open. This file distinguishes
 proved components from the protocol that must compose them.
 
 ## Keep the two protocols distinct
 
 * `rust/bizook` proves a committed field-vector linear claim, products and
-  GF(2^16) membership. `Bizook.Model.Rel` describes this backend relation.
-* `Bizook.Relation.Holds` and the existing `ComponentTargets` describe the
+  GF(2^16) membership. `Zook.Char2.Model.Rel` describes this backend relation.
+* `Zook.Char2.Relation.Holds` and the existing `ComponentTargets` describe the
   separate packed Boolean-R1CS frontend. This remains the capstone relation.
 * Their composition needs a randomized protocol reduction. A single randomly
   batched linear equation does not deterministically encode all R1CS rows;
@@ -36,8 +36,8 @@ proved components from the protocol that must compose them.
 | `NovelPadQueries` | Source-independent joint answer distribution for raw queries with replacement; native affine specialization, without assuming an injective raw tuple | Correctly retains equality/correlation between repeated answers; full transcript composition remains separate |
 
 The original relation, membership, product, fold, mask and budget modules remain
-available. The earlier 41 `Bizook.Proofs` component targets remain proved.
-All model modules are now imported by the default `Bizook` build; the new
+available. The earlier 41 `Zook.Char2.Proofs` component targets remain proved.
+All model modules are now imported by the default `Zook.Char2` build; the new
 protocol-neutral code modules are imported by `Upstreaming`.
 
 ## Corrected transcript shape

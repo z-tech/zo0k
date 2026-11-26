@@ -80,4 +80,4 @@ This milestone does not require finishing every downstream Lean proof.
 E01-E04 machine-checked operation counts remain OPTIONAL and never block it.
 B01 still requires paper-level complexity proofs for the final algorithms.
 Reuse z-lean where applicable/low effort, otherwise ArkLib; missing reusable
-theory belongs in z-lean and concrete Bizook work belongs here.
+theory belongs in z-lean and concrete Zook.Char2 work belongs here.

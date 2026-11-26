@@ -21,7 +21,7 @@ Track: main
 Prerequisites: none
 Downstream: G01
 Goal: Record current source hashes, toolchain, dependency pins, baseline build and dirty upstream state; allocate disjoint worker modules and writable upstream checkout.
-Hints/traps: Preserve untracked z-lean NovelBasis and old dirty ArkLib. Do not edit .lake/packages. Read actual upstream AGENTS/stability policies. Use current git metadata where available; do not assume Bizook itself has a git root.
+Hints/traps: Preserve untracked z-lean NovelBasis and old dirty ArkLib. Do not edit .lake/packages. Read actual upstream AGENTS/stability policies. Use current git metadata where available; do not assume Zook.Char2 itself has a git root.
 Acceptance: Baseline/evidence ledger exists; worker write paths and coordinator-only files documented. No unrelated checkout changes.
 Source keys: README, ZLEAN, ARK-COMPOSE
 
@@ -47,7 +47,7 @@ Hints/traps: Inspect full source theorems, not abstracts. Older Zook HVZK divide
 Acceptance: Every proposed masking step has a compatible known proof or a precisely stated adaptation obligation; no asserted full ZK from ordinary sumcheck or marginal uniformity. If unsupported, report exact unresolved claim before downstream release.
 Source keys: ZOOK-PAPER, ZK-ALTERNATIVE, LOCAL-MASK, ARK-R1CS
 
-G03: Freeze complete mathematical Bizook construction
+G03: Freeze complete mathematical Zook.Char2 construction
 ------------------------------------------------------------------------
 Owner: coordinator/research reviewer | Kind: gate | Status: integrated
 Track: main
@@ -93,29 +93,29 @@ Source keys: README, CONTRACT
 
 F00: Instantiate GF128 from Mathlib
 ------------------------------------------------------------------------
-Owner: Bizook specialization / Mathlib theory | Kind: proof | Status: integrated
+Owner: Zook.Char2 specialization / Mathlib theory | Kind: proof | Status: integrated
 Track: main
 Prerequisites: none
 Downstream: F01, F04
 Goal: Field128 has Field, CharP 2, finite/nonempty instances, cardinality 2^128 and dimension 128 over ZMod 2.
-Hints/traps: Already implemented in Bizook/Capstone/Field.lean using GaloisField.card and finrank. Do not re-prove an irreducible Rust modulus. Mathematical construction is noncomputable and carries no executable field claim.
+Hints/traps: Already implemented in Zook.Char2/Capstone/Field.lean using GaloisField.card and finrank. Do not re-prove an irreducible Rust modulus. Mathematical construction is noncomputable and carries no executable field claim.
 Acceptance: field128_card, field128_fintype_card and field128_finrank build; audit closure recorded with this scaffold.
 Source keys: MATHLIB
 
 F01: Define fixed general-R1CS capstone predicates
 ------------------------------------------------------------------------
-Owner: Bizook | Kind: definition | Status: integrated
+Owner: Zook.Char2 | Kind: definition | Status: integrated
 Track: main
 Prerequisites: F00
 Downstream: G03, F02, F06
 Goal: Candidate is a field-symbol Model for Zook.R1CS.Sat with public/private Field128 vectors; define five properties and capstone predicate without asserting them.
-Hints/traps: Already in Bizook/Capstone/Targets.lean and default Bizook import. Historical Bizook/ContractTargets is Boolean-only and not this target. Final implementation must be the named G03 protocol, not an arbitrary Candidate witness.
+Hints/traps: Already in Zook.Char2/Capstone/Targets.lean and default Zook.Char2 import. Historical Zook.Char2/ContractTargets is Boolean-only and not this target. Final implementation must be the named G03 protocol, not an arbitrary Candidate witness.
 Acceptance: Definitions elaborate; arbitrary field private coordinates remain allowed; no BooleanWitness premise or security evidence field added.
 Source keys: CONTRACT, MATHLIB
 
 F02: Bridge square and rectangular R1CS representations
 ------------------------------------------------------------------------
-Owner: z-lean adapter / Bizook specialization | Kind: proof | Status: integrated
+Owner: z-lean adapter / Zook.Char2 specialization | Kind: proof | Status: integrated
 Track: main
 Prerequisites: G01, F01
 Downstream: G05, F03, F05, F07
@@ -137,7 +137,7 @@ Source keys: ARK-R1CS, ZLEAN, CONTRACT
 
 F04: Prove concrete admissibility side conditions
 ------------------------------------------------------------------------
-Owner: Bizook | Kind: proof | Status: integrated
+Owner: Zook.Char2 | Kind: proof | Status: integrated
 Track: main
 Prerequisites: G06, F00
 Downstream: C00, C03, P00, P05, V03
@@ -148,7 +148,7 @@ Source keys: MATHLIB, ZLEAN, ARK-CODES
 
 F05: Validate relation expressiveness and public binding examples
 ------------------------------------------------------------------------
-Owner: Bizook | Kind: proof | Status: integrated
+Owner: Zook.Char2 | Kind: proof | Status: integrated
 Track: main
 Prerequisites: F02, F03
 Downstream: H02
@@ -181,7 +181,7 @@ Source keys: LOCAL-PROB, CONTRACT
 
 I02: Bridge transcript rounds and challenge indices
 ------------------------------------------------------------------------
-Owner: z-lean adapter / Bizook instance | Kind: proof | Status: integrated
+Owner: z-lean adapter / Zook.Char2 instance | Kind: proof | Status: integrated
 Track: main
 Prerequisites: G06
 Downstream: I03, I04, P04
@@ -192,7 +192,7 @@ Source keys: CONTRACT, ARK-COMPOSE
 
 I03: Flatten oracle answers into field cells
 ------------------------------------------------------------------------
-Owner: z-lean adapter / Bizook instance | Kind: proof | Status: integrated
+Owner: z-lean adapter / Zook.Char2 instance | Kind: proof | Status: integrated
 Track: main
 Prerequisites: G06, I02
 Downstream: M02, P01, P04, V00
@@ -203,7 +203,7 @@ Source keys: CONTRACT, ARK-SUMCHECK
 
 I04: Construct permitted extractor and prove access factorization
 ------------------------------------------------------------------------
-Owner: Bizook / reusable factorization lemmas in z-lean | Kind: proof | Status: integrated
+Owner: Zook.Char2 / reusable factorization lemmas in z-lean | Kind: proof | Status: integrated
 Track: main
 Prerequisites: G06, I02, C07
 Downstream: I05, I06, E03, B01
@@ -214,7 +214,7 @@ Source keys: CONTRACT, ARK-R1CS, ARK-CODES
 
 I05: Construct exact Review state and structural laws
 ------------------------------------------------------------------------
-Owner: Bizook | Kind: proof | Status: integrated
+Owner: Zook.Char2 | Kind: proof | Status: integrated
 Track: main
 Prerequisites: G06, I04
 Downstream: I06, S05
@@ -225,7 +225,7 @@ Source keys: CONTRACT, ARK-COMPOSE
 
 I06: Dominate Review bad transitions by component events
 ------------------------------------------------------------------------
-Owner: Bizook / generic bridge in z-lean where applicable | Kind: proof | Status: integrated
+Owner: Zook.Char2 / generic bridge in z-lean where applicable | Kind: proof | Status: integrated
 Track: main
 Prerequisites: I04, I05, S04
 Downstream: I07
@@ -236,7 +236,7 @@ Source keys: CONTRACT, ARK-COMPOSE, LOCAL-PROB
 
 I07: Transfer stage certificates to conditional Review bounds
 ------------------------------------------------------------------------
-Owner: Bizook / generic lift in z-lean | Kind: proof | Status: integrated
+Owner: Zook.Char2 / generic lift in z-lean | Kind: proof | Status: integrated
 Track: main
 Prerequisites: I01, I06
 Downstream: S06
@@ -247,7 +247,7 @@ Source keys: CONTRACT, LOCAL-PROB
 
 R00: Specify stage relations and retained-oracle invariants
 ------------------------------------------------------------------------
-Owner: Bizook | Kind: definition | Status: integrated
+Owner: Zook.Char2 | Kind: definition | Status: integrated
 Track: main
 Prerequisites: G06
 Downstream: R01, R03, P00, S00
@@ -258,7 +258,7 @@ Source keys: ARK-R1CS, LOCAL-LIFT, CONTRACT
 
 R01: Relate original R1CS to padded residual vector
 ------------------------------------------------------------------------
-Owner: z-lean generic algebra / Bizook instance | Kind: proof | Status: integrated
+Owner: z-lean generic algebra / Zook.Char2 instance | Kind: proof | Status: integrated
 Track: main
 Prerequisites: R00, F03
 Downstream: R02, R03, R09, P02
@@ -269,7 +269,7 @@ Source keys: ARK-R1CS, CONTRACT
 
 R02: Row-randomization failure bound
 ------------------------------------------------------------------------
-Owner: Bizook instance / generic polynomial lemma in z-lean | Kind: proof | Status: integrated
+Owner: Zook.Char2 instance / generic polynomial lemma in z-lean | Kind: proof | Status: integrated
 Track: main
 Prerequisites: R01, I01
 Downstream: S02
@@ -280,7 +280,7 @@ Source keys: ARK-R1CS, LOCAL-PROB, ZLEAN
 
 R03: Identify chosen sumcheck polynomials and degree
 ------------------------------------------------------------------------
-Owner: Bizook | Kind: proof | Status: integrated
+Owner: Zook.Char2 | Kind: proof | Status: integrated
 Track: main
 Prerequisites: R00, R01
 Downstream: R04, R05, R07, M04
@@ -291,7 +291,7 @@ Source keys: ARK-R1CS, ARK-SUMCHECK, ZLEAN, LOCAL-MASK
 
 R04: All-round prover/sumcheck representation bridge
 ------------------------------------------------------------------------
-Owner: z-lean reusable bridge / Bizook instance | Kind: proof | Status: integrated
+Owner: z-lean reusable bridge / Zook.Char2 instance | Kind: proof | Status: integrated
 Track: main
 Prerequisites: R03, G01, P00
 Downstream: R05, R06, P02
@@ -302,7 +302,7 @@ Source keys: ZLEAN, ARK-SUMCHECK, LOCAL-CODES
 
 R05: Compressed round reconstruction in characteristic two
 ------------------------------------------------------------------------
-Owner: z-lean reusable variant / Bizook instance | Kind: proof | Status: integrated
+Owner: z-lean reusable variant / Zook.Char2 instance | Kind: proof | Status: integrated
 Track: main
 Prerequisites: R03, R04
 Downstream: R06, R07, P02
@@ -313,7 +313,7 @@ Source keys: ARK-SUMCHECK, ZLEAN, LOCAL-MASK
 
 R06: Actual sumcheck RBR certificates
 ------------------------------------------------------------------------
-Owner: Bizook instance / generic adaptation in z-lean | Kind: proof | Status: integrated
+Owner: Zook.Char2 instance / generic adaptation in z-lean | Kind: proof | Status: integrated
 Track: main
 Prerequisites: R04, R05, I00
 Downstream: S02
@@ -324,7 +324,7 @@ Source keys: ARK-SUMCHECK, LOCAL-PROB, CONTRACT
 
 R07: Terminal algebra and hidden linear-claim linking
 ------------------------------------------------------------------------
-Owner: Bizook | Kind: proof | Status: integrated
+Owner: Zook.Char2 | Kind: proof | Status: integrated
 Track: main
 Prerequisites: R03, R05
 Downstream: R08, R09, C05, C09, M04, P01, P02, P03, S03
@@ -335,7 +335,7 @@ Source keys: ARK-R1CS, LOCAL-MASK, LOCAL-PROB
 
 R08: Random aggregation failure bounds
 ------------------------------------------------------------------------
-Owner: z-lean reusable algebra / Bizook instance | Kind: proof | Status: integrated
+Owner: z-lean reusable algebra / Zook.Char2 instance | Kind: proof | Status: integrated
 Track: main
 Prerequisites: R07, I01
 Downstream: R09, S03
@@ -346,7 +346,7 @@ Source keys: LOCAL-PROB, ARK-R1CS
 
 R09: Extracted-source public-input and R1CS recovery
 ------------------------------------------------------------------------
-Owner: Bizook | Kind: proof | Status: integrated
+Owner: Zook.Char2 | Kind: proof | Status: integrated
 Track: main
 Prerequisites: R01, R07, R08, C07
 Downstream: S05
@@ -357,7 +357,7 @@ Source keys: ARK-R1CS, LOCAL-LIFT, CONTRACT
 
 C00: Construct chosen linear code and domain
 ------------------------------------------------------------------------
-Owner: Bizook selection / z-lean generic code | Kind: definition | Status: integrated
+Owner: Zook.Char2 selection / z-lean generic code | Kind: definition | Status: integrated
 Track: main
 Prerequisites: G06, F04
 Downstream: C01, C04, C08, P00, P01
@@ -379,7 +379,7 @@ Source keys: LOCAL-CODES, ZLEAN, ARK-CODES
 
 C02: Instantiate distance and regime-appropriate decoding facts
 ------------------------------------------------------------------------
-Owner: z-lean reuse / Bizook specialization | Kind: proof | Status: integrated
+Owner: z-lean reuse / Zook.Char2 specialization | Kind: proof | Status: integrated
 Track: main
 Prerequisites: C01
 Downstream: C03, C07
@@ -412,7 +412,7 @@ Source keys: ZLEAN, ARK-CODES, CONTRACT
 
 C05: Prove code-response bad-event inclusion
 ------------------------------------------------------------------------
-Owner: Bizook | Kind: proof | Status: integrated
+Owner: Zook.Char2 | Kind: proof | Status: integrated
 Track: main
 Prerequisites: C03, C04, R07, C09
 Downstream: C06, C07
@@ -423,7 +423,7 @@ Source keys: ARK-CODES, LOCAL-PROB, CONTRACT
 
 C06: Conditional code consistency bounds
 ------------------------------------------------------------------------
-Owner: Bizook / generic conditioning in z-lean | Kind: proof | Status: integrated
+Owner: Zook.Char2 / generic conditioning in z-lean | Kind: proof | Status: integrated
 Track: main
 Prerequisites: C05, I01
 Downstream: S03
@@ -434,7 +434,7 @@ Source keys: LOCAL-PROB, ARK-CODES, CONTRACT
 
 C07: Recover committed claims from arbitrary oracle words
 ------------------------------------------------------------------------
-Owner: Bizook extractor / z-lean decoder core | Kind: proof | Status: integrated
+Owner: Zook.Char2 extractor / z-lean decoder core | Kind: proof | Status: integrated
 Track: main
 Prerequisites: C02, C05
 Downstream: I04, R09, S03
@@ -445,7 +445,7 @@ Source keys: ARK-CODES, LOCAL-CODES, CONTRACT
 
 C08: Instantiate rank and privacy of padded encodings
 ------------------------------------------------------------------------
-Owner: z-lean generic encoding privacy / Bizook instance | Kind: proof | Status: integrated
+Owner: z-lean generic encoding privacy / Zook.Char2 instance | Kind: proof | Status: integrated
 Track: main
 Prerequisites: C00, M00, M01
 Downstream: M05
@@ -456,7 +456,7 @@ Source keys: LOCAL-MASK, LOCAL-CODES
 
 C09: Prove deterministic code-check and evaluation identities
 ------------------------------------------------------------------------
-Owner: Bizook instance / generic algebra in z-lean | Kind: proof | Status: integrated
+Owner: Zook.Char2 instance / generic algebra in z-lean | Kind: proof | Status: integrated
 Track: main
 Prerequisites: C01, R07
 Downstream: C05, M05, P03
@@ -472,13 +472,13 @@ Track: main
 Prerequisites: I00
 Downstream: C08, M01, M06
 Goal: Make existing bijection/surjective-additive-map and translated-mask distribution theorems available without protocol-specific imports.
-Hints/traps: Reuse PadPrivacy bodies; split Bizook.Proofs.Joint2 dependency from generic probability layer. Reconcile the chosen probability API; do not duplicate an already adequate lemma merely to rename it.
-Acceptance: Generic module builds independently of Bizook/Zook/Review after adapter strategy, exact joint event laws and no protocol assumptions.
+Hints/traps: Reuse PadPrivacy bodies; split Zook.Char2.Proofs.Joint2 dependency from generic probability layer. Reconcile the chosen probability API; do not duplicate an already adequate lemma merely to rename it.
+Acceptance: Generic module builds independently of Zook.Char2/Zook/Review after adapter strategy, exact joint event laws and no protocol assumptions.
 Source keys: LOCAL-MASK, ZLEAN
 
 M01: Prove characteristic-two mask observation rank
 ------------------------------------------------------------------------
-Owner: z-lean generic construction / Bizook instantiation | Kind: proof | Status: integrated
+Owner: z-lean generic construction / Zook.Char2 instantiation | Kind: proof | Status: integrated
 Track: main
 Prerequisites: G06, M00
 Downstream: C08, M03, M04, P00
@@ -489,7 +489,7 @@ Source keys: LOCAL-MASK, ZOOK-PAPER
 
 M02: Define full observable history and leakage ledger
 ------------------------------------------------------------------------
-Owner: Bizook | Kind: definition | Status: integrated
+Owner: Zook.Char2 | Kind: definition | Status: integrated
 Track: main
 Prerequisites: G06, I03
 Downstream: M03, M07
@@ -500,7 +500,7 @@ Source keys: CONTRACT, LOCAL-MASK
 
 M03: Define finite witness-free simulator
 ------------------------------------------------------------------------
-Owner: Bizook | Kind: definition | Status: integrated
+Owner: Zook.Char2 | Kind: definition | Status: integrated
 Track: main
 Prerequisites: M02, M01
 Downstream: M04, M05, E03, B01
@@ -511,7 +511,7 @@ Source keys: CONTRACT, LOCAL-MASK, ZK-ALTERNATIVE
 
 M04: Prove joint sumcheck/response prefix simulation
 ------------------------------------------------------------------------
-Owner: Bizook | Kind: proof | Status: integrated
+Owner: Zook.Char2 | Kind: proof | Status: integrated
 Track: main
 Prerequisites: M03, M01, R03, R07
 Downstream: M05
@@ -522,7 +522,7 @@ Source keys: LOCAL-MASK, CONTRACT
 
 M05: Prove joint oracle and terminal simulation
 ------------------------------------------------------------------------
-Owner: Bizook | Kind: proof | Status: integrated
+Owner: Zook.Char2 | Kind: proof | Status: integrated
 Track: main
 Prerequisites: C08, M03, M04, C09
 Downstream: M07
@@ -544,7 +544,7 @@ Source keys: LOCAL-MASK, ARK-COMPOSE, CONTRACT
 
 M07: Project simulated histories to exact Query view
 ------------------------------------------------------------------------
-Owner: Bizook / reusable projection in z-lean | Kind: proof | Status: integrated
+Owner: Zook.Char2 / reusable projection in z-lean | Kind: proof | Status: integrated
 Track: main
 Prerequisites: M02, M05, M06, P04
 Downstream: M08
@@ -555,7 +555,7 @@ Source keys: CONTRACT, LOCAL-LIFT
 
 M08: Close honest-verifier ZK for named model
 ------------------------------------------------------------------------
-Owner: Bizook | Kind: proof | Status: integrated
+Owner: Zook.Char2 | Kind: proof | Status: integrated
 Track: main
 Prerequisites: M07, P05
 Downstream: V02, H00, E03
@@ -566,7 +566,7 @@ Source keys: CONTRACT
 
 P00: Construct finite coins and causal honest prover
 ------------------------------------------------------------------------
-Owner: Bizook | Kind: definition | Status: integrated
+Owner: Zook.Char2 | Kind: definition | Status: integrated
 Track: main
 Prerequisites: G06, F04, R00, C00, M01
 Downstream: R04, P01, P02, P03
@@ -577,7 +577,7 @@ Source keys: CONTRACT, ARK-R1CS, LOCAL-MASK
 
 P01: Construct total explicit Query verifier
 ------------------------------------------------------------------------
-Owner: Bizook | Kind: definition | Status: integrated
+Owner: Zook.Char2 | Kind: definition | Status: integrated
 Track: main
 Prerequisites: P00, I03, R07, C00
 Downstream: P04, S00, S05, V01
@@ -588,7 +588,7 @@ Source keys: CONTRACT, ARK-SUMCHECK
 
 P02: Honest algebraic-stage completeness
 ------------------------------------------------------------------------
-Owner: Bizook | Kind: proof | Status: integrated
+Owner: Zook.Char2 | Kind: proof | Status: integrated
 Track: main
 Prerequisites: P00, R01, R04, R05, R07
 Downstream: P04, S00
@@ -599,7 +599,7 @@ Source keys: ARK-R1CS, ARK-SUMCHECK, LOCAL-MASK
 
 P03: Honest encoding/terminal completeness
 ------------------------------------------------------------------------
-Owner: Bizook | Kind: proof | Status: integrated
+Owner: Zook.Char2 | Kind: proof | Status: integrated
 Track: main
 Prerequisites: P00, C01, C09, R07
 Downstream: P04, S00
@@ -610,7 +610,7 @@ Source keys: LOCAL-CODES, ARK-CODES
 
 P04: Prove complete execution and observation conformance
 ------------------------------------------------------------------------
-Owner: Bizook | Kind: proof | Status: integrated
+Owner: Zook.Char2 | Kind: proof | Status: integrated
 Track: main
 Prerequisites: P01, P02, P03, I02, I03
 Downstream: M07, P05, S01, E02, B01
@@ -619,20 +619,20 @@ Hints/traps: Use prefix induction and explicit stage boundaries. Oracle scheduli
 Acceptance: All-round execution/view equalities, not just example traces or first-round agreement.
 Source keys: CONTRACT, ARK-COMPOSE
 
-P05: Construct named data-only Bizook model
+P05: Construct named data-only Zook.Char2 model
 ------------------------------------------------------------------------
-Owner: coordinator/Bizook | Kind: definition | Status: integrated
+Owner: coordinator/Zook.Char2 | Kind: definition | Status: integrated
 Track: main
 Prerequisites: P04, F04, V02a
 Downstream: M08, S01, S06, V01
 Goal: Define the named model family for the chosen circuit/parameters, with actual prover/verifier, finite coins and declared symbolic bounds/budgets. Use Generic.Candidate for the main model family with explicit finite field/code parameters, retaining the GF128 model as an instance.
-Hints/traps: Use Bizook.Capstone.Candidate. Protocol data may include numeric budgets but no proof of security as a field. Avoid namespace conflict with historical Model namespace. Coordinator chooses final stable model name and references it everywhere.
+Hints/traps: Use Zook.Char2.Capstone.Candidate. Protocol data may include numeric budgets but no proof of security as a field. Avoid namespace conflict with historical Model namespace. Coordinator chooses final stable model name and references it everywhere.
 Acceptance: Model elaborates for admissible parameters and shares exact definitions with every later property; budget truth is still a V task.
 Source keys: CONTRACT
 
 S00: Discharge component guards and oracle-state premises
 ------------------------------------------------------------------------
-Owner: Bizook / reusable adapters in z-lean | Kind: proof | Status: integrated
+Owner: Zook.Char2 / reusable adapters in z-lean | Kind: proof | Status: integrated
 Track: main
 Prerequisites: R00, P01, P02, P03
 Downstream: S01, S02, S03
@@ -643,7 +643,7 @@ Source keys: ARK-COMPOSE, CONTRACT
 
 S01: Compose perfect completeness
 ------------------------------------------------------------------------
-Owner: Bizook instance | Kind: proof | Status: integrated
+Owner: Zook.Char2 instance | Kind: proof | Status: integrated
 Track: main
 Prerequisites: S00, P04, P05
 Downstream: H00, E02
@@ -654,7 +654,7 @@ Source keys: ARK-COMPOSE, CONTRACT
 
 S02: Certify row and sumcheck security stages
 ------------------------------------------------------------------------
-Owner: Bizook | Kind: proof | Status: integrated
+Owner: Zook.Char2 | Kind: proof | Status: integrated
 Track: main
 Prerequisites: R02, R06, S00
 Downstream: S04
@@ -665,7 +665,7 @@ Source keys: ARK-R1CS, ARK-SUMCHECK, ARK-COMPOSE
 
 S03: Certify linking, aggregation and code security stages
 ------------------------------------------------------------------------
-Owner: Bizook | Kind: proof | Status: integrated
+Owner: Zook.Char2 | Kind: proof | Status: integrated
 Track: main
 Prerequisites: R07, R08, C06, C07, S00
 Downstream: S04
@@ -676,7 +676,7 @@ Source keys: LOCAL-PROB, ARK-CODES, ARK-COMPOSE
 
 S04: Compose named knowledge certificates
 ------------------------------------------------------------------------
-Owner: Bizook instance / generic library reuse | Kind: proof | Status: integrated
+Owner: Zook.Char2 instance / generic library reuse | Kind: proof | Status: integrated
 Track: main
 Prerequisites: S02, S03
 Downstream: I06, S05
@@ -687,7 +687,7 @@ Source keys: ARK-COMPOSE, CONTRACT
 
 S05: Prove final false state forces rejection
 ------------------------------------------------------------------------
-Owner: Bizook | Kind: proof | Status: integrated
+Owner: Zook.Char2 | Kind: proof | Status: integrated
 Track: main
 Prerequisites: I05, R09, P01, S04
 Downstream: S06
@@ -698,7 +698,7 @@ Source keys: CONTRACT, ARK-R1CS, ARK-CODES
 
 S06: Close exact Review knowledge soundness
 ------------------------------------------------------------------------
-Owner: Bizook | Kind: proof | Status: integrated
+Owner: Zook.Char2 | Kind: proof | Status: integrated
 Track: main
 Prerequisites: I07, S05, P05
 Downstream: V02, H00, E03
@@ -714,13 +714,13 @@ Track: main
 Prerequisites: I03
 Downstream: V01
 Goal: Prove support/cardinality bounds for Query.read, composition and flattened vector reads under the contract's answer-table semantics.
-Hints/traps: Repeated reads count once. Generic lemmas should not depend on Bizook schedules. Compare ArkLib query tracking before implementing new infrastructure.
+Hints/traps: Repeated reads count once. Generic lemmas should not depend on Zook.Char2 schedules. Compare ArkLib query tracking before implementing new infrastructure.
 Acceptance: Support-union and cardinality lemmas valid for arbitrary proof strings and branch-dependent queries.
 Source keys: CONTRACT, ARK-SUMCHECK
 
 V01: Per-round actual verifier query bounds
 ------------------------------------------------------------------------
-Owner: Bizook | Kind: proof | Status: integrated
+Owner: Zook.Char2 | Kind: proof | Status: integrated
 Track: main
 Prerequisites: V00, P01, P05
 Downstream: V04, H00, E02
@@ -731,7 +731,7 @@ Source keys: CONTRACT
 
 V02: Verify frozen per-round error ledger and nonnegativity
 ------------------------------------------------------------------------
-Owner: Bizook | Kind: proof | Status: integrated
+Owner: Zook.Char2 | Kind: proof | Status: integrated
 Track: main
 Prerequisites: S06, M08, V02a
 Downstream: V03
@@ -742,7 +742,7 @@ Source keys: CONTRACT, LOCAL-PROB, ARK-CODES
 
 V03: Prove symbolic budgets and admissible-family inequalities
 ------------------------------------------------------------------------
-Owner: Bizook | Kind: proof | Status: integrated
+Owner: Zook.Char2 | Kind: proof | Status: integrated
 Track: main
 Prerequisites: V02, F04
 Downstream: V04, H00
@@ -753,7 +753,7 @@ Source keys: CONTRACT, MATHLIB, ZLEAN
 
 V04: Instantiate useful parameter profiles and report costs
 ------------------------------------------------------------------------
-Owner: Bizook | Kind: proof | Status: integrated
+Owner: Zook.Char2 | Kind: proof | Status: integrated
 Track: main
 Prerequisites: V03, V01
 Downstream: H00, H04
@@ -764,11 +764,11 @@ Source keys: CONTRACT, MATHLIB
 
 H00: Assemble parameterized same-model capstone
 ------------------------------------------------------------------------
-Owner: coordinator/Bizook | Kind: proof | Status: integrated
+Owner: coordinator/Zook.Char2 | Kind: proof | Status: integrated
 Track: main
 Prerequisites: S01, S06, M08, V01, V03, V04
 Downstream: H04
-Goal: Prove Bizook.Capstone.Generic.Targets.capstoneFor for the named model over finite characteristic-two fields and admissible codes/parameters using capstone_of_parts.
+Goal: Prove Zook.Char2.Capstone.Generic.Targets.capstoneFor for the named model over finite characteristic-two fields and admissible codes/parameters using capstone_of_parts.
 Hints/traps: Check all five premises use identical parameters, coins, oracle layout and query program. Assembly itself should be small. Do not prove existence of some unrelated Candidate.
 Acceptance: Final theorem has only explicit admissible mathematical data as hypotheses (CodeHyps U/INJ/CA/PAD, explicit-decoder condition C07.DC, numeric budget hypothesis; each a concrete code/decoder/numeric condition, never a security conclusion, each with a named producer); all state/simulator/extractor facts are discharged. Concludes capstoneFor plus the named extractor and named simulator targets.
 Source keys: CONTRACT
@@ -808,7 +808,7 @@ Source keys: README, CONTRACT
 
 F06: Publish parameterized characteristic-two target interface
 ------------------------------------------------------------------------
-Owner: Bizook | Kind: definition | Status: integrated
+Owner: Zook.Char2 | Kind: definition | Status: integrated
 Track: main
 Prerequisites: F01
 Downstream: G03, F07
@@ -819,7 +819,7 @@ Source keys: CONTRACT, MATHLIB
 
 F07: Audit and lift foundational adapters to generic parameters
 ------------------------------------------------------------------------
-Owner: z-lean reusable adapters / Bizook specialization | Kind: proof | Status: integrated
+Owner: z-lean reusable adapters / Zook.Char2 specialization | Kind: proof | Status: integrated
 Track: main
 Prerequisites: F06, F02, F03
 Downstream: G05
@@ -841,7 +841,7 @@ Source keys: CONTRACT, ARK-R1CS, ZOOK-PAPER
 
 E01: Define mathematical cost model and algorithm instrumentation
 ------------------------------------------------------------------------
-Owner: z-lean generic cost tools / Bizook instance | Kind: definition | Status: open
+Owner: z-lean generic cost tools / Zook.Char2 instance | Kind: definition | Status: open
 Track: optional-formal-cost
 Prerequisites: G06, E00
 Downstream: E02, E03
@@ -852,7 +852,7 @@ Source keys: ZLEAN, ARK-R1CS, CONTRACT
 
 E02: Prove prover/verifier communication and work bounds
 ------------------------------------------------------------------------
-Owner: Bizook / reusable recurrences in z-lean | Kind: proof | Status: open
+Owner: Zook.Char2 / reusable recurrences in z-lean | Kind: proof | Status: open
 Track: optional-formal-cost
 Prerequisites: E01, P04, S01, V01
 Downstream: E04
@@ -863,7 +863,7 @@ Source keys: CONTRACT, ZLEAN, ARK-CODES
 
 E03: Prove explicit extraction and simulation efficiency
 ------------------------------------------------------------------------
-Owner: Bizook / reusable algorithms in z-lean | Kind: proof | Status: open
+Owner: Zook.Char2 / reusable algorithms in z-lean | Kind: proof | Status: open
 Track: optional-formal-cost
 Prerequisites: E01, I04, S06, M03, M08
 Downstream: E04
@@ -874,7 +874,7 @@ Source keys: CONTRACT, ARK-CODES, ARK-COMPOSE
 
 H04: Specialize generic capstone to GF128 and concrete codes
 ------------------------------------------------------------------------
-Owner: Bizook | Kind: proof | Status: integrated
+Owner: Zook.Char2 | Kind: proof | Status: integrated
 Track: main
 Prerequisites: H00, V04
 Downstream: H01, B02
@@ -929,11 +929,11 @@ Source keys: README, CONTRACT
 
 V02a: Declare the per-round error ledger (data) before the named model
 ------------------------------------------------------------------------
-Owner: Bizook | Kind: definition | Status: integrated
+Owner: Zook.Char2 | Kind: definition | Status: integrated
 Track: main
 Prerequisites: G06
 Downstream: P05, V02
-Goal: Declare the frozen per-round knowledge-error ledger kappa_r (rational, nonnegative, independent of the statement) and the correlated-agreement counts as ledger data/parameters against the Bizook.Bsm2 interfaces, so that P05 can build the named model with bounds without depending on V02/S06. Splits the declaration out of V02 to break the semantic cycle P05 -> V02 -> S06 -> P05.
+Goal: Declare the frozen per-round knowledge-error ledger kappa_r (rational, nonnegative, independent of the statement) and the correlated-agreement counts as ledger data/parameters against the Zook.Char2.Bsm2 interfaces, so that P05 can build the named model with bounds without depending on V02/S06. Splits the declaration out of V02 to break the semantic cycle P05 -> V02 -> S06 -> P05.
 Hints/traps: Declaration only: no verification of nonnegativity or budget inequalities (those stay in V02/V03). G-4 (column-factor fallback) is a ledger parameter; CA counts e_s are parameters discharged by C03/C06. Use SPEC v3.3 section 8 ledger forms; do not embed security conclusions.
 Acceptance: Ledger declaration elaborates against the frozen interfaces with no sorry/axioms and matches SPEC section 8 forms and the G06 draft V02a target; P05 consumes it.
 Source keys: README, CONTRACT

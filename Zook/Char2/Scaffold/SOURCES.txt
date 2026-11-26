@@ -2,7 +2,7 @@ SOURCE INDEX — READ EXACT TYPES, NOT THIS SUMMARY ALONE
 ======================================================
 MATHLIB: .lake/packages/mathlib/Mathlib/FieldTheory/Finite/GaloisField.lean;
 GaloisField.card, finrank, derived Field/CharP/Finite. Already specialized in
-Bizook/Capstone/Field.lean. No Rust modulus proof is required.
+Zook.Char2/Capstone/Field.lean. No Rust modulus proof is required.
 
 CONTRACT: Review/IOPContract.lean (prob, condProb, Query, View, StateFunction,
 KnowledgeSound, ZeroKnowledge, QueryComplexity). Review/ProofTargets.lean
@@ -55,13 +55,13 @@ These were documentation-inspected; build/transitive audit still needed. The
 catalogue includes conditional/unsupported entries: pick a verified theorem,
 not an attractive formula with an unproved hypothesis. See ARKLIB_REUSE.txt.
 
-LOCAL-PROB: Bizook/Model/ChallengeSoundness.lean: fresh_polynomial_conditional_bound,
+LOCAL-PROB: Zook.Char2/Model/ChallengeSoundness.lean: fresh_polynomial_conditional_bound,
 fresh_nonzero_polynomial_conditional_bound and counting lemmas. Generic cores
-belong upstream; named Bizook product/square corollaries remain downstream.
+belong upstream; named Zook.Char2 product/square corollaries remain downstream.
 
-LOCAL-MASK: Bizook/Model/PadPrivacy.lean: prob_bijective,
+LOCAL-MASK: Zook.Char2/Model/PadPrivacy.lean: prob_bijective,
 prob_surjective_addHom, prob_joint_mask, prob_adaptive_joint_mask.
-Bizook/Proofs/Mask*.lean: compressed-mask inverse and rank.
+Zook.Char2/Proofs/Mask*.lean: compressed-mask inverse and rank.
 Model/NovelPadPrivacy and NovelPadQueries: full fixed-query answer-vector
 distribution, correctly retaining repeated-position correlations. No whole
 adaptive transcript simulator follows just from these statements.
