@@ -1,3 +1,0 @@
-self-hosted-runner:
-  labels:
-    - x86-16c-32gb

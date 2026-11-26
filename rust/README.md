@@ -1,78 +1,32 @@
-# Rust implementations: Zook, Zook and Zlock
+# Rust implementations
 
-The optimized Zook and Zook Rust backends correspond to the two protocols this repository formalizes.
+Optimized Rust backends related to the Zook formalization in this repository. A `lake build`
+checks only the Lean declarations — it does **not** verify this Rust, and no
+`IOPContract.IOP.Fulfils` instance is constructed for any of these crates. They are research
+prototypes: single-threaded, not side-channel hardened, with masking layers whose
+zero-knowledge security is argued (see each `DESIGN.md`) but not proved.
 
-[`zlock/`](zlock/ZLOCK_STATUS.md) contains the full pinned Flock implementation
-and an independent experimental masked prover/verifier (`flock_prover::zk`).
-It has no Zook dependency; its concrete ZK security proof remains open.
-Ordinary Flock entry points remain non-ZK. The previous Zook-backed experiment is preserved under
-[`experiments/zlock-zook/`](experiments/zlock-zook/DESIGN.md); its timings are
-not an independent comparison of Flock made ZK against Zook.
+| Directory | Crate | Field | Role |
+|---|---|---|---|
+| [`zook/`](zook/DESIGN.md) | `whir` | `F_q`, challenges in `F_q[X]/(X^6-7)` (ML-DSA prime q = 8380417) | WHIR-based Zook backend |
+| [`zook3/`](zook3/DESIGN.md) | `zook3` | `GF(2^128)`, polynomial basis | characteristic-2 Zook backend; C ABI `bz3_*` (header `zook3/include/zook3.h`) |
+| [`zook-pk/`](zook-pk/README.md) | `zook-pk` | `GF(2^128)`, packed Boolean | the packed front-end used for the Flock-workload benchmark (Design Q) |
 
-The isolated [`comparisons/`](comparisons/RESULTS.md) harness now measures the
-same linear-opening workload in native Flock hiding and direct Zook, with
-security parameters and proof-size tradeoffs reported explicitly.
-
-The Zook and Zook backends below both use a masked-vector code-switching opening configured for a **110-bit
-round-by-round target** with no proof of work. Each is a research prototype:
-the masking layer is a new construction **without a published security proof**,
-the code is single-threaded and not side-channel hardened, and it does not wipe
-secrets. See each crate's `DESIGN.md` for the protocol, transcript order, the
-zero-knowledge argument (a sketch, not a theorem), and the round-by-round
+The Cargo package names (`whir`, `zook3`, `zook-pk`), the `bz3_*` C-ABI symbols, and the BLAKE3
+wire/domain tags are kept stable where protocol / proof-byte compatibility requires it; renaming
+them would change proof bytes. See each crate's `DESIGN.md` / `README.md` for the protocol,
+transcript order, the zero-knowledge argument (a sketch, not a theorem), and the round-by-round
 soundness terms.
 
-| Directory | Crate | Field | Corresponds to |
-|---|---|---|---|
-| [`zook/`](zook/DESIGN.md) | `whir` | `F_q`, challenges in `F_q[X]/(X^6-7)` (ML-DSA prime q = 8380417) | the `Zook/` Lean model |
-| [`zook/`](zook/DESIGN.md) | `zook3` | `GF(2^128)`, polynomial basis | the `Zook/` Lean model |
+## Build
 
-The crate directory names match the repository's model namespaces (`Zook`,
-`Zook`). The Cargo package names are kept as `whir` and `zook3` for
-compatibility with code that links `libwhir.a` / `libzook3.a`.
-
-These are the *optimized* implementations. The pre-optimization binary frontend
-that `Zook/PROTOCOL_AUDIT.txt` inventories still lives at
-`../../zkgolf_ml_dsa/Application/zook_binary/rust_kernel/src/`; that audit's line
-references point there, not here.
-
-## Relationship to the Lean models
-
-The Lean sources target `Review/IOPContract.lean`; these crates are the
-executable protocols the formalization is meant to correspond to. A `lake build`
-checks the Lean declarations only — it does not verify this Rust, and no
-`IOPContract.IOP.Fulfils` instance has been constructed for either protocol.
-`Zook/OBLIGATIONS.txt` and `Zook/TASKS.txt` list correspondence targets
-(eq-weights folding, the final-opening lemma, one-use flags) that relate Lean
-statements to this code.
-
-## Build and test
-
-Each crate is self-contained (`zook` depends only on `sha2`; `zook` vendors
-its transcript library under `spongefish-local/`). Build out of tree so no
-`target/` lands in the repository:
+Each crate builds out of tree so no `target/` lands in the repository, e.g.:
 
 ```sh
-cd zook   && CARGO_TARGET_DIR=/tmp/zook-target   cargo test --offline --release --no-default-features --lib
-cd zook && CARGO_TARGET_DIR=/tmp/zook-target cargo test --offline --release
+cd zook3   && CARGO_TARGET_DIR=/tmp/zook-target cargo build --offline --release
+cd zook-pk && CARGO_TARGET_DIR=/tmp/zook-target cargo build --offline --release
 ```
 
-Full-size standalone benchmarks:
-
-```sh
-cd zook && cargo run --offline --release --example bench -- 5        # commit/open/verify, proof bytes
-cd zook   && cargo run --offline --release --example fast_probe 110 5  # commit/open/verify at target 110
-```
-
-`zook/results/` holds a recorded benchmark. Latest standalone medians on an
-M1 Pro, one thread: `zook` commit 20 ms, open 4 ms, verify 2 ms, proof
-152 KB; `zook` commit 19 ms, open 32 ms, verify 16 ms, proof 126 KB.
-
-## Complete-credential integration
-
-The C++ adapter and the full ML-DSA-65 mdoc benchmark that drive these backends
-through the GordieHowe frontend live in the zkgolf repository at
-`../../zkgolf_ml_dsa/Application/zook_fast/integration/`. Its `build.py` reaches
-into `zook/` and `zook/` here. Measured complete-credential result: 472 ms
-prove, 178 ms verify, 315 KB proof (down from 823 ms for the previous build on
-the same machine). Full numbers and caveats are in that integration's
-`RESULTS.md`.
+Recorded benchmarks live in each crate's `results/`. The Flock-workload comparison (the packed
+`zook-pk` front end vs. the Flock challenge tree) is documented under
+`evidence/FLOCK_COMPARE/DESIGN_Q/e2e/NOTES.md`.

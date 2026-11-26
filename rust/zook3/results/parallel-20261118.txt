@@ -4,11 +4,11 @@ Same credential shape: n=80724, 138 triples (120 squarings, 18 general),
 64 subfield members. Query-count parameter110 (existing security caveats apply).
 
 Serial:
-CARGO_TARGET_DIR=/private/tmp/zlock-target cargo run --offline --release --manifest-path rust/zook/Cargo.toml --example bench -- 9
+CARGO_TARGET_DIR=/private/tmp/zook-target cargo run --offline --release --manifest-path rust/zook/Cargo.toml --example bench -- 9
 MEDIAN trials=9 commit_ms=21.053 prove_ms=4.247 commit_prove_ms=25.300 verify_ms=1.871 proof_bytes=151876
 
 Six-worker encoding/Merkle:
-RAYON_NUM_THREADS=6 CARGO_TARGET_DIR=/private/tmp/zlock-target cargo run --offline --release --manifest-path rust/zook/Cargo.toml --features parallel --example bench -- 9
+RAYON_NUM_THREADS=6 CARGO_TARGET_DIR=/private/tmp/zook-target cargo run --offline --release --manifest-path rust/zook/Cargo.toml --features parallel --example bench -- 9
 MEDIAN trials=9 commit_ms=6.851 prove_ms=3.163 commit_prove_ms=10.013 verify_ms=1.860 proof_bytes=151876
 
 commit_prove_ms is the sum of the separately measured stage medians.

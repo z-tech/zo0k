@@ -20,7 +20,7 @@ honest-verifier ZK, actual field-cell query bounds and nonvacuous error budgets.
 Public inputs are part of the statement. Private witnesses are arbitrary field
 elements, not necessarily bits. Batching is optional. Existing Rust schedules,
 bytes, SHA roots and the historical packed Boolean frontend do not fix this
-construction. Zlock is tabled. Do not work on it.
+construction.
 
 Reuse priority (user decision)
 -----------------------------

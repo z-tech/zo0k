@@ -15,7 +15,7 @@ ORIGINAL (written for this crate, MIT OR Apache-2.0):
 
 COPIED (attribution: "Succinct Labs, Benedikt Bunz, and William Wang", MIT OR Apache-2.0; licence files in the crate root):
 - `vendor/flock-core/` is, since 2026-11-23, `flock-core` of `Layr-Labs/flock-challenge` (the Apple-silicon challenge tree, `main` @ `13f9c4b20f0b3c30338641ef2d5d1dd12d314560`, the track leader), copied verbatim except ONE edit: `src/merkle.rs`, the batched BLAKE3 leaf dispatch extended from 64..1024-byte power-of-two leaves to also cover 384, 448, 704 and 768 byte leaves (two lines: the `dispatch!` list and `blake3_leaf_size_is_batchable`). Nothing else is changed; the GPU/Metal code, `epool`, `cpu_keepalive` and `tmark` modules are present but disabled by the kill switches below.
-- Before that date the vendored crate was the x86-track tree (`rust/zlock`, `Layr-Labs/flock-challenge-multi@5382d65` minus the project's local zlock files); checkpoint results in `evidence/FLOCK_COMPARE/PROTO/ck{1,2,3}_*.txt` were measured against it and are superseded by `ck_apple_1.txt`.
+- Before that date the vendored crate was the x86-track tree (`Layr-Labs/flock-challenge-multi@5382d65`); checkpoint results in `evidence/FLOCK_COMPARE/PROTO/ck{1,2,3}_*.txt` were measured against it and are superseded by `ck_apple_1.txt`.
 - `flock-prover` (witness generators, ranked-worker code) is not copied. Edited-file list: `vendor/flock-core/src/merkle.rs` only.
 
 ## Deviations from the proved design (all unproved)

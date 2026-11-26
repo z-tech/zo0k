@@ -301,5 +301,5 @@ The `parallel` Cargo feature schedules independent encoded columns and SHA-256
 Merkle leaf/parent chunks on Rayon. The default remains serial. The encoding,
 leaf framing, transcript and proof format are unchanged. Large workloads use
 indexed disjoint chunks; small jobs remain serial. `RAYON_NUM_THREADS` controls
-the pool size. Zlock's fixed-seed full-Keccak proof regression checks the exact
+the pool size. A fixed-seed full-Keccak proof regression check verifies the exact
 pre-optimization proof digest with this feature enabled and disabled.
