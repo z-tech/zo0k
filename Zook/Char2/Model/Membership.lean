@@ -2,7 +2,7 @@ import Zook.Char2.Model.Relation
 
 /-! # GF(2^16) membership via the squaring chain (completeness C2)
 
-The bizook extended witness encodes `w[m] ∈ GF(2^16)` as a 16-step Frobenius
+The zook extended witness encodes `w[m] ∈ GF(2^16)` as a 16-step Frobenius
 squaring chain forcing `x^(2^16) = x`. This file proves the chain computes
 `x^(2^k)` and so returns to `x` after 16 steps iff `x ∈ GF(2^16)`. -/
 namespace Zook.Char2.Model

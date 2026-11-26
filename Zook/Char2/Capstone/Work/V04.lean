@@ -666,8 +666,8 @@ theorem h04_premises (mode : G4Mode) (k : ℕ) (hk : k ∈ RS.smrExps) :
 theorem budgets_rsParams (mode : G4Mode) (k : ℕ) (hk : k ∈ RS.smrExps)
     (idx : SparseIndex Field128 64 (2 ^ k - 64)) :
     Zook.Char2.Capstone.Generic.Targets.budgetsFor
-      (mkModel (rsParams mode k hk).toParams idx (P05.bizookProver (rsParams mode k hk).toParams idx)
-        (P05.bizookVerifier (rsParams mode k hk).toParams idx)
+      (mkModel (rsParams mode k hk).toParams idx (P05.zookProver (rsParams mode k hk).toParams idx)
+        (P05.zookVerifier (rsParams mode k hk).toParams idx)
         (declaredLedger (caOf mode) (rsParams mode k hk).shape.aux.n2 (2 ^ k - 64)
           (rsParams mode k hk).shape)) :=
   V03.budgets128 (rsParams mode k hk) idx mode {} (v04shape_table mode k hk) rfl
@@ -730,7 +730,7 @@ theorem named_reads {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2]
     {k : ℕ} (hk : k ∈ RS.smrExps) (P : Params F 64 (2 ^ k - 64)) (hP : P.shape = table mode k)
     (idx : SparseIndex F 64 (2 ^ k - 64)) (x : Fin 64 → F) (ρ : Chals F 64 (2 ^ k - 64) P.shape)
     (pf : Proofs F 64 (2 ^ k - 64) P.shape) :
-    ∑ j, (V00.readSet pf (P05.bizookVerifier P idx x ρ) j).card ≤ readBound k (table mode k) := by
+    ∑ j, (V00.readSet pf (P05.zookVerifier P idx x ρ) j).card ≤ readBound k (table mode k) := by
   have h6 : 6 ≤ k := by rcases mem_smrExps.mp hk with rfl | rfl | rfl | rfl | rfl <;> norm_num
   calc _ ≤ readBound (ell 64 (2 ^ k - 64)) P.shape := V01.total_reads_named P idx x ρ pf
     _ = readBound k (table mode k) := by rw [hP, V03.ell_two_pow k h6]

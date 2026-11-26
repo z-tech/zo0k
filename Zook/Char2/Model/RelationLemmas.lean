@@ -2,7 +2,7 @@ import Zook.Char2.Model.Relation
 import Mathlib.Algebra.GroupWithZero.Basic
 import Mathlib.Tactic.NormNum
 
-/-! # Easy facts about the bizook relation `Rel`
+/-! # Easy facts about the zook relation `Rel`
 
 Membership base cases and decidability — the latter supplies the
 `relationDecidable` field the `ProofTargets.Model` bundle needs. -/

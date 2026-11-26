@@ -26,7 +26,7 @@ Delivered (namespace `Zook.Char2.Capstone.V03`):
   `rounds = roundsOf`, privacy `0 ≤ 0 < 1`, budget `0 ≤ closedForm ≤ budget < 1`).
   `budgetHyp_iff_budgetsFor`: the frozen premise is EXACTLY the budget clause of the declared
   model (so it is the weakest possible premise, and its numeric content is V04's).
-  Named-model forms (P05 `bizookModelCA`/`bizookModel`/`bizookModel128`).
+  Named-model forms (P05 `zookModelCA`/`zookModel`/`zookModel128`).
 * **§2 symbolic closed form.** `closedForm_eq`: `closedForm = fieldNum/|F| + queryPart` with the
   NATURAL-number field numerator `fieldNum` (all `·/|F|` rows) and the `|F|`-free query part
   `queryPart` (switch rows `(1-δ_s)^{t_s}`, terminal `max`). Exact RS-count forms
@@ -125,19 +125,19 @@ theorem budgetHyp_iff_budgetsFor (P : Params F p q) (idx : SparseIndex F p q)
 
 /-- the frozen target at the P05 named slots (P00 prover, P01 verifier) -/
 theorem target_named (P : Params F p q) (idx : SparseIndex F p q) (ca : CACounts) (ca2 : ℕ) :
-    G06R2.V03.Target P idx (P05.bizookProver P idx) (P05.bizookVerifier P idx) ca ca2 :=
+    G06R2.V03.Target P idx (P05.zookProver P idx) (P05.zookVerifier P idx) ca ca2 :=
   target P idx _ _ ca ca2
 
 /-- the budget clause of the P05 named model, every CA-count parameter -/
 theorem budgets_namedCA (P : Params F p q) (idx : SparseIndex F p q) (ca : CACounts) (ca2 : ℕ)
     (hb : V03.budgetHyp ca ca2 P) :
-    Zook.Char2.Capstone.Generic.Targets.budgetsFor (P05.bizookModelCA P idx ca ca2) :=
+    Zook.Char2.Capstone.Generic.Targets.budgetsFor (P05.zookModelCA P idx ca ca2) :=
   budgets P idx _ _ ca ca2 hb
 
 /-- the budget clause of the P05 named model at a G-4 mode (`ca = caOf mode`, `ca2 = n2`) -/
 theorem budgets_named (P : Params F p q) (idx : SparseIndex F p q) (mode : G4Mode)
     (hb : V03.budgetHyp (caOf mode) P.shape.aux.n2 P) :
-    Zook.Char2.Capstone.Generic.Targets.budgetsFor (P05.bizookModel P idx mode) :=
+    Zook.Char2.Capstone.Generic.Targets.budgetsFor (P05.zookModel P idx mode) :=
   budgets P idx _ _ _ _ hb
 
 end Target
@@ -516,14 +516,14 @@ theorem budgetHyp_of_V04profile (mode : G4Mode) (acct : TerminalAcct) (prof : �
   rw [← hsh] at h
   exact budgetHyp_of_V04shape P mode acct hcard h hB
 
-/-- the frozen target's budget conclusion at the GF(2^128) named model (P05 `bizookModel128`),
+/-- the frozen target's budget conclusion at the GF(2^128) named model (P05 `zookModel128`),
 from V04's per-shape clause -/
 theorem budgets128 [DecidableEq Zook.Char2.Capstone.Field128] {p q : ℕ}
     (P : RSParams Zook.Char2.Capstone.Field128 p q) (idx : SparseIndex Zook.Char2.Capstone.Field128 p q)
     (mode : G4Mode) (acct : TerminalAcct) (hV : RS.V04shape mode acct p q P.shape)
     (hB : P.knowledgeBudget = 1 / 2 ^ 100) :
     Zook.Char2.Capstone.Generic.Targets.budgetsFor
-      (mkModel P.toParams idx (P05.bizookProver P.toParams idx) (P05.bizookVerifier P.toParams idx)
+      (mkModel P.toParams idx (P05.zookProver P.toParams idx) (P05.zookVerifier P.toParams idx)
         (declaredLedger (caOf mode) P.shape.aux.n2 q P.shape)) :=
   budgets P.toParams idx _ _ _ _
     (budgetHyp_of_V04shape P mode acct Zook.Char2.Capstone.field128_fintype_card.ge hV hB)
@@ -579,10 +579,10 @@ theorem budgetHyp_rsParams20 (mode : G4Mode) :
   rw [Profiles.ell_20]
   cases mode <;> decide +kernel
 
-/-- hence the budget clause of the GF(2^128) named model (P05 `bizookModel128`) at SM-R 2^20 holds
+/-- hence the budget clause of the GF(2^128) named model (P05 `zookModel128`) at SM-R 2^20 holds
 UNCONDITIONALLY, every sparse index, both G-4 modes -/
 theorem budgets_rsParams20 (idx : SparseIndex Field128 64 (2 ^ 20 - 64)) (mode : G4Mode) :
-    Zook.Char2.Capstone.Generic.Targets.budgetsFor (P05.bizookModel128 Profiles.rsParams20 idx mode) :=
+    Zook.Char2.Capstone.Generic.Targets.budgetsFor (P05.zookModel128 Profiles.rsParams20 idx mode) :=
   budgets_named Profiles.rsParams20.toParams idx mode (budgetHyp_rsParams20 mode)
 
 end NonVacuity

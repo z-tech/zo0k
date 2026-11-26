@@ -26,7 +26,7 @@ every decoder slot `decCol` and every CA-count parameter `ca, ca2`.
 
 **Same model.** The capstone conjunct is `ProofTargets.Model.capstone_of_parts m …` for ONE
 `m := mkModel P idx (P00.prover …) (P01.verifier …) (declaredLedger ca ca2 q P.shape)`
-(= `P05.bizookModelCA P idx ca ca2`, `rfl`). `capstone_of_parts` takes the five premises about
+(= `P05.zookModelCA P idx ca ca2`, `rfl`). `capstone_of_parts` takes the five premises about
 that one `m`, so the kernel checks that completeness (S01), knowledge soundness (S06), HVZK (M08),
 the query bound (V01) and `BoundsValid` (V03) are statements about the same parameters, coins,
 challenges, oracle layout (`len`), prover, verifier/query program and ledger. Each part is also
@@ -45,10 +45,10 @@ Completeness (S01) and the query bound (V01) need no hypothesis at all.
 
 **Deliverables.**
 * `target` : the frozen `H00.Target` at the integrated slots.
-* `named` / `capstone_bizookModelCA` / `capstone_bizookModel` : the P05 named-model forms.
+* `named` / `capstone_zookModelCA` / `capstone_zookModel` : the P05 named-model forms.
 * `target_rs` / `capstone_rs` : RS bundles (`P : RSParams F p q`), `CodeHyps` and `DC` discharged,
   only `budgetHyp` left (V04 supplies it at the exhibited profiles).
-* `capstone_bizookModel128` (+ the GF(2^128) `Capstone.Targets.capstoneFor` name) and the
+* `capstone_zookModel128` (+ the GF(2^128) `Capstone.Targets.capstoneFor` name) and the
   non-vacuity corollary `capstone_profile`: the GF(2^128) named model at the V04 exhibited SM-R
   profiles, with NO hypothesis left.
 
@@ -193,46 +193,46 @@ theorem target (P : Params F p q) (idx : SparseIndex F p q)
 
 /-! ## 3. The P05 named model -/
 
-/-- the frozen H00 target at P05's slot names (`bizookProver`, `bizookVerifier`, `bizookChain`) -/
+/-- the frozen H00 target at P05's slot names (`zookProver`, `zookVerifier`, `zookChain`) -/
 theorem target_named (P : Params F p q) (idx : SparseIndex F p q)
     (decCol : ColDecoder F P.shape.level0.n P.shape.level0.K) (ca : CACounts) (ca2 : ℕ) :
-    G06R2.H00.Target P idx decCol (P05.bizookProver P idx) (P05.bizookVerifier P idx)
-      (P05.bizookChain P idx) (Zook.Char2.Capstone.M02.psi P.code idx.denote) Zook.Char2.Capstone.M02.canon
+    G06R2.H00.Target P idx decCol (P05.zookProver P idx) (P05.zookVerifier P idx)
+      (P05.zookChain P idx) (Zook.Char2.Capstone.M02.psi P.code idx.denote) Zook.Char2.Capstone.M02.canon
       ca ca2 :=
   target P idx decCol ca ca2
 
-/-- **H00 for THE named model** `P05.bizookModelCA P idx ca ca2`, with the named extractor target
-(S06 form at the named slots) and the named simulator `P05.bizookSim P idx` (= `M03.simOf …`),
+/-- **H00 for THE named model** `P05.zookModelCA P idx ca ca2`, with the named extractor target
+(S06 form at the named slots) and the named simulator `P05.zookSim P idx` (= `M03.simOf …`),
 through P05's slot tie `h00_iff` -/
 theorem named (P : Params F p q) (idx : SparseIndex F p q)
     (decCol : ColDecoder F P.shape.level0.n P.shape.level0.K) (ca : CACounts) (ca2 : ℕ)
     (hC : CodeHyps P.code P.shape ca ca2)
     (hDC : C07.DC P.code P.shape.level0.n P.shape.level0.K P.shape.level0.rad decCol)
     (hB : V03.budgetHyp ca ca2 P) :
-    Zook.Char2.Capstone.Generic.Targets.capstoneFor (P05.bizookModelCA P idx ca ca2) ∧
-      G06R2.S06.Target P idx decCol (P05.bizookProver P idx) (P05.bizookVerifier P idx)
-        (P05.bizookLedgerCA P ca ca2) (P05.bizookChain P idx) ca ca2 ∧
-      privacyWithFor (P05.bizookModelCA P idx ca ca2)
-        (Chals F p q P.shape × SimCoins F (ell p q) P.shape) (P05.bizookSim P idx) :=
+    Zook.Char2.Capstone.Generic.Targets.capstoneFor (P05.zookModelCA P idx ca ca2) ∧
+      G06R2.S06.Target P idx decCol (P05.zookProver P idx) (P05.zookVerifier P idx)
+        (P05.zookLedgerCA P ca ca2) (P05.zookChain P idx) ca ca2 ∧
+      privacyWithFor (P05.zookModelCA P idx ca ca2)
+        (Chals F p q P.shape × SimCoins F (ell p q) P.shape) (P05.zookSim P idx) :=
   (P05.h00_iff P idx decCol ca ca2).1 (target_named P idx decCol ca ca2) hC hDC hB
 
-/-- **the capstone of the named model** `P05.bizookModelCA P idx ca ca2` -/
-theorem capstone_bizookModelCA (P : Params F p q) (idx : SparseIndex F p q)
+/-- **the capstone of the named model** `P05.zookModelCA P idx ca ca2` -/
+theorem capstone_zookModelCA (P : Params F p q) (idx : SparseIndex F p q)
     (decCol : ColDecoder F P.shape.level0.n P.shape.level0.K) (ca : CACounts) (ca2 : ℕ)
     (hC : CodeHyps P.code P.shape ca ca2)
     (hDC : C07.DC P.code P.shape.level0.n P.shape.level0.K P.shape.level0.rad decCol)
     (hB : V03.budgetHyp ca ca2 P) :
-    Zook.Char2.Capstone.Generic.Targets.capstoneFor (P05.bizookModelCA P idx ca ca2) :=
+    Zook.Char2.Capstone.Generic.Targets.capstoneFor (P05.zookModelCA P idx ca ca2) :=
   (named P idx decCol ca ca2 hC hDC hB).1
 
-/-- the capstone of `P05.bizookModel P idx mode` (`ca = caOf mode`, `ca2 = n2`) -/
-theorem capstone_bizookModel (P : Params F p q) (idx : SparseIndex F p q)
+/-- the capstone of `P05.zookModel P idx mode` (`ca = caOf mode`, `ca2 = n2`) -/
+theorem capstone_zookModel (P : Params F p q) (idx : SparseIndex F p q)
     (decCol : ColDecoder F P.shape.level0.n P.shape.level0.K) (mode : G4Mode)
     (hC : CodeHyps P.code P.shape (caOf mode) P.shape.aux.n2)
     (hDC : C07.DC P.code P.shape.level0.n P.shape.level0.K P.shape.level0.rad decCol)
     (hB : V03.budgetHyp (caOf mode) P.shape.aux.n2 P) :
-    Zook.Char2.Capstone.Generic.Targets.capstoneFor (P05.bizookModel P idx mode) :=
-  capstone_bizookModelCA P idx decCol (caOf mode) P.shape.aux.n2 hC hDC hB
+    Zook.Char2.Capstone.Generic.Targets.capstoneFor (P05.zookModel P idx mode) :=
+  capstone_zookModelCA P idx decCol (caOf mode) P.shape.aux.n2 hC hDC hB
 
 /-- the named-model three-conjunct form at a G-4 mode -/
 theorem named_mode (P : Params F p q) (idx : SparseIndex F p q)
@@ -240,11 +240,11 @@ theorem named_mode (P : Params F p q) (idx : SparseIndex F p q)
     (hC : CodeHyps P.code P.shape (caOf mode) P.shape.aux.n2)
     (hDC : C07.DC P.code P.shape.level0.n P.shape.level0.K P.shape.level0.rad decCol)
     (hB : V03.budgetHyp (caOf mode) P.shape.aux.n2 P) :
-    Zook.Char2.Capstone.Generic.Targets.capstoneFor (P05.bizookModel P idx mode) ∧
-      G06R2.S06.Target P idx decCol (P05.bizookProver P idx) (P05.bizookVerifier P idx)
-        (P05.bizookLedger P mode) (P05.bizookChain P idx) (caOf mode) P.shape.aux.n2 ∧
-      privacyWithFor (P05.bizookModel P idx mode)
-        (Chals F p q P.shape × SimCoins F (ell p q) P.shape) (P05.bizookSim P idx) :=
+    Zook.Char2.Capstone.Generic.Targets.capstoneFor (P05.zookModel P idx mode) ∧
+      G06R2.S06.Target P idx decCol (P05.zookProver P idx) (P05.zookVerifier P idx)
+        (P05.zookLedger P mode) (P05.zookChain P idx) (caOf mode) P.shape.aux.n2 ∧
+      privacyWithFor (P05.zookModel P idx mode)
+        (Chals F p q P.shape × SimCoins F (ell p q) P.shape) (P05.zookSim P idx) :=
   named P idx decCol (caOf mode) P.shape.aux.n2 hC hDC hB
 
 end Generic
@@ -309,12 +309,12 @@ theorem rs (mode : G4Mode) (P : RSParams F p q) (idx : SparseIndex F p q)
   have h := target_rs mode P idx hB
   ⟨h.1, h.2.1 (Zook.Char2.Capstone.S06.codeHyps_rs mode P) (Zook.Char2.Capstone.C07.c07_target P), h.2.2⟩
 
-/-- the capstone of the named model `P05.bizookModel P.toParams idx mode` on every RS bundle,
+/-- the capstone of the named model `P05.zookModel P.toParams idx mode` on every RS bundle,
 under the numeric premise only -/
 theorem capstone_rs (mode : G4Mode) (P : RSParams F p q) (idx : SparseIndex F p q)
     (hB : V03.budgetHyp (caOf mode) P.shape.aux.n2 P.toParams) :
-    Zook.Char2.Capstone.Generic.Targets.capstoneFor (P05.bizookModel P.toParams idx mode) :=
-  capstone_bizookModel P.toParams idx (C07.decColRS P) mode (Zook.Char2.Capstone.S06.codeHyps_rs mode P)
+    Zook.Char2.Capstone.Generic.Targets.capstoneFor (P05.zookModel P.toParams idx mode) :=
+  capstone_zookModel P.toParams idx (C07.decColRS P) mode (Zook.Char2.Capstone.S06.codeHyps_rs mode P)
     (Zook.Char2.Capstone.C07.c07_target P) hB
 
 end RS
@@ -324,23 +324,23 @@ end RS
 section GF128
 open Zook.Char2.Capstone
 
-/-- the same `DecidableEq` instance P05 uses for `bizookModel128` -/
+/-- the same `DecidableEq` instance P05 uses for `zookModel128` -/
 noncomputable local instance : DecidableEq Field128 := Classical.decEq _
 
-/-- the capstone of the GF(2^128) named model `P05.bizookModel128 P idx mode` for every RS bundle,
+/-- the capstone of the GF(2^128) named model `P05.zookModel128 P idx mode` for every RS bundle,
 under the numeric premise only (generic `capstoneFor`) -/
-theorem capstone_bizookModel128 {p q : ℕ} (P : RSParams Field128 p q)
+theorem capstone_zookModel128 {p q : ℕ} (P : RSParams Field128 p q)
     (idx : SparseIndex Field128 p q) (mode : G4Mode)
     (hB : V03.budgetHyp (caOf mode) P.shape.aux.n2 P.toParams) :
-    Zook.Char2.Capstone.Generic.Targets.capstoneFor (P05.bizookModel128 P idx mode) :=
+    Zook.Char2.Capstone.Generic.Targets.capstoneFor (P05.zookModel128 P idx mode) :=
   capstone_rs mode P idx hB
 
 /-- the same under the retained GF(2^128) target name `Zook.Char2.Capstone.Targets.capstoneFor` -/
-theorem capstone_bizookModel128' {p q : ℕ} (P : RSParams Field128 p q)
+theorem capstone_zookModel128' {p q : ℕ} (P : RSParams Field128 p q)
     (idx : SparseIndex Field128 p q) (mode : G4Mode)
     (hB : V03.budgetHyp (caOf mode) P.shape.aux.n2 P.toParams) :
-    Zook.Char2.Capstone.Targets.capstoneFor (cs := idx.denote) (P05.bizookModel128 P idx mode) :=
-  capstone_bizookModel128 P idx mode hB
+    Zook.Char2.Capstone.Targets.capstoneFor (cs := idx.denote) (P05.zookModel128 P idx mode) :=
+  capstone_zookModel128 P idx mode hB
 
 /-- **non-vacuity**: at every V04 exhibited SM-R profile (`p = 64`, `q = 2^k − 64`,
 `k ∈ {16, 19, 20, 23, 24}`, both G-4 modes, budget `2^-100`) the GF(2^128) named model satisfies
@@ -348,8 +348,8 @@ the contract capstone with NO hypothesis left (`budgetHyp` from V04 `h04_premise
 theorem capstone_profile (mode : G4Mode) (k : ℕ) (hk : k ∈ RS.smrExps)
     (idx : SparseIndex Field128 64 (2 ^ k - 64)) :
     Zook.Char2.Capstone.Generic.Targets.capstoneFor
-      (P05.bizookModel128 (Zook.Char2.Capstone.V04.rsParams mode k hk) idx mode) :=
-  capstone_bizookModel128 _ idx mode (Zook.Char2.Capstone.V04.h04_premises mode k hk).2.2
+      (P05.zookModel128 (Zook.Char2.Capstone.V04.rsParams mode k hk) idx mode) :=
+  capstone_zookModel128 _ idx mode (Zook.Char2.Capstone.V04.h04_premises mode k hk).2.2
 
 end GF128
 

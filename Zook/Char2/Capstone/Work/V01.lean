@@ -69,27 +69,27 @@ theorem target [CharP F 2] (P : Params F p q) (idx : SparseIndex F p q)
 
 /-- **frozen `G06R2.V01.Target` at the named model** (P05 slots, declared ledger of mode `mode`) -/
 theorem target_named [CharP F 2] (P : Params F p q) (idx : SparseIndex F p q) (mode : G4Mode) :
-    G06R2.V01.Target P idx (P05.bizookProver P idx) (P05.bizookVerifier P idx)
-      (P05.bizookLedger P mode) :=
+    G06R2.V01.Target P idx (P05.zookProver P idx) (P05.zookVerifier P idx)
+      (P05.zookLedger P mode) :=
   P05.v01 P idx mode
 
 /-- the same at the generic CA parameter `(ca, ca2)` (the H00/V03 quantification) -/
 theorem target_namedCA [CharP F 2] (P : Params F p q) (idx : SparseIndex F p q) (ca : CACounts)
     (ca2 : ℕ) :
-    G06R2.V01.Target P idx (P05.bizookProver P idx) (P05.bizookVerifier P idx)
-      (P05.bizookLedgerCA P ca ca2) :=
+    G06R2.V01.Target P idx (P05.zookProver P idx) (P05.zookVerifier P idx)
+      (P05.zookLedgerCA P ca ca2) :=
   P05.queriesFor P idx ca ca2
 
 /-- the frozen target unfolded: the named model's protocol has the contract's `QueryComplexity` with
 EXACTLY the frozen per-round function `queries p q P.shape` -/
 theorem queryComplexity_named [CharP F 2] (P : Params F p q) (idx : SparseIndex F p q)
     (mode : G4Mode) :
-    (P05.bizookModel P idx mode).protocol.QueryComplexity (queries p q P.shape) :=
+    (P05.zookModel P idx mode).protocol.QueryComplexity (queries p q P.shape) :=
   P05.v01 P idx mode
 
 /-- the model's `bounds.queries` IS the frozen `queries p q P.shape` -/
 theorem bounds_queries_named [CharP F 2] (P : Params F p q) (idx : SparseIndex F p q)
-    (mode : G4Mode) : (P05.bizookModel P idx mode).bounds.queries = queries p q P.shape := rfl
+    (mode : G4Mode) : (P05.zookModel P idx mode).bounds.queries = queries p q P.shape := rfl
 
 end Frozen
 
@@ -324,7 +324,7 @@ theorem total_reads_le (x : Fin p → F) (ρ : Chals F p q sh) (pf : Proofs F p 
 /-- the total for the named model's verifier, through `P.shape` -/
 theorem total_reads_named [CharP F 2] (P : Params F p q) (idx : SparseIndex F p q) (x : Fin p → F)
     (ρ : Chals F p q P.shape) (pf : Proofs F p q P.shape) :
-    ∑ j, (V00.readSet pf (P05.bizookVerifier P idx x ρ) j).card ≤ readBound (ell p q) P.shape :=
+    ∑ j, (V00.readSet pf (P05.zookVerifier P idx x ρ) j).card ≤ readBound (ell p q) P.shape :=
   total_reads_le P.code idx.denote x ρ pf
 
 end Actual
@@ -373,28 +373,28 @@ on every path -/
 theorem named_reads_smr16 (P : Params F 64 (2 ^ 16 - 64)) (hP : P.shape = smr16)
     (idx : SparseIndex F 64 (2 ^ 16 - 64)) (x : Fin 64 → F) (ρ : Chals F 64 (2 ^ 16 - 64) P.shape)
     (pf : Proofs F 64 (2 ^ 16 - 64) P.shape) :
-    ∑ j, (V00.readSet pf (P05.bizookVerifier P idx x ρ) j).card ≤ 5637 :=
+    ∑ j, (V00.readSet pf (P05.zookVerifier P idx x ρ) j).card ≤ 5637 :=
   (total_reads_named P idx x ρ pf).trans_eq (by rw [hP, ell_16, smr16_reads])
 
 /-- **SM-R 2^20**: at most 7,678 distinct cells -/
 theorem named_reads_smr20 (P : Params F 64 (2 ^ 20 - 64)) (hP : P.shape = smr20)
     (idx : SparseIndex F 64 (2 ^ 20 - 64)) (x : Fin 64 → F) (ρ : Chals F 64 (2 ^ 20 - 64) P.shape)
     (pf : Proofs F 64 (2 ^ 20 - 64) P.shape) :
-    ∑ j, (V00.readSet pf (P05.bizookVerifier P idx x ρ) j).card ≤ 7678 :=
+    ∑ j, (V00.readSet pf (P05.zookVerifier P idx x ρ) j).card ≤ 7678 :=
   (total_reads_named P idx x ρ pf).trans_eq (by rw [hP, ell_20, smr20_reads])
 
 /-- **SM-R 2^24**: at most 9,654 distinct cells (factor 1) -/
 theorem named_reads_smr24 (P : Params F 64 (2 ^ 24 - 64)) (hP : P.shape = smr24)
     (idx : SparseIndex F 64 (2 ^ 24 - 64)) (x : Fin 64 → F) (ρ : Chals F 64 (2 ^ 24 - 64) P.shape)
     (pf : Proofs F 64 (2 ^ 24 - 64) P.shape) :
-    ∑ j, (V00.readSet pf (P05.bizookVerifier P idx x ρ) j).card ≤ 9654 :=
+    ∑ j, (V00.readSet pf (P05.zookVerifier P idx x ρ) j).card ≤ 9654 :=
   (total_reads_named P idx x ρ pf).trans_eq (by rw [hP, ell_24, smr24_reads])
 
 /-- **SM-R 2^24, column-union fallback**: at most 9,757 distinct cells -/
 theorem named_reads_smr24fb (P : Params F 64 (2 ^ 24 - 64)) (hP : P.shape = smr24fb)
     (idx : SparseIndex F 64 (2 ^ 24 - 64)) (x : Fin 64 → F) (ρ : Chals F 64 (2 ^ 24 - 64) P.shape)
     (pf : Proofs F 64 (2 ^ 24 - 64) P.shape) :
-    ∑ j, (V00.readSet pf (P05.bizookVerifier P idx x ρ) j).card ≤ 9757 :=
+    ∑ j, (V00.readSet pf (P05.zookVerifier P idx x ρ) j).card ≤ 9757 :=
   (total_reads_named P idx x ρ pf).trans_eq (by rw [hP, ell_24, smr24fb_reads])
 
 end Profiles

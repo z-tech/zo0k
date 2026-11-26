@@ -153,25 +153,25 @@ theorem not_target_zero (P : Params F p q) (cs : Zook.Char2.Capstone.Generic.Con
   linarith
 
 /-- G-4 mode instance: the frozen target at `ca := caOf mode`, `ca2 := n2` (H04's ledger, P05
-`bizookLedger P mode`), both modes -/
+`zookLedger P mode`), both modes -/
 theorem target_mode (P : Params F p q) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
     (mode : G4Mode) :
-    G06R2.V02.Target P cs (caOf mode) P.shape.aux.n2 (P05.bizookLedger P mode) :=
+    G06R2.V02.Target P cs (caOf mode) P.shape.aux.n2 (P05.zookLedger P mode) :=
   target P cs (caOf mode) P.shape.aux.n2
 
 /-- factor-1 G-4 mode -/
 theorem target_factor1 (P : Params F p q) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) :
-    G06R2.V02.Target P cs (caOf .factor1) P.shape.aux.n2 (P05.bizookLedger P .factor1) :=
+    G06R2.V02.Target P cs (caOf .factor1) P.shape.aux.n2 (P05.zookLedger P .factor1) :=
   target_mode P cs .factor1
 
 /-- column-union (fallback) G-4 mode -/
 theorem target_columnUnion (P : Params F p q) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) :
-    G06R2.V02.Target P cs (caOf .columnUnion) P.shape.aux.n2 (P05.bizookLedger P .columnUnion) :=
+    G06R2.V02.Target P cs (caOf .columnUnion) P.shape.aux.n2 (P05.zookLedger P .columnUnion) :=
   target_mode P cs .columnUnion
 
-/-- the named-model instance (P05 `bizookLedgerCA`, constraint system `idx.denote`) -/
+/-- the named-model instance (P05 `zookLedgerCA`, constraint system `idx.denote`) -/
 theorem target_named (P : Params F p q) (idx : SparseIndex F p q) (ca : CACounts) (ca2 : ℕ) :
-    G06R2.V02.Target P idx.denote ca ca2 (P05.bizookLedgerCA P ca ca2) :=
+    G06R2.V02.Target P idx.denote ca ca2 (P05.zookLedgerCA P ca ca2) :=
   target P idx.denote ca ca2
 
 end Target
@@ -290,27 +290,27 @@ theorem m08_of_target (P : Params F p q) (idx : SparseIndex F p q) (ca : CACount
       Zook.Char2.Capstone.M02.canon :=
   Zook.Char2.Capstone.M08.target P idx κ
 
-/-- **the named-model package** (P05 `bizookLedgerCA`): the frozen `V02.Target`, `S06.Target` and
+/-- **the named-model package** (P05 `zookLedgerCA`): the frozen `V02.Target`, `S06.Target` and
 `M08.Target` all hold at the SAME declared ledger and the same named slots -/
 theorem named_package (P : Params F p q) (idx : SparseIndex F p q)
     (decCol : ColDecoder F P.shape.level0.n P.shape.level0.K) (ca : CACounts) (ca2 : ℕ) :
-    G06R2.V02.Target P idx.denote ca ca2 (P05.bizookLedgerCA P ca ca2) ∧
-    G06R2.S06.Target P idx decCol (P05.bizookProver P idx) (P05.bizookVerifier P idx)
-      (P05.bizookLedgerCA P ca ca2) (P05.bizookChain P idx) ca ca2 ∧
-    G06R2.M08.Target P idx (P05.bizookProver P idx) (P05.bizookVerifier P idx)
-      (P05.bizookLedgerCA P ca ca2) (Zook.Char2.Capstone.M02.psi P.code idx.denote)
+    G06R2.V02.Target P idx.denote ca ca2 (P05.zookLedgerCA P ca ca2) ∧
+    G06R2.S06.Target P idx decCol (P05.zookProver P idx) (P05.zookVerifier P idx)
+      (P05.zookLedgerCA P ca ca2) (P05.zookChain P idx) ca ca2 ∧
+    G06R2.M08.Target P idx (P05.zookProver P idx) (P05.zookVerifier P idx)
+      (P05.zookLedgerCA P ca ca2) (Zook.Char2.Capstone.M02.psi P.code idx.denote)
       Zook.Char2.Capstone.M02.canon :=
   ⟨target_named P idx ca ca2, Zook.Char2.Capstone.S06.s06_named_model P idx decCol ca ca2,
     Zook.Char2.Capstone.M08.target_namedCA P idx ca ca2⟩
 
-/-- the same at a G-4 mode (`ca := caOf mode`, `ca2 := n2`; P05 `bizookLedger P mode`) -/
+/-- the same at a G-4 mode (`ca := caOf mode`, `ca2 := n2`; P05 `zookLedger P mode`) -/
 theorem named_package_mode (P : Params F p q) (idx : SparseIndex F p q)
     (decCol : ColDecoder F P.shape.level0.n P.shape.level0.K) (mode : G4Mode) :
-    G06R2.V02.Target P idx.denote (caOf mode) P.shape.aux.n2 (P05.bizookLedger P mode) ∧
-    G06R2.S06.Target P idx decCol (P05.bizookProver P idx) (P05.bizookVerifier P idx)
-      (P05.bizookLedger P mode) (P05.bizookChain P idx) (caOf mode) P.shape.aux.n2 ∧
-    G06R2.M08.Target P idx (P05.bizookProver P idx) (P05.bizookVerifier P idx)
-      (P05.bizookLedger P mode) (Zook.Char2.Capstone.M02.psi P.code idx.denote)
+    G06R2.V02.Target P idx.denote (caOf mode) P.shape.aux.n2 (P05.zookLedger P mode) ∧
+    G06R2.S06.Target P idx decCol (P05.zookProver P idx) (P05.zookVerifier P idx)
+      (P05.zookLedger P mode) (P05.zookChain P idx) (caOf mode) P.shape.aux.n2 ∧
+    G06R2.M08.Target P idx (P05.zookProver P idx) (P05.zookVerifier P idx)
+      (P05.zookLedger P mode) (Zook.Char2.Capstone.M02.psi P.code idx.denote)
       Zook.Char2.Capstone.M02.canon :=
   named_package P idx decCol (caOf mode) P.shape.aux.n2
 

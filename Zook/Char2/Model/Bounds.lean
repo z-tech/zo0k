@@ -6,7 +6,7 @@ import Mathlib.Tactic.NormNum
 
 /-! # Soundness-error building blocks (honest shapes, with range proofs)
 
-The per-contribution error terms the bizook knowledge-soundness bound is built
+The per-contribution error terms the zook knowledge-soundness bound is built
 from (`DESIGN.md`): degree-2 folding rounds cost `2/q`, one-root/batching
 challenges cost `1/q`, and a query phase of `t` queries costs `((1+rate)/2)^t`
 (`q = |K|`). Each is proved to lie in `[0,1]`, which is what the eventual

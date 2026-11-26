@@ -1,8 +1,8 @@
 import Zook.Char2.Model.Relation
 
-/-! # The committed-code interface the bizook IOP is built against
+/-! # The committed-code interface the zook IOP is built against
 
-The bizook protocol (`rust/bizook`) commits to columns of a Reed–Solomon code
+The zook protocol (`rust/bizook`) commits to columns of a Reed–Solomon code
 (the LCH14 additive-FFT encoding over an 𝔽₂-subspace of GF(2^128)) in a capped
 Merkle tree, then runs folding sumchecks and query openings. To keep the
 protocol construction independent of the (large, char-2-specific) code and

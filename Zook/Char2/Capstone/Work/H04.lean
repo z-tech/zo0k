@@ -30,9 +30,9 @@ inside H00.rs, not premises.
 * `profile mode k hk idx` : the body at the V04 exhibited GF(2^128) RS bundle
   `V04.rsParams mode k hk` (`p = 64`, `q = 2^k − 64`, `k ∈ {16,19,20,23,24}`), NO premise left
   (all three frozen premises from `V04.h04_premises`).
-* `corollary_bizookModel128` / `corollary_profile` : the same three conjuncts stated at the P05
-  named model `P05.bizookModel128 P idx mode` with the named extractor `EB` and the named simulator
-  `P05.bizookSim` (the paper's form).
+* `corollary_zookModel128` / `corollary_profile` : the same three conjuncts stated at the P05
+  named model `P05.zookModel128 P idx mode` with the named extractor `EB` and the named simulator
+  `P05.zookSim` (the paper's form).
 
 Pure specialization of integrated H00 (`H00.rs`) and V04 (`h04_premises`). No `sorry`, `admit`,
 `axiom` or `native_decide`; no hypothesis is introduced.
@@ -149,54 +149,54 @@ theorem profile (mode : G4Mode) (k : ℕ) (hk : k ∈ RS.smrExps)
   have h := V04.h04_premises mode k hk
   target mode 64 (2 ^ k - 64) (V04.rsParams mode k hk) idx h.1 h.2.1 h.2.2
 
-/-! ## 4. Paper form: the P05 named model `bizookModel128`, named extractor, named simulator -/
+/-! ## 4. Paper form: the P05 named model `zookModel128`, named extractor, named simulator -/
 
 /-- **GF(2^128) corollary, named-model form.** For every RS bundle over GF(2^128) with
 `p + q ≤ 2^24`, budget `2^-100` and the numeric `V03.budgetHyp`: the named model
-`P05.bizookModel128 P idx mode` satisfies the contract capstone (GF(2^128) `Targets.capstoneFor`),
+`P05.zookModel128 P idx mode` satisfies the contract capstone (GF(2^128) `Targets.capstoneFor`),
 knowledge soundness with the named straight-line extractor `E_B` (Unit extractor coins, native
-state function), and HVZK (error 0) with the named simulator `P05.bizookSim`. -/
-theorem corollary_bizookModel128 (mode : G4Mode) {p q : ℕ} (P : RSParams Field128 p q)
+state function), and HVZK (error 0) with the named simulator `P05.zookSim`. -/
+theorem corollary_zookModel128 (mode : G4Mode) {p q : ℕ} (P : RSParams Field128 p q)
     (idx : SparseIndex Field128 p q)
     (hN : p + q ≤ 2 ^ 24) (hBud : P.knowledgeBudget = 1 / 2 ^ 100)
     (hB : V03.budgetHyp (caOf mode) P.shape.aux.n2 P.toParams) :
-    Zook.Char2.Capstone.Targets.capstoneFor (cs := idx.denote) (P05.bizookModel128 P idx mode) ∧
-      (∃ hterm, knowledgeWithFor (P05.bizookModel128 P idx mode) Unit
-        (EB (rsFam P.field.β) (C07.decColRS P) (P05.bizookProver P.toParams idx)
-          (P05.bizookVerifier P.toParams idx))
-        (nativeState (P05.bizookIOP P.toParams idx) idx.denote.Sat
-          (DB (rsFam P.field.β) (C07.decColRS P)) (chainBad (P05.bizookChain P.toParams idx))
+    Zook.Char2.Capstone.Targets.capstoneFor (cs := idx.denote) (P05.zookModel128 P idx mode) ∧
+      (∃ hterm, knowledgeWithFor (P05.zookModel128 P idx mode) Unit
+        (EB (rsFam P.field.β) (C07.decColRS P) (P05.zookProver P.toParams idx)
+          (P05.zookVerifier P.toParams idx))
+        (nativeState (P05.zookIOP P.toParams idx) idx.denote.Sat
+          (DB (rsFam P.field.β) (C07.decColRS P)) (chainBad (P05.zookChain P.toParams idx))
           (roundsOf_pos p q P.shape) hterm)) ∧
-      privacyWithFor (P05.bizookModel128 P idx mode)
+      privacyWithFor (P05.zookModel128 P idx mode)
         (Chals Field128 p q P.shape × SimCoins Field128 (ell p q) P.shape)
-        (P05.bizookSim P.toParams idx) :=
+        (P05.zookSim P.toParams idx) :=
   body mode P idx hN hBud hB
 
 /-- **GF(2^128) corollary at the exhibited profiles, NO hypothesis** (named-model form) -/
 theorem corollary_profile (mode : G4Mode) (k : ℕ) (hk : k ∈ RS.smrExps)
     (idx : SparseIndex Field128 64 (2 ^ k - 64)) :
     Zook.Char2.Capstone.Targets.capstoneFor (cs := idx.denote)
-        (P05.bizookModel128 (V04.rsParams mode k hk) idx mode) ∧
-      (∃ hterm, knowledgeWithFor (P05.bizookModel128 (V04.rsParams mode k hk) idx mode) Unit
+        (P05.zookModel128 (V04.rsParams mode k hk) idx mode) ∧
+      (∃ hterm, knowledgeWithFor (P05.zookModel128 (V04.rsParams mode k hk) idx mode) Unit
         (EB (rsFam (V04.rsParams mode k hk).field.β) (C07.decColRS (V04.rsParams mode k hk))
-          (P05.bizookProver (V04.rsParams mode k hk).toParams idx)
-          (P05.bizookVerifier (V04.rsParams mode k hk).toParams idx))
-        (nativeState (P05.bizookIOP (V04.rsParams mode k hk).toParams idx) idx.denote.Sat
+          (P05.zookProver (V04.rsParams mode k hk).toParams idx)
+          (P05.zookVerifier (V04.rsParams mode k hk).toParams idx))
+        (nativeState (P05.zookIOP (V04.rsParams mode k hk).toParams idx) idx.denote.Sat
           (DB (rsFam (V04.rsParams mode k hk).field.β) (C07.decColRS (V04.rsParams mode k hk)))
-          (chainBad (P05.bizookChain (V04.rsParams mode k hk).toParams idx))
+          (chainBad (P05.zookChain (V04.rsParams mode k hk).toParams idx))
           (roundsOf_pos 64 (2 ^ k - 64) (V04.rsParams mode k hk).shape) hterm)) ∧
-      privacyWithFor (P05.bizookModel128 (V04.rsParams mode k hk) idx mode)
+      privacyWithFor (P05.zookModel128 (V04.rsParams mode k hk) idx mode)
         (Chals Field128 64 (2 ^ k - 64) (V04.rsParams mode k hk).shape ×
           SimCoins Field128 (ell 64 (2 ^ k - 64)) (V04.rsParams mode k hk).shape)
-        (P05.bizookSim (V04.rsParams mode k hk).toParams idx) :=
+        (P05.zookSim (V04.rsParams mode k hk).toParams idx) :=
   have h := V04.h04_premises mode k hk
-  corollary_bizookModel128 mode (V04.rsParams mode k hk) idx h.1 h.2.1 h.2.2
+  corollary_zookModel128 mode (V04.rsParams mode k hk) idx h.1 h.2.1 h.2.2
 
 /-- the capstone conjunct alone at the exhibited profiles, under the retained GF(2^128) name -/
 theorem capstone_profile128 (mode : G4Mode) (k : ℕ) (hk : k ∈ RS.smrExps)
     (idx : SparseIndex Field128 64 (2 ^ k - 64)) :
     Zook.Char2.Capstone.Targets.capstoneFor (cs := idx.denote)
-      (P05.bizookModel128 (V04.rsParams mode k hk) idx mode) :=
+      (P05.zookModel128 (V04.rsParams mode k hk) idx mode) :=
   (corollary_profile mode k hk idx).1
 
 end Zook.Char2.Capstone.H04

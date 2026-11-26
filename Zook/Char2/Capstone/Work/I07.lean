@@ -45,7 +45,7 @@ Delivered (namespace `Zook.Char2.Capstone.I07`):
     `knowledgeWithFor (mkModel P idx prover (P01.verifier …) (V02a.declaredLedger ca ca2 q P.shape))
        Unit (EB P.code decCol prover (P01.verifier …)) (nativeState … (chainBad (R00.chain …)) … hterm)`
     with `hterm := I05.terminalLaw_chain …`;
-  - **`«instance»`**: the same at the P05 named model `bizookModelCA P idx ca ca2`
+  - **`«instance»`**: the same at the P05 named model `zookModelCA P idx ca ca2`
     (P00 prover, P01 verifier, V02a ledger), in the ∃-`hterm` form of the frozen target, which is
     literally the body of `G06R2.S06.Target` at the P05 named slots (`s06_named`);
   - `knowledgeFor_model`: the contract's `KnowledgeSound` for the named model, whose error function
@@ -254,25 +254,25 @@ theorem instance_mk (P : Params F p q) (idx : SparseIndex F p q)
 `P : Params` (admissible), sparse index, C07 decoder slot and CA counts, under exactly `CodeHyps`
 and `C07.DC`: with the P00 prover, the P01 verifier, the V02a declared ledger as the contract's
 `κ`, the extractor `E_B` and the native state on R00's chain,
-`∃ hterm, knowledgeWithFor (bizookModelCA P idx ca ca2) Unit E_B (nativeState … hterm)`. -/
+`∃ hterm, knowledgeWithFor (zookModelCA P idx ca ca2) Unit E_B (nativeState … hterm)`. -/
 theorem «instance» (P : Params F p q) (idx : SparseIndex F p q)
     (decCol : ColDecoder F P.shape.level0.n P.shape.level0.K) (ca : CACounts) (ca2 : ℕ)
     (hC : CodeHyps P.code P.shape ca ca2)
     (hDC : C07.DC P.code P.shape.level0.n P.shape.level0.K P.shape.level0.rad decCol) :
-    ∃ hterm : TerminalLaw (P05.bizookIOP P idx) idx.denote.Sat (DB P.code decCol)
-        (chainBad (P05.bizookChain P idx)) (roundsOf_pos p q P.shape),
-      knowledgeWithFor (P05.bizookModelCA P idx ca ca2) Unit
-        (EB P.code decCol (P05.bizookProver P idx) (P05.bizookVerifier P idx))
-        (nativeState (P05.bizookIOP P idx) idx.denote.Sat (DB P.code decCol)
-          (chainBad (P05.bizookChain P idx)) (roundsOf_pos p q P.shape) hterm) :=
-  ⟨_, instance_mk P idx decCol (P05.bizookProver P idx) ca ca2 hC hDC⟩
+    ∃ hterm : TerminalLaw (P05.zookIOP P idx) idx.denote.Sat (DB P.code decCol)
+        (chainBad (P05.zookChain P idx)) (roundsOf_pos p q P.shape),
+      knowledgeWithFor (P05.zookModelCA P idx ca ca2) Unit
+        (EB P.code decCol (P05.zookProver P idx) (P05.zookVerifier P idx))
+        (nativeState (P05.zookIOP P idx) idx.denote.Sat (DB P.code decCol)
+          (chainBad (P05.zookChain P idx)) (roundsOf_pos p q P.shape) hterm) :=
+  ⟨_, instance_mk P idx decCol (P05.zookProver P idx) ca ca2 hC hDC⟩
 
 /-- the instance has EXACTLY the type of the frozen `G06R2.S06.Target` at the P05 named slots
 (P00 prover, P01 verifier, V02a ledger, R00 chain); stated here for the S06 consumer -/
 theorem s06_named (P : Params F p q) (idx : SparseIndex F p q)
     (decCol : ColDecoder F P.shape.level0.n P.shape.level0.K) (ca : CACounts) (ca2 : ℕ) :
-    G06R2.S06.Target P idx decCol (P05.bizookProver P idx) (P05.bizookVerifier P idx)
-      (P05.bizookLedgerCA P ca ca2) (P05.bizookChain P idx) ca ca2 :=
+    G06R2.S06.Target P idx decCol (P05.zookProver P idx) (P05.zookVerifier P idx)
+      (P05.zookLedgerCA P ca ca2) (P05.zookChain P idx) ca ca2 :=
   fun hC hDC => «instance» P idx decCol ca ca2 hC hDC
 
 /-- the contract's `KnowledgeSound` (Review, unchanged) for the named model, whose error function
@@ -281,15 +281,15 @@ theorem knowledgeFor_model (P : Params F p q) (idx : SparseIndex F p q)
     (decCol : ColDecoder F P.shape.level0.n P.shape.level0.K) (ca : CACounts) (ca2 : ℕ)
     (hC : CodeHyps P.code P.shape ca ca2)
     (hDC : C07.DC P.code P.shape.level0.n P.shape.level0.K P.shape.level0.rad decCol) :
-    Zook.Char2.Capstone.Generic.Targets.knowledgeFor (P05.bizookModelCA P idx ca ca2) :=
-  knowledgeFor_of_knowledgeWithFor _ Unit _ _ (instance_mk P idx decCol (P05.bizookProver P idx) ca ca2 hC hDC)
+    Zook.Char2.Capstone.Generic.Targets.knowledgeFor (P05.zookModelCA P idx ca ca2) :=
+  knowledgeFor_of_knowledgeWithFor _ Unit _ _ (instance_mk P idx decCol (P05.zookProver P idx) ca ca2 hC hDC)
 
-/-- the same at the G-4 mode form `bizookModel P idx mode` (ledger `caOf mode`, `ca2 = n2`) -/
+/-- the same at the G-4 mode form `zookModel P idx mode` (ledger `caOf mode`, `ca2 = n2`) -/
 theorem knowledgeFor_model_mode (P : Params F p q) (idx : SparseIndex F p q)
     (decCol : ColDecoder F P.shape.level0.n P.shape.level0.K) (mode : G4Mode)
     (hC : CodeHyps P.code P.shape (caOf mode) P.shape.aux.n2)
     (hDC : C07.DC P.code P.shape.level0.n P.shape.level0.K P.shape.level0.rad decCol) :
-    Zook.Char2.Capstone.Generic.Targets.knowledgeFor (P05.bizookModel P idx mode) :=
+    Zook.Char2.Capstone.Generic.Targets.knowledgeFor (P05.zookModel P idx mode) :=
   knowledgeFor_model P idx decCol (caOf mode) P.shape.aux.n2 hC hDC
 
 end Instance

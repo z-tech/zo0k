@@ -16,8 +16,8 @@ model's coin/challenge instances: for every statement `x` and witness `w` with `
 **Delivered.** `target P idx κ : S01.Target P idx (P00.prover P.code idx.denote)
 (P01.verifier P.code idx.denote) κ` for every characteristic-two finite field, `Params` (any code
 family `P.code`, its admissibility `P.adm`), sparse index and ledger `κ`; hence completeness of
-the named models `P05.bizookModelCA P idx ca ca2`, `P05.bizookModel P idx mode` (via the
-`P05.s01_iff` slot tie) and `P05.bizookModel128`.
+the named models `P05.zookModelCA P idx ca ca2`, `P05.zookModel P idx mode` (via the
+`P05.s01_iff` slot tie) and `P05.zookModel128`.
 
 **No code hypothesis.** The frozen target has no `UHyps`/`CodeHyps` premise and none is used: the
 decision bit is the linear terminal check `P01.termOK` (sum check + spot checks), which the honest
@@ -151,30 +151,30 @@ theorem target (P : Params F p q) (idx : SparseIndex F p q) (κ : Ledger F p) :
   exact completeness_of_forall _ fun x w hsat c ρ =>
     decision_honest idx.denote P.code P.adm x w c ρ hsat
 
-/-- S01 for the named model `P05.bizookModelCA` (every CA-count parameter; the H00/V03 form) -/
-theorem completeness_bizookModelCA (P : Params F p q) (idx : SparseIndex F p q) (ca : CACounts)
+/-- S01 for the named model `P05.zookModelCA` (every CA-count parameter; the H00/V03 form) -/
+theorem completeness_zookModelCA (P : Params F p q) (idx : SparseIndex F p q) (ca : CACounts)
     (ca2 : ℕ) :
-    Zook.Char2.Capstone.Generic.Targets.completenessFor (P05.bizookModelCA P idx ca ca2) :=
+    Zook.Char2.Capstone.Generic.Targets.completenessFor (P05.zookModelCA P idx ca ca2) :=
   target P idx _
 
-/-- S01 for the named model `P05.bizookModel P idx mode`, through the P05 slot tie `s01_iff` -/
-theorem completeness_bizookModel (P : Params F p q) (idx : SparseIndex F p q) (mode : G4Mode) :
-    Zook.Char2.Capstone.Generic.Targets.completenessFor (P05.bizookModel P idx mode) :=
+/-- S01 for the named model `P05.zookModel P idx mode`, through the P05 slot tie `s01_iff` -/
+theorem completeness_zookModel (P : Params F p q) (idx : SparseIndex F p q) (mode : G4Mode) :
+    Zook.Char2.Capstone.Generic.Targets.completenessFor (P05.zookModel P idx mode) :=
   (P05.s01_iff P idx mode).1 (target P idx _)
 
-/-- the frozen S01 target at the named slots `P05.bizookProver/bizookVerifier/bizookLedger` -/
+/-- the frozen S01 target at the named slots `P05.zookProver/zookVerifier/zookLedger` -/
 theorem target_named (P : Params F p q) (idx : SparseIndex F p q) (mode : G4Mode) :
-    G06R2.S01.Target P idx (P05.bizookProver P idx) (P05.bizookVerifier P idx)
-      (P05.bizookLedger P mode) :=
+    G06R2.S01.Target P idx (P05.zookProver P idx) (P05.zookVerifier P idx)
+      (P05.zookLedger P mode) :=
   target P idx _
 
 /-- the unfolded contract form (`IOPContract.IOP.Complete`, completeness error `0`) for the named
 model -/
-theorem complete_bizookModel (P : Params F p q) (idx : SparseIndex F p q) (mode : G4Mode)
+theorem complete_zookModel (P : Params F p q) (idx : SparseIndex F p q) (mode : G4Mode)
     (x : Fin p → F) (w : Fin q → F) (hsat : idx.denote.Sat x w) :
     prob (fun cρ : Coins F p q P.shape × Chals F p q P.shape =>
-        (P05.bizookIOP P idx).decision x ((P05.bizookIOP P idx).honest x w cρ.1 cρ.2) cρ.2) = 1 :=
-  completeness_bizookModel P idx mode x w hsat
+        (P05.zookIOP P idx).decision x ((P05.zookIOP P idx).honest x w cρ.1 cρ.2) cρ.2) = 1 :=
+  completeness_zookModel P idx mode x w hsat
 
 end Main
 
@@ -186,10 +186,10 @@ open Zook.Char2.Capstone
 noncomputable local instance : DecidableEq Field128 := Classical.decEq _
 
 /-- S01 for the GF(2^128) named model at RS parameters `P` -/
-theorem completeness_bizookModel128 {p q : ℕ} (P : RSParams Field128 p q)
+theorem completeness_zookModel128 {p q : ℕ} (P : RSParams Field128 p q)
     (idx : SparseIndex Field128 p q) (mode : G4Mode) :
-    Zook.Char2.Capstone.Generic.Targets.completenessFor (P05.bizookModel128 P idx mode) :=
-  completeness_bizookModel P.toParams idx mode
+    Zook.Char2.Capstone.Generic.Targets.completenessFor (P05.zookModel128 P idx mode) :=
+  completeness_zookModel P.toParams idx mode
 
 end GF128
 

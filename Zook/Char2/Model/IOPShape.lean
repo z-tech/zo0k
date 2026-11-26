@@ -1,7 +1,7 @@
 import Zook.Char2.Model.Transcript
 import Mathlib.Data.Fintype.Pi
 
-/-! # Type-level shape of the bizook IOP: per-round challenges and prover coins
+/-! # Type-level shape of the zook IOP: per-round challenges and prover coins
 
 The verifier's challenge type at each round and the prover's randomness type,
 for assembling the Rust backend's IOP. Includes the ζ round and terminal-vector

@@ -1,9 +1,9 @@
 import Zook.Char2.Model.Scheme
 import Review.IOPContract
 
-/-! # Structural shape of the bizook IOP transcript
+/-! # Structural shape of the zook IOP transcript
 
-The bizook protocol's prover↔verifier interaction, mapped onto the public-coin
+The zook protocol's prover↔verifier interaction, mapped onto the public-coin
 IOP round model of `Review.IOPContract`. In the IOP abstraction the two committed
 Reed–Solomon matrices are *oracles* (proof strings the verifier queries at the
 end); the Merkle roots and opening paths are the BCS/commitment compilation and
@@ -26,7 +26,7 @@ This is the corrected schedule, not yet an implementation of that Query tree. -/
 namespace Zook.Char2.Model
 open IOPContract
 
-/-- Structural parameters of a bizook transcript instance, derived from the
+/-- Structural parameters of a zook transcript instance, derived from the
 circuit and the security level: the sizes the round/challenge shape depends on. -/
 structure Params where
   /-- number of squaring triples (one `μ` challenge each) -/

@@ -2,7 +2,7 @@ import Mathlib.Algebra.Field.Defs
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Data.Fintype.Fin
 
-/-! # The efficient relation proved by bizook (`rust/bizook`)
+/-! # The efficient relation proved by zook (`rust/bizook`)
 
 Source: `rust/bizook/DESIGN.md` ("What it proves"). A prover commits to a vector
 `w ∈ K^n` (K = GF(2^128)); for a public form `a ∈ K^n` and target `b` it proves
@@ -25,7 +25,7 @@ exactly the copy of GF(2^16), which is a subfield of GF(2^128) since `16 ∣ 128
 namespace Zook.Char2.Model
 open scoped BigOperators
 
-/-- A public bizook statement over `Fin n → F`: the linear form and target, the
+/-- A public zook statement over `Fin n → F`: the linear form and target, the
 list of product triples, and the list of GF(2^16)-membership indices. The triples
 and members are fixed at commitment time (DESIGN.md). -/
 structure Statement (F : Type) (n : Nat) where
@@ -43,7 +43,7 @@ variable {F : Type} [Field F] {n : Nat}
 /-- `x ∈ GF(2^16)`, as the Frobenius fixed-point equation (characteristic two). -/
 def inGF16 (x : F) : Prop := x ^ (2 ^ 16) = x
 
-/-- The efficient relation proved by the bizook construction. -/
+/-- The efficient relation proved by the zook construction. -/
 def Rel (s : Statement F n) (w : Fin n → F) : Prop :=
   (∑ i, s.form i * w i) = s.target
     ∧ (∀ t ∈ s.triples, w t.1 * w t.2.1 = w t.2.2)

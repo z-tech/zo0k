@@ -36,7 +36,7 @@ The free `verifier`/`κ`/`C` slots make the bare statement false at arbitrary sl
 * `terminal`: the `∃ hterm` witness is S05's `target` at `C := R00.chain` (frozen `S05.Target`);
 * `knowledgeSound`, `knowledgeSound_model(_mode)`: the UNCHANGED contract predicate
   `IOP.KnowledgeSound idx.denote.Sat κ` with `κ` = the explicit declared ledger, for the frozen
-  `mkModel` at any prover slot and for `P05.bizookModelCA` / `P05.bizookModel`
+  `mkModel` at any prover slot and for `P05.zookModelCA` / `P05.zookModel`
   (`Generic.Targets.knowledgeFor`);
 * RS bundles, unconditionally: `rs_discharge` (the frozen `RS.discharge`, assembled from the
   integrated C01/C02/C03/C08), `codeHyps_rs`, `target_rs`, `knowledgeFor_rs`, and the GF(2^128)
@@ -90,13 +90,13 @@ theorem target_named (P : Params F p q) (idx : SparseIndex F p q)
       (R00.chain idx.denote P.code (P01.verifier P.code idx.denote)) ca ca2 :=
   target P idx decCol (P00.prover P.code idx.denote) ca ca2
 
-/-- the same in the P05 vocabulary (`bizookProver`, `bizookVerifier`, `bizookLedgerCA`,
-`bizookChain`) -/
+/-- the same in the P05 vocabulary (`zookProver`, `zookVerifier`, `zookLedgerCA`,
+`zookChain`) -/
 theorem s06_named_model (P : Params F p q) (idx : SparseIndex F p q)
     (decCol : ColDecoder F P.shape.level0.n P.shape.level0.K) (ca : CACounts) (ca2 : ℕ) :
-    G06R2.S06.Target P idx decCol (P05.bizookProver P idx) (P05.bizookVerifier P idx)
-      (P05.bizookLedgerCA P ca ca2) (P05.bizookChain P idx) ca ca2 :=
-  target P idx decCol (P05.bizookProver P idx) ca ca2
+    G06R2.S06.Target P idx decCol (P05.zookProver P idx) (P05.zookVerifier P idx)
+      (P05.zookLedgerCA P ca ca2) (P05.zookChain P idx) ca ca2 :=
+  target P idx decCol (P05.zookProver P idx) ca ca2
 
 /-- the UNCHANGED contract predicate `IOP.KnowledgeSound` (Review) for the frozen model at every
 prover slot, with the explicit declared ledger as `κ` -/
@@ -125,33 +125,33 @@ theorem knowledgeFor (P : Params F p q) (idx : SparseIndex F p q)
       (mkModel P idx prover (P01.verifier P.code idx.denote) (G06R2.declaredLedger ca ca2 q P.shape)) :=
   knowledgeSound P idx decCol prover ca ca2 hC hDC
 
-/-- the contract `KnowledgeSound` for `P05.bizookModelCA`, `κ` = the explicit declared ledger
+/-- the contract `KnowledgeSound` for `P05.zookModelCA`, `κ` = the explicit declared ledger
 (= the model's `bounds.knowledgeError`, by `rfl`) -/
 theorem knowledgeSound_model (P : Params F p q) (idx : SparseIndex F p q)
     (decCol : ColDecoder F P.shape.level0.n P.shape.level0.K) (ca : CACounts) (ca2 : ℕ)
     (hC : CodeHyps P.code P.shape ca ca2)
     (hDC : C07.DC P.code P.shape.level0.n P.shape.level0.K P.shape.level0.rad decCol) :
-    letI := (P05.bizookModelCA P idx ca ca2).randomFinite
-    letI := (P05.bizookModelCA P idx ca ca2).randomNonempty
-    letI := (P05.bizookModelCA P idx ca ca2).relationDecidable
-    (P05.bizookModelCA P idx ca ca2).protocol.KnowledgeSound idx.denote.Sat
+    letI := (P05.zookModelCA P idx ca ca2).randomFinite
+    letI := (P05.zookModelCA P idx ca ca2).randomNonempty
+    letI := (P05.zookModelCA P idx ca ca2).relationDecidable
+    (P05.zookModelCA P idx ca ca2).protocol.KnowledgeSound idx.denote.Sat
       (G06R2.declaredLedger ca ca2 q P.shape) :=
   knowledgeSound P idx decCol (P00.prover P.code idx.denote) ca ca2 hC hDC
 
-/-- `knowledgeFor` of `P05.bizookModelCA` -/
+/-- `knowledgeFor` of `P05.zookModelCA` -/
 theorem knowledgeFor_model (P : Params F p q) (idx : SparseIndex F p q)
     (decCol : ColDecoder F P.shape.level0.n P.shape.level0.K) (ca : CACounts) (ca2 : ℕ)
     (hC : CodeHyps P.code P.shape ca ca2)
     (hDC : C07.DC P.code P.shape.level0.n P.shape.level0.K P.shape.level0.rad decCol) :
-    Zook.Char2.Capstone.Generic.Targets.knowledgeFor (P05.bizookModelCA P idx ca ca2) :=
+    Zook.Char2.Capstone.Generic.Targets.knowledgeFor (P05.zookModelCA P idx ca ca2) :=
   knowledgeSound_model P idx decCol ca ca2 hC hDC
 
-/-- `knowledgeFor` of `P05.bizookModel P idx mode` (ledger `caOf mode`, `ca2 = n2`) -/
+/-- `knowledgeFor` of `P05.zookModel P idx mode` (ledger `caOf mode`, `ca2 = n2`) -/
 theorem knowledgeFor_model_mode (P : Params F p q) (idx : SparseIndex F p q)
     (decCol : ColDecoder F P.shape.level0.n P.shape.level0.K) (mode : G4Mode)
     (hC : CodeHyps P.code P.shape (caOf mode) P.shape.aux.n2)
     (hDC : C07.DC P.code P.shape.level0.n P.shape.level0.K P.shape.level0.rad decCol) :
-    Zook.Char2.Capstone.Generic.Targets.knowledgeFor (P05.bizookModel P idx mode) :=
+    Zook.Char2.Capstone.Generic.Targets.knowledgeFor (P05.zookModel P idx mode) :=
   knowledgeSound_model P idx decCol (caOf mode) P.shape.aux.n2 hC hDC
 
 end Generic
@@ -195,40 +195,40 @@ theorem target_rs (mode : G4Mode) (P : RSParams F p q) (idx : SparseIndex F p q)
   target P.toParams idx (C07.decColRS P) prover (caOf mode) P.shape.aux.n2 (codeHyps_rs mode P)
     (C07.c07_target P)
 
-/-- contract `knowledgeFor` of `P05.bizookModel` on every RS bundle, unconditionally -/
+/-- contract `knowledgeFor` of `P05.zookModel` on every RS bundle, unconditionally -/
 theorem knowledgeFor_rs (mode : G4Mode) (P : RSParams F p q) (idx : SparseIndex F p q) :
-    Zook.Char2.Capstone.Generic.Targets.knowledgeFor (P05.bizookModel P.toParams idx mode) :=
+    Zook.Char2.Capstone.Generic.Targets.knowledgeFor (P05.zookModel P.toParams idx mode) :=
   knowledgeFor_model_mode P.toParams idx (C07.decColRS P) mode (codeHyps_rs mode P)
     (C07.c07_target P)
 
 end RS
 
 section GF128
-/-- the same `DecidableEq` instance P05 uses for `bizookModel128` -/
+/-- the same `DecidableEq` instance P05 uses for `zookModel128` -/
 noncomputable local instance : DecidableEq Field128 := Classical.decEq _
 
-/-- GF(2^128): contract KS of `P05.bizookModel128` for every RS bundle and G-4 mode, with the
+/-- GF(2^128): contract KS of `P05.zookModel128` for every RS bundle and G-4 mode, with the
 explicit ledger `declaredLedger (caOf mode) n2 q P.shape`, unconditionally -/
 theorem knowledgeSound_128 {p q : ℕ} (P : RSParams Field128 p q) (idx : SparseIndex Field128 p q)
     (mode : G4Mode) :
-    letI := (P05.bizookModel128 P idx mode).randomFinite
-    letI := (P05.bizookModel128 P idx mode).randomNonempty
-    letI := (P05.bizookModel128 P idx mode).relationDecidable
-    (P05.bizookModel128 P idx mode).protocol.KnowledgeSound idx.denote.Sat
+    letI := (P05.zookModel128 P idx mode).randomFinite
+    letI := (P05.zookModel128 P idx mode).randomNonempty
+    letI := (P05.zookModel128 P idx mode).relationDecidable
+    (P05.zookModel128 P idx mode).protocol.KnowledgeSound idx.denote.Sat
       (G06R2.declaredLedger (caOf mode) P.shape.aux.n2 q P.shape) :=
   knowledgeSound_model P.toParams idx (C07.decColRS P) (caOf mode) P.shape.aux.n2
     (codeHyps_rs mode P) (C07.c07_target P)
 
-/-- `knowledgeFor (P05.bizookModel128 P idx mode)` for every RS bundle -/
+/-- `knowledgeFor (P05.zookModel128 P idx mode)` for every RS bundle -/
 theorem knowledgeFor_128 {p q : ℕ} (P : RSParams Field128 p q) (idx : SparseIndex Field128 p q)
     (mode : G4Mode) :
-    Zook.Char2.Capstone.Generic.Targets.knowledgeFor (P05.bizookModel128 P idx mode) :=
+    Zook.Char2.Capstone.Generic.Targets.knowledgeFor (P05.zookModel128 P idx mode) :=
   knowledgeSound_128 P idx mode
 
 /-- the SM-R profile bundle `rsParams20` (`p = 64`, `q = 2^20 - 64`) over GF(2^128) -/
 theorem knowledgeFor_128_rsParams20 (idx : SparseIndex Field128 64 (2 ^ 20 - 64)) (mode : G4Mode) :
     Zook.Char2.Capstone.Generic.Targets.knowledgeFor
-      (P05.bizookModel128 G06R2.Profiles.rsParams20 idx mode) :=
+      (P05.zookModel128 G06R2.Profiles.rsParams20 idx mode) :=
   knowledgeFor_128 _ idx mode
 
 end GF128
