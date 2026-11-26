@@ -1,4 +1,4 @@
-name = "bizook"
+name = "zook"
 version = "0.1.0"
 defaultTargets = ["Review", "Upstreaming", "Zook", "Zook.Char2", "Zook.Char2.ScheduleTests", "Review.EIDPolicyTests", "Review.EIDStructuredTests"]
 

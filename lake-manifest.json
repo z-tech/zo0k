@@ -169,6 +169,6 @@
    "inputRev": "v4.35.0",
    "inherited": true,
    "configFile": "lakefile.toml"}],
- "name": "bizook",
+ "name": "zook",
  "lakeDir": ".lake",
  "fixedToolchain": false}
