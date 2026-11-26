@@ -1,5 +1,5 @@
-"""lever2 summary: open-side rows measured by rust/bizook-pk (src/open_*.rs); [M] measured this session (machine ~14% slower than the
-recorded 1.82 ns mul-add: calibration 2.075 ns), [E] estimate/counted.  Packed Bizook, tight layout, C claim UNPROVED.  Run: python3 -B lever2_sum.py"""
+"""lever2 summary: open-side rows measured by rust/zook-pk (src/open_*.rs); [M] measured this session (machine ~14% slower than the
+recorded 1.82 ns mul-add: calibration 2.075 ns), [E] estimate/counted.  Packed Zook, tight layout, C claim UNPROVED.  Run: python3 -B lever2_sum.py"""
 cal = 1.82 / 2.075     # scale measured seconds to the recorded quiet-machine unit
 m = dict(S4_gram_messages=0.0005, S5_fold_witness=0.0177, S6_folded_kernel_1claim=0.0023, S6_folded_kernel_2claims=0.0056, later_level_folds=0.0051)
 s7 = 1.05e7 * 1.4e-9          # [E] transposed encode, counted butterflies x 1.4 ns (not built)

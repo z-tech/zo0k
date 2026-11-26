@@ -1,4 +1,4 @@
-// SCRATCH (bizook-3b): Design Q level-0 commitment at 32 or 64 lanes and rates 3/4, 2/3, 0.6, 1/2, on the Apple-tree
+// SCRATCH (zook-3b): Design Q level-0 commitment at 32 or 64 lanes and rates 3/4, 2/3, 0.6, 1/2, on the Apple-tree
 // transform kernels and the two-state leaf kernel. Message: 3 * 2^23 cells (rows of `lanes` cells) plus pad rows in the aligned
 // high block. Domain: sixteenths of the ambient standard domain 2^d (d = 20 for 64 lanes, 21 for 32), always avoiding
 // span(x^0 .. x^(d-3)) where the pad multiplier vanishes:

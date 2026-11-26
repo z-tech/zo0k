@@ -2,13 +2,13 @@
 
 > **Bar (settled by the user, 2026-11-23): see `../BAR.md`.** Compare only against the Flock profile the
 > challenge ranks (`prove_fast`, 100 bits, 436,559-byte proof): 2^18 BLAKE3 compressions, proof under
-> 500,000 bytes, zero knowledge on for Bizook. Rows against Flock Secure in sections 3 and 4 were written
+> 500,000 bytes, zero knowledge on for Zook. Rows against Flock Secure in sections 3 and 4 were written
 > before that and are **not** comparisons we use (Secure is a 120-bit profile and not part of the
 > challenge). Section 4b was corrected the same day after `../DESIGN_Q_CHECK/GRIND_PAD_CHECK.md`.
 
-Author: session `bizook-3b`, 2026-11-23, at the user's request ("rework all of those levers yourself and
-get us to at least 20%"). Everything about packed Bizook is **unproved**. This note reports
-**measurements of kernels in one benchmark program**, not a prover: there is no Bizook opening, no
+Author: session `zook-3b`, 2026-11-23, at the user's request ("rework all of those levers yourself and
+get us to at least 20%"). Everything about packed Zook is **unproved**. This note reports
+**measurements of kernels in one benchmark program**, not a prover: there is no Zook opening, no
 masks and no verifier in what was timed. Machine: Apple M1 Pro, 16 GB, one thread, BLAKE3 for Merkle
 and Fiat–Shamir, other applications running (load average 4 to 6).
 
@@ -46,8 +46,8 @@ Keep Flock's block shape exactly, and put more work in each block.
   (2^19 positions, rate about 3/4), salted leaves. The affine domain is the upper half of Flock's
   2^20 standard domain, so Flock's transform kernels compute it with absolute block indices.
 - The front-end protocol is Flock's own packed zero-check and lincheck, run for the three
-  sub-instances with shared challenges, with Bizook's masks added to the messages. The back end is
-  Bizook's.
+  sub-instances with shared challenges, with Zook's masks added to the messages. The back end is
+  Zook's.
 
 ## 3. What was measured
 
@@ -71,7 +71,7 @@ per-instance commitment switched off.
 Zero knowledge on against off: 0.031 s, 2.1% (salts and one extra hash per leaf, in a plain
 implementation).
 
-**Not in the 1.457 s:** Bizook's opening (the level-0 fold from captured statistics, later levels,
+**Not in the 1.457 s:** Zook's opening (the level-0 fold from captured statistics, later levels,
 blinded terminal), the masks, and the difference between Flock's witness generator and one for the
 4-in-3 circuit. Counted from the earlier lever-2 kernels and the mask count: opening about 0.07 to
 0.12 s, masks under a millisecond. A 4-in-3 generator computes 33% more compressions into the same
@@ -162,7 +162,7 @@ layout would bring rate 3/4 to about 700 KB, but Flock's fast leaf-hash kernel i
 512-byte kernel.
 
 **Against a Flock that adopts the same packing.** The 4-in-3 packing is an arithmetization. Flock
-could use it too; such a Flock would be about 0.75 of today's Flock, and Bizook would be at about
+could use it too; such a Flock would be about 0.75 of today's Flock, and Zook would be at about
 parity with it. The 20% to 30% is against Flock as it exists.
 
 **A new pad lemma.** The SPEC puts each column's pads in an aligned block starting at a power of two.
@@ -178,8 +178,8 @@ each sub-instance's witness over the block index (three folds, Flock's kernel); 
 it would need nine.
 
 **More unproved pieces.** The 4-in-3 circuit and its three linked sub-instances; Flock's zero-check
-(with its fixed inner constants) under Bizook's masks; the stacked-row commitment at rate 3/4 on a
-non-SPEC profile; all of packed Bizook as before.
+(with its fixed inner constants) under Zook's masks; the stacked-row commitment at rate 3/4 on a
+non-SPEC profile; all of packed Zook as before.
 
 ## 4b. Proof under the challenge's limit (bar: `../BAR.md`)
 
@@ -190,8 +190,8 @@ changes to the layout bring the size down, and a small proof-of-work brings it d
 **Narrower leaves.** With 32 lanes each opened leaf is 528 bytes instead of 1,040. Flock's fast leaf
 hashing exists only for 1,024-byte leaves (its generic path is 0.56 ns per byte against 0.35), so a
 kernel was added: the same two-state NEON kernel, generalised to leaves of any number of 64-byte blocks
-with an optional 16-byte salt block (`bizook_blake3_leafn_codegen.c`, compiled with Apple clang 21 to
-`bizook_blake3_leafn_macos.S`; derived from the tree's own `blake3_neon8_codegen.c`). It equals a
+with an optional 16-byte salt block (`zook_blake3_leafn_codegen.c`, compiled with Apple clang 21 to
+`zook_blake3_leafn_macos.S`; derived from the tree's own `blake3_neon8_codegen.c`). It equals a
 scalar reference and the stock tree bit for bit on leaves of 64 to 768 bytes (`q_leaf.rs`,
 `raw/q_leaf.txt`) and hashes 512 MiB of 512-byte leaves in 0.203 s (0.232 s salted), against 0.295 s on
 the stock path and 0.187 s for the 1,024-byte kernel.
@@ -233,7 +233,7 @@ this credit on the query term (`grinding_bits`, `ligerito.rs` `validate`); its r
 use it and spends its proof-of-work on the fold challenges instead (19/14/11/8/6/4 bits before each fold
 challenge, 3,202,032 hashes expected). Plans used here: 16 bits x 4 grinds = 262,144 hashes (8% of
 Flock's); 19 bits x 4 grinds = 2,097,152 hashes (65% of Flock's). Soundness of proof-of-work is an
-argument about the compiled protocol, not about the IOP, for Bizook as for Flock.
+argument about the compiled protocol, not about the IOP, for Zook as for Flock.
 
 Measured with Flock's own routine (`q_grind.rs`, `raw/q_grind.txt`; `FsChallenger::grind_pow`, BLAKE3,
 one thread): a 19-bit grind takes 8.2 to 9.4 ms on average (61 million hashes per second; 90th
@@ -258,9 +258,9 @@ without interference, 2.198 to 2.278 s (median 2.253 s). Quiet session of `STEP1
 Range used below: 2.12 to 2.28 s. Flock at 2^18 needs about 12 GB on this 16 GB machine and several of
 its runs were slowed by swapping; those runs are excluded (CPU-to-wall ratio below 0.97).
 
-**Whole-prover estimate** = measured part + Bizook opening 0.07 to 0.12 s (not built) + proof-of-work:
+**Whole-prover estimate** = measured part + Zook opening 0.07 to 0.12 s (not built) + proof-of-work:
 
-| Bizook layout (32 lanes, ZK on) | proof | under 500,000? | estimate | ratio to Flock 2.12 to 2.28 s |
+| Zook layout (32 lanes, ZK on) | proof | under 500,000? | estimate | ratio to Flock 2.12 to 2.28 s |
 |---|---:|---|---:|---|
 | rate 0.6, 16 bits before each query round | 459,384 | yes | 1.69 to 1.74 s | 0.74 to 0.82 |
 | rate 2/3, 19 bits before each query round | 487,097 | yes | 1.68 to 1.73 s | 0.74 to 0.82 |
@@ -279,13 +279,13 @@ because Secure is not part of the bar.
 
 Savings not yet taken, each a few hundredths of a second: generating the witness straight into the
 stacked message; passing Flock's identity-prefix contract (not engaged through `prove_fast_core`);
-replacing Flock's lincheck call by the three folds Bizook needs.
+replacing Flock's lincheck call by the three folds Zook needs.
 
 ## 4c. End to end, and the requirement that followed (2026-11-23)
 
 **First end-to-end run** (`e2e/NOTES.md`): one prover and one verifier for 2^18 BLAKE3 compressions, no
 stand-ins in the proof path. A full-size proof verifies; false witnesses, tampering and other statements
-are rejected. Bizook 1.82 s in undisturbed series (witness 0.095, randomness 0.023, message assembly 0.009,
+are rejected. Zook 1.82 s in undisturbed series (witness 0.095, randomness 0.023, message assembly 0.009,
 level-0 commitment 0.626, front end 0.919, opening 0.141), proof 465,840 to 472,464 bytes, verifier
 17.5 ms (parse 0.1, front end 1.1, opening 16.3). Flock's ranked profile on the same machine: 2.12 to
 2.28 s in clean runs, 436,559 bytes, verifier 2 to 3 ms. The machine was loaded; a quiet rerun is owed.
@@ -324,7 +324,7 @@ verifier takes 3.4 ms (median of 11 full-size proofs, 3.3 to 4.1 ms, loaded mach
 (`e2e/NOTES.md` addendum). Flock's takes 2 to 3 ms.
 
 **Work started:** specification v0.4 with profiles U06, H06 and H23 (`protocol/`); verifier profiling and
-then the opening and verifier changes (Coordinator 1's workers, `rust/bizook-pk`); commitment path speed
+then the opening and verifier changes (Coordinator 1's workers, `rust/zook-pk`); commitment path speed
 (leaf hashing fused into the transform pass, a faster generator for salts and pads, rate 2/3) in
 `commit/`. Nothing in this section is a result until the end-to-end program is rebuilt and rerun.
 
@@ -344,7 +344,7 @@ then the opening and verifier changes (Coordinator 1's workers, `rust/bizook-pk`
 3. The three z-folds for the lincheck claims through Flock's stripe kernel, and the reduction of the
    six claims to one hidden linear claim.
 4. The commitment (the benchmark's code, plus pads from real randomness and a proper salted leaf).
-5. Bizook's opening for this layout, from the statistics Flock's kernels already return
+5. Zook's opening for this layout, from the statistics Flock's kernels already return
    (`ProveCore::s_hat_v_ab`, `s_hat_v_c`), then the later levels and the blinded terminal.
 6. The verifier, and tests: false witness, tampered proof, wrong block count.
 
@@ -355,7 +355,7 @@ then the opening and verifier changes (Coordinator 1's workers, `rust/bizook-pk`
   proof-of-work accounting (supersedes `q_sizes.py`, kept for the record). `q_grind.rs`: proof-of-work cost with
   Flock's own routine.
   `q_lock.rs`: the three front ends in lockstep on one transcript, with a check against single-instance runs.
-- `bizook_blake3_leafn_codegen.c`, `bizook_blake3_leafn_macos.S`: the leaf-hashing kernel for 32-lane leaves.
+- `zook_blake3_leafn_codegen.c`, `zook_blake3_leafn_macos.S`: the leaf-hashing kernel for 32-lane leaves.
 - `apple_tree_scratch.patch`: every change made to the Apple tree (`Layr-Labs/flock-challenge` at
   `13f9c4b2`, the copy under `/private/tmp/flock_apple/build`): the `ranked_m` gate helper, two
   functions of the transform made public, the twiddle table limit raised to 2^21, a benchmark-only

@@ -37,7 +37,7 @@ gives: the contract has no efficiency clause, so the type alone would not stop a
 from computing a witness from `(cs, x)` by search (G06 review, M03 CONCERN). Here `Psi` is NOT free:
 it is M02's explicit SPEC §7.4/§9 algebra `M02.psi` (readY, frontRun/sigma1/muBatch/foldStep/
 switchKernel/sigma2Next recomputation, `enc`), which performs no search; this is checked
-syntactically in `evidence/M03/Audit.lean` (the transitive definition closure of `sim` mentions no
+syntactically in `the design notes` (the transitive definition closure of `sim` mentions no
 satisfiability predicate/decision procedure and no choice operator). The full efficiency claim is
 the B01/H02 audit item and is not claimed here.
 

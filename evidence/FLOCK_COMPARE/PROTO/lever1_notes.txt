@@ -1,4 +1,4 @@
-lever 1 notes (2026-11-23). Packed Bizook, the tight layout, masked-C and the masked front end are UNPROVED. [M] measured, [E] estimate.
+lever 1 notes (2026-11-23). Packed Zook, the tight layout, masked-C and the masked front end are UNPROVED. [M] measured, [E] estimate.
 Raw: lever1_witness.txt, lever1_zerocheck.txt (single thread, medians of 7 after warm-up, wall and CPU, shared machine load 2.6-5).
 No edit to vendor/flock-core or any file outside src/tight.rs, src/zc_fused.rs (+ one `pub mod zc_fused;` line in lib.rs), examples/lever1_*.rs, tests/zc_fused.rs.
 

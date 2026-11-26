@@ -1,7 +1,7 @@
 """LEVER 3 (A): level-0 profile and error budget for T44 with level 0 at rate 2/3 on a union of three cosets (n0 = 3 * 2^18).
 [COMP] exact rationals from the SPEC generator's own functions (g03_params._sm_finish, reludr_delta, min_t), imported READ-ONLY;
 the level-0 domain size n0 is an explicit input (3 * 2^18 is not a power of two; the SPEC rule 2^ceil(log2 .) cannot express it).
-Packed Bizook, the three-coset level 0 and the tight layout are UNPROVED; the ledger formulas assume an RS code on a 2^d affine
+Packed Zook, the three-coset level 0 and the tight layout are UNPROVED; the ledger formulas assume an RS code on a 2^d affine
 domain (see lever3_report.md section A3): for n0 = 3 * 2^18 the level-0 terms are [COMP] under an UNCHECKED analogy.
 Run: python3 -B evidence/FLOCK_COMPARE/PROTO/lever3_profile.py   (needs profile25.py / shapes_probe.py in the parent directory)
 """

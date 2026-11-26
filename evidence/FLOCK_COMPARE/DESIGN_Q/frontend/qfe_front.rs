@@ -1,5 +1,5 @@
 // Design Q FRONT END (PROTOCOL_Q steps 2 to 9, INTERFACES rows 2 to 14): prover, the verifier's recomputation, and checks.
-// UNPROVED PROTOTYPE. Packed Bizook and Design Q have no proof; a passing check is evidence of completeness and of the algebra only.
+// UNPROVED PROTOTYPE. Packed Zook and Design Q have no proof; a passing check is evidence of completeness and of the algebra only.
 //
 // Layers:
 //   generic core   `Zc` (masked zero-check adapter: combines three sub-instance kernels' messages, adds the masks) and `tail`

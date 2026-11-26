@@ -179,7 +179,7 @@ end Search
 
 Transcription of SPEC v3.3 §2.2 "Q4 rule for LAY-DP" + §13 ("least `λ_q ≥ 101` with
 `Σκ ≤ 2^-100` under the row's ledger, stop at `K_s ≤ 512`") and of its generator
-`evidence/G03/checks/g03_params.py` `sm_profile(p, q, 4, 512, λ, rule="dp", smr=True)` /
+`the design notes` `sm_profile(p, q, 4, 512, λ, rule="dp", smr=True)` /
 `sm_budgeted`:
 * `μ_s = 4` (`m_s = 16`) at every level; `N1 = q + 3ℓ + 1`, `ℓ = ⌈log₂(p+q)⌉` (interface `N1`, `ell`);
 * `B_0 :=` the largest power of two `≤ ⌈N1/16⌉`; `C_0 := ⌈max(0, N1 − 16 B_0)/16⌉`;

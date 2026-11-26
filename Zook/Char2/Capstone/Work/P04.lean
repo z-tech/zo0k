@@ -638,7 +638,7 @@ section Pre
 variable {F : Type} [Field F] [Fintype F] [DecidableEq F] {p q : ℕ}
 
 /-- the rev-4 body of `G06R2.P04.Target` (no `Adm` premise), verbatim from
-`evidence/G06/TargetsRev2.rev4.lean` -/
+`the design notes` -/
 def preP04 [CharP F 2] (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) {sh : Shape}
     (prover : ProverFn F p q sh) (verifier : QueryFn F p q sh)
     (decisionCore : (Fin p → F) → Proofs F p q sh → Chals F p q sh → Bool)

@@ -18,7 +18,7 @@ definition to be substituted), i.e. `declaredLedger ca ca2 q P.shape` (integrate
 `H00`/`H04` hard-code). **The target is NOT true for an arbitrary `κ`**: `not_target_zero` proves
 `¬ S04.Target P cs b (fun _ _ => 0) ca ca2` whenever `CodeHyps b P.shape ca ca2` holds (the λ row at
 round `ℓ+3` fails at value `0`, S03 `lam_row_zero_false`), and `CodeHyps` is inhabited for every RS
-bundle (evidence/S04/FrozenCheck.lean). Delivered (namespace `Zook.Char2.Capstone.S04`):
+bundle (the design notes). Delivered (namespace `Zook.Char2.Capstone.S04`):
 
 * `round_cases`      — I02's round partition refined by the frozen kinds: every round
                        `1 ≤ r ≤ k` is exactly one of τ (1), ε (2), α_j (`j+2`), λ (`ℓ+3`), η (`ℓ+4`),

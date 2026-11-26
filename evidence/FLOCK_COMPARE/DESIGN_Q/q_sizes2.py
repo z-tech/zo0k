@@ -1,7 +1,7 @@
 """Design Q proof sizes against the settled bar (../BAR.md): proof under 500,000 bytes at 100 bits.
 Replaces the grinding model of q_sizes.py, which GRIND_PAD_CHECK.md found too generous.
 
-Accounting used here (per term, as Flock's `validate` does, but with Bizook's stricter summed ledger):
+Accounting used here (per term, as Flock's `validate` does, but with Zook's stricter summed ledger):
     sum over rounds i of  eps_i * 2^-g_i  <=  2^-100
 where g_i is the number of proof-of-work bits ground immediately before round i's verifier message.
 Only the query rounds get proof-of-work (one grind per level: the switch round of every level but the
@@ -10,7 +10,7 @@ Cost of a plan = sum over grinds of 2^g expected hashes, compared with the ranke
 6*2^19 + 3*(2^14 + 2^11 + 2^8 + 2^6 + 2^4) = 3,202,032 hashes.
 
 [C] SPEC generator (G03/checks/g03_params.py via ../DESIGN_Q_CHECK/qprofile.py, imported read-only),
-[E] byte model (qprofile.bytes_model). Packed Bizook and Design Q are UNPROVED.
+[E] byte model (qprofile.bytes_model). Packed Zook and Design Q are UNPROVED.
 Run: python3 -I -B q_sizes2.py"""
 import importlib.util, sys, math
 sys.dont_write_bytecode = True

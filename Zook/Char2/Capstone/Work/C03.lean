@@ -30,7 +30,7 @@ Route (factor 1, ArkLib `51a35e41`; no new assumption):
   (`ProximityGap.rs_mcaError_le_of_le_relUDR`, `0 < δ ≤ relUDR`);
 * `ℝ≥0∞ → ℚ` through I00 (`prEvent_le_coe_iff_seedProb_le`), then `ℚ → ℕ` (count `≤ n`).
 
-The four T2 bridges of `evidence/G03_proximity/PROXIMITY.md`:
+The four T2 bridges of `the design notes`:
 * (i)  event ↔ supremum: `isMCA_of_far_of_close`, `prEvent_lineClose_le` (`le_iSup`);
 * (ii) code identification: C01 `range_levelCode` / `range_auxCode`, consumed by
   `encI_mem_interleaved` / `exists_encI_of_mem_interleaved` (row-wise interleaving =

@@ -26,7 +26,7 @@ column-union) is just the choice of `ca`: `caFactor1` / `caColumnUnion` below.  
 discharged later by C03/C06 (`CodeHyps ... ca ca2`), never here.
 
 Definitions are statement-for-statement the frozen `G06R2.kappaProfile / kappaCaseSplit /
-declaredLedger / caOf`; `evidence/V02a/FrozenCheck.lean` proves each agrees with the frozen
+declaredLedger / caOf`; `the design notes` proves each agrees with the frozen
 one by `rfl`.
 -/
 

@@ -3,7 +3,7 @@
 
 This is an executable specification, not a fast or a secure implementation: the query counts are toy
 values, the transcript hash is SHA-256, Merkle paths are sent in full, and everything is dense.
-Packed Bizook and Design Q are UNPROVED; a passing test is evidence of completeness and of the
+Packed Zook and Design Q are UNPROVED; a passing test is evidence of completeness and of the
 algebra only.  Section numbers ("step n") refer to PROTOCOL_Q.md.
 
 Run the tests:   python3 -I -B test_ref_q.py

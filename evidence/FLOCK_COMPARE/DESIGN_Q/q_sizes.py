@@ -1,10 +1,10 @@
 """SUPERSEDED by q_sizes2.py (2026-11-23): the grinding model below credits every round and is too generous
 (see ../DESIGN_Q_CHECK/GRIND_PAD_CHECK.md). Kept for the record; do not quote its grinding columns.
-Design Q proof-size exploration (session bizook-3b). Imports the independent checker's generator wrapper and byte model
+Design Q proof-size exploration (session zook-3b). Imports the independent checker's generator wrapper and byte model
 read-only (../DESIGN_Q_CHECK/qprofile.py, which imports G03/checks/g03_params.py). [C] SPEC generator, [E] byte model.
 Knobs: level-0 lanes (64/32/16), level-0 rate, later-level rate (1/4, 1/8, 1/16), terminal limit, grinding bits.
 Grinding model: with g bits of proof-of-work, the ledger target is 2^-(100-g) (every round term may be 2^g larger).
-Packed Bizook and Design Q are UNPROVED. Run: python3 -I -B q_sizes.py"""
+Packed Zook and Design Q are UNPROVED. Run: python3 -I -B q_sizes.py"""
 import importlib.util, sys, math
 sys.dont_write_bytecode = True
 from fractions import Fraction as Q

@@ -1,4 +1,4 @@
-LEVER 3 notes: level 0 at rate 2/3 on three cosets (T44). Everything about packed Bizook is UNPROVED. [M] measured, [C] computed with the
+LEVER 3 notes: level 0 at rate 2/3 on three cosets (T44). Everything about packed Zook is UNPROVED. [M] measured, [C] computed with the
 SPEC generator (exact rationals, lever3_profile.py/.out), [E] estimate, [U] unchecked.
 
 == A. Profile / error budget [C] (lever3_profile.out; generator = g03_params._sm_finish with an explicit level-0 length n0) ==
@@ -29,7 +29,7 @@ Obligations that change: C01 range_levelCode / INJ (family with explicit d); U/C
 n-K+1, any n points; a restriction lemma); C03 CA: ArkLib `rs_mcaError_le_of_le_relUDR` (BCIKS20/EpsCa.lean:179, hypotheses `{ι : Type}
 [Fintype ι] {domain : ι ↪ F}`, bound n/|F|, any injective domain, no power-of-two or smoothness hypothesis; `rs_mcaError_le_johnsonExceptionCount`
 CapacityBounds.lean:192 likewise "any domain") covers a non-power-of-two Fin n -> F embedding, so the NUMERIC CA term is available;
-what is [U] is Bizook's re-instantiation of C03 (Work/C03.lean bridges ii-iv use rsFam/levelCode at n=2^d). PAD/C08 (affine_highPad_uniform):
+what is [U] is Zook's re-instantiation of C03 (Work/C03.lean bridges ii-iv use rsFam/levelCode at n=2^d). PAD/C08 (affine_highPad_uniform):
 viewed as the prefix x < 3*2^18 of the d=20 affine domain, PAD for the punctured code follows by restricting rows (injective rows into Fin n
 embed into Fin 2^20), so the reviewer's "new PAD lemma" reduces to a restriction corollary IF the lemma quantifies over all rows of the full
 affine domain [U]; stated for a union of cosets of a 2^18 subspace it would be new. Decoder (E_B: Berlekamp-Welch/Gao) works for any distinct points.

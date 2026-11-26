@@ -4,7 +4,7 @@ import Mathlib.FieldTheory.Finite.Basic
 /-!
 # F07: generic-parameter lifts of the foundational adapters
 
-Audit companion: `evidence/F07/AUDIT.md`.
+Audit companion: `the design notes`.
 
 The main target (`Zook.Char2.Capstone.Generic`, F06) is parameterized over a field `F` with
 `[CharP F 2]`; GF(2^128) (`Field128`) is a concrete corollary. This module

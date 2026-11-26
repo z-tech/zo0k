@@ -10,7 +10,7 @@ import ArkLib.Data.CodingTheory.ReedSolomon
 /-!
 # G06 DRAFT (against Interfaces REVISION 2, code-generic) — typed leaf targets for `B^sm[Σ]`
 
-Scratch file under `evidence/G06_draft/`; imports the rev-2 interface draft compiled to an olean
+Scratch file under `the design notes/`; imports the rev-2 interface draft compiled to an olean
 (see COMMANDS.txt: `lean -o …/G06Rev2/InterfacesRev2.olean`, then `LEAN_PATH+=…`).
 GENERIC targets are stated against the abstract code record (`CodeFam`, `LevelCode`, `CodeHyps`);
 the novel-basis RS code is an INSTANCE (namespace `RS`) that discharges U/INJ/CA/PAD.
@@ -39,22 +39,22 @@ Conventions.
 * Characteristic two (rev 3, REVIEW D5): a section `variable [CharP F 2]` is DROPPED by Lean from
   every `def` whose body does not use it. Every char-2 target therefore carries an EXPLICIT
   `[CharP F 2]` binder (or takes `P : Params`, whose type carries it). Regression check: re-run
-  `evidence/G06_review/lean/SigDump.lean`.
+  `the design notes`.
 
-Revision 3 (2026-11-20; change log `evidence/G06/REV3_CHANGELOG.md`) applies
-`evidence/G06_review/REVIEW.md` §4: D1 (H04 over RSParams slot families), D2 (I04 premises),
+Revision 3 (2026-11-20; change log `the design notes`) applies
+`the design notes` §4: D1 (H04 over RSParams slot families), D2 (I04 premises),
 D3 (S06/I06 `C07.DC`), D4 (V04 = exhibited profiles + explicit admissible-N), D5 (explicit
 `[CharP F 2]`), and the P00 pins (non-blocking). The non-blocking restatement of
 I05/I06/S05/P02/P03/P04/M07 over `P : Params` is NOT applied: integrated frozen checks
-(`evidence/R00/FrozenCheck.lean`, `evidence/M02/FrozenCheck.lean`) instantiate them with free
+(`the design notes`, `the design notes`) instantiate them with free
 `cs`/`b`/`sh`; they carry an explicit `[CharP F 2]` instead.
 
-Revision 5 (2026-11-20; change log `evidence/G06/REV5_CHANGELOG.md`): shape admissibility
+Revision 5 (2026-11-20; change log `the design notes`): shape admissibility
 `Adm p q sh` (the clause `P.adm` gives H00/S01) is an explicit premise of `P02.Target`,
 `P03.Target`, `P04.Target` and `M05.unif` (hence `M05.Target`), which are false without it
 (`Work/P03.lean` `p03_target_false`/`p02_target_false`; paper counterexamples for P04/M05 in the
 change log). `M07.Target` is false for the same reasons but is NOT edited: the integrated
-`evidence/M03/FrozenCheck.lean` pins its unfolding by `rfl` (coordinator decision pending).
+`the design notes` pins its unfolding by `rfl` (coordinator decision pending).
 -/
 
 open IOPContract
@@ -63,7 +63,7 @@ open scoped BigOperators
 
 namespace G06R2
 
-/-! ## 1. Named-extractor infrastructure (VERBATIM from `evidence/G04_final/NamedExtractor.lean`
+/-! ## 1. Named-extractor infrastructure (VERBATIM from `the design notes`
 and `TargetForm.lean`; namespace renamed `G04Final` → `G06Draft`).  Producer of the repo copy:
 G06 (coordinator), consumers S05/S06/I04/I05/I07. -/
 
@@ -1495,7 +1495,7 @@ namespace M07
 
 omit [CharP F 2] in
 /-- M07 (rev 6: premise `Adm p q sh` added — without admissibility the target is false for the same reasons as P02/P03/M05.unif; rev 3: explicit `[CharP F 2]`). The free `cs`/`b`/`{sh}` are KEPT in rev 3 (REVIEW §4
-non-blocking item NOT applied): `evidence/M02/FrozenCheck.lean` instantiates this target with
+non-blocking item NOT applied): `the design notes` instantiates this target with
 `(cs, b, sh)` arguments; H00/M08 instantiate at `cs := idx.denote`, `b := P.code`, `sh := P.shape`. -/
 def Target [CharP F 2] (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) {sh : Shape} (b : CodeFam F)
     (prover : ProverFn F p q sh) (verifier : QueryFn F p q sh)
@@ -1702,7 +1702,7 @@ namespace P02
 
 omit [CharP F 2] in
 /-- P02 (rev 3: explicit `[CharP F 2]`, REVIEW D5. The free `cs`/`b`/`{sh}` are KEPT — REVIEW §4
-non-blocking restatement over `P : Params` NOT applied: `evidence/R00/FrozenCheck.lean` instantiates
+non-blocking restatement over `P : Params` NOT applied: `the design notes` instantiates
 this target with `(idx.denote, paramsGeneric.code, …)`; H00-level users pass `idx.denote`, `P.code`, `P.shape`.)
 Rev 5: premise `Adm p q sh` (= what H00/S01 get from `P.adm`) added FIRST. Without it the target is
 FALSE: `Work/P03.lean` `p02_target_false` (no-level shape `⟨[], ⟨0,4,0,1⟩⟩`, `p = q = 0`, identity
@@ -1722,7 +1722,7 @@ namespace P03
 omit [CharP F 2] in
 /-- includes `r = k`, where `C k = decision` (R00.Last): this is where completeness lands
 (rev 3: explicit `[CharP F 2]`, REVIEW D5. The free `cs`/`b`/`{sh}` are KEPT — REVIEW §4
-non-blocking restatement over `P : Params` NOT applied: `evidence/R00/FrozenCheck.lean` instantiates
+non-blocking restatement over `P : Params` NOT applied: `the design notes` instantiates
 this target with `(idx.denote, paramsGeneric.code, …)`; H00-level users pass `idx.denote`, `P.code`, `P.shape`.)
 Rev 5: premise `Adm p q sh` (= what H00/S01 get from `P.adm`) added FIRST. Without it the target is
 FALSE: `Work/P03.lean` `p03_target_false` (no-level shape `⟨[], ⟨0,4,0,1⟩⟩`, `p = q = 0`, identity
@@ -1742,7 +1742,7 @@ namespace P04
 
 omit [CharP F 2] in
 /-- P04 (rev 3: explicit `[CharP F 2]`; free `cs`/`{sh}` KEPT because
-`evidence/M02/FrozenCheck.lean` instantiates it with `(cs, sh)`; H00 uses `idx.denote`, `P.shape`).
+`the design notes` instantiates it with `(cs, sh)`; H00 uses `idx.denote`, `P.shape`).
 Rev 5: premise `Adm p q sh` added FIRST. Without it the first conjunct is FALSE at the P03
 no-level instance: the verifier reads the blinder cell `µ'`; the honest one is
 `⟨g_a,k'⟩ + ⟨g2,σ2⟩` (P00 `muPrimeH`, = 0 there), while `Ψ` derives
@@ -1803,7 +1803,7 @@ namespace I05
 
 omit [CharP F 2] in
 /-- I05 (rev 3: explicit `[CharP F 2]`, REVIEW D5. The free `cs`/`b`/`{sh}` are KEPT — REVIEW §4
-non-blocking restatement over `P : Params` NOT applied: `evidence/R00/FrozenCheck.lean` instantiates
+non-blocking restatement over `P : Params` NOT applied: `the design notes` instantiates
 this target with `(idx.denote, paramsGeneric.code, …)`; H00-level users pass `idx.denote`, `P.code`, `P.shape`.) -/
 def Target [CharP F 2] (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) {sh : Shape} (b : CodeFam F)
     (decCol : ColDecoder F sh.level0.n sh.level0.K) (prover : ProverFn F p q sh)
@@ -1834,7 +1834,7 @@ def RoundStep {sh : Shape} (C : ClaimFamily F p q sh) (κ : Ledger F p) (n : ℕ
 omit [CharP F 2] in
 /-- I06 closure. Rev 3 (REVIEW D3, §4 item 3): premise `C07.DC b sh.level0.n sh.level0.K
 sh.level0.rad decCol` added after `CodeHyps b sh ca ca2`; explicit `[CharP F 2]` (D5). The
-"preferably over `P : Params`" restatement is NOT applied: `evidence/R00/FrozenCheck.lean`
+"preferably over `P : Params`" restatement is NOT applied: `the design notes`
 instantiates this target with `(idx.denote, paramsGeneric.code, …)`. -/
 def Target [CharP F 2] (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) {sh : Shape} (b : CodeFam F)
     (decCol : ColDecoder F sh.level0.n sh.level0.K) (C : ClaimFamily F p q sh) (κ : Ledger F p)
@@ -1974,7 +1974,7 @@ namespace S05
 omit [CharP F 2] in
 /-- `full`: acceptance forces a valid extraction or a chain bad event
 (rev 3: explicit `[CharP F 2]`, REVIEW D5. The free `cs`/`b`/`{sh}` are KEPT — REVIEW §4
-non-blocking restatement over `P : Params` NOT applied: `evidence/R00/FrozenCheck.lean` instantiates
+non-blocking restatement over `P : Params` NOT applied: `the design notes` instantiates
 this target with `(idx.denote, paramsGeneric.code, …)`; H00-level users pass `idx.denote`, `P.code`, `P.shape`.) -/
 def Target [CharP F 2] (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) {sh : Shape} (b : CodeFam F)
     (decCol : ColDecoder F sh.level0.n sh.level0.K) (prover : ProverFn F p q sh)
@@ -2142,7 +2142,7 @@ clause) over GF(2^128).
 **NOT A RELEASED CARD (rev 3, REVIEW D4).** With `rule :=` the SPEC v3.3 Q4/SM-R rule this
 statement is FALSE: the SPEC's own generator yields no LAY-DP/RS-admissible shape (`κ_s > B_s` at
 some level) at `p = 64`, `N = 2^5 … 2^15, 2^17, 2^18, 2^21, 2^22`, and at small `q`
-(`evidence/G06_review/scripts/smr_rule_sweep.out`, `smr_rule_confirm.out`). The SPEC §2.2 / §13.4
+(`the design notes`, `smr_rule_confirm.out`). The SPEC §2.2 / §13.4
 claim of coverage for every `N ≤ 2^24` is refuted. The amended rule (or the restriction to the
 exact admissible-`N` set) is a SPEC-owner / user decision; until then the V04 card is
 `RS.V04profile` (exhibited sizes) together with `RS.admissibleN`. The statement is kept, with its
@@ -2199,7 +2199,7 @@ noncomputable local instance : DecidableEq Field128 := Classical.decEq _
 rev 7: the slot families now take `idx` as well (P05 worker, Lean lemma `h04_protocol_indep_idx` + paper argument: without it the protocol is the same for every index, so completeness at a satisfiable index contradicts round-by-round knowledge soundness at an unsatisfiable one, making H04 false for every slot choice).
 
 No free model (rev 2's `ModelFamily128` slot made the target satisfiable by a non-Zook.Char2
-sat-oracle model, `evidence/G06_review/lean/H04Vacuous.lean`): the model is the FROZEN
+sat-oracle model, `the design notes`): the model is the FROZEN
 `mkModel P.toParams idx (prover P) (verifier P) κ` with the declared ledger, built from SLOT
 families over `RSParams` (`prover` P00, `verifier` P01, `decCol` C07/RS.C07, `C` R00,
 `Psi`/`canon` M02). Conclusion = H00's: the contract capstone, the named extractor `E_B` and the

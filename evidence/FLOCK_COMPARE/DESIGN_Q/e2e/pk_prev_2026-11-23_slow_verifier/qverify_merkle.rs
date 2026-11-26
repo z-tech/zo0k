@@ -1,6 +1,6 @@
 //! qverify: salted leaves, Merkle forests and multiproof checking for Design Q's oracles.
 //!
-//! LEAF-HASH SEMANTIC (must agree with `DESIGN_Q/q_commit2.rs` / the `bizook_blake3_leafn` kernel, `leafn_reference` in
+//! LEAF-HASH SEMANTIC (must agree with `DESIGN_Q/q_commit2.rs` / the `zook_blake3_leafn` kernel, `leafn_reference` in
 //! `apple_tree_scratch.patch`): the leaf is the BLAKE3 chaining value (non-root) of the single chunk `row || salt`, the salt a final
 //! 16-byte block (block length 16, zero padded) carrying CHUNK_END. For a row of `64 nb` bytes this is exactly what the kernel computes;
 //! for any other row length (the 16-byte cells of W2, G2, G_a: `cell || salt` is one 32-byte block) it is the same standard BLAKE3
@@ -163,7 +163,7 @@ mod tests {
 
     fn rng(s: &mut u64) -> u64 { *s = s.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407); *s >> 33 }
 
-    /// scalar BLAKE3 reference of the `bizook_blake3_leafn` kernel (copied from `leafn_reference` in `apple_tree_scratch.patch`)
+    /// scalar BLAKE3 reference of the `zook_blake3_leafn` kernel (copied from `leafn_reference` in `apple_tree_scratch.patch`)
     fn leafn_reference(row: &[u8], salt: Option<&[u8; 16]>) -> Hash {
         const IV: [u32; 8] = [0x6A09E667, 0xBB67AE85, 0x3C6EF372, 0xA54FF53A, 0x510E527F, 0x9B05688C, 0x1F83D9AB, 0x5BE0CD19];
         const SCHED: [[usize; 16]; 7] = [

@@ -1,5 +1,5 @@
 //! qopen_prover: the OPENING prover of Design Q (SPEC v3.4 section 7.1 `P^sm`, from the first fold round to the blinded terminal), on
-//! the level-0 oracle committed by the front end (`q_commit2.rs`). UNPROVED prototype: packed Bizook and Design Q have no proof.
+//! the level-0 oracle committed by the front end (`q_commit2.rs`). UNPROVED prototype: packed Zook and Design Q have no proof.
 //!
 //! INTERFACE (what the front end must hand over; nothing else is read):
 //!   * `QOpenProver::new(shape, rng, aux_f2)`: samples the fold-mask coins `M_s`, the W2 pads, builds W2 and returns its root

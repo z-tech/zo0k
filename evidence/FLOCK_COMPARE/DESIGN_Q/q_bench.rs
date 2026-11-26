@@ -1,7 +1,7 @@
-// SCRATCH (bizook-3b): "Design Q" composite timing on the Apple-tree kernels.
+// SCRATCH (zook-3b): "Design Q" composite timing on the Apple-tree kernels.
 // Stand-in circuit: three independent Flock BLAKE3 instances of 2^16 blocks each (Flock-shaped blocks, m = 30). In Design Q the
 // same three block arrays hold 2^18 tight compressions (4 per block triple); the kernels below do not depend on the circuit, only
-// on the block shape, so this times the real kernels at the real shapes. NOT a prover: no Bizook opening, no masks, no verifier.
+// on the block shape, so this times the real kernels at the real shapes. NOT a prover: no Zook opening, no masks, no verifier.
 // Flow timed (one thread): 3x witness generation -> one combined salted level-0 commitment (64 lanes, rows 3*2^17 + pads, affine
 // domain of 2^19 positions, rate about 3/4; or three cosets of 2^18, rate about 1/2) -> 3x (round-1 AB projection, zero-check,
 // lincheck) through prove_fast_core with Flock's own per-instance commitment switched off (Q_SKIP_L0_COMMIT).

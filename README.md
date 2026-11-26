@@ -1,22 +1,24 @@
-# Zook — a formally verified characteristic-two instantiation
+# Zook — a formally verified zero-knowledge IOP, with a Flock-competitive implementation
 
-A Lean 4 formalization of the Zook zero-knowledge IOP, targeting the shared
-[IOP contract](Review/IOPContract.lean). This repository proves the **characteristic-two
-instantiation** (`Zook.Char2`); it is not a new construction — Zook supports characteristic 2,
-so `Zook.Char2` is the concrete, proved specialization of the paper's construction.
+This repository contains three things and nothing else:
 
-## The claim
+1. **The Lean formalization of Zook** (`Zook.Char2`) — a machine-checked proof of the construction.
+2. **The Rust implementation of Zook** (`rust/zook`) — the prover/verifier benchmarked against Flock.
+3. **The Flock benchmark** (`evidence/FLOCK_COMPARE`) — how the implementation is measured against the
+   Flock challenge workload.
 
-**Theorem** (`Zook.Char2.Capstone.H04All.corollary_profileAll`, in
-[`Zook/Char2/Capstone/Work/H04All.lean`](Zook/Char2/Capstone/Work/H04All.lean)):
+The goal is to eventually verify the Rust binary against the Lean formalization.
+
+## The verified claim
+
+**Theorem** `Zook.Char2.Capstone.H04All.corollary_profileAll`
+([`Zook/Char2/Capstone/Work/H04All.lean`](Zook/Char2/Capstone/Work/H04All.lean)):
 
 > Premise-free, over GF(2^128), for all sizes `2^16 … 2^24`, the named model `zookModel128`
 > satisfies the contract capstone **+** round-by-round knowledge soundness (named straight-line
 > extractor `E_B`, native state function) **+** HVZK with error 0 (named simulator `zookSim`).
 
-`corollary_profileAll_both` covers both G-4 ledger modes.
-
-## Reproduce the verification
+Reproduce:
 
 ```
 lake build
@@ -24,29 +26,21 @@ lake env lean -c 'import Zook.Char2.Capstone.Work.H04All
 #print axioms Zook.Char2.Capstone.H04All.corollary_profileAll'
 ```
 
-Expected: build completes (4107 jobs); the axiom report is exactly
+Expected: the build completes, and the axiom report is exactly
 `[propext, Classical.choice, Quot.sound]` — no `sorry`, no `native_decide`, no custom axiom.
 
 ## Layout
 
-- [`Zook/Char2/`](Zook/Char2/): the proved characteristic-two instantiation (the main development);
-  the capstone is under `Zook/Char2/Capstone/`, the backend model under `Zook/Char2/Model/`.
-- [`Zook/`](Zook/) (top level): the generic Zook paper scaffold — unproved target propositions, kept
-  for reference; it has no `Fulfils`/capstone proof.
-- [`Review/IOPContract.lean`](Review/IOPContract.lean): the shared completeness, knowledge-soundness,
-  HVZK and query-bound definitions.
-- [`Upstreaming/`](Upstreaming/): proved transfer along relation encodings.
-- `rust/`: implementations and benchmarks (crate `zook3`; the `bz3_*` C-ABI symbols and BLAKE3 wire
-  tags are kept fixed only where protocol/proof-byte compatibility requires it).
+- [`Zook/Char2/`](Zook/Char2/): the Lean formalization (`Capstone/` = the capstone, `Model/` = the
+  backend model). [`Review/`](Review/) and [`Upstreaming/`](Upstreaming/) are its shared dependencies
+  (the IOP contract, R1CS relation, transfer lemmas).
+- [`rust/zook/`](rust/zook/): the Rust implementation benchmarked against Flock.
+- [`evidence/FLOCK_COMPARE/`](evidence/FLOCK_COMPARE/): the benchmark — `DESIGN_Q/e2e/NOTES.md` has the
+  end-to-end result, `BAR.md` the measurement bar, `challenge_page/` the Flock reference.
 
-## Out of scope of the theorem above
+## Out of scope of the verified theorem
 
-- **Compiled cryptographic security** (Fiat-Shamir / Merkle / BCS): the result is at the ideal-IOP level.
-- **Implementation correspondence**: the Rust prover is not tied to the Lean model by a refinement proof.
-- **The packed Boolean front-end** used for the Flock benchmark is beyond the Zook paper and is currently
-  **unverified engineering** (see `evidence/FLOCK_COMPARE/DESIGN_Q/PACKED_VERIFICATION_PLAN.md`).
-- The checked theorem is the **characteristic-two, unique-decoding instantiation**; the paper also covers
-  list decoding over any ring/module.
-
-See [STATUS.txt](STATUS.txt) for the full obligation map and historical record, and
-[README.txt](README.txt) for build details.
+- Compiled cryptographic security (Fiat-Shamir / Merkle / BCS): the result is at the ideal-IOP level.
+- Rust ↔ Lean correspondence: the implementation is not yet tied to the Lean model by a refinement proof.
+- The packed Boolean front-end used for the benchmark is an engineering layer beyond the proved IOP.
+- The checked theorem is the characteristic-two, unique-decoding instantiation.

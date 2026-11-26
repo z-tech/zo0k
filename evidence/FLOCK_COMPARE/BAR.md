@@ -1,12 +1,12 @@
 # The benchmark bar. SETTLED by the user on 2026-11-23. Do not reopen.
 
-The Bizook paper compares against **the Flock Challenge on snark.fast, by the challenge's own rules**:
+The Zook paper compares against **the Flock Challenge on snark.fast, by the challenge's own rules**:
 
 1. **Workload:** 2^18 = 262,144 BLAKE3 compressions.
 2. **Proof size:** under 500,000 bytes.
 3. **Security:** what Flock's verifier accepts at its 100-bit setting.
 
-**The claim:** Bizook proves this workload faster than Flock, and Bizook's proof is zero knowledge.
+**The claim:** Zook proves this workload faster than Flock, and Zook's proof is zero knowledge.
 Flock's is not.
 
 The user's words:
@@ -37,7 +37,7 @@ So, on top of the challenge's rules:
 | Which Flock? | The one the challenge ranks: `prove_fast` with the ranked parameter file `m32_fast.toml` (`target_security_bits = 100`). Its proof is 436,559 bytes on our runs; the challenge README says 436 to 438 kB. |
 | What proof size do we need? | At most Flock's 436,559 bytes (user, 2026-11-23, section above). The challenge's own limit is 500,000 bytes. |
 | What about Flock "Secure" (120-bit, 650,247 bytes) and "Slim"? | Not part of the challenge. They are never the bar and never a comparison row. |
-| Zero knowledge on or off for Bizook? | On, in the headline number. |
+| Zero knowledge on or off for Zook? | On, in the headline number. |
 | Which track? | Apple Silicon (user, 2026-11-23). No x86 run is needed. |
 | How much faster? | Target: at least 20% (user, 2026-11-22). Estimates never count as meeting it. |
 
@@ -50,7 +50,7 @@ profile?", "what proof size do we need?". They are answered above.
 - Both provers on the same machine in the same session. Our runs so far: the user's M1 Pro (16 GB), one
   thread, GPU off. The challenge's official runner is an M3 Max with 10 performance cores; its
   leaderboard numbers are context, not our measurement.
-- Bizook is a different protocol with its own verifier, so rule 3 means: the same 100-bit target,
+- Zook is a different protocol with its own verifier, so rule 3 means: the same 100-bit target,
   counted no more generously than Flock's own parameter check.
 
 ## How Flock's check counts 100 bits
@@ -65,7 +65,7 @@ From `crates/flock-core/src/pcs/ligerito.rs` (`validate`), read 2026-11-23:
   query-phase proof-of-work, fold proof-of-work of 19 / 14 / 11 / 8 / 6 / 4 bits ground before each fold
   challenge (6 at the first level, 3 at each later level, about 3.2 million hashes in total).
 
-Bizook's ledger requires the **sum** of all terms to be at most 2^-100, which is stricter than Flock's
+Zook's ledger requires the **sum** of all terms to be at most 2^-100, which is stricter than Flock's
 per-term rule.
 
 ## Sources (copies kept in `challenge_page/` so they survive a reboot)
@@ -82,4 +82,4 @@ per-term rule.
   across 100 fresh worker runs, with every proof checked by the pinned trusted verifier." The 500,000-byte
   limit appears there in the submission notes ("Proof ≤ 500,000 bytes", "stay under 500,000 bytes").
 
-Recorded by session bizook-3b. Relayed to Coordinator 1 the same day.
+Recorded by session zook-3b. Relayed to Coordinator 1 the same day.

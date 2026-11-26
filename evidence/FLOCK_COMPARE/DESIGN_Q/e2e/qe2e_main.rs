@@ -1,5 +1,5 @@
 // Design Q END TO END: one zero-knowledge prover and one verifier for 2^18 tight BLAKE3 compressions, assembled from the separately
-// checked components. UNPROVED PROTOTYPE: packed Bizook and Design Q have no proof; passing tests show completeness and that the
+// checked components. UNPROVED PROTOTYPE: packed Zook and Design Q have no proof; passing tests show completeness and that the
 // listed corruptions are rejected, nothing more.
 //
 //   PROVER    compression inputs -> 4-in-3 witness (q4_triple.rs) -> level-0 message (body | 271 fresh pad rows | 6 carried rows with
@@ -21,7 +21,7 @@
 
 include!("/Users/zitek/Documents/GitHub/bizook/evidence/FLOCK_COMPARE/DESIGN_Q/e2e/qe2e_fe.rs");
 
-// copies of the opening crate's modules (rust/bizook-pk/src), compiled against the scratch tree's flock-core
+// copies of the opening crate's modules (rust/zook-pk/src), compiled against the scratch tree's flock-core
 #[path = "/Users/zitek/Documents/GitHub/bizook/evidence/FLOCK_COMPARE/DESIGN_Q/e2e/pk/open_stat.rs"] #[allow(dead_code, unused_imports, unused_variables, unused_mut)] mod open_stat;
 #[path = "/Users/zitek/Documents/GitHub/bizook/evidence/FLOCK_COMPARE/DESIGN_Q/e2e/pk/open_sigma.rs"] #[allow(dead_code, unused_imports, unused_variables, unused_mut)] mod open_sigma;
 #[path = "/Users/zitek/Documents/GitHub/bizook/evidence/FLOCK_COMPARE/DESIGN_Q/e2e/pk/qopen_code.rs"] #[allow(dead_code, unused_imports, unused_variables, unused_mut)] mod qopen_code;
@@ -59,7 +59,7 @@ const C0ROWS: usize = 6;
 const K0: usize = B0 + KAPPA0 + C0ROWS;
 const NCOIN: usize = 163;
 const LOG_D: usize = 21;
-const DOMAIN_LABEL: &[u8] = b"bizook-design-q-e2e-v0";
+const DOMAIN_LABEL: &[u8] = b"zook-design-q-e2e-v0";
 
 // ---------------------------------------------------------------------------------------------------------------------------------
 // Statement
@@ -71,7 +71,7 @@ struct Circuit<'a> { tr: Transpose<'a>, pin: usize }
 /// of its input cells, so 384 calls with unit vectors in the bit positions give every column of both transposed matrices.
 fn circuit_digest(c: &Circuit) -> [u8; 32] {
     let mut h = blake3::Hasher::new();
-    h.update(b"bizook-design-q circuit v0: A_T^T and B_T^T by row batches of 128, then the pin");
+    h.update(b"zook-design-q circuit v0: A_T^T and B_T^T by row batches of 128, then the pin");
     for b in 0..3 * KB / 128 {
         let mut v = vec![Z0; 3 * KB];
         for i in 0..128 { v[128 * b + i] = fx(1u128 << i); }

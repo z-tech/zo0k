@@ -2,10 +2,10 @@ import Zook.Char2.Capstone.GenericTargets
 import Mathlib.FieldTheory.Finite.GaloisField
 
 /-!
-# G05 — data interfaces for `B^sm[Σ]` (coordinator-installed; revision pinned in evidence/G05/)
+# G05 — data interfaces for `B^sm[Σ]` (coordinator-installed; revision pinned in the design notes/)
 
-Companion of `evidence/G05_draft/G05_DRAFT.md`. NOT a repo module; nothing imports it.
-Target: `evidence/G03/SPEC.md` **v3.2** (sha256 425ca711…; G03 integrated per coordinator):
+Companion of `the design notes`. NOT a repo module; nothing imports it.
+Target: `the design notes` **v3.2** (sha256 425ca711…; G03 integrated per coordinator):
 small-mask family `B^sm[Σ]`, layout **LAY-DP** at every level (`body | κ_s pads | carried`),
 `W2` pad-first, invariants INV-1..INV-7. Proposed final home `Zook.Char2.Bsm.*`; installed by coordinator as Zook.Char2.Capstone.Interfaces.
 

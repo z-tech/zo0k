@@ -1,5 +1,5 @@
 // Design Q "4-in-3": witness generator, lincheck transpose and zero-check feed for the tight BLAKE3 triple circuit.
-// UNPROVED PROTOTYPE (packed Bizook, the tight circuit and the triple layout are not covered by any proof). ORIGINAL code; it uses
+// UNPROVED PROTOTYPE (packed Zook, the tight circuit and the triple layout are not covered by any proof). ORIGINAL code; it uses
 // Flock only through public items (F128, Compression, blake3_compress, scratch pool, the 8 x 64 bit transpose of flock_core::bits,
 // prove_fast_core, zerocheck::verify).
 // Circuit and slot map: CIRCUIT_Q.md and circuit_q.py (the checker; it writes the matrices and test vectors read here).

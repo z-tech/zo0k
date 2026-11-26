@@ -2,7 +2,7 @@
 
 Written 2026-11-23. Bar: `../../BAR.md` (settled). Design: `../DESIGN_Q.md` sections 2, 4, 5.
 
-**Status: unproved prototype.** Nothing about packed Bizook is proved, and neither is anything here: the tight
+**Status: unproved prototype.** Nothing about packed Zook is proved, and neither is anything here: the tight
 circuit, the triple layout, the single shared constant, and the use of Flock's zero-check on it. What is
 *checked by programs* is listed in section 7. Every timing below is a measurement on a shared, noisy machine
 (Apple M1 Pro, one thread, load average 7 to 24 during the runs); estimates are marked as estimates.
@@ -295,7 +295,7 @@ Verified by the programs above (commands in `run_checks.sh`):
 Not verified, not built, or not proved:
 
 - soundness of the tight circuit (that the rows force the true carries and outputs), of the single shared
-  constant and its pin, and of anything in packed Bizook;
+  constant and its pin, and of anything in packed Zook;
 - the lincheck for the triple (only its transpose map exists), shared challenges, masks, commitment, opening,
   verifier;
 - the generator at sizes other than a multiple of 8 triples; non-aarch64 targets use the plain generator;

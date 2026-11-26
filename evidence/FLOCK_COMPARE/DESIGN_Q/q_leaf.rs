@@ -1,4 +1,4 @@
-// SCRATCH (bizook-3b): check the sixteen-leaf NEON kernel for n-block (optionally salted) leaves against a scalar reference and
+// SCRATCH (zook-3b): check the sixteen-leaf NEON kernel for n-block (optionally salted) leaves against a scalar reference and
 // against the stock Merkle tree, then time it at 512-byte leaves.
 use flock_core::hash::HashKind;
 use flock_core::merkle;

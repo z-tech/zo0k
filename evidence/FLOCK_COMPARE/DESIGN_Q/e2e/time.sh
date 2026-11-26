@@ -1,5 +1,5 @@
 #!/bin/sh
-# Timing session: Bizook Design Q end to end, then Flock's ranked profile, then Bizook again; same shell, single thread.
+# Timing session: Zook Design Q end to end, then Flock's ranked profile, then Zook again; same shell, single thread.
 # Usage: ./time.sh <tag> [runs=9]      outputs: raw/time_<tag>_{q1,flock,q2}.txt
 D=$(cd "$(dirname "$0")/.." && pwd)
 SC=${SC:-/private/tmp/claude-502/-Users-zitek-Documents-GitHub-bizook/a05e1007-173e-47e2-ac33-eac9a9001843/scratchpad}

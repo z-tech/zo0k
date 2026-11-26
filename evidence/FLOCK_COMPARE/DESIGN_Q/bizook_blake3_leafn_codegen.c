@@ -2,7 +2,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// SCRATCH (bizook-3b): source for bizook_blake3_leafn_macos.S, derived from blake3_neon8_codegen.c (same primitives).
+// SCRATCH (zook-3b): source for zook_blake3_leafn_macos.S, derived from blake3_neon8_codegen.c (same primitives).
 // Original header: Source for blake3_neon8_macos.S. This translation unit is intentionally
 // self-contained so the checked-in assembly can be reproduced with Apple
 // clang without depending on Cargo's copy of the BLAKE3 C sources.
@@ -154,7 +154,7 @@ static inline void store_cv4(uint32x4_t h[8], uint8_t *out) {
 // block zero, CHUNK_END on the last block, no ROOT). With `salts != NULL` (16 bytes per leaf, contiguous) each leaf is the
 // chunk `row || salt`: the salt is a final block of length 16, zero padded, carrying CHUNK_END.
 __attribute__((visibility("hidden")))
-void bizook_blake3_hash8_neon_leafn(const uint8_t *data, const uint8_t *salts,
+void zook_blake3_hash8_neon_leafn(const uint8_t *data, const uint8_t *salts,
                                     uint8_t *out, size_t groups, size_t nb) {
   const size_t leaf = nb * 64;
   for (size_t group = 0; group < groups; group++) {

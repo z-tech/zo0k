@@ -12,7 +12,7 @@ Task M04 ("Prove joint sumcheck/response prefix simulation"), against the FROZEN
   `G06R2.M04.Target obs := ltri ∧ front obs ∧ gadget obs ∧ ∀ s, fold obs s`   (`[CharP F 2]`)
 
 instantiated at the integrated slot `obs := M02.obsOf (P00.prover b cs)` (the core vector of the
-honest transcript of the P00 prover; the coordinator's instantiation, `evidence/M02/CLOSURE.txt`).
+honest transcript of the P00 prover; the coordinator's instantiation, `the design notes`).
 
 Contents.
 

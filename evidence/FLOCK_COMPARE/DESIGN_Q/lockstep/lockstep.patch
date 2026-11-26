@@ -6,7 +6,7 @@ diff -ru a/crates/flock-core/src/scratch.rs b/crates/flock-core/src/scratch.rs
  static SPARSE_NTT_DATA_SCRATCH: Mutex<Option<Vec<F128>>> = Mutex::new(None);
  
 +// ---------------------------------------------------------------------------
-+// SCRATCH (bizook-3b, lockstep): opt-in per-thread scratch arenas.
++// SCRATCH (zook-3b, lockstep): opt-in per-thread scratch arenas.
 +//
 +// A thread that never calls [`set_thread_arena`] is in arena 0, which is the
 +// process-global pool set above/below, exactly as before (the only added work

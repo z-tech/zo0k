@@ -4,7 +4,7 @@ import Zook.Char2.Capstone.Work.V04
 # V04All — the SPEC v3.4 profiles at ALL nine sizes `N = 2^16 … 2^24` (`p = 64`) over GF(2^128)
 
 Extension of V04 (`Zook.Char2/Capstone/Work/V04.lean`, five exhibited sizes, SPEC v3.3.1 rule `μ_s = 4`)
-to the SPEC v3.4 profile table (`evidence/G03/SPEC.md` v3.4, sha `35819ee0…`, §2.2 and §13.1;
+to the SPEC v3.4 profile table (`the design notes` v3.4, sha `35819ee0…`, §2.2 and §13.1;
 user decisions §29.2/§29.4/§29.5: Q4 reading (A), every `N = 2^k`, `16 ≤ k ≤ 24`, `p = 64`, one
 profile meeting `2^-100` under BOTH G-4 ledgers, `λ_q = 103` at 2^24).
 
@@ -141,7 +141,7 @@ end Data
 
 /-! ## 2. The SPEC v3.4 rule (option (a): per-level `μ_s`) as a Lean function
 
-Transcription of `evidence/G03/checks/g03_params.py` (sha `377b7d82…`) `sm_profile(p, q, mu=4,
+Transcription of `the design notes` (sha `377b7d82…`) `sm_profile(p, q, mu=4,
 Tmax=512, lam, rule="dpmu")` + `_sm_finish` and `sm_budgeted_both` (SPEC v3.4 §2.2 items 1–6):
 * `level(msg, mu_s, nsize)` ↦ `fixLevel λ msg nsize`: `κ = 1`; loop: `K = msg + κ`,
   `n = 2^⌈log₂ 4·(nsize or K)⌉`; `n ≤ K` → `None`; `rad = ⌊(n − K)/2⌋`; `rad = 0` (`δ = 0`) → `None`;

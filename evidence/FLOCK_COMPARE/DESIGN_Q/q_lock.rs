@@ -1,4 +1,4 @@
-// SCRATCH (bizook-3b): Design Q front end on ONE transcript.
+// SCRATCH (zook-3b): Design Q front end on ONE transcript.
 // The three sub-instances (2^16 Flock-shaped blocks each, m = 30) run Flock's own round-1 projection, zero-check and lincheck
 // (`prove_fast_core`, per-instance commitment switched off) in LOCKSTEP: every verifier challenge is drawn once, after all three
 // instances have sent their messages for that round, and handed to all three. This is how the prover computes the zero-check of

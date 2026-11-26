@@ -6,9 +6,9 @@ import Upstreaming.NovelBasis
 /-!
 # Interfaces REVISION 2 (DRAFT, G06 drafter) — code-generic `B^sm[Σ]`
 
-Scratch proposal under `evidence/G06_draft/`; the coordinator installs it as
+Scratch proposal under `the design notes/`; the coordinator installs it as
 `Zook.Char2/Capstone/Interfaces.lean` rev 2 (namespace `Zook.Char2.Bsm`; here `Zook.Char2.Bsm2`) with a
-consumer recheck. Checked by `lake env lean evidence/G06_draft/InterfacesRev2.lean`.
+consumer recheck. Checked by `lake env lean the design notes`.
 
 What changes against rev 1 (sha `0be60aff…`):
 * **Codes are abstract.** A code family is generator rows `CodeFam F := (n : ℕ+) → (K : ℕ) →
@@ -226,7 +226,7 @@ noncomputable def decSpec (C : CodeFam F) (n : ℕ+) (K m rad : ℕ) (y : Fin n 
 
 end CodeOps
 
-/-- **Per-level code record** (coordinator spec; aligned with `evidence/G05_codegeneric`
+/-- **Per-level code record** (coordinator spec; aligned with `the design notes`
 `LevelCode`): block length, dimension, generator rows, pad region, radius. -/
 structure LevelCode (F : Type) where
   n : ℕ+

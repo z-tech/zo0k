@@ -29,7 +29,7 @@ Two layers.
 
 `G06R2.M01.Target` elaborates as `{F : Type} → [Field F] → Prop`: the section's `[CharP F 2]` is
 NOT captured by the definition. Characteristic two is therefore a premise of `target`; it is
-necessary (SM1 fails over `ZMod 3`, see `evidence/M01/FrozenCheck.lean`).
+necessary (SM1 fails over `ZMod 3`, see `the design notes`).
 -/
 
 namespace Zook.Char2.Capstone.M01.Generic

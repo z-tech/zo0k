@@ -1,4 +1,4 @@
-diff -ru -x *.S -x bizook_blake3_leafn_codegen.c build/crates/flock-core/src/lib.rs /private/tmp/claude-502/-Users-zitek-Documents-GitHub-bizook/a05e1007-173e-47e2-ac33-eac9a9001843/scratchpad/fa/crates/flock-core/src/lib.rs
+diff -ru -x *.S -x zook_blake3_leafn_codegen.c build/crates/flock-core/src/lib.rs /private/tmp/claude-502/-Users-zitek-Documents-GitHub-bizook/a05e1007-173e-47e2-ac33-eac9a9001843/scratchpad/fa/crates/flock-core/src/lib.rs
 --- build/crates/flock-core/src/lib.rs	2026-11-23 11:01:48
 +++ /private/tmp/claude-502/-Users-zitek-Documents-GitHub-bizook/a05e1007-173e-47e2-ac33-eac9a9001843/scratchpad/fa/crates/flock-core/src/lib.rs	2026-11-23 12:49:24
 @@ -497,3 +497,13 @@
@@ -7,7 +7,7 @@ diff -ru -x *.S -x bizook_blake3_leafn_codegen.c build/crates/flock-core/src/lib
  }
 +
 +
-+/// EXPERIMENT (bizook-3b scratch): widen the ranked-shape gates from `m == 32`
++/// EXPERIMENT (zook-3b scratch): widen the ranked-shape gates from `m == 32`
 +/// to the sizes listed in `FLOCK_WIDE_M` (comma separated), default only 32.
 +pub fn ranked_m(m: usize) -> bool {
 +    static SET: std::sync::LazyLock<Vec<usize>> = std::sync::LazyLock::new(|| {
@@ -15,7 +15,7 @@ diff -ru -x *.S -x bizook_blake3_leafn_codegen.c build/crates/flock-core/src/lib
 +    });
 +    m == 32 || SET.contains(&m)
 +}
-diff -ru -x *.S -x bizook_blake3_leafn_codegen.c build/crates/flock-core/src/lincheck/kernels/aarch64.rs /private/tmp/claude-502/-Users-zitek-Documents-GitHub-bizook/a05e1007-173e-47e2-ac33-eac9a9001843/scratchpad/fa/crates/flock-core/src/lincheck/kernels/aarch64.rs
+diff -ru -x *.S -x zook_blake3_leafn_codegen.c build/crates/flock-core/src/lincheck/kernels/aarch64.rs /private/tmp/claude-502/-Users-zitek-Documents-GitHub-bizook/a05e1007-173e-47e2-ac33-eac9a9001843/scratchpad/fa/crates/flock-core/src/lincheck/kernels/aarch64.rs
 --- build/crates/flock-core/src/lincheck/kernels/aarch64.rs	2026-11-23 11:01:48
 +++ /private/tmp/claude-502/-Users-zitek-Documents-GitHub-bizook/a05e1007-173e-47e2-ac33-eac9a9001843/scratchpad/fa/crates/flock-core/src/lincheck/kernels/aarch64.rs	2026-11-23 12:49:24
 @@ -1608,7 +1608,7 @@
@@ -27,7 +27,7 @@ diff -ru -x *.S -x bizook_blake3_leafn_codegen.c build/crates/flock-core/src/lin
          && k_log == 14
          // 11_313 / 11_249 = the ranked BLAKE3 root stripe widths
          // (`lincheck::RootStripe`; 11_249 also drops the fixed block_len/flags
-diff -ru -x *.S -x bizook_blake3_leafn_codegen.c build/crates/flock-core/src/lincheck.rs /private/tmp/claude-502/-Users-zitek-Documents-GitHub-bizook/a05e1007-173e-47e2-ac33-eac9a9001843/scratchpad/fa/crates/flock-core/src/lincheck.rs
+diff -ru -x *.S -x zook_blake3_leafn_codegen.c build/crates/flock-core/src/lincheck.rs /private/tmp/claude-502/-Users-zitek-Documents-GitHub-bizook/a05e1007-173e-47e2-ac33-eac9a9001843/scratchpad/fa/crates/flock-core/src/lincheck.rs
 --- build/crates/flock-core/src/lincheck.rs	2026-11-23 11:01:48
 +++ /private/tmp/claude-502/-Users-zitek-Documents-GitHub-bizook/a05e1007-173e-47e2-ac33-eac9a9001843/scratchpad/fa/crates/flock-core/src/lincheck.rs	2026-11-23 12:49:24
 @@ -970,7 +970,7 @@
@@ -57,19 +57,19 @@ diff -ru -x *.S -x bizook_blake3_leafn_codegen.c build/crates/flock-core/src/lin
  }
  
  #[allow(clippy::too_many_arguments)]
-diff -ru -x *.S -x bizook_blake3_leafn_codegen.c build/crates/flock-core/src/merkle/blake3_neon_apple.rs /private/tmp/claude-502/-Users-zitek-Documents-GitHub-bizook/a05e1007-173e-47e2-ac33-eac9a9001843/scratchpad/fa/crates/flock-core/src/merkle/blake3_neon_apple.rs
+diff -ru -x *.S -x zook_blake3_leafn_codegen.c build/crates/flock-core/src/merkle/blake3_neon_apple.rs /private/tmp/claude-502/-Users-zitek-Documents-GitHub-bizook/a05e1007-173e-47e2-ac33-eac9a9001843/scratchpad/fa/crates/flock-core/src/merkle/blake3_neon_apple.rs
 --- build/crates/flock-core/src/merkle/blake3_neon_apple.rs	2026-11-23 11:01:48
 +++ /private/tmp/claude-502/-Users-zitek-Documents-GitHub-bizook/a05e1007-173e-47e2-ac33-eac9a9001843/scratchpad/fa/crates/flock-core/src/merkle/blake3_neon_apple.rs	2026-11-23 14:13:01
 @@ -20,6 +20,36 @@
      fn flock_blake3_hash8_neon_1024(data: *const u8, out: *mut u8, groups: usize);
  }
  
-+// SCRATCH (bizook-3b): the same two-state kernel generalised to `nb`-block leaves with an optional 16-byte salt block
-+// (source: bizook_blake3_leafn_codegen.c, compiled with Apple clang 21 -O3 -mcpu=apple-m1, local labels renamed).
-+core::arch::global_asm!(include_str!("bizook_blake3_leafn_macos.S"), options(raw));
++// SCRATCH (zook-3b): the same two-state kernel generalised to `nb`-block leaves with an optional 16-byte salt block
++// (source: zook_blake3_leafn_codegen.c, compiled with Apple clang 21 -O3 -mcpu=apple-m1, local labels renamed).
++core::arch::global_asm!(include_str!("zook_blake3_leafn_macos.S"), options(raw));
 +
 +unsafe extern "C" {
-+    fn bizook_blake3_hash8_neon_leafn(data: *const u8, salts: *const u8, out: *mut u8, groups: usize, nb: usize);
++    fn zook_blake3_hash8_neon_leafn(data: *const u8, salts: *const u8, out: *mut u8, groups: usize, nb: usize);
 +}
 +
 +/// Hash complete groups of eight contiguous `nb`-block leaves (optionally salted, 16 bytes per leaf) with the two-state
@@ -89,7 +89,7 @@ diff -ru -x *.S -x bizook_blake3_leafn_codegen.c build/crates/flock-core/src/mer
 +    };
 +    // SAFETY: each group reads exactly 8 * 64 * nb data bytes (and 8 * 16 salt bytes when present) and writes 8 * 32 bytes.
 +    unsafe {
-+        bizook_blake3_hash8_neon_leafn(data.as_ptr(), sp, out.as_mut_ptr().cast(), groups, nb);
++        zook_blake3_hash8_neon_leafn(data.as_ptr(), sp, out.as_mut_ptr().cast(), groups, nb);
 +    }
 +    groups * 8
 +}
@@ -111,7 +111,7 @@ diff -ru -x *.S -x bizook_blake3_leafn_codegen.c build/crates/flock-core/src/mer
 +    groups * 16
 +}
 +
-+/// SCRATCH (bizook-3b): hash complete groups of sixteen contiguous leaves of `nb` 64-byte blocks each, every leaf one BLAKE3
++/// SCRATCH (zook-3b): hash complete groups of sixteen contiguous leaves of `nb` 64-byte blocks each, every leaf one BLAKE3
 +/// chunk (counter zero, `CHUNK_START` on block zero, `CHUNK_END` on the last block, no `ROOT`), i.e. the chaining value upstream
 +/// `hash_many::<{64 * nb}>` returns. With `salts = Some(s)` (16 bytes per leaf, contiguous), each leaf is the chunk
 +/// `row || salt`: the salt is a final 16-byte block (block length 16, zero padded) and carries `CHUNK_END` instead.
@@ -231,14 +231,14 @@ diff -ru -x *.S -x bizook_blake3_leafn_codegen.c build/crates/flock-core/src/mer
              let output = out.as_mut_ptr().cast::<u8>().add(group * 16 * 32);
              store_cv4(&mut v0, output);
              store_cv4(&mut v1, output.add(4 * 32));
-diff -ru -x *.S -x bizook_blake3_leafn_codegen.c build/crates/flock-core/src/merkle.rs /private/tmp/claude-502/-Users-zitek-Documents-GitHub-bizook/a05e1007-173e-47e2-ac33-eac9a9001843/scratchpad/fa/crates/flock-core/src/merkle.rs
+diff -ru -x *.S -x zook_blake3_leafn_codegen.c build/crates/flock-core/src/merkle.rs /private/tmp/claude-502/-Users-zitek-Documents-GitHub-bizook/a05e1007-173e-47e2-ac33-eac9a9001843/scratchpad/fa/crates/flock-core/src/merkle.rs
 --- build/crates/flock-core/src/merkle.rs	2026-11-23 11:01:48
 +++ /private/tmp/claude-502/-Users-zitek-Documents-GitHub-bizook/a05e1007-173e-47e2-ac33-eac9a9001843/scratchpad/fa/crates/flock-core/src/merkle.rs	2026-11-23 14:13:01
 @@ -867,6 +867,118 @@
      merkle_tree_from_prehashed_level(tree, num_leaves, kind, sub_log)
  }
  
-+/// SCRATCH (bizook-3b): BLAKE3 Merkle tree over `num_leaves` leaves of `leaf_size` bytes (a multiple of 64, at most 960), each
++/// SCRATCH (zook-3b): BLAKE3 Merkle tree over `num_leaves` leaves of `leaf_size` bytes (a multiple of 64, at most 960), each
 +/// leaf hashed as the single chunk `row || salt` when `salts` is given (16 bytes per leaf) or `row` otherwise, through the
 +/// sixteen-leaf NEON kernel. `num_leaves` must be a power of two and at least 16. Apple AArch64 only.
 +#[cfg(all(target_arch = "aarch64", target_os = "macos"))]
@@ -282,7 +282,7 @@ diff -ru -x *.S -x bizook_blake3_leafn_codegen.c build/crates/flock-core/src/mer
 +    merkle_tree_from_prehashed_leaves(tree, num_leaves, HashKind::Blake3)
 +}
 +
-+/// SCRATCH (bizook-3b): scalar reference for one leaf of [`merkle_tree_leafn`] (test oracle).
++/// SCRATCH (zook-3b): scalar reference for one leaf of [`merkle_tree_leafn`] (test oracle).
 +pub fn leafn_reference(row: &[u8], salt: Option<&[u8; 16]>) -> Hash {
 +    const IV: [u32; 8] = [0x6A09E667, 0xBB67AE85, 0x3C6EF372, 0xA54FF53A, 0x510E527F, 0x9B05688C, 0x1F83D9AB, 0x5BE0CD19];
 +    const SCHED: [[usize; 16]; 7] = [
@@ -353,7 +353,7 @@ diff -ru -x *.S -x bizook_blake3_leafn_codegen.c build/crates/flock-core/src/mer
  /// Compute the full Merkle tree (flat layout, see module docs) for `data`
  /// split into `num_leaves` equal-sized leaves, hashed under `kind`.
  pub fn merkle_tree(data: &[u8], num_leaves: usize, kind: HashKind) -> Vec<Hash> {
-diff -ru -x *.S -x bizook_blake3_leafn_codegen.c build/crates/flock-core/src/ntt/additive_ntt_f128.rs /private/tmp/claude-502/-Users-zitek-Documents-GitHub-bizook/a05e1007-173e-47e2-ac33-eac9a9001843/scratchpad/fa/crates/flock-core/src/ntt/additive_ntt_f128.rs
+diff -ru -x *.S -x zook_blake3_leafn_codegen.c build/crates/flock-core/src/ntt/additive_ntt_f128.rs /private/tmp/claude-502/-Users-zitek-Documents-GitHub-bizook/a05e1007-173e-47e2-ac33-eac9a9001843/scratchpad/fa/crates/flock-core/src/ntt/additive_ntt_f128.rs
 --- build/crates/flock-core/src/ntt/additive_ntt_f128.rs	2026-11-23 11:01:48
 +++ /private/tmp/claude-502/-Users-zitek-Documents-GitHub-bizook/a05e1007-173e-47e2-ac33-eac9a9001843/scratchpad/fa/crates/flock-core/src/ntt/additive_ntt_f128.rs	2026-11-23 13:04:22
 @@ -101,7 +101,7 @@
@@ -383,7 +383,7 @@ diff -ru -x *.S -x bizook_blake3_leafn_codegen.c build/crates/flock-core/src/ntt
          &self,
          sub_data: &mut [F128],
          num_ntts: usize,
-diff -ru -x *.S -x bizook_blake3_leafn_codegen.c build/crates/flock-core/src/pcs/commit.rs /private/tmp/claude-502/-Users-zitek-Documents-GitHub-bizook/a05e1007-173e-47e2-ac33-eac9a9001843/scratchpad/fa/crates/flock-core/src/pcs/commit.rs
+diff -ru -x *.S -x zook_blake3_leafn_codegen.c build/crates/flock-core/src/pcs/commit.rs /private/tmp/claude-502/-Users-zitek-Documents-GitHub-bizook/a05e1007-173e-47e2-ac33-eac9a9001843/scratchpad/fa/crates/flock-core/src/pcs/commit.rs
 --- build/crates/flock-core/src/pcs/commit.rs	2026-11-23 11:01:48
 +++ /private/tmp/claude-502/-Users-zitek-Documents-GitHub-bizook/a05e1007-173e-47e2-ac33-eac9a9001843/scratchpad/fa/crates/flock-core/src/pcs/commit.rs	2026-11-23 12:49:24
 @@ -484,7 +484,7 @@
@@ -395,7 +395,7 @@ diff -ru -x *.S -x bizook_blake3_leafn_codegen.c build/crates/flock-core/src/pcs
          && params.log_inv_rate == 1
          && params.log_batch_size == 6
          && params.profile == crate::pcs::ligerito::LigeritoProfile::Fast
-diff -ru -x *.S -x bizook_blake3_leafn_codegen.c build/crates/flock-core/src/scratch.rs /private/tmp/claude-502/-Users-zitek-Documents-GitHub-bizook/a05e1007-173e-47e2-ac33-eac9a9001843/scratchpad/fa/crates/flock-core/src/scratch.rs
+diff -ru -x *.S -x zook_blake3_leafn_codegen.c build/crates/flock-core/src/scratch.rs /private/tmp/claude-502/-Users-zitek-Documents-GitHub-bizook/a05e1007-173e-47e2-ac33-eac9a9001843/scratchpad/fa/crates/flock-core/src/scratch.rs
 --- build/crates/flock-core/src/scratch.rs	2026-11-23 11:01:48
 +++ /private/tmp/claude-502/-Users-zitek-Documents-GitHub-bizook/a05e1007-173e-47e2-ac33-eac9a9001843/scratchpad/fa/crates/flock-core/src/scratch.rs	2026-11-23 15:03:34
 @@ -687,7 +687,7 @@
@@ -407,7 +407,7 @@ diff -ru -x *.S -x bizook_blake3_leafn_codegen.c build/crates/flock-core/src/scr
          let acc = take_lincheck_acc(16384);
          give_lincheck_acc(acc, 16384);
          let mut eq = take_lincheck_eq(16384);
-diff -ru -x *.S -x bizook_blake3_leafn_codegen.c build/crates/flock-core/src/zerocheck/multilinear.rs /private/tmp/claude-502/-Users-zitek-Documents-GitHub-bizook/a05e1007-173e-47e2-ac33-eac9a9001843/scratchpad/fa/crates/flock-core/src/zerocheck/multilinear.rs
+diff -ru -x *.S -x zook_blake3_leafn_codegen.c build/crates/flock-core/src/zerocheck/multilinear.rs /private/tmp/claude-502/-Users-zitek-Documents-GitHub-bizook/a05e1007-173e-47e2-ac33-eac9a9001843/scratchpad/fa/crates/flock-core/src/zerocheck/multilinear.rs
 --- build/crates/flock-core/src/zerocheck/multilinear.rs	2026-11-23 11:01:48
 +++ /private/tmp/claude-502/-Users-zitek-Documents-GitHub-bizook/a05e1007-173e-47e2-ac33-eac9a9001843/scratchpad/fa/crates/flock-core/src/zerocheck/multilinear.rs	2026-11-23 12:49:24
 @@ -2398,7 +2398,7 @@
@@ -437,7 +437,7 @@ diff -ru -x *.S -x bizook_blake3_leafn_codegen.c build/crates/flock-core/src/zer
                          && r.unit_bytes == 8192 && chunk_ab_bytes.is_multiple_of(r.unit_bytes)
                          && periodic_padding && pair_in_block_mask == 127
                          && useful_pairs_inclusive == 121 && pair_idx_base.is_multiple_of(128)
-diff -ru -x *.S -x bizook_blake3_leafn_codegen.c build/crates/flock-core/src/zerocheck/univariate_skip_optimized.rs /private/tmp/claude-502/-Users-zitek-Documents-GitHub-bizook/a05e1007-173e-47e2-ac33-eac9a9001843/scratchpad/fa/crates/flock-core/src/zerocheck/univariate_skip_optimized.rs
+diff -ru -x *.S -x zook_blake3_leafn_codegen.c build/crates/flock-core/src/zerocheck/univariate_skip_optimized.rs /private/tmp/claude-502/-Users-zitek-Documents-GitHub-bizook/a05e1007-173e-47e2-ac33-eac9a9001843/scratchpad/fa/crates/flock-core/src/zerocheck/univariate_skip_optimized.rs
 --- build/crates/flock-core/src/zerocheck/univariate_skip_optimized.rs	2026-11-23 11:01:48
 +++ /private/tmp/claude-502/-Users-zitek-Documents-GitHub-bizook/a05e1007-173e-47e2-ac33-eac9a9001843/scratchpad/fa/crates/flock-core/src/zerocheck/univariate_skip_optimized.rs	2026-11-23 12:49:24
 @@ -1717,9 +1717,9 @@
@@ -479,7 +479,7 @@ diff -ru -x *.S -x bizook_blake3_leafn_codegen.c build/crates/flock-core/src/zer
          r2_c_capture_store(&c_inner);
      }
      let recovered_ab = recover_identity_prefix.then(|| {
-diff -ru -x *.S -x bizook_blake3_leafn_codegen.c build/crates/flock-core/src/zerocheck.rs /private/tmp/claude-502/-Users-zitek-Documents-GitHub-bizook/a05e1007-173e-47e2-ac33-eac9a9001843/scratchpad/fa/crates/flock-core/src/zerocheck.rs
+diff -ru -x *.S -x zook_blake3_leafn_codegen.c build/crates/flock-core/src/zerocheck.rs /private/tmp/claude-502/-Users-zitek-Documents-GitHub-bizook/a05e1007-173e-47e2-ac33-eac9a9001843/scratchpad/fa/crates/flock-core/src/zerocheck.rs
 --- build/crates/flock-core/src/zerocheck.rs	2026-11-23 11:01:48
 +++ /private/tmp/claude-502/-Users-zitek-Documents-GitHub-bizook/a05e1007-173e-47e2-ac33-eac9a9001843/scratchpad/fa/crates/flock-core/src/zerocheck.rs	2026-11-23 12:49:24
 @@ -572,7 +572,7 @@
@@ -518,7 +518,7 @@ diff -ru -x *.S -x bizook_blake3_leafn_codegen.c build/crates/flock-core/src/zer
  
      // The cascade gate (see the rounds 5+6 comment below) reads only values
      // fixed before round two, so it is decided here: a compact state that
-diff -ru -x *.S -x bizook_blake3_leafn_codegen.c build/crates/flock-prover/src/prover.rs /private/tmp/claude-502/-Users-zitek-Documents-GitHub-bizook/a05e1007-173e-47e2-ac33-eac9a9001843/scratchpad/fa/crates/flock-prover/src/prover.rs
+diff -ru -x *.S -x zook_blake3_leafn_codegen.c build/crates/flock-prover/src/prover.rs /private/tmp/claude-502/-Users-zitek-Documents-GitHub-bizook/a05e1007-173e-47e2-ac33-eac9a9001843/scratchpad/fa/crates/flock-prover/src/prover.rs
 --- build/crates/flock-prover/src/prover.rs	2026-11-23 11:01:48
 +++ /private/tmp/claude-502/-Users-zitek-Documents-GitHub-bizook/a05e1007-173e-47e2-ac33-eac9a9001843/scratchpad/fa/crates/flock-prover/src/prover.rs	2026-11-23 13:09:25
 @@ -45,7 +45,7 @@
@@ -552,7 +552,7 @@ diff -ru -x *.S -x bizook_blake3_leafn_codegen.c build/crates/flock-prover/src/p
      let result = rayon::join(
          || {
              flock_core::tmark::mark("commit arm start");
-+            // SCRATCH (bizook-3b): Q_SKIP_L0_COMMIT replaces Flock's own level-0 commitment by a placeholder so that a
++            // SCRATCH (zook-3b): Q_SKIP_L0_COMMIT replaces Flock's own level-0 commitment by a placeholder so that a
 +            // caller can supply a different commitment (Design Q benchmark). Never set for a real Flock proof.
 +            if std::env::var_os("Q_SKIP_L0_COMMIT").is_some() {
 +                drop(commit_codeword);
@@ -566,7 +566,7 @@ diff -ru -x *.S -x bizook_blake3_leafn_codegen.c build/crates/flock-prover/src/p
              let pre = match commit_codeword {
                  CommitCodeword::Allocate => pcs::commit(z_packed, pcs_params),
                  CommitCodeword::NeedsReplication(buf) => {
-diff -ru -x *.S -x bizook_blake3_leafn_codegen.c build/crates/flock-prover/src/r1cs_hashes/blake3.rs /private/tmp/claude-502/-Users-zitek-Documents-GitHub-bizook/a05e1007-173e-47e2-ac33-eac9a9001843/scratchpad/fa/crates/flock-prover/src/r1cs_hashes/blake3.rs
+diff -ru -x *.S -x zook_blake3_leafn_codegen.c build/crates/flock-prover/src/r1cs_hashes/blake3.rs /private/tmp/claude-502/-Users-zitek-Documents-GitHub-bizook/a05e1007-173e-47e2-ac33-eac9a9001843/scratchpad/fa/crates/flock-prover/src/r1cs_hashes/blake3.rs
 --- build/crates/flock-prover/src/r1cs_hashes/blake3.rs	2026-11-23 11:01:48
 +++ /private/tmp/claude-502/-Users-zitek-Documents-GitHub-bizook/a05e1007-173e-47e2-ac33-eac9a9001843/scratchpad/fa/crates/flock-prover/src/r1cs_hashes/blake3.rs	2026-11-23 13:09:25
 @@ -2454,9 +2454,9 @@

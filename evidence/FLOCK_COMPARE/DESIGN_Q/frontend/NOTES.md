@@ -1,6 +1,6 @@
 # Design Q front-end prover at full size (2026-11-23)
 
-**Status: unproved prototype.** Packed Bizook and Design Q have no proof. What follows is a program that
+**Status: unproved prototype.** Packed Zook and Design Q have no proof. What follows is a program that
 computes the messages of `PROTOCOL_Q.md` steps 2 to 9 (INTERFACES rows 2 to 14) for 2^18 tight BLAKE3
 compressions, checks of that program, and measured times on a shared machine (M1 Pro, one thread, load
 average 4.6 to 7.4 during the runs).

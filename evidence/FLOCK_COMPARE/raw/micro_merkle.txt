@@ -1,6 +1,0 @@
-threads=1
-Merkle BLAKE3 1048576 leaves x 1024 B (1024 MB)            median wall   0.5812 s  cpu   0.5809 s  (min 0.5808)
-Merkle BLAKE3 8388608 leaves x 256 B (2048 MB)             median wall   1.3724 s  cpu   1.3710 s  (min 1.3680)
-Merkle BLAKE3 8388608 leaves x 272 B (2176 MB)             median wall   3.3861 s  cpu   3.3798 s  (min 3.3749)
-Merkle BLAKE3 4194304 leaves x 272 B (1088 MB)             median wall   1.6893 s  cpu   1.6879 s  (min 1.6764)
-Merkle BLAKE3 4194304 leaves x 256 B (1024 MB)             median wall   0.6842 s  cpu   0.6840 s  (min 0.6778)

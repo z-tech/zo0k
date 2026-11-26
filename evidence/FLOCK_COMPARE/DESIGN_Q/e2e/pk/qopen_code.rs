@@ -1,5 +1,5 @@
 //! qopen_code: the Reed-Solomon code of Design Q on the prover side (novel polynomial basis on the vendored additive NTT).
-//! UNPROVED prototype (packed Bizook / Design Q have no proof).
+//! UNPROVED prototype (packed Zook / Design Q have no proof).
 //!
 //! Conventions (identical to `qverify_code.rs` of the verifier worker where they overlap):
 //!   standard basis beta_j = x^j (the integer 2^j); ambient dimension-`dim` point of index `a`:  L(a) = sum_j bit_j(a) beta_j  (a < 2^dim)
@@ -63,7 +63,7 @@ pub struct QRand { rdr: blake3::OutputReader }
 impl QRand {
     pub fn from_seed(seed: [u8; 32]) -> Self {
         let mut h = blake3::Hasher::new_keyed(&seed);
-        h.update(b"bizook-qopen-rand-v0");
+        h.update(b"zook-qopen-rand-v0");
         Self { rdr: h.finalize_xof() }
     }
     pub fn from_os() -> Self {

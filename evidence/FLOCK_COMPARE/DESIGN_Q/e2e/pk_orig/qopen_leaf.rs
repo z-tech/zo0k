@@ -1,7 +1,7 @@
 //! qopen_leaf: batched BLAKE3 hashing of salted rows and Merkle levels, without assembling the leaves.
 //! A leaf is the BLAKE3 chunk `row || salt` (row = `16 * lanes` bytes, salt = 16 bytes), exactly `flock_core::merkle::hash_leaf` of the
 //! concatenation; parents are BLAKE3 parent nodes (`hash_pair`). On Apple AArch64 the leaves go through the two-state NEON kernel of
-//! `DESIGN_Q/bizook_blake3_leafn_macos.S` (derived from the Apple tree's own 1 KiB kernel; checked bit for bit against `hash_leaf`
+//! `DESIGN_Q/zook_blake3_leafn_macos.S` (derived from the Apple tree's own 1 KiB kernel; checked bit for bit against `hash_leaf`
 //! in the tests below and in `DESIGN_Q/q_leaf.rs`), eight leaves at a time; parents go through `blake3::platform::Platform::hash_many`.
 //! Elsewhere (and for rows that are not a multiple of 64 bytes) the generic path is used. The assembly is included from the DESIGN_Q
 //! directory of the repository (not copied).
@@ -10,11 +10,11 @@ use flock_core::hash::HashKind;
 use flock_core::merkle::{Hash, hash_leaf};
 
 #[cfg(all(target_arch = "aarch64", target_os = "macos"))]
-core::arch::global_asm!(include_str!("../../../evidence/FLOCK_COMPARE/DESIGN_Q/bizook_blake3_leafn_macos.S"), options(raw));
+core::arch::global_asm!(include_str!("../../../evidence/FLOCK_COMPARE/DESIGN_Q/zook_blake3_leafn_macos.S"), options(raw));
 
 #[cfg(all(target_arch = "aarch64", target_os = "macos"))]
 unsafe extern "C" {
-    fn bizook_blake3_hash8_neon_leafn(data: *const u8, salts: *const u8, out: *mut u8, groups: usize, nb: usize);
+    fn zook_blake3_hash8_neon_leafn(data: *const u8, salts: *const u8, out: *mut u8, groups: usize, nb: usize);
 }
 
 const IV: [u32; 8] = [0x6A09E667, 0xBB67AE85, 0x3C6EF372, 0xA54FF53A, 0x510E527F, 0x9B05688C, 0x1F83D9AB, 0x5BE0CD19];
@@ -31,7 +31,7 @@ pub fn hash_salted_rows(rows: &[F], lanes: usize, salts: &[u8], out: &mut [Hash]
         let groups = n / 8;
         if groups > 0 {
             // SAFETY: each group reads 8 * row_bytes data bytes and 8 * 16 salt bytes and writes 8 * 32 bytes, all inside the slices.
-            unsafe { bizook_blake3_hash8_neon_leafn(cells_as_bytes(rows).as_ptr(), salts.as_ptr(), out.as_mut_ptr().cast(), groups, row_bytes / 64) };
+            unsafe { zook_blake3_hash8_neon_leafn(cells_as_bytes(rows).as_ptr(), salts.as_ptr(), out.as_mut_ptr().cast(), groups, row_bytes / 64) };
             done = groups * 8;
         }
     }

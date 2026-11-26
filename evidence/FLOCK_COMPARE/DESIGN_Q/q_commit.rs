@@ -1,4 +1,4 @@
-// SCRATCH (bizook-3b): level-0 commitment timing for "Design Q" shapes on the Apple-tree kernels.
+// SCRATCH (zook-3b): level-0 commitment timing for "Design Q" shapes on the Apple-tree kernels.
 // 64 lanes; message rows R = 3 * 2^17 + pads; ambient standard domain 2^20; affine sub-domains taken as absolute sub-blocks.
 //   mode r34 : positions [2^19, 2^20)            (the affine coset x^19 + span(x^<19)), rate about 3/4
 //   mode r12 : positions [2^18, 2^20)            (three cosets of span(x^<18)), rate about 1/2

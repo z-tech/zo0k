@@ -6,7 +6,7 @@ diff -r pk_orig/qopen_code.rs pk/qopen_code.rs
 diff -r pk_orig/qopen_leaf.rs pk/qopen_leaf.rs
 12,13c12,13
 < #[cfg(all(target_arch = "aarch64", target_os = "macos"))]
-< core::arch::global_asm!(include_str!("../../../evidence/FLOCK_COMPARE/DESIGN_Q/bizook_blake3_leafn_macos.S"), options(raw));
+< core::arch::global_asm!(include_str!("../../../evidence/FLOCK_COMPARE/DESIGN_Q/zook_blake3_leafn_macos.S"), options(raw));
 ---
-> // E2E COPY: the global_asm! include of bizook_blake3_leafn_macos.S is removed: the scratch tree's flock-core already assembles the
+> // E2E COPY: the global_asm! include of zook_blake3_leafn_macos.S is removed: the scratch tree's flock-core already assembles the
 > // byte-identical file (merkle/blake3_neon_apple.rs) and exports the same symbol; a second copy would be a duplicate symbol.

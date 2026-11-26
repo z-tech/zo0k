@@ -1,6 +1,6 @@
 # INTERFACES for the fast implementation of Design Q (DRAFT 0.5, step 1 of 2)
 
-**Status: DRAFT.** Everything about packed Bizook is **unproved**. Where this file and `PROTOCOL_Q.md`
+**Status: DRAFT.** Everything about packed Zook is **unproved**. Where this file and `PROTOCOL_Q.md`
 disagree, `PROTOCOL_Q.md` and the reference program `ref_q.py` win; tell the author.
 
 **0.5 is published in two steps.** Step 1 (this text): the interface parts are fixed and can be
@@ -63,7 +63,7 @@ reference program uses the same formulas at toy sizes.
 
 ---
 
-## 0. Decisions asked for by the verifier worker (`rust/bizook-pk/src/qverify_*.rs`)
+## 0. Decisions asked for by the verifier worker (`rust/zook-pk/src/qverify_*.rs`)
 
 **0.5:** rows 3, 5 and 6 are superseded where marked; the rest stands.
 

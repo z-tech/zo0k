@@ -10,7 +10,7 @@ use crate::qverify_code::F;
 use flock_core::challenger::{Challenger, FsChallenger};
 use flock_core::hash::HashKind;
 
-pub const DOMAIN: &[u8] = b"bizook-qverify-v0";
+pub const DOMAIN: &[u8] = b"zook-qverify-v0";
 
 pub fn new_challenger() -> FsChallenger {
     FsChallenger::with_hash(DOMAIN, HashKind::Blake3)

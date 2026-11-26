@@ -6,7 +6,7 @@ import Zook.Char2.Capstone.Field
 
 Profiles are DATA (`Shape` values); the domain-size rule is NOT hard-coded. Included:
 * `smr*`  — SPEC v3.3 / user decision SM-R (level-0 domain sized by the UNPADDED body `B_0`),
-  stage tables copied from `evidence/G03/checks/g03_params.out` PART SM (factor-1 rows, and the
+  stage tables copied from `the design notes` PART SM (factor-1 rows, and the
   2^24 fallback row, which differs);
 * `v32_20` — the archived v3.2 rule (rate ≤ 1/4 including pads) at 2^20, for comparison.
 Radii are `rad = ⌊(n − K)/2⌋` (relUDR, Q2). `κ2 = K2 − 4 − 2Σμ`.
@@ -18,7 +18,7 @@ kernel proof — that is V04's task). An `RSParams Field128` inhabitant shows th
 corollary's premises are non-vacuous.
 
 Rev 3 (REVIEW D4): the SM-R rule has admissible shapes at `p = 64` ONLY for `N = 2^16, 2^19, 2^20,
-2^23, 2^24` (`evidence/G06_review/scripts/smr_rule_sweep.out`); `smr19`/`smr23` are added (from the
+2^23, 2^24` (`the design notes`); `smr19`/`smr23` are added (from the
 SPEC generator `g03_params.sm_budgeted`, identical in both G-4 modes) and the exhibited tables
 `smrProfile`/`smrProfileFb` feed the V04 card `RS.V04profile`. -/
 

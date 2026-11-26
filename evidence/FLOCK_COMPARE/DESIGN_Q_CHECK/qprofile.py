@@ -1,6 +1,6 @@
 """Independent recompute of Design Q level-0 profile / error budget / byte model.
 [COMP] = exact rationals from G03/checks/g03_params.py (imported read-only: reludr_delta, min_t, _sm_finish).
-[EST]  = byte model below (simulated Merkle multiproofs). Packed Bizook and Design Q are UNPROVED.
+[EST]  = byte model below (simulated Merkle multiproofs). Packed Zook and Design Q are UNPROVED.
 Run: python3 -I -B qprofile.py   (does not edit SPEC)"""
 import importlib.util, math, random, sys
 from fractions import Fraction as Q

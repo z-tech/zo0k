@@ -1,6 +1,6 @@
 """Design Q "4-in-3" tight BLAKE3 circuit: explicit R1CS of one block triple, and its checker.
 
-UNPROVED PROTOTYPE. Nothing here is covered by a proof (packed Bizook, the tight circuit, the triple layout).
+UNPROVED PROTOTYPE. Nothing here is covered by a proof (packed Zook, the tight circuit, the triple layout).
 
 A triple = three Flock-shaped blocks of K = 2^14 slots (block j of the triple is block i of sub-instance j).  It holds four tight
 BLAKE3 compressions.  C = I: every slot r is a row  (A z)_r * (B z)_r = z_r  over GF(2).  Slot map and rows: CIRCUIT_Q.md.

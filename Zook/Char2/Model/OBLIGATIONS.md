@@ -94,7 +94,7 @@ Run `lake build` from the repository root. The new files are imported by its
 default targets. Then run:
 
 ```sh
-lake env lean evidence/bizook-formal-2026-11-19/AxiomAudit.lean
+lake env lean evidence/zook-formal-2026-11-19/AxiomAudit.lean
 ```
 
 The audit prints the proof dependencies of the main results, including the

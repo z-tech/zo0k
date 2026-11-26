@@ -6,7 +6,7 @@ concrete backlog, mapped onto the already-certified core.
 
 ## 0. What is already done (the baseline we build on)
 
-The **core Zook IOP is certified** (verified live 2026-11-26): `Bizook.Capstone.H04All.corollary_profileAll`
+The **core Zook IOP is certified** (verified live 2026-11-26): `Zook.Capstone.H04All.corollary_profileAll`
 — premise-free, GF(2^128), char 2, sizes 2^16..2^24, **completeness + knowledge-soundness (named extractor)
 + HVZK error-0 (named simulator)**, `#print axioms` = `[propext, Classical.choice, Quot.sound]` only, 0 real
 sorries. Plus all 41 component/algebra targets: masks M01-M06, packing K01-K08, squaring Q01-Q05/A01-A03,
@@ -77,7 +77,7 @@ So the size win (changes A+B) and the easy-verification path (N4 fallback) are i
    axioms`, confirm only the 3 standard axioms.
 
 Keep it **logically separate** from the core (user's instruction): the packed development depends on the
-core and on protocol-neutral RS/mask lemmas (z-lean-upstreamable, no bizook/zook names), but the packed-
+core and on protocol-neutral RS/mask lemmas (z-lean-upstreamable, no zook/zook names), but the packed-
 specific assembly never mixes into the core or into z-lean.
 
 ## 5. Honest effort read
@@ -89,4 +89,4 @@ cycle, with N9 the critical path. This is the backlog the coordinator needs; sta
 go-ahead in the coordinator session (and z-lean work stays user-authored).
 
 *Sources: `protocol/PROTOCOL_Q.md` §5 (N1-N12), `evidence/PACKING_STUDY`, the certified core
-`Bizook/Capstone/Work/H04All.lean` + component targets. This doc is planning; nothing here is proved.*
+`Zook/Capstone/Work/H04All.lean` + component targets. This doc is planning; nothing here is proved.*

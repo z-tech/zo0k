@@ -1,11 +1,11 @@
 # CALLING: the Design Q opening prover (`qopen_*`) and verifier (`qverify_*`)
 
-Everything here is an UNPROVED prototype of packed Bizook / Design Q. Conforms to `DESIGN_Q/protocol/INTERFACES.md` draft 0.4
-(message order, shapes, pad rules, reshape map, PoW placement, leaf hash). Crate: `rust/bizook-pk`.
+Everything here is an UNPROVED prototype of packed Zook / Design Q. Conforms to `DESIGN_Q/protocol/INTERFACES.md` draft 0.4
+(message order, shapes, pad rules, reshape map, PoW placement, leaf hash). Crate: `rust/zook-pk`.
 
 ## Build and test
 ```
-cd rust/bizook-pk
+cd rust/zook-pk
 export CARGO_TARGET_DIR=/private/tmp/<scratch>  RAYON_NUM_THREADS=1
 source ../../evidence/FLOCK_COMPARE/DESIGN_Q/raw/env1t.sh          # single-thread / no-GPU switches for timing
 cargo build --release --offline --lib --examples

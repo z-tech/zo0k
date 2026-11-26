@@ -1,6 +1,6 @@
 //! qverify: the VERIFIER side of Design Q's opening: masked fold sumcheck over the column bits, fold-consistency between levels
 //! (switch rounds), Merkle/forest checks of the opened rows, proof-of-work, and the blinded terminal. This follows SPEC v3.4 section
-//! 5 / 7.2 (`evidence/G03/SPEC.md`: LAY-DP, masked fold stages, switch, blinded terminal) with Design Q's level shapes.
+//! 5 / 7.2 (`the design notes`: LAY-DP, masked fold stages, switch, blinded terminal) with Design Q's level shapes.
 //!
 //! STATUS: UNPROVED prototype, written against SPEC 7.2 because `DESIGN_Q/protocol/{PROTOCOL_Q,INTERFACES}.md` do not exist yet.
 //! SCOPE: the back end only (from the initial claim `mu = <sigma1, W1> + <sigma2, f2>` to the terminal). The front end (zero-check,

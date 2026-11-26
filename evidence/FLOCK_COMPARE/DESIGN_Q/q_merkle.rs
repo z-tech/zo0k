@@ -1,4 +1,4 @@
-// SCRATCH (bizook-3b): where does Merkle time go for different leaf sizes at a fixed number of bytes (512 MiB)?
+// SCRATCH (zook-3b): where does Merkle time go for different leaf sizes at a fixed number of bytes (512 MiB)?
 use flock_core::hash::HashKind;
 use flock_core::merkle;
 use std::time::Instant;

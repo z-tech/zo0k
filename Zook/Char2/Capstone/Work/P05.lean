@@ -380,7 +380,7 @@ theorem target128 {p q : ℕ} (P : RSParams Field128 p q) (idx : SparseIndex Fie
 /-- DISCREPANCY WITNESS (reported to the coordinator, not used): the frozen H04 slot families
 `prover P`, `verifier P` are NOT indexed by `idx`, so at any such slots the H04 model's PROTOCOL is
 the same for every sparse index (only the relation changes). The honest Zook.Char2 prover/verifier
-(P00/P01) depend on `idx.denote`; see `evidence/P05/CLOSURE.txt`. -/
+(P00/P01) depend on `idx.denote`; see `the design notes`. -/
 theorem h04_protocol_indep_idx {p q : ℕ}
     (prover : ∀ {p q} (P : RSParams Field128 p q), ProverFn Field128 p q P.shape)
     (verifier : ∀ {p q} (P : RSParams Field128 p q), QueryFn Field128 p q P.shape)

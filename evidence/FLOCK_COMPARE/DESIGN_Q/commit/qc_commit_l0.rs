@@ -1,12 +1,12 @@
 //! qc_commit_l0: Design Q level-0 commitment (32 lanes, ambient 2^21, sixteenths 6..15 or 7..15 of the standard domain) with the
 //! salted leaf hashing and the lower Merkle levels FUSED into the transform's cache-resident pass.
-//! UNPROVED PROTOTYPE component (packed Bizook / Design Q have no proof). Output contract: for the same message, salts and rate the
+//! UNPROVED PROTOTYPE component (packed Zook / Design Q have no proof). Output contract: for the same message, salts and rate the
 //! codeword rows of the domain, every tree node and both roots equal those of `commit_l0` of e2e/qe2e_main.rs (rate 0.6) and of the
 //! reference "full ambient transform, then flock_core::merkle::merkle_tree_leafn" (both rates). Checked by qc_commit.rs `check`.
 //!
 //! Self-contained: uses only public items of the scratch tree's flock-core (`forward_transform_interleaved_block_range`,
 //! `forward_transform_interleaved_deep_subtree_pairs`, `twiddle`, `hash_pair`) plus the leaf kernel's assembly symbol that flock-core
-//! already links (`bizook_blake3_hash8_neon_leafn`, the kernel behind `merkle_tree_leafn`). No change to the Flock tree.
+//! already links (`zook_blake3_hash8_neon_leafn`, the kernel behind `merkle_tree_leafn`). No change to the Flock tree.
 #![allow(dead_code, unused_unsafe, clippy::all)]
 
 use core::arch::aarch64::*;
@@ -23,9 +23,9 @@ pub const SALT_BYTES: usize = 16;
 pub const ROW_BYTES: usize = LANES * 16;
 
 unsafe extern "C" {
-    /// flock-core/src/merkle/bizook_blake3_leafn_macos.S: groups of eight contiguous leaves of `nb` 64-byte blocks, each leaf the
+    /// flock-core/src/merkle/zook_blake3_leafn_macos.S: groups of eight contiguous leaves of `nb` 64-byte blocks, each leaf the
     /// BLAKE3 chunk `row || salt` (salt = final 16-byte block), 32 output bytes per leaf.
-    fn bizook_blake3_hash8_neon_leafn(data: *const u8, salts: *const u8, out: *mut u8, groups: usize, nb: usize);
+    fn zook_blake3_hash8_neon_leafn(data: *const u8, salts: *const u8, out: *mut u8, groups: usize, nb: usize);
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------
@@ -173,7 +173,7 @@ pub fn level_start(n: usize, l: usize) -> usize { 2 * n - ((2 * n) >> l) }
 #[inline(always)]
 pub unsafe fn hash_sub(tree: *mut Hash, n: usize, s: usize, cnt: usize, rows: *const u8, salts: *const u8, levels: usize) {
     unsafe {
-        bizook_blake3_hash8_neon_leafn(rows, salts, tree.add(s) as *mut u8, cnt / 8, ROW_BYTES / 64);
+        zook_blake3_hash8_neon_leafn(rows, salts, tree.add(s) as *mut u8, cnt / 8, ROW_BYTES / 64);
         let (mut st, mut len) = (s, cnt);
         for l in 0..levels {
             let rd = tree.add(level_start(n, l) + st) as *const u8;
