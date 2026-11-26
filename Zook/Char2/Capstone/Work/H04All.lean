@@ -24,7 +24,6 @@ Pure specialization of the integrated H04 (`H04.target`, `H04.corollary_zookMode
 (`h04_premisesAll`). No `sorry`, `admit`, `axiom` or `native_decide`; no hypothesis is introduced.
 -/
 
-set_option linter.unusedSectionVars false
 
 open IOPContract
 open Zook.Char2.Bsm2

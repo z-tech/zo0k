@@ -52,7 +52,6 @@ No `sorry`, no `axiom`, no `native_decide`. No witness argument anywhere (by the
 witness search, no security conclusion. Efficiency (verifier work) is NOT claimed (B01).
 -/
 
-set_option linter.unusedSectionVars false
 
 open IOPContract
 open Zook.Char2.Bsm2

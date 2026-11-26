@@ -47,7 +47,6 @@ No honest-prover completeness claim is made here (P02/P03). No `sorry`, no `axio
 `native_decide`. No `Prop` field anywhere.
 -/
 
-set_option linter.unusedSectionVars false
 
 open IOPContract
 open Zook.Char2.Bsm2

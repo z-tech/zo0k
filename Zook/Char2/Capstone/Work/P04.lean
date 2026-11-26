@@ -47,7 +47,6 @@ REV5_CHANGELOG §3.1; `Control.target_iff_pre` shows the frozen target is exactl
 No `sorry`, no `axiom`, no `native_decide`. No hypothesis beyond the frozen target's `Adm`.
 -/
 
-set_option linter.unusedSectionVars false
 
 open IOPContract
 open Zook.Char2.Bsm2

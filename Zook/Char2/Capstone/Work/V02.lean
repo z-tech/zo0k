@@ -45,7 +45,6 @@ simulator) and the P05 named models carry.
 No `sorry`, no `axiom`, no `native_decide`; no new hypothesis.
 -/
 
-set_option linter.unusedSectionVars false
 
 open IOPContract
 open Zook.Char2.Bsm2

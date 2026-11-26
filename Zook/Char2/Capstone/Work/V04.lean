@@ -65,7 +65,6 @@ bytes or measured time; prover/verifier operation counts (B01 paper / E01–E04)
 No `sorry`, no `axiom`, no `native_decide` (`decide +kernel` over exact naturals/rationals only).
 -/
 
-set_option linter.unusedSectionVars false
 
 open IOPContract
 open Zook.Char2.Bsm2

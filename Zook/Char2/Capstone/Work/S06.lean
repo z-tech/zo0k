@@ -47,7 +47,6 @@ The proof is assembly only: I07 `instance_mk` (whose four generic premises are I
 `CodeHyps` and `C07.DC`. No budget fact, no `sorry`, no `axiom`, no `native_decide`.
 -/
 
-set_option linter.unusedSectionVars false
 
 open IOPContract
 open Zook.Char2.Bsm2

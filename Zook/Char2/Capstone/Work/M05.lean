@@ -58,7 +58,6 @@ Contents.
 No `sorry`, no `axiom`, no `native_decide`. No frozen file is edited.
 -/
 
-set_option linter.unusedSectionVars false
 
 open IOPContract
 open Zook.Char2.Bsm2

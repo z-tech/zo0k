@@ -38,7 +38,6 @@ Pure specialization of integrated H00 (`H00.rs`) and V04 (`h04_premises`). No `s
 `axiom` or `native_decide`; no hypothesis is introduced.
 -/
 
-set_option linter.unusedSectionVars false
 
 open IOPContract
 open Zook.Char2.Bsm2

@@ -56,7 +56,6 @@ target needs NO premise; the chain-level round-1 step needs `C07.DC` and level-0
 C07, C02), the ledger rows are definitional for V02a's ledger.
 -/
 
-set_option linter.unusedSectionVars false
 
 open IOPContract
 open Zook.Char2.Bsm2

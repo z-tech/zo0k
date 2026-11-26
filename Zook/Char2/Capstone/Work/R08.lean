@@ -44,7 +44,6 @@ Reuse: Mathlib `Polynomial` (`card_roots'` through I01 `FiberConditioning.card_f
 `eL3_eq_PhiLam`). No `sorry`, no `axiom`, no `native_decide`.
 -/
 
-set_option linter.unusedSectionVars false
 
 open Finset Polynomial
 open scoped BigOperators

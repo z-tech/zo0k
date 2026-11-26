@@ -49,7 +49,6 @@ Contents.
 No `sorry`, no `axiom`, no `native_decide`. No `Prop` field anywhere: every structure is data.
 -/
 
-set_option linter.unusedSectionVars false
 
 open IOPContract
 open Zook.Char2.Bsm2

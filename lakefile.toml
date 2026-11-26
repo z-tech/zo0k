@@ -5,6 +5,7 @@ defaultTargets = ["Review", "Upstreaming", "Zook.Char2", "Zook.Char2.ScheduleTes
 [leanOptions]
 autoImplicit = false
 relaxedAutoImplicit = false
+linter.unusedSectionVars = false
 
 [[require]]
 name = "mathlib"

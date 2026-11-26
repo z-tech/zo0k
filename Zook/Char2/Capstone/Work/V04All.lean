@@ -48,7 +48,6 @@ rules (the v3.3.1 `μ_s = 4` rule is V04's); Q4 reading (C); compiled security; 
 No `sorry`, no `axiom`, no `native_decide` (`decide +kernel` over exact naturals/rationals only).
 -/
 
-set_option linter.unusedSectionVars false
 
 open IOPContract
 open Zook.Char2.Bsm2

@@ -55,7 +55,6 @@ Delivered (namespace `Zook.Char2.Capstone.V03`):
 No `sorry`, no `axiom`, no `native_decide`; no new hypothesis beyond the frozen ones.
 -/
 
-set_option linter.unusedSectionVars false
 
 open IOPContract
 open Zook.Char2.Bsm2

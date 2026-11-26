@@ -60,7 +60,6 @@ frozen targets are function-level and char-2-compressed, so a bridge would cost 
 Mathlib root count (not imported). No `sorry`, no `axiom`, no `native_decide`.
 -/
 
-set_option linter.unusedSectionVars false
 
 open Finset Polynomial
 open scoped BigOperators

@@ -39,7 +39,6 @@ bundle (the design notes). Delivered (namespace `Zook.Char2.Capstone.S04`):
 No `sorry`, no `axiom`, no `native_decide`; no new hypothesis.
 -/
 
-set_option linter.unusedSectionVars false
 
 open IOPContract
 open Zook.Char2.Bsm2

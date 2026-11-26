@@ -44,7 +44,6 @@ the B01/H02 audit item and is not claimed here.
 No `sorry`, no `axiom`, no `native_decide`.
 -/
 
-set_option linter.unusedSectionVars false
 
 open IOPContract
 open Zook.Char2.Bsm2

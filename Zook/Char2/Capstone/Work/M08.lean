@@ -53,7 +53,6 @@ nothing applicable; the generic unfolding lemmas are 1–3 line contract adapter
 No `sorry`, no `admit`, no `axiom`, no `native_decide`. No hypothesis is introduced.
 -/
 
-set_option linter.unusedSectionVars false
 
 open IOPContract
 open Zook.Char2.Bsm2

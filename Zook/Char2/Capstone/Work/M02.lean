@@ -42,7 +42,6 @@ build its `decisionCore` on one of the two so that P04's derived-cell equalities
 No `sorry`, no `axiom`, no `native_decide`. No `Prop` field anywhere.
 -/
 
-set_option linter.unusedSectionVars false
 
 open IOPContract
 open Zook.Char2.Bsm2

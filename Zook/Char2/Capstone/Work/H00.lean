@@ -58,7 +58,6 @@ Reuse: pure assembly over integrated S01, S06, M08, V01, V03, V04, P05, C07 and 
 No `sorry`, no `admit`, no `axiom`, no `native_decide`. No hypothesis is introduced.
 -/
 
-set_option linter.unusedSectionVars false
 
 open IOPContract
 open Zook.Char2.Bsm2

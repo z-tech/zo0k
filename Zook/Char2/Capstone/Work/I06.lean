@@ -51,7 +51,6 @@ producers. Integrated facts used as lemmas (not assumptions): M01 `stageStart_ho
 `native_decide`.
 -/
 
-set_option linter.unusedSectionVars false
 
 open IOPContract
 open Zook.Char2.Bsm2

@@ -46,7 +46,6 @@ targets here are function-level and char-2-compressed, so no z-lean import is us
 No `sorry`, no `axiom`, no `native_decide`.
 -/
 
-set_option linter.unusedSectionVars false
 
 open Zook.Char2.Bsm2
 open G06R2

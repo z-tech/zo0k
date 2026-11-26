@@ -45,7 +45,6 @@ package has no characteristic-two compressed-round lemma (searched `.lake/packag
 imported. No `sorry`, no `axiom`, no `native_decide`.
 -/
 
-set_option linter.unusedSectionVars false
 
 open Zook.Char2.Bsm2
 open G06R2

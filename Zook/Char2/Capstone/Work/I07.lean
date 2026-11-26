@@ -60,7 +60,6 @@ No `sorry`, no `axiom`, no `native_decide`. Neither protocol layer (z-lean `Inte
 ArkLib `OracleReduction`) is imported.
 -/
 
-set_option linter.unusedSectionVars false
 
 open IOPContract
 open Zook.Char2.Bsm2
