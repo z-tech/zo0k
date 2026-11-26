@@ -1,31 +1,52 @@
-# Zook and Bizook
+# Zook — a formally verified characteristic-two instantiation
 
-This project contains the Zook and Bizook Lean formalizations, targeting the same [IOP contract](Review/IOPContract.lean).
+A Lean 4 formalization of the Zook zero-knowledge IOP, targeting the shared
+[IOP contract](Review/IOPContract.lean). This repository proves the **characteristic-two
+instantiation** (`Zook.Char2`); it is not a new construction — Zook supports characteristic 2,
+so `Zook.Char2` is the concrete, proved specialization of the paper's construction.
 
-- `Zook/`: the existing Zook model and component proofs.
-- `Bizook/`: the characteristic-two protocol schedule, local algebra and contract regressions.
-- `Review/IOPContract.lean`: shared completeness, knowledge soundness, honest-verifier zero knowledge and query bounds.
-- `Upstream/Lift.lean`: proved transfer along relation encodings.
+## The claim
 
-**The characteristic-two protocol is proved.** `Bizook/Capstone/Work/H04All.lean`
-`corollary_profileAll` establishes, premise-free over GF(2^128) for sizes 2^16..2^24, the
-contract capstone + knowledge soundness (named extractor E_B, native state function) + HVZK
-with error 0 (named simulator `bizookSim`); `#print axioms` = {propext, Classical.choice,
-Quot.sound}, 0 sorries (verified 2026-11-26). The *generic* `Zook/` model remains an unproved
-scaffold (no Fulfils proof). See [STATUS.txt](STATUS.txt) for the full obligation map and
+**Theorem** (`Zook.Char2.Capstone.H04All.corollary_profileAll`, in
+[`Zook/Char2/Capstone/Work/H04All.lean`](Zook/Char2/Capstone/Work/H04All.lean)):
+
+> Premise-free, over GF(2^128), for all sizes `2^16 … 2^24`, the named model `zookModel128`
+> satisfies the contract capstone **+** round-by-round knowledge soundness (named straight-line
+> extractor `E_B`, native state function) **+** HVZK with error 0 (named simulator `zookSim`).
+
+`corollary_profileAll_both` covers both G-4 ledger modes.
+
+## Reproduce the verification
+
+```
+lake build
+lake env lean -c 'import Zook.Char2.Capstone.Work.H04All
+#print axioms Zook.Char2.Capstone.H04All.corollary_profileAll'
+```
+
+Expected: build completes (4107 jobs); the axiom report is exactly
+`[propext, Classical.choice, Quot.sound]` — no `sorry`, no `native_decide`, no custom axiom.
+
+## Layout
+
+- [`Zook/Char2/`](Zook/Char2/): the proved characteristic-two instantiation (the main development);
+  the capstone is under `Zook/Char2/Capstone/`, the backend model under `Zook/Char2/Model/`.
+- [`Zook/`](Zook/) (top level): the generic Zook paper scaffold — unproved target propositions, kept
+  for reference; it has no `Fulfils`/capstone proof.
+- [`Review/IOPContract.lean`](Review/IOPContract.lean): the shared completeness, knowledge-soundness,
+  HVZK and query-bound definitions.
+- [`Upstreaming/`](Upstreaming/): proved transfer along relation encodings.
+- `rust/`: implementations and benchmarks (the `bizook3` crate/ABI name is a wire identifier, kept
+  fixed for protocol/proof-byte compatibility).
+
+## Out of scope of the theorem above
+
+- **Compiled cryptographic security** (Fiat-Shamir / Merkle / BCS): the result is at the ideal-IOP level.
+- **Implementation correspondence**: the Rust prover is not tied to the Lean model by a refinement proof.
+- **The packed Boolean front-end** used for the Flock benchmark is beyond the Zook paper and is currently
+  **unverified engineering** (see `evidence/FLOCK_COMPARE/DESIGN_Q/PACKED_VERIFICATION_PLAN.md`).
+- The checked theorem is the **characteristic-two, unique-decoding instantiation**; the paper also covers
+  list decoding over any ring/module.
+
+See [STATUS.txt](STATUS.txt) for the full obligation map and historical record, and
 [README.txt](README.txt) for build details.
-
-The [current Bizook proof map](Bizook/Model/OBLIGATIONS.md) records the November
-19 progress: recursive sumcheck completeness, conditional fresh-challenge
-bounds, joint padding distributions, and the novel-basis degree/FFT proofs.
-These modules are included in the default build; they do not assume the
-complete security theorem.
-
-Start the next proof task with [HANDOFF.txt](HANDOFF.txt), then follow [Zook/HANDOFF.txt](Zook/HANDOFF.txt) or [Bizook/TASKS.txt](Bizook/TASKS.txt). The scaffold contains precise unproved targets and empty proof-module entry points.
-
-Build with `lake build` from this directory.
-
-[Independent Zlock](rust/zlock/ZLOCK_STATUS.md) adds an experimental masked
-prover/verifier to the full optimized Flock source, with no Bizook dependency.
-Its concrete zero-knowledge security proof remains open. The earlier
-Bizook-backed experiment is preserved in `rust/experiments/zlock-bizook/`.

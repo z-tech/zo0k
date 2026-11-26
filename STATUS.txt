@@ -4,38 +4,38 @@ GF128 specialization, explicit algorithms/paper complexity and benchmark alignme
 Lean operation-count proofs E01-E04 are optional, with a separate delivery root;
 formal security/query/error bounds remain required. B00 drafts correspondence
 after G03; B02 validates it against the final H04 construction.
-See Bizook/Scaffold/SCOPE_UPDATE.txt. Earlier GF128-only wording below is now
+See Zook/Char2/Scaffold/SCOPE_UPDATE.txt. Earlier GF128-only wording below is now
 the concrete corollary, not a restriction on the generic proof. No new security
 theorem is claimed. Active G03 must absorb the update before closure.
-The comprehensive swarm task pack is Bizook/Scaffold/README.txt with its
+The comprehensive swarm task pack is Zook/Char2/Scaffold/README.txt with its
 machine-readable tasks.json and generated TASKS.txt. It separates existing
 library reuse, missing generic upstream work and protocol-specific proofs.
-Bizook/Capstone/Field.lean and Targets.lean provide the abstract GF128 instance
+Zook/Char2/Capstone/Field.lean and Targets.lean provide the abstract GF128 instance
 and the new general-R1CS target predicates. No actual secure model is claimed.
 The user selected the paper-level general-R1CS capstone over GF(2^128), with
 arbitrary field-valued private witnesses, optional batching, and explicit
 completeness/RBR knowledge/HVZK/query/error properties. Rust layouts and the old
 packed Boolean frontend no longer define the final target. See
-Bizook/RESEARCH_SCAFFOLD.txt for the initial source-backed reuse plan.
+Zook/Char2/RESEARCH_SCAFFOLD.txt for the initial source-backed reuse plan.
 Historical Boolean target definitions remain alongside the new target. The older 60-item plan
 and its LOC estimate are superseded. Proven component results below remain.
 
 CURRENT BIZOOK UPDATE — 2026-11-19
 
 The historical inventory below predates subsequent component proofs.
-Bizook/Proofs.lean now imports proofs of all 41 algebra/component targets.
-Bizook/Model/OBLIGATIONS.md is the current map of backend versus frontend scope,
+Zook/Char2/Proofs.lean now imports proofs of all 41 algebra/component targets.
+Zook/Char2/Model/OBLIGATIONS.md is the current map of backend versus frontend scope,
 new whole-stage sumcheck completeness, conditional probability bounds, joint
 pad-distribution results, and novel-basis degree/FFT and interleaved-distance
 proofs. These are now in the default build.
 
 [CORRECTION 2026-11-26] The sentence that stood here — "The named full IOP/capstone
 still requires its explicit Query program, state function, extractor and simulator"
-— is OUTDATED. The named full capstone IS proved: Bizook/Capstone/Work/H04All.lean
+— is OUTDATED. The named full capstone IS proved: Zook/Char2/Capstone/Work/H04All.lean
 `corollary_profileAll` is premise-free over GF(2^128) (characteristic 2), for sizes
 2^16..2^24, establishing the contract capstone + knowledge soundness with the named
 straight-line extractor E_B and native state function + HVZK (error 0) with the named
-simulator `bizookSim`. `#print axioms` = {propext, Classical.choice, Quot.sound} only;
+simulator `zookSim`. `#print axioms` = {propext, Classical.choice, Quot.sound} only;
 0 sorries (verified live 2026-11-26). The generic Zook model under Zook/ remains an
 unproved scaffold.
 Perfect finite hash-root binding was identified as an impossible assumption
@@ -44,13 +44,13 @@ The ideal IOP and cryptographic compiler must stay separate.
 
 HISTORICAL INVENTORY (read with the current update above)
 
-Formal status: Zook and Bizook
+Formal status: Zook and Zook.Char2
 
 Both models live directly in the bizook repository and target the same
-specification, Review/IOPContract.lean. Neither complete Zook nor complete Bizook
+specification, Review/IOPContract.lean. Neither complete Zook nor complete Zook.Char2
 is currently an IOPContract.IOP value with a proof of IOPContract.IOP.Fulfils.
 Organizing their sources under one package is an integration step, not that
-security theorem. Bizook is the characteristic-two model's namespace and folder.
+security theorem. Zook.Char2 is the characteristic-two model's namespace and folder.
 
 COMMON CONTRACT
 
@@ -60,7 +60,7 @@ requires perfect completeness, round-by-round knowledge soundness,
 honest-verifier zero knowledge, and per-round query-complexity bounds.
 
 The repaired security predicates require finite, nonempty randomness spaces.
-Bizook/ContractAudit.lean proves that a one-round always-accepting verifier for
+Zook/Char2/ContractAudit.lean proves that a one-round always-accepting verifier for
 an impossible relation must have knowledge error at least one. Its toy protocol
 is a specification regression, not an instance of either production protocol.
 The archived pre-repair example demonstrates the former Empty-extractor flaw.
@@ -100,7 +100,7 @@ BIZOOK: IMPLEMENTATION MAPPING AND PROVED LOCAL ALGEBRA
 
 Present:
   - The implemented packed-frontend phase/challenge schedule and size accounting
-    in Bizook.Schedule, with executable examples in Bizook.ScheduleTests.
+    in Zook.Char2.Schedule, with executable examples in Zook.Char2.ScheduleTests.
   - Characteristic-two cubic compression and normalized suffix-mask recurrence.
   - The repaired-contract regression described above.
 
@@ -153,8 +153,8 @@ Do not fill a Fulfils structure by assuming the conclusions it is meant to prove
 PROOF SCAFFOLD
 
 Review/ProofTargets.lean provides the common typed goal interface and a purely
-mechanical capstone assembler. Zook has 22 named target propositions; Bizook has
+mechanical capstone assembler. Zook has 22 named target propositions; Zook.Char2 has
 47. PROOF_TARGETS.json indexes all 69 and marks them unproved. HANDOFF.txt gives
-the workflow; Zook/HANDOFF.txt and Bizook/TASKS.txt give the dependencies and exact
+the workflow; Zook/HANDOFF.txt and Zook/Char2/TASKS.txt give the dependencies and exact
 hypotheses. Both Proofs/ directories and Proofs.lean entry points are ready for
 completed theorems. Compiling target definitions does not close those targets.
