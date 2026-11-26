@@ -7,7 +7,7 @@ proved components from the protocol that must compose them.
 
 ## Keep the two protocols distinct
 
-* `rust/bizook` proves a committed field-vector linear claim, products and
+* `rust/zook3` proves a committed field-vector linear claim, products and
   GF(2^16) membership. `Zook.Char2.Model.Rel` describes this backend relation.
 * `Zook.Char2.Relation.Holds` and the existing `ComponentTargets` describe the
   separate packed Boolean-R1CS frontend. This remains the capstone relation.
@@ -29,7 +29,7 @@ proved components from the protocol that must compose them.
 | `SumcheckProtocol` | Executable quadratic-sumcheck prover/verifier; whole-loop and terminal completeness; exact top-bit index order and message lengths; two-stage completeness through zero padding and query-form absorption | The two-stage theorem states sampled-evaluation equalities explicitly; it does not assume a security conclusion or prove commitment consistency |
 | `ChallengeSoundness` | Actual `IOPContract.prob` and `condProb` bounds for fresh challenges after arbitrary finite prior coins; handles empty conditioning events | Polynomial coefficients are functions of the prior prefix, never the fresh challenge |
 | `ChallengeSoundness` frontend corollaries | Product/square error <= 2/(card F - 1), power-batch error <= (n-1)/(card F - 1), with arbitrary malicious auxiliaries | These match the separate frontend's nonzero challenge space |
-| `ChallengeSoundness` backend corollaries | Affine product error <= 1/card F, including conditional bad-prefix probability and challenge-dependent responses | Full-field t, including zero, matches `rust/bizook`; aggregation/commitment composition still required |
+| `ChallengeSoundness` backend corollaries | Affine product error <= 1/card F, including conditional bad-prefix probability and challenge-dependent responses | Full-field t, including zero, matches `rust/zook3`; aggregation/commitment composition still required |
 | `PadPrivacy` | Uniform image of a surjective additive map; joint-view event-distribution equality, including query maps chosen from the already-masked vector and shifts depending on the same pad coins | Does not yet construct the entire adaptive transcript simulator |
 | `Upstreaming.NovelBasisRank`, `NovelBasisPad` | Prefix evaluation surjectivity; the actual aligned high-pad factorization; nonvanishing on the shifted binary domain | Nonzero normalizers and the explicit dimension bounds remain hypotheses |
 | `NovelPadPrivacy` | Exact event-distribution uniformity for actual novel-basis high pads, including the native affine-domain specialization | Normalizers and size bounds remain explicit; the following module handles repeated queries |

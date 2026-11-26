@@ -1,4 +1,4 @@
-BIZOOK CAPSTONE TASK CARDS — generated from tasks.json
+ZOOK CAPSTONE TASK CARDS — generated from tasks.json
 
 Read README.txt before assignment. Source keys resolve in SOURCES.txt.
 Goals are sketches until G06 publishes exact typed targets.

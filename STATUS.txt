@@ -20,7 +20,7 @@ Zook/Char2/RESEARCH_SCAFFOLD.txt for the initial source-backed reuse plan.
 Historical Boolean target definitions remain alongside the new target. The older 60-item plan
 and its LOC estimate are superseded. Proven component results below remain.
 
-CURRENT BIZOOK UPDATE — 2026-11-19
+CURRENT ZOOK UPDATE — 2026-11-19
 
 The historical inventory below predates subsequent component proofs.
 Zook/Char2/Proofs.lean now imports proofs of all 41 algebra/component targets.
@@ -96,7 +96,7 @@ oracle query access. Its existing completeness theorem does not automatically
 transfer to the shared IOP interface. A proper adapter must preserve the actual
 oracle visibility, round order and scalar-message accounting.
 
-BIZOOK: IMPLEMENTATION MAPPING AND PROVED LOCAL ALGEBRA
+ZOOK: IMPLEMENTATION MAPPING AND PROVED LOCAL ALGEBRA
 
 Present:
   - The implemented packed-frontend phase/challenge schedule and size accounting

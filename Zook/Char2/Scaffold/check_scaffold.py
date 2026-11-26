@@ -73,7 +73,7 @@ def main():
                       for track in roots}
     downstream = {i: [t["id"] for t in tasks if i in t["deps"]] for i in by_id}
     if args.render:
-        lines = ["BIZOOK CAPSTONE TASK CARDS — generated from tasks.json", "",
+        lines = ["ZOOK CAPSTONE TASK CARDS — generated from tasks.json", "",
                  "Read README.txt before assignment. Source keys resolve in SOURCES.txt.",
                  "Goals are sketches until G06 publishes exact typed targets.",
                  "All proof tasks require module build, exact type and transitive axiom audit.",

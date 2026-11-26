@@ -41,7 +41,7 @@ Reuse: Mathlib (`Finset.sum_congr`, `List.map_congr_left`, `Finset.mem_sort`) + 
 M05, M02, M03 (frozen `simOf`), P01 (`reads_holds`), C08 (`rsParams_padHyps`), M00/C04 (prob
 lemmas). z-lean and ArkLib have no fibre-to-joint law transfer for exact rational counting laws.
 The one new generic lemma is staged for z-lean as `LinearCodes.FiberLaw.seedProb_joint_of_fiber`
-(`/private/tmp/bizook-swarm/z-lean-work/LinearCodes/Probability/FiberJointLaw.lean`, untracked,
+(`/private/tmp/zook-swarm/z-lean-work/LinearCodes/Probability/FiberJointLaw.lean`, untracked,
 over `UniformMask`). `Generic.seedProb_joint_of_fiber` below is its verbatim copy.
 `Generic.prob_joint_of_fiber` is the contract (`prob`) form that the proofs use.
 -/
@@ -62,7 +62,7 @@ open Zook.Char2.Capstone.M00.Generic
 
 /-- **Fibrewise law ⇒ joint law, `seedProb` form.** VERBATIM copy of the staged z-lean
 `LinearCodes.FiberLaw.seedProb_joint_of_fiber`
-(`/private/tmp/bizook-swarm/z-lean-work/LinearCodes/Probability/FiberJointLaw.lean`, untracked,
+(`/private/tmp/zook-swarm/z-lean-work/LinearCodes/Probability/FiberJointLaw.lean`, untracked,
 branch `z-tech/generic-probability` @ ca82f9e0). Only two edits: the namespace is renamed, and
 `open LinearCodes.Uniform` becomes `open Zook.Char2.Capstone.M00.Generic`, which is M00's verbatim
 copy of `UniformMask`. -/

@@ -9,7 +9,7 @@ import Mathlib.Tactic.Ring
 
 /-! # Executable quadratic sumcheck and whole-transcript completeness
 
-This is the two-coefficient sumcheck actually used in `rust/bizook`:
+This is the two-coefficient sumcheck actually used in `rust/zook3`:
 `round_message` sends `(c0,c2)`, the verifier updates its claim to
 `c0 + g * (claim + c2 + g*c2)`, and both tables fold their top index bit.
 A stage leaves `width` coefficients, exactly as the Rust stage-0 and stage-1

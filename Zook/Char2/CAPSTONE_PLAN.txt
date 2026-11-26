@@ -6,7 +6,7 @@ Rust formats do not constrain it. See RESEARCH_SCAFFOLD.txt for the current
 source/reuse map. The 60-item checklist and LOC estimate below concern the
 older packed Boolean frontend and are retained only as historical planning.
 
-BIZOOK CAPSTONE: REMAINING STATEMENT CHECKLIST
+ZOOK CAPSTONE: REMAINING STATEMENT CHECKLIST
 2026-11-19
 
 Scope
@@ -21,7 +21,7 @@ Names below are planning IDs. Exact types follow the construction of the real
 model; auxiliary lemmas will emerge. Every item is open as a full integrated
 obligation even where its local algebra is already available.
 
-The separate rust/bizook recursive backend has useful reusable mathematics,
+The separate rust/zook3 recursive backend has useful reusable mathematics,
 but its 13-round schedule, repeated queries, full-field product challenge and
 novel-basis pads must NOT replace this frontend's schedule, distinct queries,
 nonzero product challenge and monomial padding. A backend-based replacement

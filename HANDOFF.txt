@@ -1,4 +1,4 @@
-CURRENT BIZOOK DIRECTION — 2026-11-19
+CURRENT ZOOK DIRECTION — 2026-11-19
 LATEST: Zook.Char2/Scaffold/SCOPE_UPDATE.txt broadens the main theorem to finite
 characteristic-two fields and admissible codes/parameters; GF128 is a corollary.
 GenericTargets.lean adds the interface without breaking existing concrete names.
@@ -23,7 +23,7 @@ historical for Zook.Char2. Old target types remain for compatibility; use the ne
 Capstone target predicates, not the old Boolean relation, for the final theorem.
 The no-sorry/no-custom-axiom and nonvacuous-security requirements still apply.
 
-PROOF HANDOFF — ZOOK AND BIZOOK
+PROOF HANDOFF — ZOOK AND ZOOK
 
 Project: /Users/zitek/Documents/GitHub/bizook
 Implementations: Zook/ and Zook.Char2/. Shared interface: Review/IOPContract.lean.

@@ -1,4 +1,4 @@
-BIZOOK
+ZOOK
 
 The characteristic-two Lean model lives here, alongside ../Zook/.
 The shared target interface is ../Review/IOPContract.lean.

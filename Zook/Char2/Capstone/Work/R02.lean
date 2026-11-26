@@ -17,7 +17,7 @@ to `τ` but must force a root of that fixed residual polynomial.
 Two layers.
 
 1. `Zook.Char2.Capstone.R02.SchwartzZippelFiber` (generic, Mathlib-only; staged for z-lean at
-   `/private/tmp/bizook-swarm/z-lean-work/Upstream/Probability/SchwartzZippelFiber.lean`,
+   `/private/tmp/zook-swarm/z-lean-work/Upstream/Probability/SchwartzZippelFiber.lean`,
    namespace `SchwartzZippelFiber`): Mathlib's `MvPolynomial.schwartz_zippel_totalDegree`
    (`Mathlib.Algebra.MvPolynomial.SchwartzZippel`, imported transitively via `TargetsRev2`) at
    `S = univ`, read as an exact `ℚ` count ratio on the full cube `Fin n → F`, the multilinear

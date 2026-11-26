@@ -1,4 +1,4 @@
-BIZOOK PACKED FRONTEND — READ-ONLY IMPLEMENTATION AUDIT
+ZOOK PACKED FRONTEND — READ-ONLY IMPLEMENTATION AUDIT
 
 Scope: current Rust ZK01/ZK02 packed Boolean frontend. This is an implementation
 inventory and proof-obligation map, not a security proof or full IOP instance.

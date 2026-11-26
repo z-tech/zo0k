@@ -2,9 +2,9 @@ import Mathlib.Algebra.Field.Defs
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Data.Fintype.Fin
 
-/-! # The efficient relation proved by zook (`rust/bizook`)
+/-! # The efficient relation proved by zook (`rust/zook3`)
 
-Source: `rust/bizook/DESIGN.md` ("What it proves"). A prover commits to a vector
+Source: `rust/zook3/DESIGN.md` ("What it proves"). A prover commits to a vector
 `w ∈ K^n` (K = GF(2^128)); for a public form `a ∈ K^n` and target `b` it proves
 
 * `⟨a, w⟩ = b`,

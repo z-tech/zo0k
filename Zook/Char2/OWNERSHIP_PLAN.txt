@@ -1,4 +1,4 @@
-BIZOOK / Z-LEAN OWNERSHIP AND UPSTREAMING PLAN
+ZOOK / Z-LEAN OWNERSHIP AND UPSTREAMING PLAN
 2026-11-19
 
 Execution and reuse priority (user decision): Scaffold/README.txt and its task

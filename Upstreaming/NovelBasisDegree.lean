@@ -4,7 +4,7 @@ import Mathlib.Algebra.Polynomial.BigOperators
 import Mathlib.Data.Nat.BitIndices
 import Mathlib.Tactic
 
-/-! Exact degree bounds for the LCH14 recurrence used by `rust/bizook`.
+/-! Exact degree bounds for the LCH14 recurrence used by `rust/zook3`.
 The definitions in `Upstreaming.NovelBasis` are a local snapshot of the unmerged
 z-lean file, so this work builds against the repository's pinned dependencies.
 Normalization denominators are explicit hypotheses; no independence theorem is

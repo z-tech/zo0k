@@ -312,7 +312,7 @@ theorem batch_cancellation_probability [Fintype F] [CharP F 2]
   · intro _ _ _ h
     exact of_decide_eq_true h
 
-/-- The standalone `rust/bizook` backend uses one response, full-field t, and
+/-- The standalone `rust/zook3` backend uses one response, full-field t, and
 an affine defect. This differs from `ComponentTargets`' two-response frontend.
 The auxiliary `pi` is arbitrary, not assumed to be `rho*b`. -/
 noncomputable def backendProductDefect (a b c rho pi : F) : F[X] :=

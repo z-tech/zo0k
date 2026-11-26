@@ -5,7 +5,7 @@ field-valued private witnesses and optional batching, independent of Rust
 layouts. Start with RESEARCH_SCAFFOLD.txt. The older tasks below remain useful
 as a component inventory but do not specify the current final target.
 
-BIZOOK PROOF HANDOFF — ordered tasks, not a claim that the protocol is proved
+ZOOK PROOF HANDOFF — ordered tasks, not a claim that the protocol is proved
 
 Scope and rules
 ---------------

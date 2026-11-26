@@ -13,7 +13,7 @@ Two layers.
 
 1. `Zook.Char2.Capstone.I01.FiberConditioning`: a VERBATIM copy (namespace prefixed) of the generic
    Mathlib-only core staged for z-lean at
-   `/private/tmp/bizook-swarm/z-lean-work/Probability/I01FiberConditioning.lean`
+   `/private/tmp/zook-swarm/z-lean-work/Probability/I01FiberConditioning.lean`
    (namespace `FiberConditioning`). It is here only because the staged file is not yet in the
    pinned z-lean; once merged and pinned, delete this section and import the z-lean module.
    It states everything with exact `ℚ` count ratios on a product `P × R` of finite types.

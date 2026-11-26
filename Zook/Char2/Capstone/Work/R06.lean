@@ -20,7 +20,7 @@ Two layers.
 
 1. `Zook.Char2.Capstone.R06.RoundAgreement` (generic, Mathlib + the staged z-lean
    `FiberConditioning` (here: I01's verbatim copy); staged for z-lean at
-   `/private/tmp/bizook-swarm/z-lean-work/Upstream/Probability/RoundAgreement.lean`, namespace
+   `/private/tmp/zook-swarm/z-lean-work/Upstream/Probability/RoundAgreement.lean`, namespace
    `RoundAgreement`; VERBATIM copy up to the namespace prefix — delete once pinned in z-lean):
    distinct univariate polynomials of `natDegree ≤ d` agree on at most `d` points; the sumcheck
    form "two degree-`≤ d` round functions with DIFFERENT endpoint sums `h(0)+h(1) ≠ g(0)+g(1)`

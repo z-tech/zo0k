@@ -28,7 +28,7 @@ Two layers.
 
 1. `Zook.Char2.Capstone.R08.BatchRoots` (generic, Mathlib + the staged z-lean `FiberConditioning`
    (here: I01's verbatim copy); staged for z-lean at
-   `/private/tmp/bizook-swarm/z-lean-work/Upstream/Probability/BatchRoots.lean`, namespace
+   `/private/tmp/zook-swarm/z-lean-work/Upstream/Probability/BatchRoots.lean`, namespace
    `BatchRoots`; VERBATIM copy up to the namespace prefix — delete once pinned in z-lean):
    a NONZERO coefficient list `e : Fin (d+1) → F` fixed before the challenge aggregates
    `Σ e_i x^i` to zero for at most `d` challenges; the quadratic specialisation; ratio and

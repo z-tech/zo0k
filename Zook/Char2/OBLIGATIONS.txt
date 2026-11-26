@@ -1,4 +1,4 @@
-BIZOOK — IOP CONTRACT MAPPING AND PROOF OBLIGATIONS
+ZOOK — IOP CONTRACT MAPPING AND PROOF OBLIGATIONS
 
 Target: the IMPLEMENTED packed Boolean frontend (ZK01/ZK02, linear-size ZJ01
 terminal), not an assumed characteristic-two instance of the original zo0k paper.

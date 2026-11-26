@@ -444,7 +444,7 @@
     "module": "Zook.Char2.Capstone.Work.I00",
     "reuse": "Mathlib; z-lean d6202f1f seedProb; VCVio fc54dd3d SampleableType.prEvent_uniformSample_eq_ofReal",
     "verified": "coordinator: lake build ok (2790); 32/32 std axioms only; FrozenCheck clean; condProb_eq_prob_div handles zero mass",
-    "upstream_pending": "staged z-lean file /private/tmp/bizook-swarm/z-lean-work/Probability/I00UniformCarriers.lean (3 thms: seedProb_eq_card_div, probEvent_eq_card_div, probEvent_eq_seedProb); not merged; needs authorization/PR",
+    "upstream_pending": "staged z-lean file /private/tmp/zook-swarm/z-lean-work/Probability/I00UniformCarriers.lean (3 thms: seedProb_eq_card_div, probEvent_eq_card_div, probEvent_eq_seedProb); not merged; needs authorization/PR",
     "limits": "real errors transfer as (prob:\u211d)\u2264\u03b5; whole ArkLib games not bridged"
    },
    "track": "main"
@@ -470,7 +470,7 @@
     "evidence": "evidence/I01/CLOSURE.txt",
     "module": "Zook.Char2.Capstone.Work.I01",
     "verified": "coordinator: lake build ok; 25 decl axiom lines std only (+splitFresh none); FrozenCheck clean; bounds condProb with explicit zero-mass (needs 0\u2264\u03b5, proved necessary)",
-    "upstream_pending": "staged /private/tmp/bizook-swarm/z-lean-work/Probability/I01FiberConditioning.lean; Zook.Char2 copy to delete after z-lean re-pin",
+    "upstream_pending": "staged /private/tmp/zook-swarm/z-lean-work/Probability/I01FiberConditioning.lean; Zook.Char2 copy to delete after z-lean re-pin",
     "not_covered": "sampling without replacement bound"
    },
    "track": "main"
@@ -720,7 +720,7 @@
     "module": "Zook.Char2.Capstone.Work.R02",
     "theorem": "Zook.Char2.Capstone.R02.target : G06R2.R02.Target; conditional residual bounds condProb_residual_le(_of_not_sat) at \u2113/|F| over the I01 coin space; tau over all F^ell (zero counted), denominator |F|",
     "verified": "coordinator: build ok; audit std axioms, no sorry; FrozenCheck clean incl. equality example (1/2 over ZMod 2)",
-    "upstream_pending": "staged /private/tmp/bizook-swarm/z-lean-work/Upstream/Probability/SchwartzZippelFiber.lean (uncommitted; Upstream.lean umbrella import not added)",
+    "upstream_pending": "staged /private/tmp/zook-swarm/z-lean-work/Upstream/Probability/SchwartzZippelFiber.lean (uncommitted; Upstream.lean umbrella import not added)",
     "consumers": "R09, S02 tau-leaf (supply hne via R01 and hroot via C1-leaf event)"
    }
   },
@@ -1233,7 +1233,7 @@
     "evidence": "evidence/M00/CLOSURE.txt",
     "module": "Zook.Char2.Capstone.Work.M00",
     "verified": "coordinator: lake build ok; 15 decls std axioms only; FrozenCheck: PadPrivacy.prob_* = M00.prob_* by rfl (5 originals)",
-    "upstream_pending": "staged /private/tmp/bizook-swarm/z-lean-work/Probability/M00UniformMask.lean (LinearCodes.Uniform); not merged",
+    "upstream_pending": "staged /private/tmp/zook-swarm/z-lean-work/Probability/M00UniformMask.lean (LinearCodes.Uniform); not merged",
     "scope": "one-step joint/adaptive mask laws only"
    },
    "track": "main"
@@ -1405,7 +1405,7 @@
     "evidence": "evidence/M06/CLOSURE.txt",
     "module": "Zook.Char2.Capstone.Work.M06",
     "verified": "coordinator: lake build ok (2791); 58 decl axiom lines std only; FrozenCheck clean; read prob_view_run_close: real side arbitrary fn of uniform coins, per-stage cond-law closeness over positive-mass prefixes, sum eps; no StageZK assumption",
-    "upstream_pending": "staged /private/tmp/bizook-swarm/z-lean-work/Probability/M06SequentialSimulation.lean (LinearCodes.SeqSim)",
+    "upstream_pending": "staged /private/tmp/zook-swarm/z-lean-work/Probability/M06SequentialSimulation.lean (LinearCodes.SeqSim)",
     "limits": "worst-case per-stage eps over positive-mass prefixes"
    },
    "track": "main"
@@ -1992,7 +1992,7 @@
     "costs": "reads 5,637/7,312/7,678/9,288/9,654 (+9,757 fallback 2^24); rounds 31/39/40/48/49; oracle cells 299,008/2,396,160/4,755,456/38,047,744/76,058,624; \u03a3\u03ba\u00b72^100: factor-1 table 0.742/0.588/0.639/0.862/0.932; fallback table 0.743/0.594/0.651/0.959/1.127(FAILS at smr24, passes with smr24fb: 0.696; smr24fb under factor 1: 0.502)",
     "not_claimed": "any other N or p\u226064; admissibleN beyond p=64, N=2^k, 6\u2264k\u226424; V04general; other rules; reading C; compiled security/bytes/runtime/op counts",
     "note": "SPEC generator min_t never terminates at 2^12, \u03bb_q=106 (radius 0): genuinely no shape there; Lean rule records inadmissible",
-    "user_decisions_relayed_2026-11-21": "see evidence/HANDOFF_TECH_LEAD.md \u00a729: adapt rust/bizook (IC-1..14) + benchmarks vs Flock/Zook labelling ZK vs non-ZK; Q4 reading A; D-4 later; extend unconditional corollary to every N=2^16..2^24 (needs amended rule (a)); publish \u03bb_q=103 at 2^24; code-generic main theorem; z-lean push after H02 passes (user-authored, protocol-neutral)",
+    "user_decisions_relayed_2026-11-21": "see evidence/HANDOFF_TECH_LEAD.md \u00a729: adapt rust/zook3 (IC-1..14) + benchmarks vs Flock/Zook labelling ZK vs non-ZK; Q4 reading A; D-4 later; extend unconditional corollary to every N=2^16..2^24 (needs amended rule (a)); publish \u03bb_q=103 at 2^24; code-generic main theorem; z-lean push after H02 passes (user-authored, protocol-neutral)",
     "nine_size_extension": "Work/V04All.lean + Work/H04All.lean (evidence/V04All, H04All): coordinator-verified build, std axioms, FrozenCheck clean, in Zook.Char2.lean (4108 jobs). Covers N=2^16..2^24, p=64, both G-4 modes. Delta H02 audit ACCEPT WITH CORRECTIONS (evidence/H02/delta/AUDIT.md, CLOSURE.md); H03 may cite with the listed scope."
    }
   },
@@ -2048,7 +2048,7 @@
     "model": "coordinator",
     "evidence": "evidence/H01/HeadlineAudit.lean/.out",
     "integrated_scope": "Dependency/duplicate audit at current revisions: Zook.Char2.lean aggregator now imports Interfaces, InterfacesRev2, TargetsRev2, TargetsProfiles and ALL 63 Work modules (default lake build: 4106 jobs, succeeds; backup evidence/G06/Zook.Char2.lean.before_h01); #print axioms of 24 headline theorems (H00, H04, S01, S06, M07, M08, V01\u2013V04, I06, I07, P02\u2013P04, C03, C07 incl. not_v04general) = only propext/Classical.choice/Quot.sound; no `declaration uses sorry` / sorryAx anywhere in the default build; text scan of sorry/admit/native_decide/axiom hits only docstrings stating their absence.",
-    "open_duplicates": "generic probability/algebra files staged in /private/tmp/bizook-swarm/z-lean-work (local branch z-tech/generic-probability, unpushed; evidence/upstream_prep) and uncommitted additional staged files (SchwartzZippelFiber, RoundAgreement, BatchRoots, SuffixMaskCube, FiberJointLaw): Zook.Char2 keeps verbatim local copies (Generic namespaces in Work/I01, M00, M06, R02, R06, R08, M01, M07) until they are merged upstream and re-pinned; upstream decisions (namespace/placement/headers/open P0 check) are the user's; E01\u2013E04 optional cost proofs not done",
+    "open_duplicates": "generic probability/algebra files staged in /private/tmp/zook-swarm/z-lean-work (local branch z-tech/generic-probability, unpushed; evidence/upstream_prep) and uncommitted additional staged files (SchwartzZippelFiber, RoundAgreement, BatchRoots, SuffixMaskCube, FiberJointLaw): Zook.Char2 keeps verbatim local copies (Generic namespaces in Work/I01, M00, M06, R02, R06, R08, M01, M07) until they are merged upstream and re-pinned; upstream decisions (namespace/placement/headers/open P0 check) are the user's; E01\u2013E04 optional cost proofs not done",
     "scaffold_notes": "S02/S03/S04/I06 frozen statements are false for arbitrary ledger; closed at declared ledger/slot producers (optional later cleanup to add V02.decl premise); S05 closed at C := R00.chain; generic rev 2 interface is code-generic only for the code record (layout stays LAY-DP/RS)"
    }
   },
@@ -2096,8 +2096,8 @@
    ],
    "track": "main",
    "result": {
-    "user_decisions_relayed_2026-11-21": "see evidence/HANDOFF_TECH_LEAD.md \u00a729: adapt rust/bizook (IC-1..14) + benchmarks vs Flock/Zook labelling ZK vs non-ZK; Q4 reading A; D-4 later; extend unconditional corollary to every N=2^16..2^24 (needs amended rule (a)); publish \u03bb_q=103 at 2^24; code-generic main theorem; z-lean push after H02 passes (user-authored, protocol-neutral)",
-    "user_decisions_relayed": "see evidence/HANDOFF_TECH_LEAD.md \u00a729: adapt rust/bizook + benchmarks vs Flock and Zook; Q4 reading A; D-4 later; extend unconditional corollary to every N=2^16..2^24 (needs rule amendment: not same method); publish \u03bb_q=103 at 2^24; code-generic main theorem; z-lean push after H02 and user confirmation",
+    "user_decisions_relayed_2026-11-21": "see evidence/HANDOFF_TECH_LEAD.md \u00a729: adapt rust/zook3 (IC-1..14) + benchmarks vs Flock/Zook labelling ZK vs non-ZK; Q4 reading A; D-4 later; extend unconditional corollary to every N=2^16..2^24 (needs amended rule (a)); publish \u03bb_q=103 at 2^24; code-generic main theorem; z-lean push after H02 passes (user-authored, protocol-neutral)",
+    "user_decisions_relayed": "see evidence/HANDOFF_TECH_LEAD.md \u00a729: adapt rust/zook3 + benchmarks vs Flock and Zook; Q4 reading A; D-4 later; extend unconditional corollary to every N=2^16..2^24 (needs rule amendment: not same method); publish \u03bb_q=103 at 2^24; code-generic main theorem; z-lean push after H02 and user confirmation",
     "coordination_note": "Two coordinator sessions are active (peer notice). This session stopped its duplicate follow-up workers (SPEC v3.4, COMPARE_ZOOK, COMPARE_FLOCK, IMPL_PLAN) to avoid conflicting writes; the other session owns RUST_ADAPT/SPEC v3.4/\u03bb_q=103/z-lean prep; this session continues H02 audit and H03.",
     "model": "opus/high",
     "file": "evidence/H03/BOUNDARY.md",
@@ -2199,7 +2199,7 @@
      "tech_lead": "fable/medium -> evidence/G03_decisions/DECISIONS.md"
     },
     "user_decisions_relayed": "D-2 small masks (1+o(1)); D-3 thresholds accepted (terminal<=512, error<=2^-100, >=32x reads vs B0 from 2^20, N<=2^24; recompute under small masks). Relayed via bizook-6b, not first-hand.",
-    "integrated_scope": "efficiency CRITERIA (FC-0..FC-12, formulated for B01 paper discharge), cost-measure separation, B0 role (D-1: base case/reference baseline, never the final), delta list vs rust/bizook (D1..D24), thresholds (D-3: terminal<=512, error<=2^-100, >=32x fewer reads than B0 from N=2^20, N up to 2^24) accepted by the user (relayed via bizook-6b). D-4 (explicit decoder) and D-5 (sparse index = model data) adopted per technical-lead recommendation. D-2: user chose SMALL MASKS, which supersedes E00 full-mask numbers.",
+    "integrated_scope": "efficiency CRITERIA (FC-0..FC-12, formulated for B01 paper discharge), cost-measure separation, B0 role (D-1: base case/reference baseline, never the final), delta list vs rust/zook3 (D1..D24), thresholds (D-3: terminal<=512, error<=2^-100, >=32x fewer reads than B0 from N=2^20, N up to 2^24) accepted by the user (relayed via bizook-6b). D-4 (explicit decoder) and D-5 (sparse index = model data) adopted per technical-lead recommendation. D-2: user chose SMALL MASKS, which supersedes E00 full-mask numbers.",
     "NOT_integrated_as_facts": "all profile numbers/ratios (8.2/98.6/1283 x reads etc.) are ILLUSTRATIVE paper counts for the full-mask reference design under an UNPROVED error ledger (SPEC T1-T4, no-column-factor via ArkLib mcaError_interleaved_eq + bridges); must be recomputed under the small-mask design; FC-11 cannot be claimed met until proved + V04 numerics on the frozen layout",
     "reviewed": "independent review accept-with-corrections, M1-M8 applied by author (E00_review)",
     "open_after_integration": [
@@ -2326,7 +2326,7 @@
     "model": "sonnet/medium",
     "evidence": "evidence/B00_draft/B00_DRAFT.md v0.2 (sha 281b1297\u2026) against SPEC v3.2 (425ca711\u2026) and E00 v2 (cdfb6cba\u2026)",
     "integrated_scope": "versioned correspondence map + delta list D1-D31 (E00 numbering preserved) with owner and resolution plan per row; unresolved differences recorded; NO benchmark claim licensed (B02 final validation after H04+B01)",
-    "verified": "coordinator spot-checked sha256 and 5 rust/bizook file:line citations (protocol.rs:73/328/349, field.rs:60, code.rs:13 consistent with the described items); draft not read end-to-end by author after scripted edits; independent review not done",
+    "verified": "coordinator spot-checked sha256 and 5 rust/zook3 file:line citations (protocol.rs:73/328/349, field.rs:60, code.rs:13 consistent with the described items); draft not read end-to-end by author after scripted edits; independent review not done",
     "key_findings": "Rust = full-mask construction (8 extra full-length mask columns), unmasked folds, no terminal blinder/gamma, level-0 high pads only (level 1 none), fixed 2-stage schedule with 650-cell terminal, flat (non-exact) reshape fails FC-7, unsalted leaves (D30), no R1CS front end, no extractor/simulator/decoder",
     "unverified": [
      "D1 C++ frontend R1CS reduction",
@@ -2411,9 +2411,9 @@
    "result": {
     "model": "opus/xhigh",
     "evidence": "evidence/B02/B02.md v1.0 (sha d1ae8718\u2026), checks/",
-    "integrated_scope": "Benchmark-to-theorem correspondence audit; route chosen: WITHHOLD (no existing Rust benchmark number may be reported alongside the theorem: the crate proves a different relation (linear-form opening on a committed vector + product triples + GF(2^16) membership, not R1CS) with 8 full-length mask columns, unmasked folds, high pads at level 0 only, fixed two-stage schedule with ~N/128 clear terminal, flat reshape/dense kernel, unsalted leaves, no extractor/simulator/decoder; 110-bit figure is its own unproved accounting). Delta rows D1\u2013D31 resolved + D32\u2013D36 added: 3 match (D4,D7,D29), 23 fixable by implementation change (listed as IC-1..IC-14, not made), 6 need theorem/compiler/frontend-side work (D1,D16\u2013D19,D33), 4 n/a. Previously unverified attributions now checked from source: D1 (credential driven by GordieHowe GKR/batch/packing frontend, not R1CS), D15 (accumulate_points = 272,719 mults at credential shape), D22 (complete-credential figures combine GKR frontend + bizook3 + masked zo0k backend over F_q; bizook3 = 151,876 of 315,132 bytes; headline times disagree across sources: README 472 ms, RESULTS 476.5 ms, log 497.0 ms; 472 ms in no log), D23. New: D32 (Lean code on \u03b2_d+span(\u03b2_<d); Rust offset x^64 at every level \u2014 Rust code not in the theorem code family), D33 (GF(2^128) corollary uses noncomputable unspecified basis; explicit-basis instance reachable since V04.budgetHyp128 holds for any bundle with a V04 table shape).",
+    "integrated_scope": "Benchmark-to-theorem correspondence audit; route chosen: WITHHOLD (no existing Rust benchmark number may be reported alongside the theorem: the crate proves a different relation (linear-form opening on a committed vector + product triples + GF(2^16) membership, not R1CS) with 8 full-length mask columns, unmasked folds, high pads at level 0 only, fixed two-stage schedule with ~N/128 clear terminal, flat reshape/dense kernel, unsalted leaves, no extractor/simulator/decoder; 110-bit figure is its own unproved accounting). Delta rows D1\u2013D31 resolved + D32\u2013D36 added: 3 match (D4,D7,D29), 23 fixable by implementation change (listed as IC-1..IC-14, not made), 6 need theorem/compiler/frontend-side work (D1,D16\u2013D19,D33), 4 n/a. Previously unverified attributions now checked from source: D1 (credential driven by GordieHowe GKR/batch/packing frontend, not R1CS), D15 (accumulate_points = 272,719 mults at credential shape), D22 (complete-credential figures combine GKR frontend + zook3 + masked zo0k backend over F_q; zook3 = 151,876 of 315,132 bytes; headline times disagree across sources: README 472 ms, RESULTS 476.5 ms, log 497.0 ms; 472 ms in no log), D23. New: D32 (Lean code on \u03b2_d+span(\u03b2_<d); Rust offset x^64 at every level \u2014 Rust code not in the theorem code family), D33 (GF(2^128) corollary uses noncomputable unspecified basis; explicit-basis instance reachable since V04.budgetHyp128 holds for any bundle with a V04 table shape).",
     "checks": "cargo test --offline --locked --release 23/23 (self-consistency only); read-only probe of crate layout reproduces 151,876 B / 4,940 cells / 272,719 mults; lake env lean on H04 scratch exit 0 std axioms; no benchmarks or Lean builds run; crate files byte-identical",
-    "paper_may_say": "H04 theorem and scope; V04 ideal-IOP errors and field-cell costs (Lean); B01 counts (paper proofs); compiled security NOT claimed (needs salted leaves at every oracle + checked compiler theorem); at most one sentence calling bizook3 a related different experimental protocol, no numbers in the body",
+    "paper_may_say": "H04 theorem and scope; V04 ideal-IOP errors and field-cell costs (Lean); B01 counts (paper proofs); compiled security NOT claimed (needs salted leaves at every oracle + checked compiler theorem); at most one sentence calling zook3 a related different experimental protocol, no numbers in the body",
     "paper_may_not_say": "any Rust/credential timing, byte, read, round or security figure as a property of the construction (151,876 B, 20/4/2 ms, 4,940 cells, 12 rounds, 110 bits, 472/476.5 ms); \"implemented and benchmarked\"; Rust tests validate the construction; credential benchmark measures Zook.Char2; sublinear verification; measured extraction; compiled security",
     "caveats": "TWO B02 writers overlapped on evidence/B02/B02.md (another writer\u2019s earlier B02.md, sha c88d353f\u2026, was overwritten before it was seen; its contents are lost): single-run re-check advisable; no independent review of B02 yet",
     "spec_followups": [
@@ -2422,7 +2422,7 @@
      "B01 cites SPEC v3.3.1 as 2441586a; current is 7537f378",
      "DESIGN.md stage timings (8.4/8.3 ms) vs logged (8.306/8.071 ms)"
     ],
-    "user_decisions_relayed_2026-11-21": "see evidence/HANDOFF_TECH_LEAD.md \u00a729: adapt rust/bizook (IC-1..14) + benchmarks vs Flock/Zook labelling ZK vs non-ZK; Q4 reading A; D-4 later; extend unconditional corollary to every N=2^16..2^24 (needs amended rule (a)); publish \u03bb_q=103 at 2^24; code-generic main theorem; z-lean push after H02 passes (user-authored, protocol-neutral)"
+    "user_decisions_relayed_2026-11-21": "see evidence/HANDOFF_TECH_LEAD.md \u00a729: adapt rust/zook3 (IC-1..14) + benchmarks vs Flock/Zook labelling ZK vs non-ZK; Q4 reading A; D-4 later; extend unconditional corollary to every N=2^16..2^24 (needs amended rule (a)); publish \u03bb_q=103 at 2^24; code-generic main theorem; z-lean push after H02 passes (user-authored, protocol-neutral)"
    }
   },
   {

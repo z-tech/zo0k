@@ -1,4 +1,4 @@
-BIZOOK: SOURCE-BACKED SCAFFOLD FOR THE AGREED CAPSTONE
+ZOOK: SOURCE-BACKED SCAFFOLD FOR THE AGREED CAPSTONE
 2026-11-19 — initial reuse audit, not a completed security proof
 LATEST: Scaffold/SCOPE_UPDATE.txt broadens the main theorem to finite
 characteristic-two fields/codes/parameters, with GF128 a corollary, and adds
