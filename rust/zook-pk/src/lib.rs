@@ -1,0 +1,30 @@
+//! zook-pk: prototype of packed Zook (B^pk) on a tight BLAKE3 layout.
+//! UNPROVED: the packed protocol, the tight layout, the zero-column commitment and the masked-C opening have no proof.
+pub mod tight;
+pub mod commit0;
+pub mod coset;
+pub mod open_sigma;
+pub mod coset_aff;
+pub mod open_stat;
+pub mod zc_fused;
+pub mod open_lincheck;
+pub mod qverify_code;
+pub mod qverify_params;
+pub mod qverify_merkle;
+pub mod qverify_transcript;
+pub mod qverify_proof;
+pub mod qverify_fold;
+pub mod qverify_ref;
+pub mod qverify_size;
+pub mod qopen_code;
+pub mod qopen_merkle;
+pub mod qopen_params;
+pub mod qopen_fold;
+pub mod qopen_prover;
+pub mod qopen_ref;
+pub mod qopen_standin;
+pub mod qopen_leaf;
+pub mod qopen_bridge;
+pub mod qopen_front_adapter;
+pub mod qverify_factored;
+pub mod qverify_fbridge;

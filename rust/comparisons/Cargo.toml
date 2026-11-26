@@ -1,15 +1,15 @@
 [package]
-name = "zlock-bizook-comparisons"
+name = "zlock-zook-comparisons"
 version = "0.1.0"
 edition = "2021"
 publish = false
-description = "Isolated experimental native Flock hiding PCS versus direct Bizook microbenchmarks"
+description = "Isolated experimental native Flock hiding PCS versus direct Zook microbenchmarks"
 
 [workspace]
 
 [dependencies]
 flock-core = { path = "../zlock/crates/flock-core" }
-bizook3 = { path = "../bizook", default-features = false }
+zook3 = { path = "../zook3", default-features = false }
 rayon = "1.10"
 bincode = "1.3"
 

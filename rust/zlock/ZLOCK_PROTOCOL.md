@@ -19,7 +19,7 @@ The starting implementation is the pinned Flock source at
 `5382d65cbabe2e17df916593eeaebcea2df1f7b3`. The construction uses its packed
 Boolean witness, univariate skip, packed zerocheck kernels, circuit-specific
 lincheck folding, ring-switch algebra, encoder, Merkle tree and Ligerito opening.
-It has no Bizook protocol dependency. The new code adds masking and consistency
+It has no Zook protocol dependency. The new code adds masking and consistency
 relations; it does not insert field-valued masks into kernels that assume
 Boolean inputs or zero padding.
 
@@ -258,7 +258,7 @@ rounding can dominate small instances. The experimental hiding payload is
 currently bounded to `2^22` field cells, including auxiliary cells. It is
 therefore not an unrestricted replacement for leaderboard-scale configurations.
 Efficiency must be measured end to end at matching statements, disclosure,
-security settings and thread counts before comparing with Bizook. Reusing
+security settings and thread counts before comparing with Zook. Reusing
 optimized kernels alone does not imply the complete ZK protocol is faster.
 The composed path reuses the native fused round-one C tensor capture and
 lincheck's pre-sumcheck outer fold for the A/B tensor. Both raw statistics remain

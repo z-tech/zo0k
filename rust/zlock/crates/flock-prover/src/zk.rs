@@ -340,7 +340,7 @@ fn aggregate(
 
 /// Fresh one-use masks are read from the OS for every call. The witness stays
 /// packed (128 Boolean wires per field cell); only fixed-size tensor pads lift
-/// into Boolean cells. No Bizook code or prover is called.
+/// into Boolean cells. No Zook code or prover is called.
 pub fn prove(r: &BlockR1cs, packed: &[F], context: &[u8]) -> Result<Proof, String> {
     validate(r)?;
     if packed.len() != 1usize << (r.m - 7) {

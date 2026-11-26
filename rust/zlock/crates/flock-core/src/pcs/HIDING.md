@@ -2,7 +2,7 @@
 
 `hiding.rs` builds on this checkout's actual `commit::commit`, additive NTT,
 Merkle implementation, `recursive_prover_with_basis` and matching native verifier.
-It has no Bizook dependency and imports no Bizook source. It is a new research
+It has no Zook dependency and imports no Zook source. It is a new research
 construction, not an established complete ZK Flock theorem.
 
 ## Layout

@@ -1,7 +1,7 @@
 # Independent Zlock: implementation status
 
 This directory now contains the full pinned optimized Flock implementation,
-not the previous Bizook-backed prototype. Upstream package names and licenses
+not the previous Zook-backed prototype. Upstream package names and licenses
 are retained. Source revision: 5382d65cbabe2e17df916593eeaebcea2df1f7b3,
 https://github.com/Layr-Labs/flock-challenge-multi .
 
@@ -10,14 +10,14 @@ https://github.com/Layr-Labs/flock-challenge-multi .
 the concrete adaptive Merkle/Fiat–Shamir security proof remains open.**
 Ordinary `prover`/`verifier` entry points still implement non-ZK Flock.
 
-The previous experiment is preserved at ../experiments/zlock-bizook. Its timings
-must not be described as independent Zlock-versus-Bizook measurements.
+The previous experiment is preserved at ../experiments/zlock-zook. Its timings
+must not be described as independent Zlock-versus-Zook measurements.
 
 ## Implemented architecture
 
 Keep Flock's packed Boolean representation, optimized circuit reduction,
 ring switching, additive transform, Ligerito opening and execution kernels.
-There is no Bizook dependency or imported Bizook opening. Bizook is solely a
+There is no Zook dependency or imported Zook opening. Zook is solely a
 separate comparison baseline.
 
 `flock_prover::zk::Setup` validates an immutable circuit, hashes the full
@@ -52,14 +52,14 @@ are retained in the source but are not all wired into the composed path.
 3. Independently review the cryptographic construction and expand adversarial
    coverage, including specialized adapters and application public statements.
 4. Match relation, disclosure and security assumptions for any full comparison
-   with Bizook. The separate linear-opening microbenchmark only compares the
+   with Zook. The separate linear-opening microbenchmark only compares the
    commitment backends; native Flock includes the Boolean circuit frontend.
 
 The construction and algebraic obligations above are implemented. A full
 adaptive simulator/extractor for the concrete commitments and Fiat–Shamir
 composition is still required; passing tests is not that proof. Native Secure
 profile validation alone does not establish security of the new masking layer.
-The previous Bizook-backed timings do not measure this implementation.
+The previous Zook-backed timings do not measure this implementation.
 
 ## Reproduce the implementation checks and native comparison
 
@@ -87,10 +87,10 @@ After one verified warmup, medians of five samples were:
 These are local smoke measurements, not a leaderboard comparison or an
 equal-security proof. Setup and witness generation are separately reported in
 [the raw results](results/zlock-vs-flock-blake3-64-1thread-native-20261118.csv).
-The separate [Bizook comparison](../comparisons/RESULTS.md) measures an identical
+The separate [Zook comparison](../comparisons/RESULTS.md) measures an identical
 linear-opening statement. At 65,536 cells, native hiding's median commit+open
-was 17.745 ms versus Bizook's 25.330 ms, with roughly 2.9 times larger proofs
-and slower verification. Native's 120-bit and Bizook's 110-bit parameter targets
+was 17.745 ms versus Zook's 25.330 ms, with roughly 2.9 times larger proofs
+and slower verification. Native's 120-bit and Zook's 110-bit parameter targets
 are explicitly different; this is not a full circuit-protocol comparison.
 
 Local portability patch: gate the two x86-only DIAG_PF2 prefetch blocks in

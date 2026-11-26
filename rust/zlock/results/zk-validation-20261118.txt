@@ -27,7 +27,7 @@ splicing, and rejecting false external A/B projections that satisfy A*B=W.
 End-to-end tests exercise the free API and immutable preprocessed Setup API.
 Separate native BLAKE3 benchmark verifies every proof under Secure parameters.
 The separate rust/comparisons harness verifies identical linear statements in
-native hiding and Bizook, with explicitly unequal security-parameter targets.
+native hiding and Zook, with explicitly unequal security-parameter targets.
 
 These tests establish implementation correspondence and rejection regressions.
 They do not establish a complete adaptive-Merkle/Fiat-Shamir ZK or soundness

@@ -1,6 +1,6 @@
 //! Compare the same linear-opening statement, not complete proof protocols.
 //! The separate crate is the only place where both implementations are linked.
-use bizook3::{field::F128 as B, protocol as bizook, sha::Rng};
+use zook3::{field::F128 as B, protocol as zook, sha::Rng};
 use flock_core::{
     field::F128 as F,
     pcs::{
@@ -10,7 +10,7 @@ use flock_core::{
 };
 use std::{error::Error, time::Instant};
 
-const BIZOOK_BITS: u32 = 110;
+const ZOOK_BITS: u32 = 110;
 const CONTEXT: &[u8] = b"same-packed-linear-opening-v1";
 
 #[derive(Clone)]
@@ -63,7 +63,7 @@ fn native(
     let valid = hiding::verify(&received_root, a, b, CONTEXT, &received);
     let verify_ms = ms(start);
     assert!(valid, "native proof rejected");
-    // Untimed correctness check, matching the direct Bizook check below.
+    // Untimed correctness check, matching the direct Zook check below.
     assert!(!hiding::verify(
         &received_root,
         a,
@@ -90,30 +90,30 @@ fn direct(
     // Explicit security parameter avoids an inherited BZ3_SEC environment
     // silently changing this comparison. OS entropy is inside the timer.
     let mut rng = Rng::from_os()?;
-    let mut state = bizook::commit_with(w, &[], &[], BIZOOK_BITS, &mut rng, true)?;
+    let mut state = zook::commit_with(w, &[], &[], ZOOK_BITS, &mut rng, true)?;
     let root = state.root();
     let commit_ms = ms(start);
     assert_ne!(
         *previous,
         Some(root),
-        "Bizook commitment reused random masks"
+        "Zook commitment reused random masks"
     );
     *previous = Some(root);
     let start = Instant::now();
     let proof = state.prove(a, b, CONTEXT)?;
     // Native open consumes and frees its commitment state; include the same
-    // release here instead of leaving Bizook's large buffers outside timing.
+    // release here instead of leaving Zook's large buffers outside timing.
     drop(state);
     let open_ms = ms(start);
     let start = Instant::now();
-    let valid = bizook::verify_with(w.len(), &[], &[], BIZOOK_BITS, &root, a, b, CONTEXT, &proof);
+    let valid = zook::verify_with(w.len(), &[], &[], ZOOK_BITS, &root, a, b, CONTEXT, &proof);
     let verify_ms = ms(start);
-    assert!(valid, "Bizook proof rejected");
-    assert!(!bizook::verify_with(
+    assert!(valid, "Zook proof rejected");
+    assert!(!zook::verify_with(
         w.len(),
         &[],
         &[],
-        BIZOOK_BITS,
+        ZOOK_BITS,
         &root,
         a,
         b + B::ONE,
@@ -147,13 +147,13 @@ fn parameters(n: usize) -> Result<(), Box<dyn Error>> {
     let m = native_cells.trailing_zeros() as usize + 7;
     let s = LigeritoSecurityConfig::derive_profile(m, LigeritoProfile::Secure)?;
     let (p, _) = s.to_prover_verifier_configs()?;
-    let l = bizook::Layout::new(n, &[], &[], BIZOOK_BITS)?;
+    let l = zook::Layout::new(n, &[], &[], ZOOK_BITS)?;
     println!("PARAM native n={n} target_bits={} padded_field_cells={native_cells} m={m} initial_k={} rates_log2={:?} queries={:?} query_grinding={:?} fold_grinding={:?} ood={:?} merkle=Blake3 transcript=Blake3 form_digest=SHA256 analysis={}",s.target_security_bits,p.initial_k,p.log_inv_rates,p.queries,p.grinding_bits,p.fold_grinding_bits,p.ood_samples,s.analysis_version);
-    println!("PARAM bizook n={n} target_bits={} triples=0 members=0 l0={} p0={} m0={} d0={} queries0={} l1={} d1={} queries1={} merkle=SHA256 transcript=SHA256",l.sec,l.l0,l.p0,l.m0,l.d0,l.t0,l.l1,l.d1,l.t1);
+    println!("PARAM zook n={n} target_bits={} triples=0 members=0 l0={} p0={} m0={} d0={} queries0={} l1={} d1={} queries1={} merkle=SHA256 transcript=SHA256",l.sec,l.l0,l.p0,l.m0,l.d0,l.t0,l.l1,l.d1,l.t1);
     Ok(())
 }
 fn run(repeats: usize) -> Result<(), Box<dyn Error>> {
-    println!("SCOPE same vector/form/target over GF(2^128), one linear opening; not complete Zlock versus Bizook; security settings differ");
+    println!("SCOPE same vector/form/target over GF(2^128), one linear opening; not complete Zlock versus Zook; security settings differ");
     println!("BUILD arch={} os={} target_feature_aes={} target_feature_sha2={} threads={} profile=release lto=thin target_cpu=native",std::env::consts::ARCH,std::env::consts::OS,cfg!(target_feature="aes"),cfg!(target_feature="sha2"),rayon::current_num_threads());
     println!("TIMING includes fresh OS entropy, masks, encoder, commitments, opening, native serialization/deserialization; excludes public input construction and target calculation; one warmup per system/size");
     for n in [16_384, 65_536] {
@@ -163,7 +163,7 @@ fn run(repeats: usize) -> Result<(), Box<dyn Error>> {
         let mut data = Rng::from_seed(seed);
         let bw = data.fields(n);
         let ba = data.fields(n);
-        let bb = bizook3::field::dot(&ba, &bw);
+        let bb = zook3::field::dot(&ba, &bw);
         let fw: Vec<_> = bw.iter().copied().map(as_f).collect();
         let fa: Vec<_> = ba.iter().copied().map(as_f).collect();
         let fb = fa.iter().zip(&fw).fold(F::ZERO, |s, (&x, &y)| s + x * y);
@@ -172,27 +172,27 @@ fn run(repeats: usize) -> Result<(), Box<dyn Error>> {
             as_f(bb),
             "field representations or inner products differ"
         );
-        let (mut native_samples, mut bizook_samples) = (Vec::new(), Vec::new());
-        let (mut previous_native, mut previous_bizook) = (None, None);
+        let (mut native_samples, mut zook_samples) = (Vec::new(), Vec::new());
+        let (mut previous_native, mut previous_zook) = (None, None);
         for trial in 0..=repeats {
             let (ns, bs) = if trial % 2 == 0 {
                 let ns = native(&fw, &fa, fb, &mut previous_native)?;
-                let bs = direct(&bw, &ba, bb, &mut previous_bizook)?;
+                let bs = direct(&bw, &ba, bb, &mut previous_zook)?;
                 (ns, bs)
             } else {
-                let bs = direct(&bw, &ba, bb, &mut previous_bizook)?;
+                let bs = direct(&bw, &ba, bb, &mut previous_zook)?;
                 let ns = native(&fw, &fa, fb, &mut previous_native)?;
                 (ns, bs)
             };
             print_sample("native-hiding", n, trial, &ns);
-            print_sample("direct-bizook", n, trial, &bs);
+            print_sample("direct-zook", n, trial, &bs);
             if trial != 0 {
                 native_samples.push(ns);
-                bizook_samples.push(bs);
+                zook_samples.push(bs);
             }
         }
         summary("native-hiding", n, &native_samples);
-        summary("direct-bizook", n, &bizook_samples);
+        summary("direct-zook", n, &zook_samples);
     }
     Ok(())
 }
@@ -205,7 +205,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     if repeats == 0 {
         return Err("repeat count must be positive".into());
     }
-    // A single local worker contains all Rayon work; direct Bizook is built
+    // A single local worker contains all Rayon work; direct Zook is built
     // without its optional parallel feature. No global hardware thread pool.
     let pool = rayon::ThreadPoolBuilder::new().num_threads(1).build()?;
     pool.install(|| run(repeats).map_err(|e| e.to_string()))
