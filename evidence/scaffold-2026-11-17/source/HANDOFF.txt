@@ -1,0 +1,80 @@
+PROOF HANDOFF — ZOOK AND BIZOOK
+
+Project: /Users/zitek/Documents/GitHub/bizook
+Implementations: Zook/ and Bizook/. Shared interface: Review/IOPContract.lean.
+
+START HERE
+1. Read STATUS.txt, then the worklist for the chosen implementation:
+     Zook/HANDOFF.txt
+     Bizook/TASKS.txt
+2. Select ONE named task and its prerequisites. Good initial tasks are Bizook's
+   B01/B03 (Boolean witnesses and affine evaluation), S01/S02 (cubic identities),
+   or M01/M03 (mask compression and recovery). Zook's code tasks require the
+   explicit Admissible hypotheses shown in its worklist.
+3. Add a theorem in the implementation's Proofs/ directory, importing its target
+   module. Its conclusion should be exactly the named target proposition, with
+   only the hypotheses specified by the worklist. Do not replace the target.
+4. Import the proof module from Zook/Proofs.lean or Bizook/Proofs.lean so the
+   default build checks it. Build the changed module, then run lake build.
+5. Report the proved theorem names, assumptions, checks and any remaining gap.
+
+WHAT IS ALREADY HERE
+The original component proofs, the contract-vacuity regression and the schedule
+checks remain active. The new target modules define propositions to be proved;
+their successful compilation is NOT a proof of those propositions. There are no
+placeholder proofs or custom axioms. Empty Proofs/ entry points are deliberate.
+
+Review/ProofTargets.lean fixes the relation and field-symbol alphabet in the
+candidate model's type. Its five targets are completeness, round-by-round
+knowledge soundness, honest-verifier zero knowledge, query bounds and admissible
+error budgets. Model.Capstone combines the actual Fulfils contract with those
+budget checks. capstone_of_parts is only the mechanical final assembler.
+
+THE TWO CAPSTONE PATHS
+Zook: concrete RS code facts -> honest sumcheck construction/completeness ->
+the existing base protocol -> field-cell layout/query/reference agreement ->
+the R1CS reduction and actual Zook.model -> full security properties -> capstone.
+
+Bizook: Boolean relation and concrete field -> mask/sumcheck algebra -> products
+and batching -> trace-dual packing and arbitrary-element recovery -> squares
+and joint opening -> actual Bizook.model and complete view -> full security
+properties -> capstone.
+
+Protocol construction is real work. Neither named production model exists yet.
+Construct the audited protocol, with the actual round order and Query.read
+operations. Initial oracles are proof data, never hidden witnesses relabelled as
+public statement fields. Every field element of an explicit message is visible;
+an entire array cannot be encoded as one oracle symbol to reduce query counts.
+
+PROOF RULES
+- No sorry, admit, custom axioms, or native_decide as a substitute for proofs.
+- Do not assume the goal as a hypothesis, structure field, imported certificate,
+  or abstract security oracle. Component assumptions must have their own tasks.
+- Do not weaken definitions, discard malformed/malicious cases, assume honest
+  auxiliaries in soundness, or change the relation to make a proof trivial.
+- If a target is false, give a concrete counterexample and explain the needed
+  correction before changing it. Keep the intended implementation correspondence.
+- Do not substitute an arbitrary satisfiability-deciding protocol for Zook.model
+  or Bizook.model. A generic conditional theorem is not the requested capstone.
+- Record all explicit assumptions. Nonzero challenges, finite nonempty coins,
+  field characteristic, domain distinctness and oracle reuse matter.
+- Root-count bounds apply to coefficients fixed BEFORE the fresh challenge.
+  Fixed-mask bijections and two-response algebra alone are not simulators or
+  the round-by-round extractor required by the contract.
+
+SCOPE OF THE CAPSTONES
+The shared IOP contract has honest-verifier privacy and unrestricted-time
+extractors/simulators. Error budgets below one rule out vacuous bounds but do not
+establish an AES-128-equivalent resource target. Parameters and budgets must be
+fixed and justified for the intended profile, not relaxed merely to finish a proof.
+Efficiency, malicious-verifier/deployed privacy, Merkle commitments, Fiat-Shamir
+and QROM losses, Rust correspondence, ML-DSA/native-q integration and the complete
+credential security reduction remain explicit later layers. Do not report these
+as proved by an IOP capstone.
+
+VALIDATION
+From the project root: lake build
+Per task: lake build <Module.Name>
+Default targets include both libraries, the Bizook schedule examples and the
+existing credential-policy/structured-relation checks. The root credential
+application remains in the separate anonymous_credentials project.

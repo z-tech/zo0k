@@ -1,0 +1,186 @@
+M04 — Prove joint sumcheck/response prefix simulation                CLOSURE NOTE
+==============================================================================
+Date: 2026-11-20. Worker: M04 (Bizook Lean proof swarm). Target revision: TargetsRev2.lean rev 4.
+(Resumed after a rate-limit cut-off; no partial files existed, all work below is from this run.)
+
+Task ID and status: M04 — PROVED, integrated pending coordinator.
+The frozen rev-4 target `G06R2.M04.Target obs := ltri ∧ front obs ∧ gadget obs ∧ ∀ s, fold obs s`
+holds at the integrated slot obs := M02.obsOf (P00.prover b cs) for EVERY finite field of
+characteristic two, code family, constraint system and shape. No premise. Remaining assumptions: NONE.
+In addition (acceptance), the exact JOINT law of the whole sumcheck/front/gadget/fold-response
+prefix of the real transcript is proved equal to the simulator's, for every event.
+
+Files (only these were written)
+  Bizook/Capstone/Work/M04.lean          (484 lines; namespace Bizook.Capstone.M04; repo: Bizook)
+  evidence/M04/CLOSURE.txt               (this file)
+  evidence/M04/FrozenCheck.lean / .out   (`example : <frozen target> := <theorem>`; exit 0)
+  evidence/M04/Audit.lean / .out         (#check + #print axioms of all 30 declarations; exit 0)
+  evidence/M04/Build.out, sha256.txt
+No edits to lakefile, manifest, aggregators, tasks.json, Interfaces*/Targets*, other Work modules.
+No staged z-lean file (see Reuse).
+
+Frozen inputs (sha256, see sha256.txt)
+  Bizook/Capstone/TargetsRev2.lean     c2f50771…bafcc (rev 4); M04 block a0042b6d…3da5d8
+  Bizook/Capstone/InterfacesRev2.lean  507838dd…d8c2f4
+  Review/IOPContract.lean              1d8c608a…6b402
+  integrated: Work/P00 302a92f1…, M02 79f4a856…, M03 63dee42e…, M01 90258600…, M00 550e174d…,
+              C04 e439b1d4…, I00 621abc8a…, I02 25341994…, I03 84a2ee2a…, R00 76fa6ae2…
+Imports of M04.lean: Bizook.Capstone.Work.P00, .M03, .M01, .C04 (all integrated; transitively M02,
+M00, I00–I03, R00, F04). Neither the z-lean InteractiveProtocol nor the ArkLib protocol layer.
+
+`#check @G06R2.M04.Target` (FrozenCheck.out) = {F} [Field F] [Fintype F] [DecidableEq F] {p q}
+  [CharP F 2] {sh} → M02.ObsFn F p q sh → Prop   — the rev-4 type, explicit [CharP F 2].
+
+------------------------------------------------------------------------------
+1. EXACT DELIVERED THEOREMS (namespace Bizook.Capstone.M04)
+------------------------------------------------------------------------------
+FROZEN TARGET
+  target : ∀ {F} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q} {sh}
+             (b : CodeFam F) (cs : Generic.ConstraintSystem F p q),
+           G06R2.M04.Target (M02.obsOf (P00.prover b cs))
+  := ⟨ltri_holds, front_holds b cs, gadget_holds b cs, fold_holds b cs⟩
+  Coordinator instantiation (FrozenCheck): target P.code idx.denote at sh := P.shape; concrete
+  GF(2^8)/shapeS2/p=q=1 and GF(2^128)=Field128 (any shape, p=3, q=5) instances elaborate.
+
+CONJUNCTS
+  ltri_holds   : G06R2.M04.ltri                                   (child M04.0; generic, any types,
+                 empty coin spaces included; no Nonempty/field/characteristic premise)
+  front_holds  : ∀ b cs, G06R2.M04.front (M02.obsOf (P00.prover (sh := sh) b cs))   [any field]
+  gadget_holds : ∀ b cs, G06R2.M04.gadget (M02.obsOf (P00.prover (sh := sh) b cs))  [any field]
+  fold_holds   : ∀ b cs (s : Fin sh.levels.length), G06R2.M04.fold (M02.obsOf (P00.prover b cs)) s
+                                                                                     [any field]
+JOINT LAW OF THE PREFIX (acceptance; not marginals, not per stage)
+  PrefixObs F ℓ sh := (Fin (3ℓ+1) → F) × (F × F) × ((s : Fin S) → Fin μ_s → F × F)
+  prefixOf y := (y.1, y.2.1, y.2.2.2.1)          -- T_sc, (T,U), every fold (c0,c2)_{s,j}
+  prefix_law_of (obs) (hfr : front obs) (hga : gadget obs) (hfo : ∀ s, fold obs s) x w ρ ev :
+      prob (fun c : Coins F p q sh => ev (prefixOf (obs x w c ρ))) = prob ev
+    — for EVERY obs slot with the frozen block structure; every x, every w (satisfying or not),
+      every ρ (zero/repeated challenges included), every event on the WHOLE prefix.
+  prefix_law_honest b cs x w ρ ev : the same at obs := M02.obsOf (P00.prover b cs).
+  prefix_law_canon ρ ev : prob (fun y : SimCoins => ev (prefixOf (M02.canon ρ y))) = prob ev.
+  prefix_joint_law b cs verifier x w (ev : Chals → PrefixObs → Bool) :
+      prob (fun cρ : Coins × Chals =>
+              ev cρ.2 (prefixOf (M02.coreOf cρ.2 ((mkIOP (P00.prover b cs) verifier).honest x w cρ.1 cρ.2))))
+    = prob (fun ρy : Chals × SimCoins =>
+              ev ρy.1 (prefixOf (M02.coreOf ρy.1 (M02.psi b cs x ρy.1 (M02.canon ρy.1 ρy.2)))))
+    i.e. (challenges, prefix cells of the REAL honest transcript) and (challenges, the same cells
+    of the M03 simulator's virtual proof Ψ_ρ(canon ρ y); M03.coreOf_virtual) have the SAME joint
+    law, in the frozen coin orders of M07 (Coins × Chals vs Chals × SimCoins). No Sat premise.
+HELPERS / STRUCTURE
+  avg_comp_of_uniform y hy g : (Σ_c g (y c))/|C| = (Σ_b g b)/|B|   (push-forward of an average
+      along a uniformity-preserving map; C may be empty)
+  cellAt_honest c r i (0<r) (r≤k) (i<len r) : M02.cellAt (honestOf (prover b cs) x w c ρ) r i =
+      P00.proverKind b cs x w c (P00.chv (ρ.take (r-1) _)) (roundKind (ell p q) sh r) i
+  fcomp, frontObsVec_cell, frontObsVec_injective (all ℓ, incl. ℓ = 0; ℓ ≥ 1 via M01.frontObs_injective)
+  tsc_sub_eq, colsAt_congr (stage columns depend only on c.1 and p_{≤s}), fold_sub_eq
+  coinSplit : Coins ≃ DiagCoins × RestCoins ; diagEquiv : DiagCoins ≃ PrefixObs (SM3 per stage,
+      used only to count) ; simSplit : SimCoins ≃ PrefixObs × SimRest ; card_coins_split
+  splitMap obs x w ρ c := (prefixOf (obs x w c ρ), (c.2.2.1, c.2.2.2.2))
+  splitMap_injective / splitMap_bijective (from front ∧ gadget ∧ ∀ s, fold)
+  not_front_zeroObs : ¬ G06R2.M04.front (fun _ _ _ _ => 0)   (non-vacuity control: the frozen
+      conjunct is a genuine constraint; the constant-zero obs violates it over every finite field)
+
+------------------------------------------------------------------------------
+2. PROOF OUTLINE
+------------------------------------------------------------------------------
+ltri: prob_product (C04.prob_prod_eq_sum_div) conditions on c1; for each c1,
+M00.prob_masked_surjective with source s c1 replaces A c2 + s c1 by a uniform b2; the resulting
+average of g(y1 c1), g b1 := Pr_b2[ev(b1,b2)], equals the B1-average by avg_comp_of_uniform
+(Finset.sum_fiberwise' + the hypothesis at the point events b' = b, via I00.prob_decide), which
+is prob_product on B1 × B2 again.
+Honest cells: cellAt of round r is proverKind of roundKind r at the view chv(ρ_{<r}) (rfl after
+cellAt_succ); I02.roundKind_{two,front,gadget,fold} and I03.len_* place the cells.
+front: cell 0 = frontObsMu m − frontObsMu m = 0; cell 1+3j+e = ε·(Σ_b … P00.frontCubeSum …) +
+frontObserve(m)_j,e minus frontObserve(m)_j,e — the ε·Δ_P term has no coin.
+gadget: (ρ1 + λa, ρ2 + λb) − (ρ1, ρ2) = λ(a,b), a = Ãz(α), b = B̃z(α) (no coin).
+fold: foldMsgOf(v,k,obs) = (Σ⟨v_lo,k_lo⟩ + obs.1, Σ⟨v_lo+v_hi,k_lo+k_hi⟩ + obs.2) with
+obs = stageObserve(M_s)_j, k = R00 kernel of the view (no coin), v = folds of colsAt s; colsAt s
+depends only on c.1 and the pads p_{≤s} (induction: W1 placement of (msg1Of w m, p_0); stage s+1 =
+LAY-DP of the folded v^{(s+1)} with fresh p_{s+1}); AgreeBeforeMask s gives exactly those.
+Joint law: Φ(c) = (prefix(obs c), (pads, p2, g_a, g2)) is injective — front + frontObsVec
+injectivity pins m, gadget pins (ρ1,ρ2), and by induction on n, once M_{s'} agree for s' < s,
+AgreeBeforeMask s holds and fold pins SM3(M_s), so M_s agree (M01.stageObserve_injective).
+|Coins| = |PrefixObs × RestCoins| (coinSplit, diagEquiv with M01.stageObsEquiv), so Φ is a
+bijection: every fibre of the prefix map has |RestCoins| elements. M00.prob_bijective then
+C04.prob_prod_fst (RestCoins nonempty) give uniformity of the whole prefix. The simulator's
+prefix is a coordinate projection of uniform SimCoins (simSplit; canon fixes the prefix blocks).
+prefix_joint_law: Prod.swap (M00.prob_bijective), average over ρ on both sides
+(C04.prob_prod_eq_sum_div), per-ρ equality from prefix_law_honest and prefix_law_canon,
+M02.coreOf_psi + M02.canon_idem.
+
+Why this is a JOINT (not marginal / per-stage) argument: the bijection Φ is on the whole coin
+vector and the induction runs over the stage order inside one injectivity proof; the shifts of
+stage s may depend on all earlier blocks (front masks, ρ1ρ2, p_{≤s}, M_{<s}) — prefix_law_of
+uses only the frozen block-triangular conjuncts, never independence of the shifts. Diagonal maps
+frontObsVec and stageObserve contain no challenge, so zero/repeated challenges are covered.
+
+------------------------------------------------------------------------------
+3. VALIDATION (repo root, Lean 4.35.0)
+------------------------------------------------------------------------------
+  lake build Bizook.Capstone.Work.M04          → ✔ Built Bizook.Capstone.Work.M04;
+                                                 Build completed successfully (3696 jobs).
+                                                 M04.lean emits no warnings (Build.out: only
+                                                 upstream deprecation notes).
+  lake env lean evidence/M04/FrozenCheck.lean  → exit 0; output = the four #check lines only.
+  lake env lean evidence/M04/Audit.lean        → exit 0 (Audit.out).
+  grep sorry/admit/native_decide/axiom in M04.lean → only the module-docstring sentence.
+
+Transitive #print axioms (Audit.out; 30 declarations)
+  20 theorems/defs: [propext, Classical.choice, Quot.sound] (incl. target, ltri_holds,
+     front_holds, gadget_holds, fold_holds, prefix_law_of, prefix_joint_law)
+   2: [propext, Quot.sound] (frontObsVec_cell, diagEquiv)
+   5: [propext] (prefixOf, RestCoins, SimRest, coinSplit, simSplit)
+   3: none (fcomp, PrefixObs, DiagCoins)
+  No sorryAx, no custom axiom, no Lean.ofReduceBool (native_decide).
+
+------------------------------------------------------------------------------
+4. REUSE TIER
+------------------------------------------------------------------------------
+  Mathlib v4.35.0: Finset.sum_fiberwise', Finset.filter_eq', Finset.sum_div/mul_sum,
+    Fintype.bijective_iff_injective_and_card, Fintype.card_congr, Equiv.prodCongr/piCongrRight,
+    Prod.swap_bijective, sub_right_inj.
+  Integrated Bizook (contract carrier IOPContract.prob): M00.prob_masked_surjective,
+    M00.prob_bijective (z-lean-staged seedProb laws via I00); C04.prob_prod_eq_sum_div,
+    C04.prob_prod_fst; I00.prob_decide; M01.frontObs_injective, stageObserve_injective,
+    stageObsEquiv; M02 cellAt/coreOf/obsOf/canon/psi/coreOf_psi/canon_idem/foldIdx_lt/…;
+    P00 prover internals; I02 round kinds; I03 lengths; M03.coreOf_virtual (FrozenCheck).
+  z-lean d6202f1f / ArkLib: no lemma for an n-block triangular uniform law on contract prob;
+    PRIVACY §3.3 prescribes exactly this M00 route (prob_product + prob_masked_surjective).
+    `ltri_holds`/`avg_comp_of_uniform` are generic (no Bizook objects) and are candidates for
+    the staged z-lean Probability/M00UniformMask.lean (tier 3) in seedProb form; NOT staged here
+    (optional; the z-lean-work checkout was not modified by M04).
+  R03/R07 (card dependencies) are NOT needed by the frozen rev-4 M04 target: the honest fold/front
+  messages are affine in their masks by construction (P00 foldMsgOf/frontMsgOf), so no round
+  identity enters. (L-COMP/µ' is P04/M07's obligation, not M04's.)
+
+------------------------------------------------------------------------------
+5. REMAINING ASSUMPTIONS (with producers)
+------------------------------------------------------------------------------
+  NONE for `target`, its four conjuncts, and the joint-law theorems.
+  Scope notes (not assumptions):
+   * The joint law here covers the prefix (T_sc, (T,U), all folds). The full canonical core
+     vector (adding rows of O_s at Q_s, W2 at S2, u_a, u2; PAD(s), extra-row control) is M05
+     (`M05.unif`, needs PADHyps — producer C08/RS.discharge); prefix_law_of's injectivity pattern
+     extends directly by adding the M05.rows/w2/responses blocks.
+   * View equality (Ψ(obs) reproduces every read cell, L-COMP for µ') is P04/M07.
+
+------------------------------------------------------------------------------
+6. SOURCE/MODEL DISCREPANCIES / OBSERVATIONS (no counterexample; target not false/vacuous)
+------------------------------------------------------------------------------
+  * `G06R2.M04.Target obs` is quantified over an arbitrary obs slot; it is FALSE for some slots
+    (not_front_zeroObs) and TRUE at the integrated honest slot — so it is a genuine constraint,
+    proved for the slot the coordinator plugs in (M02 CLOSURE: obs := obsOf <P00 prover>).
+  * Stronger than frozen: for the honest prover, front/gadget/fold hold over EVERY field; the
+    fold shift of stage s depends only on (m, p_{≤s}) — no fold mask M_{s'} and no (ρ1,ρ2).
+    (P00's columns contain p_s in pad positions; the frozen `fold` permits p_s, so no kernel-zero
+    argument on pads was needed.)
+  * frozen `front` uses frontObsVec; frontBij (M01) is stated for ℓ ≥ 1 only, while ell p q can be
+    0 (p + q ≤ 1); frontObsVec_injective covers ℓ = 0 directly, so the joint law has no ℓ ≥ 1 premise.
+
+------------------------------------------------------------------------------
+7. SUGGESTED IMPORTS / NEWLY ENABLED CARDS
+------------------------------------------------------------------------------
+  Coordinator: add `import Bizook.Capstone.Work.M04` to the Work aggregator after review.
+  Enabled: M05 (dep M04): reuse ltri_holds, colsAt_congr (rows of O_s depend on m, p_{≤s}),
+  cellAt_honest, and the splitMap_injective/card pattern for `unif`; M07/M08/H00 consume
+  `target` via M05 and may cite prefix_joint_law for the prefix part.

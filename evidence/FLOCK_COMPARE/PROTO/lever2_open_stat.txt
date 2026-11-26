@@ -1,0 +1,25 @@
+Mon Nov 23 12:23:04 CET 2026
+12:23  up 1 day, 22:12, 4 users, load averages: 4.37 3.73 4.34
+  = note: tuples have unspecified layout
+OPEN-SIDE statistics form, 2^18 blocks x 88 cells = 23068672 cells (369 MB), 1 thread
+  calibration: generic mul-add a[i]=a[i]*c+b[i] 2.075 ns/cell (this session; recorded 1.82 ns on a quiet machine)
+layout aligned (46 fold mults/row)
+  S4a Gram matrices G_h (2*44*44*128 mul-adds)               wall med 0.0004 s | cpu 0.0004 | min 0.0004
+  S4b six round messages from the Gram matrices              wall med 0.0001 s | cpu 0.0001 | min 0.0001
+  S5  witness streamed once, 44 mul-adds/row (lazy PMULL dot) wall med 0.0177 s | cpu 0.0177 | min 0.0176
+  S6a folded generators + byte tables (1 claim)              wall med 0.0000 s | cpu 0.0000 | min 0.0000
+  S6b folded kernel rows, 1 claim (2 x 16 lookups/block)     wall med 0.0023 s | cpu 0.0023 | min 0.0023
+  S6c folded kernel rows, 2 claims (AB + C)                  wall med 0.0056 s | cpu 0.0056 | min 0.0055
+layout prefix 0..43 (63 fold mults/row)
+  S4a Gram matrices G_h (2*44*44*128 mul-adds)               wall med 0.0004 s | cpu 0.0004 | min 0.0004
+  S4b six round messages from the Gram matrices              wall med 0.0001 s | cpu 0.0001 | min 0.0001
+  S5  witness streamed once, 44 mul-adds/row (lazy PMULL dot) wall med 0.0177 s | cpu 0.0177 | min 0.0176
+  S6a folded generators + byte tables (1 claim)              wall med 0.0000 s | cpu 0.0000 | min 0.0000
+  S6b folded kernel rows, 1 claim (2 x 16 lookups/block)     wall med 0.0023 s | cpu 0.0023 | min 0.0023
+  S6c folded kernel rows, 2 claims (AB + C)                  wall med 0.0066 s | cpu 0.0066 | min 0.0056
+  stat_a_mfr, 4-block four-Russians, 1 thread                wall med 0.4472 s | cpu 0.4452 | min 0.4447
+  Flock fold_1b_rows_1way_mfr_16wide_k4 (vendored), same size wall med 0.3270 s | cpu 0.3266 | min 0.3265
+  dense sigma1 kernel, byte tables, 1 claim (open_sigma)     wall med 0.0887 s | cpu 0.0887 | min 0.0882
+  level 1: 32 columns x 16634 rows, 5 rounds (2062616 mul-adds counted) wall med 0.0048 s | cpu 0.0048 | min 0.0044
+  level 2: 32 columns x 762 rows, 5 rounds (94488 mul-adds counted) wall med 0.0002 s | cpu 0.0002 | min 0.0002
+  level 3: 32 columns x 266 rows, 5 rounds (32984 mul-adds counted) wall med 0.0001 s | cpu 0.0001 | min 0.0001

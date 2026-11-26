@@ -1,0 +1,18 @@
+Bizook serial vs optional parallel backend — 18 November 2026
+Apple M1 Pro; nine measured trials after one warmup; shared development host.
+Same credential shape: n=80724, 138 triples (120 squarings, 18 general),
+64 subfield members. Query-count parameter110 (existing security caveats apply).
+
+Serial:
+CARGO_TARGET_DIR=/private/tmp/zlock-target cargo run --offline --release --manifest-path rust/bizook/Cargo.toml --example bench -- 9
+MEDIAN trials=9 commit_ms=21.053 prove_ms=4.247 commit_prove_ms=25.300 verify_ms=1.871 proof_bytes=151876
+
+Six-worker encoding/Merkle:
+RAYON_NUM_THREADS=6 CARGO_TARGET_DIR=/private/tmp/zlock-target cargo run --offline --release --manifest-path rust/bizook/Cargo.toml --features parallel --example bench -- 9
+MEDIAN trials=9 commit_ms=6.851 prove_ms=3.163 commit_prove_ms=10.013 verify_ms=1.860 proof_bytes=151876
+
+commit_prove_ms is the sum of the separately measured stage medians.
+All generated proofs verified and changed targets rejected by the benchmark.
+Same statement, encoding, hash, transcript and proof format. Parallelism changes
+implementation scheduling only; verifier remains serial. These are backend-only
+timings, not complete ML-DSA credential timings and not a new security proof.

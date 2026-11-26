@@ -1,0 +1,114 @@
+R09 CLOSURE — Extracted-source public-input and R1CS recovery
+==============================================================
+Date: 2026-11-20. Worker: R09 (Bizook Lean proof swarm).
+
+Status
+------
+R09: PROVED against the frozen G06R2.R09.Target (TargetsRev2.lean, current on disk), awaiting
+coordinator integration. No premise beyond the frozen one (¬ cs.Sat x (wpart l0 q V)); no new
+assumption, no sorry/admit/axiom/native_decide. Frozen target not altered.
+Target review: not false, not vacuous. The premise is satisfiable (FrozenCheck.lean: over ZMod 2,
+p = 0, q = 1, the system 0·0 = w0 with w0 = 1 is unsatisfied). The bound is the R02 Schwartz–Zippel
+bound, whose sharpness R02 already exhibits (1/2 = ℓ/|F| over ZMod 2, ℓ = 1).
+
+Files changed (only these)
+--------------------------
+Bizook/Capstone/Work/R09.lean (new; namespace Bizook.Capstone.R09)
+evidence/R09/{CLOSURE.txt, Audit.lean, Audit.out, FrozenCheck.lean, FrozenCheck.out (empty = success), Build.out}
+No edits to lakefile, manifest, aggregators, tasks.json, Interfaces*/Targets*, other Work modules,
+.lake/packages, z-lean or ArkLib. Nothing staged upstream (no new generic theory needed).
+Importers of R09.lean: none yet (not in any aggregator; coordinator to add).
+Imports of R09.lean: Bizook.Capstone.TargetsRev2, Bizook.Capstone.Work.R02
+(which brings R01, R00, I01, F03). No z-lean InteractiveProtocol / ArkLib protocol-layer clash.
+
+Input hashes (sha256)
+---------------------
+Bizook/Capstone/TargetsRev2.lean    2c5ab69d65f0b0f03220609417886f6a84eee96c7b8acd49690a04096668b95b
+  (current on disk; rev 5 in progress by another writer — R09 section, lines 1258-1267, is the
+   text quoted below; the rev-5 changes touch P02/P03/P04/M05.unif only)
+Bizook/Capstone/InterfacesRev2.lean 507838dd9d5c3faf597575fe291203e4b9abccd2d67fedc254a6bdb3dcd8c2f4
+Bizook/Capstone/Work/R00.lean       76fa6ae25790358fb6133566ef691bf0915c8f18aa4f622fdf3b301b0bf5af0a
+Bizook/Capstone/Work/R01.lean       c809309f5430838a04f7d5942c6c3da1f45eb53248642e34fd837122c19da521
+Bizook/Capstone/Work/R02.lean       d782b5d5eeed771ac60c54c6752406d553c56fae9ba2e86ffad37e4f08b2ece3
+Bizook/Capstone/Work/F03.lean       74cf96cbf410610007313a2fb3f890f2d80a2fb88146cf2f9be0bdf2c671f773
+Bizook/Capstone/Work/I01.lean       afff69c57dc5b6fbc67edaa61bac9286ee9bf0a079b114916cc18880211d05ea
+Delivered: Bizook/Capstone/Work/R09.lean — see sha256 printed by `shasum -a 256` at integration.
+
+Frozen target (elaborated)
+--------------------------
+@G06R2.R09.Target : {F : Type} → [Field F] → [Fintype F] → {p q : ℕ} →
+    ConstraintSystem F p q → LevelShape → Prop :=   (open Classical in)
+  ∀ x V, ¬ cs.Sat x (wpart l0 q V) →
+    prob (fun τ : Fin (ell p q) → F => decide (C1leaf cs x (wpart l0 q V) τ)) ≤ ℓ / |F|
+(no CharP F 2, no DecidableEq F in the elaborated signature; the proof uses `classical` internally.)
+
+Proof route
+-----------
+C1leaf cs x w τ  :=  eval τ (residualMLE cs x (pow2Witness w)) = 0     (definitional)
+¬ Sat ⇒ residualMLE ≠ 0                                                 R01.satIff
+Pr_τ[root] ≤ totalDegree/|F| ≤ ℓ/|F|, τ uniform on ALL of Fin ℓ → F    R02.prob_residual_le_of_not_sat
+                                                                        (Mathlib schwartz_zippel_totalDegree)
+Only bridge: the frozen target decides C1leaf classically, R02 via DecidableEq F;
+`prob_congr_iff` (instances as implicit args, unified) makes prob instance-independent.
+
+Delivered names (namespace Bizook.Capstone.R09; exact types in Audit.out)
+--------------------------------------------------------------------------
+prob_congr_iff {P Q} {iP iQ} (h : ∀ ω, P ω ↔ Q ω) : prob (decide ∘ P) = prob (decide ∘ Q)
+prob_C1leaf_le_of_not_sat cs x (w : Fin q → F) (hns : ¬ cs.Sat x w) :
+    prob (fun τ => decide (C1leaf cs x w τ)) ≤ ℓ/|F|        (ANY committed witness, field values)
+target cs l0 : G06R2.R09.Target cs l0                                         ← FROZEN
+sat_wpart_of_lt_prob cs l0 x V (h : ℓ/|F| < prob (C1leaf cs x (wpart l0 q V))) : cs.Sat x (wpart l0 q V)
+residual_root_iff_C1leaf_unpad cs x (wit : padded witness) τ :
+    eval τ (residualMLE cs x wit) = 0 ↔ C1leaf cs x (pow2Unpad wit) τ   (padded coords ARBITRARY)
+prob_residual_any_padded_le cs x wit (hns : ¬ cs.Sat x (pow2Unpad wit)) :
+    prob (eval τ (residualMLE cs x wit) = 0) ≤ ℓ/|F|
+condProb_C1leaf_wpart_le [DecidableEq F] l0 history csOf xOf VOf cond event
+    (hns : cond ⇒ ¬ Sat (csOf ..) (xOf ..) (wpart l0 q (VOf ..)))
+    (hleaf : cond ⇒ event ⇒ C1leaf ..) :
+    condProb (Ω := T × (Fin ℓ → F) × E) event cond ≤ ℓ/|F|
+    (instance/matrix depend on prefix + extractor coins only, never on τ; via R02.condProb_residual_le_of_not_sat)
+sat_iff_original cs x w : cs.Sat x w ↔ ∀ i : Fin p ⊕ Fin q, (A *ᵥ Sum.elim x w) i * (B *ᵥ ..) i = (C *ᵥ ..) i
+    (ORIGINAL square public+private relation; public block literally x)
+z_pow2_public x wit j : 𝕫 (pow2Statement x) wit (colIndex .. (inl j)) = x j   (every padded witness)
+z_pow2_private x wit k : 𝕫 (pow2Statement x) wit (colIndex .. (inr k)) = pow2Unpad wit k
+wpart_zero l0 : wpart l0 q 0 = 0
+extractCore_wpart_range l0 decCol enc need y : ∃ V, extractCore decCol enc need (wpart l0 q) 0 y = wpart l0 q V
+DB_stmt_indep b decCol x x' s : DB b decCol x s = DB b decCol x' s           (rfl: E_B never reads x)
+DB_eq_wpart b decCol x s : ∃ V, DB b decCol x s = wpart sh.level0 q V
+EB_stmt_indep, EB_eq_wpart : same for the frozen E_B (firstMessageExtractor (mkIOP ..) (DB ..))
+prob_C1leaf_DB_le / prob_C1leaf_EB_le : ¬ cs.Sat x (E_B x pfs u) ⇒ prob (C1leaf cs x (E_B ..)) ≤ ℓ/|F|
+    (every statement, every proof sequence, every decoder outcome incl. FAIL → default 0)
+
+Acceptance (card) mapping
+-------------------------
+* Original relation: conclusion is Zook.R1CS.Sat cs x w on the original square (Fin p ⊕ Fin q rows)
+  system, not the padded/rectangular one (sat_iff_original; F03/R01 pullback for padded witnesses).
+* Public inputs: x is the statement; E_B/D_B ignore x (rfl), output only Fin q → F, so the extractor
+  cannot override public inputs; in the padded instance the public columns read x (z_pow2_public).
+* No Boolean restriction: w : Fin q → F arbitrary field elements.
+* No honest-source / honest-padding assumption: V is an arbitrary matrix (any malicious W1, any
+  decoder outcome); padded witness coordinates arbitrary (residual_root_iff_C1leaf_unpad).
+* Linking condition: round-1 leaf C1leaf is on the SAME wpart via the ONE LAY-DP msgCell map (O11)
+  used by D_B; the τ-randomized single linear claim is bounded by ℓ/|F| exactly as R02 states.
+
+Reuse decision
+--------------
+Mathlib: MvPolynomial.schwartz_zippel_totalDegree (through R02). z-lean/ArkLib: nothing new; ArkLib
+Spartan embeddings only via F03/R01 (already integrated). No upstream staging needed.
+
+Commands and results
+--------------------
+lake build Bizook.Capstone.Work.R09          → Build completed successfully (3690 jobs); no R09
+                                               warnings (Build.out; warnings shown are pre-existing
+                                               R00/TargetsRev2 deprecation/linter warnings)
+lake env lean evidence/R09/FrozenCheck.lean  → exit 0, empty output (FrozenCheck.out)
+lake env lean evidence/R09/Audit.lean        → exit 0, 0 errors; every R09 declaration:
+                                               [propext, Classical.choice, Quot.sound] (Audit.out)
+grep sorry/admit/native_decide/axiom in R09.lean → only the docstring sentence stating their absence.
+
+Remaining assumptions / producers
+---------------------------------
+None for R09.Target. Consumers supply (per their own cards): the round-1 conditioning/state
+(RBR chain: R00/R07/M01/I-series) and proximity/decoder correctness (C07/C09) — R09 does not
+need them because its statement quantifies over every V.
+104613009a8a98c51095fcefad08b46e39d4abb4109b76ea4026132327ceacea  Bizook/Capstone/Work/R09.lean

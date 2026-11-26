@@ -1,0 +1,97 @@
+C04 CLOSURE — Query sampling law (with replacement, INV-6)
+Captured 2026-11-20. Worker: C04 proof worker. Status: proved (integrated pending coordinator).
+
+TARGET (frozen, unchanged)
+  G06R2.C04.Target F := queryLaw ∧ zetaLaw F ∧ termCoord   in Bizook/Capstone/TargetsRev2.lean
+    (sha256 at proof time 20d54df2a1d1d1ed89f7aa0315c64eac809125affbbbf92ad379d6655bd777c5; note
+    V00's closure recorded c79cd083… — the frozen file changed between captures, C04 is checked
+    against the current one), over Bizook.Bsm2.QueryTuple t n = Fin t → Fin n
+    (InterfacesRev2 sha256 507838dd…) and IOPContract.prob (Review/IOPContract.lean, 1d8c608a…).
+  Semantic check: all three clauses are TRUE and non-vacuous; no mis-statement found.
+    * queryLaw is an exact equality (with replacement: |QueryTuple t n| = n^t, repeats counted).
+    * zetaLaw's bound is ATTAINED (a = 0, r ≡ 0, A = n gives probability 1 = bound; FrozenCheck).
+      It holds for A > n as well (then (A/n)^t ≥ 1 ≥ p).
+    * termCoord: both product marginals, exact; uses nonemptiness of the other factor (ℕ+ lengths).
+
+DELIVERED
+  Bizook/Capstone/Work/C04.lean (module Bizook.Capstone.Work.C04, namespace Bizook.Capstone.C04)
+    sha256 e439b1d463122cdfd56c7811fe5b22372f848381d2a7824dc501ffe21c060c85
+    Imports: Bizook.Capstone.TargetsRev2 only (→ I01, M00 → I00, F07). No z-lean InteractiveProtocol,
+    no ArkLib protocol layer.
+
+  MAIN  theorem target (F) [Field F] [Fintype F] [DecidableEq F] : G06R2.C04.Target F
+        theorem queryLaw  : G06R2.C04.queryLaw     (from prob_forall_mem)
+        theorem zetaLaw F : G06R2.C04.zetaLaw F    (from prob_zeta_le)
+        theorem termCoord : G06R2.C04.termCoord    (from prob_prod_fst/snd + prob_forall_mem)
+
+  Supporting API (exact types in evidence/C04/Audit.out):
+    generic counting (any Fintype ι, α; decidability instance left arbitrary so rw matches any
+      caller's instance):
+      card_filter_forall_mem_pi : #{Q : ι → α | ∀ i, Q i ∈ D i} = ∏ i, #(D i)
+      card_filter_forall_mem    : #{Q | ∀ i, Q i ∈ D} = #D ^ |ι|
+      prob_prod_eq_sum_div      : Pr_{(a,b)}[e a b] = (Σ_a Pr_b[e a b]) / |A|   (no nonemptiness)
+      prob_prod_fst / prob_prod_snd : product marginals ([Nonempty] of the other factor)
+      prob_const                : Pr of a constant event over a nonempty space
+    fresh field challenges:
+      linForm c : (ι → F) →+ F, ζ ↦ Σ ζ_i c_i;  linForm_apply, linForm_surjective (c i₀ ≠ 0)
+      card_affine_fiber : c i₀ ≠ 0 → |F| · #{ζ | a + Σ ζ_i c_i = 0} = |F|^|ι|
+      prob_affine_eq_inv : c i₀ ≠ 0 → Pr_ζ[a + Σ ζ_i c_i = 0] = 1/|F|   (ζ = 0 counted)
+    query law:
+      card_queryTuple   : |QueryTuple t n| = n^t   (with replacement)
+      prob_forall_mem   : Pr_Q[∀ i, Q i ∈ D] = (|D|/n)^t                (= queryLaw, EXACT)
+      prob_forall_mem_pi: Pr_Q[∀ i, Q i ∈ D i] = ∏ |D i| / n^t
+      prob_forall_mem_le: |D| ≤ A → Pr_Q[∀ i, Q i ∈ D] ≤ (A/n)^t
+    two-vector adapter (N8: ONE tuple shared by two words):
+      prob_pass_two   : Pr_Q[∀ i, P₁(Q i) ∧ P₂(Q i)] = (#{x | P₁ x ∧ P₂ x}/n)^t   (exact; the
+                        correlation is retained, NOT the product of the marginals)
+      prob_pass_two_le: ≤ min((#P₁/n)^t, (#P₂/n)^t)
+      prob_pass_words : the same for agreement events w₁ = v₁ ∧ w₂ = v₂ at the same positions
+    switch law:
+      prob_zeta_fiber : fixed Q: Pr_ζ = [∀ i, r(Q_i) = 0]·[a = 0] + [∃ i, r(Q_i) ≠ 0]/|F|
+      prob_zeta_eq    : Pr_{(Q,ζ)}[a + Σ ζ_i r(Q_i) = 0] = p·([a=0] − 1/|F|) + 1/|F|,
+                        p = (#{x | r x = 0}/n)^t   (EXACT value of SOUNDNESS_SMALLMASK §4.2)
+      prob_zeta_le    : zetaLaw at fixed (t, n, a, r, A)
+    contract lift (I01):
+      condProb_queryTuple_le : I01.condProb_triple_queries_le at ι = Fin t, R₀ = Fin n on the
+        contract coin space T × QueryTuple t n × E (prior coins, fresh queries, extractor coins;
+        bad sets fixed by history/prefix and extractor coins) ⇒ Pr[event | cond] ≤ (b/n)^t.
+
+  Repeated positions. Never excluded: the coin space is all of Fin t → Fin n. In the switch law a
+  repeat Q_i = Q_j contributes (ζ_i + ζ_j)·r(Q_i); the fiber lemma only needs SOME coefficient
+  r(Q_{i₀}) ≠ 0, so repeats are handled exactly (no independence across distinct positions is
+  claimed). Sampling without replacement is not used anywhere.
+
+PROOF OUTLINE
+  {Q | ∀ i, Q i ∈ D} = Fintype.piFinset (const D), card ∏ = |D|^t; divide by n^t. Switch: average
+  over Q of the ζ-fiber (I01 card_filter_prod_eq_sum). If all queried positions are zeros of r the
+  form is the constant a (fiber probability [a=0]); otherwise ζ ↦ Σ ζ_i r(Q_i) is a surjective
+  additive hom, all fibers have equal size (Mathlib AddMonoidHom.card_fiber_eq_of_mem_range), so
+  the fiber probability is 1/|F|. Summing gives p([a=0] − 1/|F|) + 1/|F|; the bound follows from
+  [a=0] ≤ 1, p ≤ (A/n)^t and 1 − 1/|F| ≥ 0. termCoord: filter on a product = filter ×ˢ univ.
+
+REUSE
+  Tier: Mathlib (Fintype.card_piFinset, AddMonoidHom.card_fiber_eq_of_mem_range,
+  Finset.card_eq_sum_card_fiberwise) + integrated I01 (FiberConditioning.card_filter_prod_eq_sum,
+  condProb_triple_queries_le) + integrated I00 (prob_decide, prob_eq_zero_iff, prob_eq_one_iff).
+  Pinned z-lean (d6202f1) has no query law over IOPContract.prob. The staged z-lean
+  LinearCodes/Probability/UniformMask.lean (seedProb_comp_surjective_addHom; branch
+  z-tech/generic-probability, NOT pinned) is the seedProb analogue of card_affine_fiber but is not
+  importable; the Mathlib fiber lemma is used directly. ArkLib: not needed (no ENNReal bridge
+  required; contract ℚ carrier throughout). Nothing new staged; z-lean-work checkout untouched
+  (branch z-tech/generic-probability, clean).
+
+VALIDATION (lake root /Users/zitek/Documents/GitHub/bizook)
+  lake build Bizook.Capstone.Work.C04        → Build completed successfully; no warnings in C04
+  lake env lean evidence/C04/FrozenCheck.lean → exit 0, no output (FrozenCheck.out empty)
+  lake env lean evidence/C04/Audit.lean       → exit 0 (Audit.out)
+  grep sorry/admit/native_decide/axiom in C04.lean → none
+
+AXIOMS
+  All 26 declarations: [propext, Classical.choice, Quot.sound] (Audit.out).
+
+REMAINING ASSUMPTIONS: NONE (the target has no hypotheses beyond those in its statement).
+
+IMPORTERS / ENABLED
+  C06 (switch: zetaLaw; term: queryLaw/termCoord + prob_forall_mem_le), C05 (via C06 inclusion),
+  any per-round KnowledgeSound lift needing a query bound (condProb_queryTuple_le).
+  Coordinator: add `import Bizook.Capstone.Work.C04` to the Work aggregator if one is used.

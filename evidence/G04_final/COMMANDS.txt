@@ -1,0 +1,36 @@
+G04_final — commands run (repo root /Users/zitek/Documents/GitHub/bizook; Lean 4.35.0 via the repo's lake env:
+mathlib 56a00585, ArkLib 51a35e41 (.lake/packages/Arklib HEAD 51a35e417c2ebbace76e4fff746d3f521bf1f812), z-lean d6202f1f).
+Only evidence/G04_final/ was written. Scratch outputs of the re-runs went to the session scratchpad, not the repo.
+
+1. New scratch Lean (this directory)
+lake env lean evidence/G04_final/NamedExtractor.lean > evidence/G04_final/NamedExtractor.out   exit 0
+   13 #print axioms: all within [propext, Classical.choice, Quot.sound];
+   firstMessageExtractor_glue, firstMessageExtractor_congr: [propext] only.
+   Warnings only: deprecated `dif_pos`/`if_pos` names (no effect).
+lake env lean evidence/G04_final/TargetForm.lean > evidence/G04_final/TargetForm.out           exit 0
+   knowledgeFor_of_knowledgeWithFor: [propext, Classical.choice, Quot.sound]
+grep -c sorry evidence/G04_final/NamedExtractor.out                                           -> 0
+grep -n "sorry|admit|native_decide|^axiom" evidence/G04_final/*.lean                          -> doc-comment text only
+
+2. Verbatim-copy check (NamedExtractor.lean Parts A+B = ChainLaw.lean lines 22-307, namespace renamed)
+diff <(sed -n 29,314p evidence/G04_final/NamedExtractor.lean) \
+     <(sed -n 22,307p evidence/G03_recursive_soundness/ChainLaw.lean | sed 's/G03RS/G04Final/g')   -> no differences
+
+3. Re-runs of upstream scratch (outputs compared with the recorded .out files by sha256)
+lake env lean evidence/G04_prep/NativeRoute.lean                       exit 0, output identical (3edd490f…)
+lake env lean evidence/G03_recursive_soundness/ChainLaw.lean           exit 0, output identical (803f254c…)
+lake env lean evidence/G03_recursive_soundness/SmallMask.lean          exit 0, output identical (ebc67e28…)
+lake env lean evidence/G03_recursive_soundness/SmallMaskSchedule.lean  exit 0, output identical (13a43b05…)
+
+4. Version observation during the work
+evidence/G03/SPEC.md: d93f365f… (v3) at start -> 9e92a2cd… (v3.1) before writing; v3.1 archived as
+SPEC_v3.1_archived.md (same sha). G04_FINAL.md is written against v3.1.
+evidence/G03_smallmask_review/REVIEW.md: appeared during the work (cfd40d1b…, then 8ffc15f5…); skimmed for
+G04-relevant items only; not integrated.
+
+--- Revision 2 (coordinator request: update to SPEC v3.2, sha256 425ca711a5cbd16d8416ce87fb273ba5eb1bdfcccf4d3df1bbb8ae4a266d991a) ---
+shasum -a 256 evidence/G03/SPEC.md                                   -> 425ca711… (v3.2; v3.1 archived as SPEC_v3.1_archived.md 9e92a2cd…)
+lake env lean evidence/G04_final/WpartDP.lean > evidence/G04_final/WpartDP.out   exit 0
+   layout_wIdx, wIdx_lt, wpartDP_layout, wpartDP_pad_independent: [propext, Quot.sound]
+   warnings only: deprecated if_true/if_false/if_neg names
+NamedExtractor.lean and TargetForm.lean unchanged in revision 2 (wpart is a parameter there); outputs as above.

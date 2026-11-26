@@ -1,0 +1,28 @@
+name = "bizook"
+version = "0.1.0"
+defaultTargets = ["Review", "Upstream", "Zook", "Bizook", "Bizook.ScheduleTests", "Review.EIDPolicyTests", "Review.EIDStructuredTests"]
+
+[leanOptions]
+autoImplicit = false
+relaxedAutoImplicit = false
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.35.0"
+
+[[require]]
+name = "credential_policy"
+path = "../anonymous_credentials/shared/credential-policy"
+
+[[lean_lib]]
+name = "Review"
+
+[[lean_lib]]
+name = "Upstream"
+
+[[lean_lib]]
+name = "Zook"
+
+[[lean_lib]]
+name = "Bizook"

@@ -1,0 +1,10 @@
+test open_stat::tests::dot_matches_scalar ... ok
+test open_stat::tests::t44_layout_mult_counts ... ok
+test open_lincheck::tests::stripes_fold_equals_definition_and_pack_roundtrip ... ok
+test open_stat::tests::statistics_form_equals_dense_stage_aligned ... ok
+test open_lincheck::tests::dag_adjoint_identity_and_counts ... ok
+test open_sigma::tests::sigma_all_and_par_agree ... ok
+test open_stat::tests::statistics_form_equals_dense_stage_prefix_and_odd ... ok
+test open_sigma::tests::sigma_q_equals_byte_tables ... ok
+test open_sigma::tests::sigma_tables_equal_definition ... ok
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.01s

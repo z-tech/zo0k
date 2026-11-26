@@ -1,0 +1,9 @@
+# lever1 witness (2026-11-23, M1 Pro, single thread, shared machine); [M]
+12:29  up 1 day, 22:18, 4 users, load averages: 5.22 4.45 4.48
+scalar generate (cold alloc)       262144 blocks, threads=1: wall median 0.2370 s (min 0.2349), cpu median 0.2366 s
+lane/best generate (cold alloc)    262144 blocks, threads=1: wall median 0.1320 s (min 0.1265), cpu median 0.1316 s
+lane/best into reused buffers      262144 blocks, threads=1: wall median 0.1198 s (min 0.1093), cpu median 0.1198 s
+portable lanes into reused         262144 blocks, threads=1: wall median 0.1755 s (min 0.1718), cpu median 0.1750 s
+lane/best + lincheck stripes       262144 blocks, threads=1: wall median 0.2312 s (min 0.2032), cpu median 0.2311 s
+compute-only (stores to one L1-resident buffer): median 0.0926 s
+equal to scalar: a true b true c true z true

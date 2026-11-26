@@ -1,0 +1,114 @@
+Formal status: Zook and Bizook
+
+Both models live directly in the bizook repository and target the same
+specification, Review/IOPContract.lean. Neither complete Zook nor complete Bizook
+is currently an IOPContract.IOP value with a proof of IOPContract.IOP.Fulfils.
+Organizing their sources under one package is an integration step, not that
+security theorem. Bizook is the characteristic-two model's namespace and folder.
+
+COMMON CONTRACT
+
+IOPContract.IOP specifies a public-coin interactive oracle protocol, including
+its prover, verifier Query tree, randomness spaces and verifier view. Fulfils
+requires perfect completeness, round-by-round knowledge soundness,
+honest-verifier zero knowledge, and per-round query-complexity bounds.
+
+The repaired security predicates require finite, nonempty randomness spaces.
+Bizook/ContractAudit.lean proves that a one-round always-accepting verifier for
+an impossible relation must have knowledge error at least one. Its toy protocol
+is a specification regression, not an instance of either production protocol.
+The archived pre-repair example demonstrates the former Empty-extractor flaw.
+
+The contract does not yet enforce efficient extraction or simulation, quantify
+over malicious verifiers, or describe Merkle commitments and Fiat-Shamir/QROM
+compilation. Its QueryComplexity counts distinct queried positions, not runtime.
+Useful security also requires justified, nonvacuous quantitative error bounds.
+
+ZOOK: REFERENCE MODEL AND PROVED COMPONENTS
+
+Present:
+  - Field algebra, linear encodings, interleaving and committed relations.
+  - Sumcheck messages, reference verifier and honest-prover semantics.
+  - Base construction and a combined sumcheck/base acceptance predicate.
+  - A concrete two-round Base.ior in the older internal Zook.IOR model.
+  - Credential relation/compiler obligations and executable finite-field checks.
+
+Proved components:
+  - Dot-product and encoding linearity; folding commutes with interleaved encoding.
+  - Base.complete for Construction 7.2 and Base.ior_complete in Zook.IOR.
+  - The conditional Compiler.encodes consequence for the credential relation.
+
+Still open:
+  - A faithful complete IOPContract.IOP with explicit oracle access and view.
+  - Sumcheck completeness and honest-message existence for the chosen profile;
+    Zook.Sumcheck.Complete and HonestExists are obligations, not proofs.
+  - Code privacy, composed extraction and whole-view simulation with useful bounds.
+    ZKEnc.Prop_3_19 is also an obligation, not a proved result.
+
+The older IOR verifier receives its transcript directly and does not record
+oracle query access. Its existing completeness theorem does not automatically
+transfer to the shared IOP interface. A proper adapter must preserve the actual
+oracle visibility, round order and scalar-message accounting.
+
+BIZOOK: IMPLEMENTATION MAPPING AND PROVED LOCAL ALGEBRA
+
+Present:
+  - The implemented packed-frontend phase/challenge schedule and size accounting
+    in Bizook.Schedule, with executable examples in Bizook.ScheduleTests.
+  - Characteristic-two cubic compression and normalized suffix-mask recurrence.
+  - The repaired-contract regression described above.
+
+Proved components:
+  - Schedule and accounting identities, with 19 examples covering the retained
+    Keccak layout: 26,824 proof bytes, 24 codeword accesses, and 1,194 explicitly
+    transmitted field elements for that experimental profile.
+  - Seven local lemmas for cubic Boolean sums, compression/decompression,
+    mask-round consistency, evaluation, recurrence and final opening.
+
+Still open:
+  - The exact Boolean-witness relation and the concrete GF128 refinement.
+  - A complete honest prover, verifier Query tree, coins and complete view.
+  - Global mask simulation/extraction; product, packing, Frobenius, square and
+    joint-terminal proofs; composition with explicit quantitative losses.
+  - Merkle/Fiat-Shamir compilation, Rust refinement, native-q/ML-DSA linkage and
+    complete credential-system composition.
+
+The local lemmas concern the implemented characteristic-two mask recurrence.
+The older Zook.Sumcheck.MaskWeights.fixed divides by two and cannot be reused as
+the characteristic-two masking argument. Sharing a contract does not imply that
+the two protocols have the same construction or proof.
+
+WHAT A CHECK ESTABLISHES
+
+Definitions describe a mathematical interface or candidate algorithm. A
+Prop-valued definition names an obligation. A theorem proves its stated
+conclusion under its stated hypotheses. A successful build checks these
+declarations; it does not provide proofs of every proposition they define.
+
+Upstream/Lift proves that already-established properties transfer through a
+proved relation encoding. It supplies neither missing protocol security nor a
+concrete application encoding. Review/Conformance states implementation
+correspondence obligations; no Rust implementation instance is supplied here.
+
+Historical logs and snapshots describe the exact earlier sources they checked.
+A source move, an available dependency cache, a passing executable test, and a
+successful build are distinct evidence; none alone establishes the missing full
+security claim. Renaming the project and namespace requires checking the active
+sources again, even when their mathematics has not changed.
+
+NEXT SHARED MILESTONE
+
+Construct each real protocol against IOPContract.IOP, account for the actual
+view and query access, and prove completeness before composing knowledge
+soundness and zero knowledge. Keep finite-field assumptions, error losses,
+efficient algorithms and application/refinement obligations explicit.
+Do not fill a Fulfils structure by assuming the conclusions it is meant to prove.
+
+PROOF SCAFFOLD
+
+Review/ProofTargets.lean provides the common typed goal interface and a purely
+mechanical capstone assembler. Zook has 22 named target propositions; Bizook has
+47. PROOF_TARGETS.json indexes all 69 and marks them unproved. HANDOFF.txt gives
+the workflow; Zook/HANDOFF.txt and Bizook/TASKS.txt give the dependencies and exact
+hypotheses. Both Proofs/ directories and Proofs.lean entry points are ready for
+completed theorems. Compiling target definitions does not close those targets.

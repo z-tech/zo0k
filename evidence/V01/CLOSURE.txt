@@ -1,0 +1,127 @@
+V01 CLOSURE — Per-round actual verifier query bounds
+=====================================================
+Date: 2026-11-20. Worker: V01 (Bizook Lean proof swarm). Target revision: TargetsRev2.lean rev 7
+(sha256 f892871d…, see sha256.txt).
+
+Task ID and status
+------------------
+V01: PROVED, integrated pending coordinator. The frozen `G06R2.V01.perRound` (child) and
+`G06R2.V01.Target` hold EXACTLY as stated, with no hypothesis beyond the frozen binders. Both were
+already proved upstream (P01 `perRound_holds` / `queriesFor_verifier`, P05 `v01`); this module is a
+thin restatement plus the per-round/per-kind formulas, the general total = `readBound` identity, and
+the SM-R profile counts. No claim beyond query COUNTS (distinct cells per proof string): no verifier
+work, no randomness, no tightness.
+
+Files changed (only these)
+--------------------------
+Bizook/Capstone/Work/V01.lean   (new; namespace Bizook.Capstone.V01; eventual repo: Bizook)
+evidence/V01/CLOSURE.txt, Audit.lean(.out), FrozenCheck.lean(.out), Build.out, sha256.txt
+Imports: Bizook.Capstone.Work.P05 (brings P01/P00/M02/V00/I02/I03/TargetsRev2),
+Bizook.Capstone.TargetsProfiles (frozen profile data, `smr*_reads`, `ell_*`).
+No edits to lakefile, manifest, aggregators, tasks.json, Interfaces*/Targets* or other Work files.
+
+Exact delivered names and types
+-------------------------------
+(F : Type) [Field F] [Fintype F] [DecidableEq F] {p q : ℕ} {sh : Shape}; `[CharP F 2]` where marked.
+§1 frozen targets
+  perRound : G06R2.V01.perRound (F := F) (p := p) (q := q) (sh := sh) M02.readList
+  target [CharP F 2] (P : Params F p q) (idx) (prover : ProverFn F p q P.shape) (κ : Ledger F p) :
+      G06R2.V01.Target P idx prover (P01.verifier P.code idx.denote) κ
+  target_named [CharP F 2] P idx (mode : G4Mode) :
+      G06R2.V01.Target P idx (P05.bizookProver P idx) (P05.bizookVerifier P idx) (P05.bizookLedger P mode)
+  target_namedCA [CharP F 2] P idx ca ca2 : same with ledger P05.bizookLedgerCA P ca ca2
+  queryComplexity_named : (P05.bizookModel P idx mode).protocol.QueryComplexity (queries p q P.shape)
+  bounds_queries_named  : (P05.bizookModel P idx mode).bounds.queries = queries p q P.shape   (rfl)
+§2 actual verifier, EVERY path (any x, ρ, ARBITRARY proof strings pf; b : CodeFam F, cs)
+  contractCount_eq : univ.filter (fun pos => ((verifier.run pf).2 j pos).isSome) = V00.readSet pf (P01.verifier b cs x ρ) j  (rfl:
+                     the contract count IS a Finset of positions => repeated positions counted once)
+  readSet_card_le         : (V00.readSet pf (P01.verifier b cs x ρ) j).card ≤ queriesOf sh (roundKind (ell p q) sh (j+1))
+  readSet_card_le_queries : … ≤ queries p q sh (j+1) x
+  readSet_card_le_of_kind (hk : roundKind (ell p q) sh (j+1) = k) : … ≤ queriesOf sh k
+  readSet_card_le_of_decision (d) (_ : (run pf).1 = d) : same bound, either decision bit
+  rejecting_path_bounded x ρ : ∃ pf, (run pf).1 = false ∧ ∀ j, card ≤ queriesOf …   (P01 non-vacuity)
+  accepting_path_bounded x ρ : ∃ pf, (run pf).1 = true  ∧ ∀ j, card ≤ queriesOf …
+§3 per-kind formulas of the frozen `queries p q sh r x` at the I02 indices (ℓ = ell p q)
+  queries_commitW1 : r = 1               ↦ level0.m * level0.t
+  queries_maskSum  : r = 2               ↦ 1
+  queries_front    : r = 2+i, 1≤i≤ℓ      ↦ 3
+  queries_commitW2 : r = ℓ+3             ↦ aux.t2
+  queries_gadget   : r = ℓ+4             ↦ 2
+  queries_fold     : r = foldIdx ℓ sh s i, s<S, 1≤i≤μ_s ↦ 2
+  queries_switch   : r = switchIdx ℓ sh s, s+1<S ↦ (levelAt (s+1)).m * (levelAt (s+1)).t
+                     (the string of switch round s is the NEXT level's oracle; as frozen in `queriesOf`)
+  queries_blind    : r = blindIdx ℓ sh   ↦ last.t + aux.t2 + 1
+  queries_term     : r = termIdx ℓ sh    ↦ NS + K2
+  queries_zero, queries_gt (r > roundsOf) ↦ 0
+  reads_commitW1 / reads_maskSum / reads_front / reads_commitW2 / reads_gadget / reads_fold /
+  reads_switch / reads_blind / reads_term : the same numbers bound (V00.readSet pf (P01.verifier b cs x ρ) j).card
+  for the string j with j+1 = the index (every path).
+§4 totals
+  sum_getD_eq, sum_map_foldsOf, sum_map_backRounds, sum_map_frontRounds, level0_add_drop (helpers)
+  sum_schedule_queriesOf (ℓ) (sh) : ((schedule ℓ sh).map (queriesOf sh)).sum = readBound ℓ sh
+      (EVERY shape, no admissibility; readBound = SPEC v3.3 §12.2 "Distinct reads"
+       3ℓ+3+2Σμ+Σ m_s t_s+1+N_S+K2+t_{S−1}+2t2)
+  sum_queries p q sh x : ∑ j : Fin (roundsOf p q sh), queries p q sh (j+1) x = readBound (ell p q) sh
+  total_reads_le b cs x ρ pf : ∑ j, (V00.readSet pf (P01.verifier b cs x ρ) j).card ≤ readBound (ell p q) sh
+  total_reads_named [CharP F 2] P idx x ρ pf : same for P05.bizookVerifier P idx, bound readBound (ell p q) P.shape
+§5 SM-R profiles (p = 64, q = 2^k − 64)
+  smr16_perRound : (schedule 16 smr16).map (queriesOf smr16) =
+      [2432,1] ++ 3×16 ++ [127,2] ++ 2×4 ++ [2192] ++ 2×4 ++ [265,554]                       (decide)
+  smr20_perRound : [2416,1] ++ 3×20 ++ [133,2] ++ 2×4 ++ [1984] ++ 2×4 ++ [2208] ++ 2×4 ++ [272,578]  (decide)
+  smr24_perRound : [2416,1] ++ 3×24 ++ [131,2] ++ 2×4 ++ [1968] ++ 2×4 ++ [1984] ++ 2×4 ++ [2208] ++ 2×4 ++ [270,570] (decide)
+  smr16_sum / smr20_sum / smr24_sum / smr24fb_sum : sums = 5637 / 7678 / 9654 / 9757 (decide, independent)
+  smr16_sum' / … : the same via sum_schedule_queriesOf + TargetsProfiles.smr*_reads (readBound)
+  named_reads_smr16 (P : Params F 64 (2^16−64)) (hP : P.shape = smr16) idx x ρ pf :
+      ∑ j, (V00.readSet pf (P05.bizookVerifier P idx x ρ) j).card ≤ 5637
+  named_reads_smr20 (… 2^20, smr20) ≤ 7678;  named_reads_smr24 (… smr24) ≤ 9654;
+  named_reads_smr24fb (… smr24fb) ≤ 9757
+
+Existing theorems reused
+------------------------
+P01.perRound_holds, P01.queriesFor_verifier, P01.readSet_verifier, P01.verifier_nonconst;
+P05.v01, P05.queriesFor; I02.roundKind_{two,front,commitW2,gadget,fold,switch,blind,term,gt_length},
+interface roundKind_one; TargetsProfiles.{ell_16,ell_20,ell_24,smr*_reads}. Mathlib only otherwise.
+
+Proof outline
+-------------
+Frozen targets: direct re-export (P01 proves readSet = M02.readList on every path and
+|M02.readList ρ j| ≤ |revealed| ≤ queriesOf via M02.card_revealed_le_queries; V00 lifts to the
+contract QueryComplexity). Per-kind: unfold `queries` and rewrite the I02 kind lemmas. Total:
+schedule = front ++ backRounds 0 levels ++ [blinders, terminal]; induction on the level list with the
+invariant `levels.drop s = L` identifies the switch count with the next level's m·t; the default
+level (levels = []) has t = 0, so the identity is unconditional; omega closes against readBound.
+Profiles: kernel `decide` on the concrete shapes; named totals rewrite `P.shape = smr*` inside the
+ℕ bound only (no dependent rewrite of proof strings).
+
+Validation commands and results
+-------------------------------
+lake build Bizook.Capstone.Work.V01          -> Build completed successfully (3710 jobs) (Build.out)
+lake env lean Bizook/Capstone/Work/V01.lean  -> no errors, no warnings
+lake env lean evidence/V01/FrozenCheck.lean  -> exit 0 (FrozenCheck.out)
+lake env lean evidence/V01/Audit.lean        -> exit 0 (Audit.out): 57 declarations
+grep sorry/admit/native_decide/axiom in V01.lean -> only the docstring sentence "No sorry …"
+
+Transitive #print axioms
+------------------------
+All 57 theorems: subsets of [propext, Classical.choice, Quot.sound]
+(45 × full triple, 4 × [propext, Quot.sound], 8 × [propext] — the decide-based profile facts).
+No sorryAx, no custom axiom, no Lean.ofReduceBool.
+
+Remaining assumptions
+---------------------
+NONE. (The profile theorems take `hP : P.shape = smr*` as the selection of the exhibited size,
+not an assumption about the protocol.)
+
+Source/model discrepancy or counterexample
+------------------------------------------
+None: the frozen target is neither false nor vacuous (P01 non-vacuity: accepting and rejecting
+paths exist for every x, ρ). Note for readers of the task text: the switch-round bound is
+m_{s+1}·t_{s+1} in the frozen `queriesOf (.switch s …)` (the string sent in switch round s is level
+s+1's oracle); this module follows the frozen indexing. Bounds are upper bounds (a query tuple
+with repeated indices reads fewer distinct rows; `rowsCells` dedups).
+
+Suggested imports for coordinator / newly enabled cards
+-------------------------------------------------------
+Bizook.Capstone.Work.V01 into the Work aggregator; consumers: H00 (queries conjunct of capstoneFor via
+V01.target_named / target_namedCA), H02/H03 audit (profile read counts), B01 (paper efficiency table
+cross-check against SPEC §12.2).

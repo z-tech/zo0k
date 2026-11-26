@@ -1,0 +1,2 @@
+CK2 zero-check, 262144 blocks (m=32), useful_bits 10432, threads=1: median 1.9463 s (min 1.9139); verifier ACCEPTS; claim eq true
+CK2 zero-check, 262144 blocks (m=32), useful_bits 10432, threads=1: median 1.9212 s (min 1.9090); verifier ACCEPTS; claim eq true

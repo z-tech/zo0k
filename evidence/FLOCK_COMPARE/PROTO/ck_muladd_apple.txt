@@ -1,0 +1,1 @@
+MULADD 2^25 cells (Apple flock-core, M1 Pro, 1 thread): operator* 1.820 ns/cell | ghash_mul_const_vec2_neon in a naive loop 3.047 ns/cell

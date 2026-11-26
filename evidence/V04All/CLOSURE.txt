@@ -1,0 +1,266 @@
+V04All CLOSURE — the SPEC v3.4 profiles at ALL nine sizes N = 2^16 … 2^24 (p = 64), GF(2^128)
+==============================================================================================
+Date: 2026-11-21. Worker: V04All (extension of V04 per the user's relayed decision §29.4).
+
+Task ID and status
+------------------
+V04All: PROVED (integration pending coordinator). Against the FROZEN TargetsRev2.lean rev 7 (sha
+f892871d…) and TargetsProfiles.lean (sha 42cdc1a4…), with the SPEC v3.4 (evidence/G03/SPEC.md, sha
+35819ee0…) data and rule:
+  * the frozen per-shape clause RS.V04shape mode {} 64 (2^k − 64) (allProfile mode k) for EVERY
+    k = 16 … 24 and BOTH G-4 modes (one unified table; default Q4 reading (A), bound 512), packaged as
+    the NEW statement V04profileAll (the frozen RS.V04profile quantifies over the frozen 5-element
+    RS.smrExps and is NOT edited);
+  * the SPEC v3.4 rule (option (a), per-level μ_s, λ_q least in [101,129] meeting 2^-100 under BOTH
+    ledgers) as a Lean function `allRule`, its output = the data tables at all nine sizes, and the
+    admissible-N statement admissibleNAll allRule (= frozen RS.admissibleN allRule allExps): admissible
+    EXACTLY for k ∈ [16, 24] within 6 ≤ k ≤ 24, with NO shape at ANY λ_q ∈ [101,129] for k = 6 … 15;
+  * H04's numeric premises at all nine sizes (rsParamsAll / h04_premisesAll), consumed by H04All;
+  * the cost table and the exact 10^-6 ledger brackets, all equal to SPEC v3.4 §0/§13.1.
+NO discrepancy with the SPEC v3.4 data was found (every value checked in the kernel; see below).
+
+Files changed (only these)
+--------------------------
+Bizook/Capstone/Work/V04All.lean   (new; module Bizook.Capstone.Work.V04All, namespace Bizook.Capstone.V04All;
+                                    imports Bizook.Capstone.Work.V04 only)
+evidence/V04All/CLOSURE.txt, FrozenCheck.lean (+.out, empty = no diagnostics), Audit.lean (+.out), Build.out,
+  SHA256SUMS
+No edits to TargetsRev2/TargetsProfiles/Interfaces*, other Work modules, lakefile, manifest, aggregators,
+tasks.json, the SPEC or its generators.
+
+Input hashes (sha256, unchanged before/after)
+---------------------------------------------
+TargetsRev2.lean (rev 7)   f892871de944fa6359c9ed44e49e5597a4484241f46742ca998a255eca7ff116
+TargetsProfiles.lean       42cdc1a49eb1ec56faaf39b8c0f8335318f940d2f56b1e7168d3c9145074bc2c
+InterfacesRev2.lean        507838dd9d5c3faf597575fe291203e4b9abccd2d67fedc254a6bdb3dcd8c2f4
+Work/V04.lean              a16cabdaa1075c31585fa61c01958b27057bd9cb781dee16cd5d9a31844b7462
+Work/V03.lean              4019decf4c5fb266dba8f1ca60f8fce000188a8363c030f9df55727212b70342
+Work/V01.lean              d11c6bd413ea5eefcacf36a893dc0069f01b05d07c8067dab6f344029237d8bc
+evidence/G03/SPEC.md (v3.4)                      35819ee03e4ddddb779b272fbd649b21d60d234bacca0ab2650c691559d819c0
+evidence/G03/checks/g03_params.py               377b7d82f710543ee3edce71b22a2ac872adcf43f78e3f57211c8ae06885ae33
+evidence/G03/checks/g03_admissible_sweep.py     3bf2341adc68d99f441e2ac103f6c995d93519d83f620cc59b2d26ebfc7ae211
+lakefile.toml                                   6e44087b594a3c0f0ec02730ab2d14413fafeb6a6d0c65b7f39db73aa24e33d0
+
+Frozen statements used (TargetsRev2 rev 7, namespace G06R2.RS) — unchanged
+---------------------------------------------------------------------------
+V04shape mode acct p q sh := ShapeAdm (N1 p q) sh ∧ (∀ l ∈ sh.levels, RSLevel 128 l) ∧ RSAux 128 sh ∧
+    TerminalOK acct sh ∧ V03.closedForm (caOf mode) sh.aux.n2 sh (ell p q) (2^128) ≤ 1/2^100
+RSAdmissible p q sh := ShapeAdm (N1 p q) sh ∧ (∀ l ∈ sh.levels, RSLevel 128 l) ∧ RSAux 128 sh
+admissibleN rule exps := ∀ k, 6 ≤ k → k ≤ 24 → (RSAdmissible 64 (2^k−64) (rule 64 (2^k−64)) ↔ k ∈ exps)
+V04profile mode acct prof := ∀ k ∈ smrExps, V04shape mode acct 64 (2^k−64) (prof k)   (smrExps = [16,19,20,23,24])
+
+NEW statements (defined in V04All; built only from the frozen predicates)
+-------------------------------------------------------------------------
+V04profileAll (mode : G4Mode) (acct : TerminalAcct) (prof : ℕ → Shape) : Prop :=
+    ∀ k, 16 ≤ k → k ≤ 24 → RS.V04shape mode acct 64 (2 ^ k - 64) (prof k)
+admissibleNAll (rule : ℕ → ℕ → Shape) : Prop :=
+    ∀ k, 6 ≤ k → k ≤ 24 → (RS.RSAdmissible 64 (2 ^ k - 64) (rule 64 (2 ^ k - 64)) ↔ 16 ≤ k)
+admissibleNAll_iff rule : admissibleNAll rule ↔ RS.admissibleN rule allExps      (allExps = [16, …, 24])
+
+Exact delivered names and types (namespace Bizook.Capstone.V04All; full elaborated types in Audit.out)
+------------------------------------------------------------------------------------------------------
+§1 data (SPEC v3.4 §13.1, copied per level (μ, B, κ, C, n = 2^d, rad, t) and W2 (κ2, n2, rad2, t2))
+  smr17 : Shape  levels (4,8192,152,0,2^15,12212,152) (4,512,130,10,2^12,1722,130) (1,256,146,70,2^11,788,146); W2 (136,1024,433,129)
+  smr18 : Shape  levels (4,16384,152,0,2^16,24500,152) (4,1024,127,10,2^13,3515,127) (3,128,127,18,2^11,887,125); W2 (143,1024,427,132)
+  smr21 : Shape  levels (4,131072,151,0,2^19,196532,151) (4,8192,124,10,2^16,28605,124) (4,512,130,9,2^12,1722,130)
+                        (1,256,146,70,2^11,788,146); W2 (151,1024,421,134)
+  smr22 : Shape  levels (4,262144,151,1,2^20,393140,151) (4,16384,124,10,2^17,57277,124) (4,1024,127,9,2^13,3516,127)
+                        (3,128,127,17,2^11,888,125); W2 (130,1024,430,130)
+  allTable : ℕ → Shape   16 ↦ smr16, 17 ↦ smr17, 18 ↦ smr18, 19 ↦ smr19, 20 ↦ smr20, 21 ↦ smr21, 22 ↦ smr22,
+                         23 ↦ smr23, 24 ↦ smr24fb (λ_q = 103), else smr16 (filler)
+  allProfile (_mode : G4Mode) : ℕ → Shape := allTable   (ONE profile per size, both modes);  allProfile_eq (rfl)
+  allExps := [16, …, 24];  mem_allExps : k ∈ allExps ↔ 16 ≤ k ∧ k ≤ 24;  smrExps_subset
+  allTable_eq_smrProfileFb / allTable_eq_v04table : ∀ k ∈ RS.smrExps, allTable k = Profiles.smrProfileFb k (= V04.table .columnUnion k)
+  allTable_eq_smrProfile : ∀ k ∈ [16,19,20,23], allTable k = Profiles.smrProfile k;  allTable_24_ne_smr24
+§2 the SPEC v3.4 rule (transcription of g03_params.sm_profile(…, rule="dpmu") + _sm_finish + sm_budgeted_both)
+  inductive Out α | ok | no (= the generator's None) | abort (= left the generator's domain: fuel / min_t not
+      found < 2^64 / the W2 radius-0 branch where the generator raises; never reached, `noAbort`)
+  Out.bind, Out.getD, Out.bind_ok
+  fixLevel lam msg nsize : fuel → κ → Out (κ, n, rad, t)      (Python `level`: κ = t fixed point from 1;
+      n ≤ K → no; rad = ⌊(n−K)/2⌋ = 0 → no; t = V04.minT n rad λ)
+  mkLevelOut lam μ B C nsize : Out LevelShape;  pick (accept if κ ≤ B, else fall back)
+  switchLevel lam prev mus : Out LevelShape   (first μ_s ∈ mus with 2^μ_s ∣ B_{s−1}, a fixed point, κ_s ≤ B_s;
+      B_s = B_{s−1}/2^μ_s, C_s = ⌈(K_{s−1} − B_{s−1})/2^μ_s⌉, n_s = 2^⌈log₂ 4K_s⌉; mus = [4,3,2,1])
+  stagesAll lam fuel prev : Out (List LevelShape)   (while K > 512; Q4 reading (A) stop rule)
+  level0All lam p q : Out LevelShape   (μ_0 = 4, B_0 = V04.smrB0, C_0 = V04.smrC0, n_0 = 2^⌈log₂ 4B_0⌉ (SM-R), κ_0 ≤ B_0)
+  fixAux lam sumMu : fuel → κ → Out AuxShape   (K2 = κ2 + 4 + 2Σμ, n2 = 2^⌈log₂ 4K2⌉)
+  genAt (lam p q : ℕ) : Out Shape                                       ← the generator at fixed λ_q
+  lamOKAll p q lam : Bool := shape exists ∧ closedForm(caOf .factor1) ≤ 2^-100 ∧ closedForm(caOf .columnUnion) ≤ 2^-100
+  lamAll p q : Option ℕ := V04.lamGrid.find? (lamOKAll p q)            (least λ_q ∈ [101, 129])
+  noShape : Shape := ⟨[], default⟩;  not_rsAdmissible_noShape
+  allRule (p q : ℕ) : Shape := (genAt (lamAll p q) p q).getD noShape, noShape if lamAll = none   ← THE RULE
+  faithfulness (ALL inputs): StopFacts / AuxStopFacts (K < n, rad = ⌊(n−K)/2⌋ > 0, t = minT n rad λ ≠ 0, t ≤ κ);
+    fixLevel_ok, mkLevelOut_ok, pick_ok, switchLevel_ok (μ ∈ mus, m·B = B_{s−1}, C = ⌈(K_{s−1}−B_{s−1})/m⌉,
+    κ ≤ B, n = dom4 K), stagesAll_ok, level0All_ok, fixAux_ok, genAt_ok (level 0 per SM-R, every level
+    μ ∈ {4,3,2,1}, κ ≤ B, stop facts; W2 stop facts),
+    genAt_t_spec : genAt lam p q = .ok sh → every level and W2 has t ≥ 1, (1 − rad/n)^t ≤ 2^-λ (V04.TOK) and
+      no smaller t ≥ 1 works (via V04.minT_spec);  lamAll_mem;  allRule_of_noShape
+§3 grid and admissible N
+  verdict lam p q : Option Bool  (some true = RS-admissible shape, some false = None, none = abort / bad shape)
+  expectedAll k lam : Bool := 16 ≤ k ∧ (k ≠ 17 ∨ lam ≤ 117) ∧ (k ≠ 21 ∨ lam ≤ 118)
+  gridAll : ∀ k, 6 ≤ k → k ≤ 24 → ∀ i < 29, verdict (101 + i) 64 (2^k − 64) = some (expectedAll k (101 + i))   [kernel]
+  verdict_false, verdict_true, verdict_ne_abort
+  noAbort (6 ≤ k ≤ 24) : ∀ i < 29, genAt (101+i) 64 (2^k−64) ≠ .abort
+  rsAdmissible_genAt : every shape produced on the grid is RS-admissible
+  noShapeBelow (6 ≤ k) (k ≤ 15) : ∀ i < 29, genAt (101 + i) 64 (2^k − 64) = .no        ← SPEC "no shape below 2^16"
+  shape_of_ge16 (16 ≤ k ≤ 24) : ∀ i < 17, ∃ sh, genAt (101+i) 64 (2^k−64) = .ok sh ∧ RS.RSAdmissible 64 (2^k−64) sh
+  allRule_below (6 ≤ k ≤ 15) : allRule 64 (2^k − 64) = noShape
+  rule_eq_allTable : ∀ k, 16 ≤ k → k ≤ 24 → allRule 64 (2^k − 64) = allTable k          [kernel]
+  rule_eq_allProfile mode : ∀ k, 16 ≤ k → k ≤ 24 → allRule 64 (2^k − 64) = allProfile mode k
+  lamAll_table : allExps.map (lamAll 64 (2^· − 64)) = [some 101, some 102 ×7, some 103]  [kernel]
+  rsAdmissible_allTable : ∀ k, 16 ≤ k → k ≤ 24 → RS.RSAdmissible 64 (2^k − 64) (allTable k)
+  admissibleNAll, admissibleNAll_iff (see above)
+  admissibleNAll_allRule : admissibleNAll allRule
+  admissibleN_allRule : RS.admissibleN allRule allExps                                    ← FROZEN form
+  allRule_eq_smrRule : ∀ k ∈ RS.smrExps, allRule 64 (2^k−64) = V04.smrRule .columnUnion 64 (2^k−64)
+§4 the card
+  V04profileAll (see above)
+  v04shape_allTable : ∀ k, 16 ≤ k → k ≤ 24 → RS.V04shape .factor1 {} 64 (2^k−64) (allTable k) ∧
+                                             RS.V04shape .columnUnion {} 64 (2^k−64) (allTable k)   [kernel]
+  v04shape_allProfile mode : ∀ k, 16 ≤ k → k ≤ 24 → RS.V04shape mode {} 64 (2^k − 64) (allProfile mode k)
+  v04profileAll mode : V04profileAll mode {} (allProfile mode)                           ← THE NINE-SIZE CARD
+  v04profileAll_factor1 / v04profileAll_columnUnion;  v04profileAll_both (same allTable, both ledgers)
+  v04profileAll_rule mode : V04profileAll mode {} (fun k => allRule 64 (2^k − 64))
+  v04profile_of_all : V04profileAll mode acct prof → RS.V04profile mode acct prof
+  v04profile_allProfile mode : RS.V04profile mode {} (allProfile mode)                   (frozen 5-size card)
+  v04profileAll_iff_terminal mode acct : V04profileAll mode acct (allProfile mode) ↔ ∀ k ∈ [16,24], TerminalOK acct (allTable k)
+  terminal_allTable : (A, B, C) per k = 16 … 24 (table below)
+  v04profileAll_readingA (= default {}) PASSES;  v04profileAll_readingB PASSES;  not_v04profileAll_readingC FAILS
+  readingC_allTable : (C) passes exactly at k = 18, 19, 22, 23
+§5 premises (nothing numeric left open at the nine profiles)
+  adm_allProfile mode (16 ≤ k ≤ 24) : Adm 64 (2^k − 64) (allProfile mode k)
+  budgetHyp_of_allProfile [any finite char-2 F] … (2^128 ≤ |F|) (budget 2^-100) : V03.budgetHyp (caOf mode) P.shape.aux.n2 P.toParams
+  budgetHyp128All mode (16 ≤ k) (k ≤ 24) (P : RSParams Field128 64 (2^k−64)) (P.shape = allProfile mode k)
+      (P.knowledgeBudget = 1/2^100) : V03.budgetHyp (caOf mode) P.shape.aux.n2 P.toParams
+  rsParamsAll (mode) (k) (h16 : 16 ≤ k) (h24 : k ≤ 24) : RSParams Field128 64 (2^k − 64)
+      [noncomputable def; Profiles.gf128Field, shape = allProfile mode k, default Q4 {} , budget 1/2^100]
+  rsParamsAll_shape : (rsParamsAll mode k h16 h24).shape = allTable k (rfl)
+  rsParamsAll_mode_indep : rsParamsAll .factor1 k h16 h24 = rsParamsAll .columnUnion k h16 h24 (rfl)
+  le_two_pow_24 (k ≤ 24) : 64 + (2^k − 64) ≤ 2^24
+  h04_premisesAll mode k h16 h24 : 64 + (2^k − 64) ≤ 2^24 ∧ (rsParamsAll …).knowledgeBudget = 1/2^100 ∧
+      V03.budgetHyp (caOf mode) (rsParamsAll …).shape.aux.n2 (rsParamsAll …).toParams
+  budgets_rsParamsAll mode k h16 h24 idx : Generic.Targets.budgetsFor (mkModel (rsParamsAll …).toParams idx
+      (P05.bizookProver …) (P05.bizookVerifier …) (declaredLedger (caOf mode) … (2^k − 64) …))
+§6 costs (interface counters; V04.costRow k sh = [S, roundsOf, readBound, oracleCells, Σ RoundKind.cells, N_S, K2])
+  cost_tableAll [kernel];  mus_allTable [kernel];  padGrowth / padGrowth_allTable [kernel]
+  InBracket6 x lo := lo/10^6 ≤ x ≤ (lo+1)/10^6;  bracketTable;  ledger_bracketsAll [kernel, exact ℚ]
+  named_readsAll (16 ≤ k) (P : Params F 64 (2^k−64)) (P.shape = allTable k) idx x ρ pf :
+      Σ_j |V00.readSet pf (P05.bizookVerifier P idx x ρ) j| ≤ readBound k (allTable k)   (every path; V01)
+
+COST TABLE (proved: cost_tableAll, mus_allTable, terminal_allTable, ledger_bracketsAll, lamAll_table;
+p = 64, GF(2^128), relUDR, LAY-DP, SM-R level 0, per-level μ_s; ONE shape per size for BOTH ledgers)
+---------------------------------------------------------------------------------------------------------
+N     shape    λ_q μ_s      S rounds reads  oracle cells  proof cells  N_S  K2  (A)/(B)/(C)        Σκ·2^100 factor 1    Σκ·2^100 column union
+2^16  smr16    101 4,4      2  31   5,637      299,008      299,630   403 151  403/256/554 C fails [0.742441,0.742442]  [0.743197,0.743198]
+2^17  smr17    102 4,4,1    3  34   5,911      598,016      598,719   472 158  472/256/630 C fails [0.617423,0.617424]  [0.618934,0.618935]
+2^18  smr18    102 4,4,3    3  37   6,375    1,200,128    1,200,650   273 169  273/128/442 C pass  [0.508931,0.508932]  [0.511982,0.511983]
+2^19  smr19    102 4,4,4    3  39   7,312    2,396,160    2,396,682   262 175  262/128/437 C pass  [0.588206,0.588207]  [0.594332,0.594333]
+2^20  smr20    102 4,4,4    3  40   7,678    4,755,456    4,756,122   403 175  403/256/578 C fails [0.639555,0.639556]  [0.651724,0.651725]
+2^21  smr21    102 4,4,4,1  4  43   7,932    9,510,912    9,511,658   472 181  472/256/653 C fails [0.775475,0.775476]  [0.799813,0.799814]
+2^22  smr22    102 4,4,4,3  4  46   8,353   19,025,920   19,026,456   272 164  272/128/436 C pass  [0.736238,0.736239]  [0.784944,0.784945]
+2^23  smr23    102 4,4,4,4  4  48   9,288   38,047,744   38,048,278   262 167  262/128/429 C pass  [0.862099,0.862100]  [0.959534,0.959535]
+2^24  smr24fb  103 4,4,4,4  4  49   9,757   76,058,624   76,059,305   405 168  405/256/573 C fails [0.502035,0.502036]  [0.696822,0.696823]
+(proof cells = oracle + explicit: explicit = 622 / 703 / 522 / 522 / 666 / 746 / 536 / 534 / 681, as SPEC §13.1.)
+Fresh-pad domain growth at levels s ≥ 1 (padGrowth_allTable): 0 / 0 / 8,192 / 16,384 / 0 / 0 / 8,192 / 16,384 / 0
+cells — i.e. the pads DOUBLE the last level's domain (2^10 → 2^11) exactly at 2^18, 2^19, 2^22, 2^23 (SPEC §0).
+Check against SPEC v3.4 §0 and §13.1 (λ_q, μ_s, S, rounds, reads, u_a = N_S, u2 = K2, oracle, proof cells, both
+10^-6 brackets, readings (B)/(C), pad growth): ALL EQUAL. Every bracket is < 1, i.e. Σκ ≤ 2^-100 under both
+ledgers at every size. At the five v3.3.1 sizes the table is V04's `table .columnUnion` (allTable_eq_v04table) and
+the v3.4 rule agrees with V04's column-union rule (allRule_eq_smrRule).
+
+Grid (gridAll, kernel): 19 sizes (k = 6 … 24) × 29 values of λ_q, p = 64. No abort anywhere. k ≤ 15: no shape at
+any λ_q. k ≥ 16: a shape at every λ_q, EXCEPT 2^17 for λ_q ≥ 118 and 2^21 for λ_q ≥ 119 (no μ_s ∈ {4,3,2,1}
+gives κ ≤ B at the last switch). Every shape produced is RS-admissible.
+
+Independent cross-check (display only; scratch, not committed per the file restriction)
+--------------------------------------------------------------------------------------
+Lean side: a scratch file importing Bizook.Capstone.Work.V04All #eval-prints, for k = 6 … 24 and λ_q = 101 … 129,
+`grid k λ <genAt shape | NONE | ABORT>` and `rule k <lamAll> <allRule shape>` (570 lines). Python side: the SPEC
+generator g03_params.py imported READ-ONLY (no bytecode), calling sm_profile(64, 2^k−64, 4, 512, λ, rule="dpmu")
+and sm_budgeted_both(64, 2^k−64) unchanged, with only its min_t replaced by an exactly equivalent integer search
+(least t ≥ 1 with (den−num)^t·2^λ ≤ den^t; None at δ = 0, as the original). Result: the two 570-line outputs are
+BYTE-IDENTICAL (both sha256 3611f74865729e3c4d53628d929c3d119471393f3efe88b82193b352711713b6), 0 ABORT lines.
+Reproduce: python3 -I v34_crosscheck.py <lake root>  vs  lake env lean RuleEval.lean (scripts in the session
+scratchpad /private/tmp/claude-502/-Users-zitek-Documents-GitHub-bizook/6cfec05f-ccfc-41f9-b7ca-bc6253fb8af3/scratchpad/).
+
+Proof outline
+-------------
+Data/card: for each k ∈ [16, 24] unfold RS.V04shape and decide the conjunction (ShapeAdm, RSLevel 128 at every
+level, RSAux 128, TerminalOK {}, exact-ℚ closed form ≤ 2^-100 at |F| = 2^128) under BOTH ledgers by
+`decide +kernel`. Rule: fuelled structural transcription of the SPEC generator into the three-valued Out type;
+faithfulness lemmas by induction on fuel / candidate list (every accepted level is a genuine stop of the
+fixed point; query counts exact by V04.minT_spec). gridAll: `interval_cases k <;> decide +kernel` over the
+19 × 29 grid. admissibleNAll: ⇐ rule_eq_allTable + rsAdmissible_allTable (kernel); ⇒ noShapeBelow (from
+gridAll) gives lamAll = none, so allRule = noShape, which has no levels (ShapeAdm fails). Premises:
+V03.budgetHyp_of_V04shape with the card; RSParams from the card's conjuncts. Costs: kernel evaluation of the
+interface counters; reads tied to the named verifier by V01.total_reads_named.
+
+Validation commands and results (lake root /Users/zitek/Documents/GitHub/bizook)
+------------------------------------------------------------------------------
+lake build Bizook.Capstone.Work.V04All Bizook.Capstone.Work.H04All
+    -> "✔ [4025/4026] Built Bizook.Capstone.Work.V04All (34s)", "Build completed successfully (4026 jobs)." (Build.out;
+       the other lines are replayed upstream infos/warnings; no diagnostic from V04All)
+lake env lean Bizook/Capstone/Work/V04All.lean   -> exit 0, no output
+lake env lean evidence/V04All/FrozenCheck.lean   -> exit 0, no diagnostics (FrozenCheck.out empty)
+lake env lean evidence/V04All/Audit.lean         -> exit 0 (Audit.out)
+grep -wE 'sorry|admit|native_decide|axiom' V04All.lean -> only the docstring sentence stating absence
+
+Transitive #print axioms (Audit.out)
+------------------------------------
+All 97 V04All declarations: 42 × [propext, Classical.choice, Quot.sound], 10 × [propext, Quot.sound],
+38 × [propext] (the kernel-decide facts), 7 data definitions with no axioms. No sorryAx, no custom axiom, no
+Lean.ofReduceBool (no native_decide).
+
+Remaining assumptions, with producer task IDs
+---------------------------------------------
+NONE. The nine-size card, the admissible-N statement for the v3.4 rule, and H04's numeric premises at the nine
+profiles are unconditional. (budgetHyp_of_allProfile / budgetHyp128All / named_readsAll take `P.shape = …` and
+the budget value as the SELECTION of the profile, not as assumptions about the protocol; the field-size premise
+2^128 ≤ |F| of budgetHyp_of_allProfile is discharged for Field128 in budgetHyp128All.)
+
+What is NOT claimed
+-------------------
+* No N other than N = 2^k, 16 ≤ k ≤ 24, at p = 64 (no non-power-of-two N, no p ≠ 64, no N > 2^24); for other
+  sizes only H04's conditional RSParams form (budgetHyp premise) applies — nothing numeric is claimed there.
+  admissibleNAll / RS.admissibleN cover only p = 64, N = 2^k, 6 ≤ k ≤ 24 (k = 6 … 15: no shape).
+* Other rules: only the SPEC v3.4 rule (option (a), μ_0 = 4, λ_q under BOTH ledgers). The v3.3.1 μ_s = 4 rule
+  and its per-mode λ_q selection remain V04's (V04.smrRule, noShape at 2^17/18/21/22); option (b1) is not encoded.
+  The λ_q search range is [101, 129] as in the SPEC generator.
+* Other mode/table combinations: the unified table is proved under BOTH ledgers; the v3.3.1 factor-1 2^24 shape
+  smr24 is not part of the table (it fails column union: V04.not_v04profile_columnUnion_smrProfile).
+* Q4 reading (C) (u_a + u2 ≤ 512) does NOT hold for the card (fails at 2^16, 2^17, 2^20, 2^21, 2^24); (A) is the
+  decided reading, (B) also passes.
+* Padding: at 2^18, 2^19, 2^22, 2^23 the κ_s pads double the last level's domain (2^10 → 2^11; 8,192 / 16,384 /
+  8,192 / 16,384 oracle cells, padGrowth_allTable); this is part of the proved shapes, not an extra claim.
+* Ideal-IOP field-cell counts and errors only: no compiled (Merkle / Fiat–Shamir / leaf hiding) security, no
+  bytes, no salts (SPEC §17 salts are not interface counters), no measured time, no prover/verifier operation
+  counts, no verifier-work (FC-7) or overhead-percentage figures beyond padGrowth.
+
+Source/model discrepancy or counterexample
+------------------------------------------
+NONE against SPEC v3.4 (sha 35819ee0…): every §13.1 shape, λ_q, cost entry and 10^-6 bracket is reproduced
+exactly in the kernel, the rule reproduces the table, and the grid confirms "no shape at k ∈ {6,…,15}".
+Notes for the record (not discrepancies): (i) the SPEC states the existence pattern only at the selected λ_q;
+the kernel grid additionally shows 2^17 and 2^21 lose their shape at λ_q ≥ 118 / ≥ 119 (irrelevant to the table,
+which uses 102). (ii) g03_admissible_sweep.out prints column-union values rounded (e.g. "cu=0.743197" at 2^16),
+whereas the SPEC tables give the upper bracket end (0.743198); both are consistent with the proved bracket
+[0.743197, 0.743198].
+
+Reuse tier
+----------
+Integrated Bizook: V04 (minT/minT_spec/TOK, dom4, smrB0/smrC0, lamGrid, costRow, ledger, rule_eq_table,
+smrRule, table, mem_smrExps, the RSAdmissible Decidable instance), V03 (budgetHyp_of_V04shape, budgets128,
+ell_two_pow), V01 (total_reads_named), TargetsProfiles (smr16/19/20/23/24fb, smrProfile(Fb), lv, gf128Field,
+gf128_betaIndependent). Mathlib: Nat.mul_div_cancel', Nat.dvd_of_mod_eq_zero, List.find?_eq_none,
+interval_cases. z-lean/ArkLib: nothing applicable.
+
+Suggested imports for coordinator and newly enabled cards
+---------------------------------------------------------
+`import Bizook.Capstone.Work.V04All` (and H04All) in the Work aggregator if one is used. G06.md: record the
+V04 row for v3.4 as V04All.V04profileAll (both modes, allProfile) + RS.admissibleN V04All.allRule allExps.
+SPEC §0.1/§2.2/§13.4 "pending V04's extension" for 2^17/18/21/22 can now cite V04All (v04profileAll,
+rule_eq_allTable, cost_tableAll, ledger_bracketsAll, noShapeBelow). Enables H04All (all nine sizes, no premise).
+
+Delivered SHA256
+----------------
+see evidence/V04All/SHA256SUMS

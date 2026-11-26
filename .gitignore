@@ -1,0 +1,20 @@
+# Lean build (11 GB, regenerable; also contains the dependency .git dirs)
+.lake/
+*.olean
+*.ilean
+
+# Rust build
+**/target/
+
+# LaTeX build output
+build/
+*.aux
+*.log
+*.out
+*.synctex.gz
+
+# Local / machine-specific secrets and settings
+.claude/settings.local.json
+
+# OS
+.DS_Store

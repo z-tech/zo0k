@@ -1,0 +1,208 @@
+S04 CLOSURE — Compose named knowledge certificates (every Review round 1 … k)
+=============================================================================
+Date: 2026-11-20. Worker: S04 (Bizook Lean proof swarm).
+
+Task ID and status
+------------------
+S04: PROVED against the FROZEN target G06R2.S04.Target (TargetsRev2.lean rev 6, sha 2c5ab69d…)
+with the ledger slot κ filled by its producer (V02.decl / integrated V02a:
+κ = declaredLedger ca ca2 q P.shape), and for every ledger dominating the proved (case-split)
+column. Integration pending coordinator. No frozen file edited; no new assumption; premises are
+exactly the frozen CodeHyps and the Params field P.adm.
+
+READ FIRST — κ is a SLOT; the universally-quantified-κ reading is FALSE
+-----------------------------------------------------------------------
+G06R2.S04.Target P cs b κ ca ca2 :=
+  CodeHyps b P.shape ca ca2 →
+    ∀ x r, 1 ≤ r → r ≤ roundsOf p q P.shape → LeafCert P cs b x (roundKind (ell p q) P.shape r) (κ r x)
+κ : Ledger F p is the G06 slot "SLOT (producer V02.decl): the declared per-round knowledge error"
+(TargetsRev2 `Ledger`; G06.md "Rule observed": V02 κ is a definition to be substituted). The frozen
+definition carries NO domination hypothesis on κ, so the reading "∀ κ, S04.Target … κ …" is FALSE:
+  * Lean `not_target_zero P cs b ca ca2 (hC : CodeHyps b P.shape ca ca2) :
+        ¬ G06R2.S04.Target P cs b (fun _ _ => 0) ca ca2`
+    (round ℓ+3 has kind commitW2; the λ row at value 0 fails, S03.lam_row_zero_false);
+  * FrozenCheck: `¬ S04.Target F04.rsParamsS2.toParams cs (rsFam …) (fun _ _ => 0) (caOf .factor1) 16`
+    on the GF(2^8) RS bundle where CodeHyps HOLDS (assembled from integrated C01/C02/C03/C08/F04),
+    hence `¬ ∀ κ, S04.Target … κ …` there.
+What IS proved (no weaker target claimed as the universal one):
+  (a) the frozen target at the declared ledger (`target`, `target_v02a`, `target_field128`);
+  (b) every κ with the frozen declaration V02.decl P ca ca2 κ (`target_of_decl`);
+  (c) every κ dominating the proved column on rounds 1 … k (`target_of_dom`), in particular the
+      proved column itself (`target_caseSplit`) and the frozen V02.just (`just`).
+This is the same slot reading S02/S03 (and S06/H00) use. If the coordinator instead intends the
+frozen statement to be universally quantified in κ, that is a STATEMENT DEFECT (counterexample
+above); the repair is the declared-ledger instance (a), or a domination premise as in (c).
+
+Files changed (only these)
+--------------------------
+Bizook/Capstone/Work/S04.lean   (new; module Bizook.Capstone.Work.S04, namespace
+                                 Bizook.Capstone.S04; eventual repo: Bizook)
+evidence/S04/CLOSURE.txt, FrozenCheck.lean(.out), Audit.lean(.out), Build.out
+No edits to lakefile, manifest, aggregators, tasks.json, Interfaces*/Targets*, other Work modules,
+.lake/packages, sibling z-lean or ArkLib. Staged z-lean (/private/tmp/bizook-swarm/z-lean-work,
+branch z-tech/generic-probability @ ca82f9e) untouched (its 4 untracked files belong to others).
+Imports of S04.lean: Work.S02 (→ R09, R06, I02, I04) and Work.S03 (→ C06, R08, I02, F04, V02a).
+Neither protocol layer (z-lean InteractiveProtocol / ArkLib OracleReduction) is imported.
+
+Input hashes (sha256; all unchanged, matching the S02/S03 closures)
+-------------------------------------------------------------------
+TargetsRev2.lean (rev 6)  2c5ab69d65f0b0f03220609417886f6a84eee96c7b8acd49690a04096668b95b
+InterfacesRev2.lean       507838dd9d5c3faf597575fe291203e4b9abccd2d67fedc254a6bdb3dcd8c2f4
+Work/S02.lean             1a4ace9d7adc1b0f8b0d36e12844613cf235e445e34a66e5dc81faaa53433fbc
+Work/S03.lean             86675290f6870fc1d56a40cda5b9259dbc162bc485d06a1f689e7ca5b91a14d2
+Work/I02.lean             2534199459e83b49410b150dcdc9d32c9c911896ac32fc30fa066ddc0907007d
+Work/F04.lean             4be2e04de390cbf5c65c228b3040b7ebf17aa8a97820bfedb75bbcab0902d7d9
+Work/V02a.lean            3dc9af4ff29351e050f245043bb9cf7044262fce96cb113d22282255e85a61f2
+Delivered: see SHA256 block at the end.
+
+Frozen signature (Audit.out)
+----------------------------
+@G06R2.S04.Target : {F} → [Field F] → [Fintype F] → [DecidableEq F] → [CharP F 2] → {p q : ℕ} →
+    Params F p q → ConstraintSystem F p q → CodeFam F → Ledger F p → CACounts → ℕ → Prop
+
+Exact delivered names and types (namespace Bizook.Capstone.S04; all ∀ {F} [Field F] [Fintype F]
+[DecidableEq F] [CharP F 2] {p q}; full elaborated types in Audit.out)
+-----------------------------------------------------------------------------------------------
+FROZEN TARGET:
+  target P cs b ca ca2 : G06R2.S04.Target P cs b (G06R2.declaredLedger ca ca2 q P.shape) ca ca2
+  target_v02a P cs b ca ca2 : G06R2.S04.Target P cs b (V02a.declaredLedger ca ca2 q P.shape) ca ca2
+  target_field128 [DecidableEq Field128] (P : Params Field128 p q) cs b ca ca2 : … declared ledger
+  target_of_decl P cs b κ ca ca2 : G06R2.V02.decl P ca ca2 κ → G06R2.S04.Target P cs b κ ca ca2
+  target_of_dom P cs b κ ca ca2 :
+      (∀ x r, 1 ≤ r → r ≤ roundsOf p q P.shape →
+         kappaCaseSplit ca ca2 P.shape (ell p q) |F| (roundKind (ell p q) P.shape r) ≤ κ r x) →
+      G06R2.S04.Target P cs b κ ca ca2
+  target_caseSplit P cs b ca ca2 :
+      G06R2.S04.Target P cs b (fun r _ => kappaCaseSplit … (roundKind (ell p q) P.shape r)) ca ca2
+  just P cs ca ca2 : G06R2.V02.just P cs ca ca2                    (the full frozen V02.just)
+GLUE ALONG I02's PARTITION (any κ):
+  target_of_halves P cs b κ ca ca2 :
+      (CodeHyps b P.shape ca ca2 → G06R2.S02.Target P cs b κ) → G06R2.S03.Target P cs b κ ca ca2 →
+      G06R2.S04.Target P cs b κ ca ca2
+  target_iff_halves P cs b κ ca ca2 :
+      G06R2.S04.Target P cs b κ ca ca2 ↔ ((CodeHyps … → S02.Target P cs b κ) ∧ S03.Target P cs b κ ca ca2)
+PARTITION WITH KINDS / PER-ROUND CERTIFICATE:
+  round_cases P (h1 : 1 ≤ r) (h2 : r ≤ roundsOf p q P.shape) : nine-way disjunction —
+      r = 1 ∧ kind = commitW1 (n0·m0) ℓ | r = 2 ∧ maskSum | ∃ j ∈ [1,ℓ], r = j+2 ∧ front j |
+      r = ℓ+3 ∧ commitW2 n2 | r = ℓ+4 ∧ gadget | ∃ s j, s < S, 1 ≤ j ≤ μ_s, r = foldIdx s j ∧ fold s j |
+      ∃ s, s+1 < S, r = switchIdx s ∧ switch s (n'·m') t_s n_s | r = blindIdx ∧ blinders … |
+      r = termIdx ∧ terminal …
+  leafCert_declared P cs b ca ca2 (hC : CodeHyps b P.shape ca ca2) x (h1) (h2) :
+      LeafCert P cs b x (roundKind (ell p q) P.shape r) (declaredLedger ca ca2 q P.shape r x)
+  s02_le_roundsOf P : r ≤ ell p q + 2 → r ≤ roundsOf p q P.shape
+  lam_le_roundsOf P : ell p q + 3 ≤ roundsOf p q P.shape
+SLOT CONTROL:
+  not_target_zero P cs b ca ca2 (hC : CodeHyps b P.shape ca ca2) :
+      ¬ G06R2.S04.Target P cs b (fun _ _ => 0) ca ca2
+
+Proof outline
+-------------
+`round_cases`: rounds 1 … ℓ+2 by S02.s02_rounds; rounds ℓ+3 … k by I02.partition_all (levels ≠ []
+from P.adm via F04.levels_ne_nil) and the I02 kind lemmas (roundKind_commitW2/gadget/fold/switch/
+blind/term). `leafCert_declared` dispatches each case to the integrated certificate for that kind
+at the declared row: τ S02.cert_tau, ε S02.cert_eps, α_j S02.cert_alpha j (no code premise);
+λ S03.cert_lam_declared, η S03.cert_eta_declared, terminal S03.cert_term_declared (no code premise);
+fold S03.cert_fold_declared, switch S03.cert_switch_declared, γ S03.cert_gamma_declared (under
+CodeHyps). `target` is `leafCert_declared` repackaged. `target_of_halves` splits r at ℓ+2 (S02
+range vs S03 range); `target_of_dom` feeds it S02.target_of_rows (the three S02 row values are the
+case-split values at roundKind 1 / 2 / j+2, read off by roundKind_one, I02.roundKind_two/front)
+and S03.target_of_dom. `not_target_zero`: round ℓ+3 ≤ k has kind commitW2 and
+S03.lam_row_zero_false refutes its row at 0.
+
+Acceptance coverage
+-------------------
+Card: "Complete selected-interface certificate or concrete component-event family, with no
+missing stage hypotheses; original relation linkage identified."
+* Complete family: EVERY round 1 … k (τ, ε, α_1..α_ℓ, λ, η, each fold (s,j), each switch, γ,
+  terminal; no barrier occurs in 1 … k) is covered, each by the integrated lemma for its kind
+  (round_cases + leafCert_declared), at the declared row and (target_of_dom) at any dominating row.
+* No missing stage hypotheses: the only premises are the frozen CodeHyps (used only by the fold,
+  switch, γ rows) and P.adm (inside Params). The "¬ claim before the challenge" premises inside each
+  LeafCert arm are part of the frozen arm (fixed-prefix form), supplied by the claim chain in I06.
+* Original relation linkage: the round-1 row (LeafCert .commitW1) is stated against the ORIGINAL
+  public-input relation `cs.Sat x (wpart P.shape.level0 q V)` for every (malformed) level-0 word V
+  (R09 via S02); later rows link to it through the front claim (R06) and R07/R08 linking (S03).
+* Challenge-error mapping explicit: round r ↦ declaredLedger … r x = kappaProfile at roundKind r;
+  proved column kappaCaseSplit; V02.dom via S03.caseSplit_le_profile.
+* Card hint "not yet Review KnowledgeSound until I04-I07 close": respected — S04 is the leaf family
+  only; no knowledge-soundness conclusion is claimed (that is S06 via I06/I07/S05).
+Acceptance (coordinator text): exact frozen statement at the declared ledger (V02a) — YES; CodeHyps
+and P.adm the only premises — YES; each round's LeafCert from the integrated lemma for its kind —
+YES (leafCert_declared).
+
+Validation commands and results (lake root /Users/zitek/Documents/GitHub/bizook)
+-------------------------------------------------------------------------------
+lake build Bizook.Capstone.Work.S04         -> "Build completed successfully (3718 jobs)"; no
+                                               diagnostic in S04.lean (Build.out; the replayed C07
+                                               warning is upstream, pre-existing)
+lake env lean Bizook/Capstone/Work/S04.lean -> exit 0, no output
+lake env lean evidence/S04/FrozenCheck.lean -> exit 0, no diagnostics (FrozenCheck.out = "exit 0")
+lake env lean evidence/S04/Audit.lean       -> exit 0 (Audit.out)
+grep -w sorry/admit/native_decide/axiom     -> only the docstring sentence in S04.lean
+python3 Bizook/Scaffold/check_scaffold.py   -> runs (ledger not edited)
+
+FrozenCheck content: S04.Target at declaredLedger; its body by hand (declared row, and unfolded to
+kappaProfile at the round's kind); every κ with V02.decl; V02a; every dominating κ; the proved
+column; the frozen V02.just (and its body by hand); the conjunction of the integrated S02.target and
+S03.target at the same slot; target_iff_halves; I02.partition (frozen); round_cases; per-round
+leafCert_declared; generic slot control; NON-VACUITY: CodeHyps assembled for EVERY RSParams (both
+G-4 modes) from integrated C01/C02/C03/C08/F04 (evidence-only private theorem, same as S03's; named
+producer RS.discharge, H04/C10), so S04 holds UNCONDITIONALLY for every RS bundle, instantiated at
+GF(2^8) (F04.rsParamsS2, rounds 1 … 10: τ, ε, α_1, λ, η, fold, switch, fold, γ, terminal;
+factor-1) and GF(2^128) (F04.rsParamsS2_128, column-union); SLOT CONTROL: ¬ S04.Target at κ ≡ 0 on
+the GF(2^8) bundle and ¬ ∀ κ, S04.Target … there.
+
+Transitive #print axioms (Audit.out)
+------------------------------------
+All 14 S04 declarations: [propext, Classical.choice, Quot.sound]. No sorryAx, no custom axiom, no
+native_decide. (Reused S02/S03/I02/F04 theorems were audited at their integration: standard only.)
+
+Remaining assumptions, with producer task IDs
+---------------------------------------------
+NONE outside the frozen statement:
+  CodeHyps b P.shape ca ca2 (frozen premise) ... H00/S06 premise; RS: RS.discharge (H04/C10) from
+                                                  integrated C01/C02/C03/C08 + F04 (assembled in
+                                                  FrozenCheck as evidence)
+  ledger slot κ ............................... V02.decl / V02a (integrated): `target`,
+                                                  `target_v02a`, `target_of_decl`; or a domination
+                                                  premise (`target_of_dom`)
+  P.adm (Params field) ........................ G05 / F04
+No security conclusion is assumed anywhere.
+
+Source/model discrepancy or counterexample
+------------------------------------------
+* The κ slot (above): S04.Target is FALSE at κ ≡ 0 whenever CodeHyps holds (Lean not_target_zero;
+  concrete GF(2^8) RS instance in FrozenCheck). Proved at the V02.decl producer and every dominating
+  ledger. Reported as a statement defect ONLY under the universally-quantified-κ reading.
+* Observation: the frozen sanity line `example : Prop := S04.Target paramsGeneric idx0.denote
+  paramsGeneric.code κ0 (caOf .factor1) 16` uses κ0 ≡ 0; it only elaborates. paramsGeneric.code is
+  the zero code ("satisfies no code hypothesis"), so that instance is vacuous, not a counterexample.
+* Card text: "Reuse ArkLib seqCompose_rbrKnowledgeSoundnessWith_of_guarded if selected" — not
+  selected: the frozen S04 target is the concrete leaf-family (native route); no generic Ark
+  transfer is claimed.
+
+Reuse tier
+----------
+Integrated Bizook only: S02 (s02_rounds, target_of_rows, cert_tau/eps/alpha, lt_roundsOf), S03
+(target_of_dom, cert_*_declared, lam_row_zero_false), I02 (partition_all, kind lemmas,
+length_schedule_eq), F04 (levels_ne_nil), InterfacesRev2 roundKind_one. Mathlib: Nat order/omega.
+z-lean / ArkLib: nothing applicable (protocol-specific concrete composition; no generic theory
+needed, nothing staged).
+
+Suggested imports for coordinator and newly enabled cards
+---------------------------------------------------------
+Coordinator: add `import Bizook.Capstone.Work.S04` to the Work aggregator if one is used.
+Importers today: none.
+Enables: S05 (dep S04), I06 (CodeHyps premise + per-round LeafCert at round n+2 for every n: use
+`leafCert_declared` / `target` / `round_cases`; S02 already gives the chain-level steps for
+n ≤ ℓ), V02 (`just` IS the frozen V02.just; V02.dom from S03.caseSplit_le_profile; V02.decl from
+V02a), S06/H00 (declared-ledger instance).
+
+Delivered SHA256
+----------------
+8e73ecf3de34fa2641eba917c05acbc22f732509c868ce83e3277d39fd9bf94f  Bizook/Capstone/Work/S04.lean
+c2fa4b2a677aa2feaa526d92130a54c65a21d065a7405e1c5412da6c2236d001  evidence/S04/FrozenCheck.lean
+28d3b9e880a77975493dc7e359144c0295a4f694cfe0af4f928c22307bc5c320  evidence/S04/FrozenCheck.out
+f5a3970a2abdb60bb8abc5127d1f0cd69cf6a1daee98ebe5646db6baa1b1f349  evidence/S04/Audit.lean
+02af77012c8c3b936fe88667a594f51fe92b39e48b83cde3d095612318658397  evidence/S04/Audit.out
+0c056875e2359f09904075e271e720f8905a43cc711f01a873a358737f10b0b5  evidence/S04/Build.out

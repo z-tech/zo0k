@@ -1,0 +1,125 @@
+M08 CLOSURE NOTE — Close honest-verifier ZK for the named model (perfect HVZK, zeta = 0)
+2026-11-20. Status: PROVED (integration pending coordinator). Remaining assumptions: NONE beyond the
+frozen target's own premise PADHyps (generic codes; RS: discharged by C08.rsParams_padHyps) and the
+HVZK quantifier Sat. Adm is discharged inside the proof by the Params field P.adm.
+
+FROZEN TARGET (rev 7, Bizook/Capstone/TargetsRev2.lean sha256 f892871d… = evidence/G06/SHA256SUMS
+"rev 7" entry)
+  G06R2.M08.Target P idx prover verifier κ Psi canon :=
+    PADHyps P.code P.shape →
+      privacyWithFor (mkModel P idx prover verifier κ) (Chals F p q P.shape × SimCoins F (ell p q) P.shape)
+        (M03.simOf verifier Psi canon) ∧
+      Bizook.Capstone.Generic.Targets.privacyFor (mkModel P idx prover verifier κ)
+  privacyWithFor model C S := ZeroKnowledgeWith model.protocol cs.Sat model.bounds.privacyError C S
+    (model instances), ZeroKnowledgeWith := ∀ x w, R x w → ∀ test : View → Bool,
+    |prob_{Coins × Seq Rand rounds}(test ∘ view x w) − prob_C(test ∘ S x)| ≤ ζ x.
+  privacyFor model = Model.HonestVerifierZK = IOP.ZeroKnowledge R privacyError
+    (∃ C, Fintype C, Nonempty C, S, <same body>).
+  mkModel's privacyError = fun _ => privacyBudget, privacyBudget = 0 (InterfacesRev2).
+  Not false, vacuous or mis-stated: proved at the slots, for every ledger κ. Non-vacuous: FrozenCheck
+  applies it at the GF(2^128) SM-R 2^20 RS profile rsParams20 with PADHyps discharged, and at a
+  statement/witness pair that IS in the relation (empty index; idxEmpty_sat).
+
+FILES
+  Bizook/Capstone/Work/M08.lean (module Bizook.Capstone.Work.M08, namespace Bizook.Capstone.M08;
+    imports Bizook.Capstone.Work.M07 and Bizook.Capstone.Work.P05 only).
+  evidence/M08/: CLOSURE.txt, Audit.lean/.out, FrozenCheck.lean/.out, Build.out, sha256.txt.
+  No other file edited (no lakefile/manifest/aggregator/tasks.json/Targets*/Interfaces*/other Work
+  modules; no .lake/packages or sibling z-lean edits; no staged z-lean file).
+
+DELIVERED (exact types in Audit.out). Section binders: {F} [Field F] [Fintype F] [DecidableEq F]
+[CharP F 2] {p q}.
+  target (P : Params F p q) (idx : SparseIndex F p q) (κ : Ledger F p) :
+    G06R2.M08.Target P idx (P00.prover P.code idx.denote) (P01.verifier P.code idx.denote) κ
+      (M02.psi P.code idx.denote) M02.canon
+    -- THE frozen statement, for every ledger κ. FrozenCheck: `example : <frozen target> := M08.target P idx κ`.
+  target_named P idx (mode : G4Mode) : M08.Target at P05's named slots bizookProver/bizookVerifier/
+    bizookLedger P mode/M02.psi/M02.canon.
+  target_namedCA P idx ca ca2 : same with bizookLedgerCA P ca ca2.
+  named P idx mode (hPAD : PADHyps P.code P.shape) :
+    privacyWithFor (P05.bizookModel P idx mode) (Chals × SimCoins) (P05.bizookSim P idx) ∧
+      Generic.Targets.privacyFor (P05.bizookModel P idx mode)      -- via P05.m08_iff
+  namedCA P idx ca ca2 hPAD : same for P05.bizookModelCA (H00's form).
+  rs_named (P : RSParams F p q) idx mode : the `named` conclusion at P.toParams, PREMISE-FREE.
+  rs_namedCA P idx ca ca2 : likewise for bizookModelCA.
+  target_rs (P : RSParams F p q) idx κ : both conjuncts of the frozen target at the integrated slots,
+    premise-free (PADHyps := C08.rsParams_padHyps P).
+  padHyps_of_codeHyps {cf sh ca ca2} (h : CodeHyps cf sh ca ca2) : PADHyps cf sh   (projection)
+  namedCA_of_codeHyps P idx ca ca2 (hc : CodeHyps P.code P.shape ca ca2) : the namedCA conclusion
+    under H00's own code premise.
+  -- generic unfolding of the frozen ZK predicates (no Bizook content):
+  zeroKnowledgeWith_zero_iff π R C S : ZeroKnowledgeWith π R (fun _ => 0) C S ↔
+    ∀ x w, R x w → ∀ test, prob (test ∘ π.view x w) = prob (test ∘ S x)     (error 0 = exact law equality)
+  zeroKnowledge_of_with π R ζ C [Fintype C] [Nonempty C] S : ZeroKnowledgeWith π R ζ C S → π.ZeroKnowledge R ζ
+  privacyFor_of_with (model : Generic.Candidate F cs) C [Fintype C] [Nonempty C] S :
+    privacyWithFor model C S → Generic.Targets.privacyFor model
+  mkModel_privacyError P idx prover verifier κ x : (mkModel …).bounds.privacyError x = 0   (rfl)
+  privacyWithFor_iff P idx prover verifier κ Psi canon : privacyWithFor (mkModel …) (Chals × SimCoins)
+    (simOf verifier Psi canon) ↔ ∀ x w, idx.denote.Sat x w → ∀ test, real law = simulator law
+  of_m07 P idx prover verifier κ Psi canon (h : G06R2.M07.Target (sh := P.shape) idx.denote P.code
+    prover verifier Psi canon) : G06R2.M08.Target P idx prover verifier κ Psi canon
+    -- the frozen M07 target implies the frozen M08 target for ANY slots and ledger.
+
+PROOF OUTLINE
+  of_m07: given PADHyps, M07's frozen target with Adm := P.adm gives, for every (x, w) with
+  idx.denote.Sat x w and EVERY Boolean test of the whole contract View (statement, all challenges,
+  full answer table), exact equality of the real law over Coins × Chals and the law of
+  M03.simOf verifier Psi canon x over Chals × SimCoins. The frozen mkModel has privacy error
+  fun _ => privacyBudget = 0, so zeroKnowledgeWith_zero_iff (|a − a| = 0 ≤ 0) gives privacyWithFor.
+  privacyFor unfolds (Generic.Targets.privacyFor → Model.HonestVerifierZK → IOP.ZeroKnowledge, with
+  the model's own instances) to an existential over a finite NONEMPTY simulator coin type; it is
+  witnessed by C := Chals × SimCoins (Fintype by inference; Nonempty by M03.instNonemptyChals /
+  instNonemptySimCoins; |C| = |Chals|·|F|^simDim > 0) and S := M03.simOf verifier Psi canon.
+  target := of_m07 at M07.target_params P idx. Named forms through P05's rfl slot tie m08_iff.
+  This is single-session honest-verifier ZK in the stated ideal IOP (Def. 23.1.8), not
+  malicious-verifier, Fiat–Shamir or compiled ZK. Whole-View law, not marginals: the test is arbitrary.
+
+REUSE TIER
+  Mathlib v4.35.0: abs_nonpos_iff, sub_eq_zero, sub_self, abs_zero (FrozenCheck: Matrix.mulVec,
+    dotProduct simp for the empty-index Sat).
+  Integrated Bizook: M07 (target_params; frozen-M07 law), P05 (bizookModel/bizookModelCA,
+    bizookProver/Verifier/Ledger(CA)/Sim, m08_iff), M03 (frozen simOf, Nonempty instances,
+    card_simRand(_pos) in FrozenCheck), C08 (rsParams_padHyps), M02 (psi, canon slots), P00/P01 slots.
+  z-lean (pinned d6202f1f) / ArkLib: no HVZK predicate for this contract (M07 closure: ArkLib
+    51a35e41 HVZK unformalized); the four generic lemmas are 1–3 line adapters to the frozen contract
+    definitions and stay in Bizook (nothing staged upstream).
+
+VALIDATION (lake root /Users/zitek/Documents/GitHub/bizook, Lean v4.35.0)
+  lake build Bizook.Capstone.Work.M08 -> Build completed successfully (3715 jobs); "✔ Built
+    Bizook.Capstone.Work.M08" with no M08 warnings (remaining warnings are pre-existing deprecations in
+    P03 etc.). Direct `lake env lean Bizook/Capstone/Work/M08.lean` -> exit 0, no output (Build.out).
+  lake env lean evidence/M08/Audit.lean -> exit 0; 16/16 declarations
+    "depends on axioms: [propext, Classical.choice, Quot.sound]"; no sorryAx (Audit.out).
+  lake env lean evidence/M08/FrozenCheck.lean -> exit 0, no errors/warnings (FrozenCheck.out):
+    (1) `example : G06R2.M08.Target P idx (P00.prover …) (P01.verifier …) κ (M02.psi …) M02.canon
+        := M08.target P idx κ`;
+    (2) rfl unfolding of the frozen target to `PADHyps → privacyWithFor … ∧ privacyFor …`;
+    (3) the conjuncts accepted at the literal unfolded contract forms: ∀ Sat x w, ∀ test of the whole
+        View, |Pr_real − Pr_simOf| ≤ 0; and ∃ C (Fintype, Nonempty) S, … ≤ 0; privacyFor ↔
+        (mkIOP …).ZeroKnowledge idx.denote.Sat (fun _ => privacyBudget) by Iff.rfl;
+    (4) error 0 ⇒ exact law equality; (5) privacyError = fun _ => 0 by rfl, simulator coins
+        Nonempty, card > 0, card = |Chals|·|F|^simDim;
+    (6) THE named model bizookModel P idx mode with THE named simulator M03.sim (via m08_iff), and
+        bizookModelCA;
+    (7) RS bundles, no premise; (8) GF(2^128) rsParams20 premise-free, and non-vacuity at the empty
+        index (every (x, w) is in the relation; idxEmpty_sat).
+  grep sorry/admit/native_decide/axiom in M08.lean: only the docstring sentence stating their absence.
+
+REMAINING ASSUMPTIONS
+  NONE beyond the frozen premises. Producers: Adm — P.adm (G05/rev-2 Params field, consumed here);
+  PADHyps — C08 (RS instance: C08.rsParams_padHyps, unconditional; generic codes: whoever supplies
+  the code, as in the frozen statement); Sat — the HVZK quantifier (x ∈ L), not an assumption.
+
+DISCREPANCIES / NOTES
+  * None with the frozen statement. The frozen M08.Target quantifies over arbitrary κ; the theorem is
+    proved for every κ, so it covers P05's bizookLedger (H04 κ) and bizookLedgerCA (H00/V03 form).
+  * The card's original wording "model.HonestVerifierZK" is the second conjunct (privacyFor is
+    definitionally Model.HonestVerifierZK).
+  * FrozenCheck needed `mkIOP (sh := P.shape)` in one `IOP.ZeroKnowledge` statement because
+    P00.prover/P01.verifier are shape-polymorphic; this is an elaboration hint only.
+
+SUGGESTED IMPORTS / NEWLY ENABLED
+  H00 privacy component: import Bizook.Capstone.Work.M08; use (M08.namedCA_of_codeHyps P idx ca ca2 hc).1
+  for `privacyWithFor (bizookModelCA P idx ca ca2) (Chals × SimCoins) (bizookSim P idx)` and `.2` for
+  the capstone's HonestVerifierZK part (Model.capstone_of_parts `zk`); hc is H00's CodeHyps premise
+  (RS: C08.rsParams_padHyps directly via rs_namedCA). H04: M08.rs_named / rs_namedCA (premise-free). V02.just: M08.target.

@@ -1,0 +1,2459 @@
+{
+ "schema_version": 2,
+ "target": "Named parameterized Bizook R1CS IOP over finite characteristic-two fields with explicit admissible codes/parameters; GF128 corollary; separate efficiency and benchmark-correspondence deliverables",
+ "reuse_order": [
+  "existing Mathlib facts",
+  "z-lean where applicable and low effort",
+  "ArkLib",
+  "new reusable work in z-lean; concrete applications in Bizook"
+ ],
+ "common_instructions": "Read README.txt, SOURCES.txt and WORKER_PROMPT.txt. Goal sketches require G06 typed publication before gated proof assignments. All proof closures require exact type/hypotheses, module build and transitive axiom audit. Only integrated dependencies release a task. Workers do not edit shared interfaces or pins.",
+ "tasks": [
+  {
+   "id": "G00",
+   "title": "Capture reproducible baseline and allocate workspaces",
+   "owner": "coordinator",
+   "kind": "gate",
+   "status": "integrated",
+   "deps": [],
+   "goal": "Record current source hashes, toolchain, dependency pins, baseline build and dirty upstream state; allocate disjoint worker modules and writable upstream checkout.",
+   "hints": "Preserve untracked z-lean NovelBasis and old dirty ArkLib. Do not edit .lake/packages. Read actual upstream AGENTS/stability policies. Use current git metadata where available; do not assume Bizook itself has a git root.",
+   "accept": "Baseline/evidence ledger exists; worker write paths and coordinator-only files documented. No unrelated checkout changes.",
+   "sources": [
+    "README",
+    "ZLEAN",
+    "ARK-COMPOSE"
+   ],
+   "result": {
+    "model": "sonnet-5.5/medium",
+    "evidence": "evidence/G00/BASELINE.txt",
+    "verified": "lake build exit 0 (3229 jobs), siblings unchanged",
+    "note": "pinned z-lean d6202f1f not in local z-lean clone (HEAD 3920a94e bump branch); decide at G01 whether to fetch origin or re-pin"
+   },
+   "track": "main"
+  },
+  {
+   "id": "G01",
+   "title": "Audit exact reuse declarations and pin compatible sources",
+   "owner": "coordinator",
+   "kind": "gate",
+   "status": "integrated",
+   "deps": [
+    "G00"
+   ],
+   "goal": "Select one compatible dependency graph and durable source versions; for every imported security lemma record exact type and transitive axioms.",
+   "hints": "Try pinned z-lean first; use ArkLib for RBR/Spartan/composition when cheaper. Three audited ArkLib pins are not a tested combination. Current source inspection is not a transitive build audit. Pin paper text for characteristic restrictions.",
+   "accept": "Relevant minimal import cone builds with Lean4.35; exact declarations verified; no sorryAx/custom security axioms; reference ledger identifies which source actually supplies each lemma.",
+   "sources": [
+    "ZLEAN",
+    "ARK-R1CS",
+    "ARK-SUMCHECK",
+    "ARK-COMPOSE",
+    "ARK-CODES",
+    "ZOOK-PAPER"
+   ],
+   "result": {
+    "model": "opus/high",
+    "evidence": "evidence/G01/REUSE_LEDGER.txt",
+    "graph": "z-lean d6202f1f; ArkLib 51a35e41 (pkg Arklib); CompPoly a1ac8925; mathlib 56a00585; Lean 4.35.0",
+    "verified": "coordinator applied pins; lake build exit 0; re-ran ArkLibAudit (33) + ZLeanAudit (8) in repo: only propext/Classical.choice/Quot.sound, no sorryAx",
+    "open_items": [
+     "z-lean and ArkLib both declare top-level structure Prover: one module cannot import z-lean sumcheck + ArkLib protocol lemmas (fix: namespace z-lean Prover upstream, or use ArkLib sumcheck for R04)",
+     "Zook Nov16 PDF 403; only Feb25 extract pinned; G02 must obtain current text"
+    ]
+   },
+   "track": "main"
+  },
+  {
+   "id": "G02",
+   "title": "Select known characteristic-two ZK ingredients",
+   "owner": "coordinator/research reviewer",
+   "kind": "gate",
+   "status": "integrated",
+   "deps": [
+    "G01"
+   ],
+   "goal": "Produce a source-by-source proof plan for hiding the chosen arbitrary-field R1CS reduction over characteristic two, including joint leakage and terminal openings.",
+   "hints": "Inspect full source theorems, not abstracts. Older Zook HVZK divides by nonzero powers of two and cannot be imported. Examine known characteristic-agnostic ZK IOP constructions and local invertible masks. Identify each adaptation explicitly; do not ask workers to invent a protocol independently.",
+   "accept": "Every proposed masking step has a compatible known proof or a precisely stated adaptation obligation; no asserted full ZK from ordinary sumcheck or marginal uniformity. If unsupported, report exact unresolved claim before downstream release.",
+   "sources": [
+    "ZOOK-PAPER",
+    "ZK-ALTERNATIVE",
+    "LOCAL-MASK",
+    "ARK-R1CS"
+   ],
+   "result": {
+    "model": "opus/xhigh research; opus/max independent review",
+    "evidence": "evidence/G02/PLAN.md; evidence/G02_review/REVIEW.md",
+    "verdict": "accept with corrections C1-C10 (apply in G03); B0 baseline; obligations A1-A8 registered; U3 proved on paper (Lean pending)",
+    "open_items": [
+     "U1 Nov16 Zook text not inspected (needs human download; eprint 403)",
+     "U2 no published char-2 HVZK for B0 (formal work under A6/A7/M08)",
+     "U5 RBR soundness of masked stages out of scope here",
+     "U6/G04: extraction regime; brute-force extractor satisfies contract trivially -> G04 must decide decoding-based requirement"
+    ],
+    "corrections": "C1 pad budget counts G_i reads (positions read in W_i or G_i together <= kappa_i); C2 aligned pad block / zero-pad message to multiple of 2^r>=kappa or new rank lemma; C3-C10 see REVIEW.md"
+   },
+   "track": "main"
+  },
+  {
+   "id": "G03",
+   "title": "Freeze complete mathematical Bizook construction",
+   "owner": "coordinator/research reviewer",
+   "kind": "gate",
+   "status": "integrated",
+   "deps": [
+    "G02",
+    "F01",
+    "F06",
+    "E00"
+   ],
+   "goal": "Specify every stage relation, witness, oracle encoding, pad/mask coin, challenge domain/order, message polynomial and terminal test for one efficient general-R1CS construction. Freeze a finite-characteristic-two field/code parameterized construction satisfying E00, with GF128 as a corollary; explicitly classify B0 and justify terminal/recursive efficiency.",
+   "hints": "Start from ArkLib Spartan algebra if suitable; modifying its messages requires new certificates. Specify the intermediate relation at every arrow. Select actual query sampling and code representation; no inherited Rust schedule. Keep unsupported claims separate from data definitions. Fix unique-decoding versus list-decoding/erasure-recovery strategy explicitly; its allowed radius must match the security proof. Apply SCOPE_UPDATE.txt to active work before closure. Current B0 is a reviewed intermediate baseline, not automatically the final benchmarked construction.",
+   "accept": "A protocol specification lists all formulas and observed data and a dependency map of security claims. Both honest completeness and proposed joint simulator can be traced through it on paper. No hidden witness access by verifier. Parameterized formulas, honest algorithm costs, extractor/simulator algorithms and benchmark delta ledger meet E00; no silent linear-terminal efficiency downgrade.",
+   "sources": [
+    "ARK-R1CS",
+    "ARK-SUMCHECK",
+    "LOCAL-MASK",
+    "CONTRACT"
+   ],
+   "result": {
+    "model": "opus/xhigh spec owner",
+    "preparatory": {
+     "handoff": "evidence/HANDOFF_TECH_LEAD.md",
+     "spec_owner": "evidence/G03 (v2 proposed, unreviewed; opus/xhigh)",
+     "supporting": [
+      "evidence/G03_privacy/ (opus/xhigh)",
+      "evidence/G03_recursive_soundness/ (opus/xhigh)",
+      "evidence/G03_proximity/ (opus/xhigh)"
+     ],
+     "peer_review": "bizook-6b -> evidence/G03_review_v2/",
+     "note": "preparatory evidence for the technical lead; G03 not closable until E00 integrated and construction resolved",
+     "smallmask": "DESIGN.md delivered (author-only paper argument); independent review (opus/max) evidence/G03_smallmask_review/; SPEC v3 draft by owner; soundness re-check SOUNDNESS_SMALLMASK.md",
+     "tech_lead": "DECISIONS.md delivered (recommendations only; user-level items: D-4 adapter scope, G-4 fallback, Q4 terminal accounting)"
+    },
+    "evidence": "evidence/G03/SPEC.md (v2 proposed)",
+    "spec_sha256": "35819ee03e4ddddb779b272fbd649b21d60d234bacca0ab2650c691559d819c0",
+    "status_of_content": "PROPOSED/[PAPER] + [COMP] regression; NOTHING proved in Lean beyond scratch lemmas; all security claims remain obligations O1-O14 with producer tasks (G05/G06 will type them). v3.2 as a whole has had no further independent review beyond the small-mask review it adopts; SM8-SM11 checks unreviewed.",
+    "supporting_evidence": {
+     "privacy": "proved on paper (evidence/G03_privacy)",
+     "recursive_soundness": "proved under named lemmas (evidence/G03_recursive_soundness)",
+     "proximity": "interleaving factor 1 established; fold/switch/gamma/terminal lemmas new-provable (evidence/G03_proximity)",
+     "peer_review": "accept B[Sigma] (evidence/G03_review_v2)",
+     "e00_review": "accept with corrections (evidence/E00_review)"
+    },
+    "user_decisions_relayed": "D-2 small masks (1+o(1)); D-3 thresholds accepted (terminal<=512, error<=2^-100, >=32x reads vs B0 from 2^20, N<=2^24; recompute under small masks). Relayed via bizook-6b, not first-hand.",
+    "integrated_scope": "CONSTRUCTION FREEZE at paper level: SPEC.md v3.2 = ONE authoritative construction B^sm[Sigma] (small masks, D-2 user decision; LAY-DP exact-reshape+dense-pad layout; unique decoding relUDR; named explicit extractor/simulator; leakage ledger; error ledger; cost formulas; delta list). Full-mask B[Sigma] (SPEC_v2_archived, d3c0301d) = reviewed reference; B0 = one stage/no folds base case. Review evidence: independent small-mask review ACCEPT WITH CORRECTIONS (all applied in v3.2), peer review of v2, privacy/recursive-soundness/proximity workers, E00 criteria (integrated).",
+    "open_parameters_not_decided": [
+     "Q4 terminal accounting (default used: terminal = u_a incl. pad images, 401-405 cells; if u_a+u2 counted (552-578) the stop rule must target ~340) \u2014 USER decision pending; carry as a PARAMETER in G05",
+     "D-4 decoder adapter scope (G04 independent of answer)",
+     "sum-zero masks vs per-stage mu-tilde+eps",
+     "whether last stage folds",
+     "admissible N<=2^24 (beyond: kappa>B at last level)",
+     "G-4: 2^24 needs lambda_q=103 (9,757 reads) to meet 2^-100 under the column-factor fallback; whether to fix 103 regardless is user/policy"
+    ],
+    "profiles_illustrative": "SM-R v3.3: see spec_note; illustrative under unproved ledger",
+    "spec_note": "v3.4: amended rule (a) (largest \u03bc_s \u2264 4 with \u03ba_s \u2264 B_s; \u03bb_q least in [101,129] meeting 2^-100 under BOTH ledgers; 2^24 uses \u03bb_q=103; Q4 reading A) \u2014 ALL NINE sizes 2^16..2^24 (p=64) have a profile; \u00a73\u2013\u00a711 and \u00a78.4 byte-identical to v3.3.1; thinnest margin 2^23 column-union 0.060 bit; v3.3.1 overhead claim corrected (pads double last-level domain at 2^18/2^19/2^22/2^23, \u22640.684% of oracle); stale items fixed (\u00a719.1 O2 no longer a condition; salts per size 680/832/793/790/817/965/912/909/946; B01 pin resolved via SPEC_v3.3.1-pre_archived.md); V04All/H04All extension to nine sizes dispatched"
+   },
+   "track": "main"
+  },
+  {
+   "id": "G04",
+   "title": "Freeze contract-transfer route and extractor access",
+   "owner": "coordinator/research reviewer",
+   "kind": "gate",
+   "status": "integrated",
+   "deps": [
+    "G01",
+    "G03"
+   ],
+   "goal": "Choose either explicit ArkLib-to-Review transfer for this construction or native Review state/extraction using ArkLib component mathematics; specify allowed extractor inputs and terminal witness discharge. Require named decoding-based or otherwise explicitly efficient extractor and simulator algorithms; require their mathematical complexity analysis in B01, with optional machine-checked cost proofs in E03. Keep Review contract semantics unchanged; the algorithms must agree with its security witnesses.",
+   "hints": "Review E receives prover strings and independent finite coins, not challenges. ArkLib extractor may receive transcript and output witness. Review empty state is false for every statement. Non-ZK Spartan's first-message factorization is only a lead. Never assume a blanket transfer.",
+   "accept": "Written comparison covers probabilities, prefix states, continuations, extraction, oracle observations and errors; each mismatch has an I/S task. No security predicate changed.",
+   "sources": [
+    "CONTRACT",
+    "ARK-COMPOSE",
+    "ARK-R1CS"
+   ],
+   "result": {
+    "model": "opus/xhigh prep + opus/high final",
+    "evidence": "evidence/G04_final/G04_FINAL.md (v3.2-targeted); prep evidence/G04_prep/DOSSIER.md",
+    "integrated_scope": "Route R2 (native Review state/extraction; library results only as fixed-prefix/probability/decoder lemmas) frozen against SPEC v3.2 B^sm[Sigma]: extractor E_B reads only Pi_1, coins Unit, no challenges, never consults R; wpart under LAY-DP; claim chain; named-extractor target form (KnowledgeSoundWith / knowledgeSoundWith_EB_of_claimChain / knowledgeFor_of_knowledgeWithFor) for G06; 24 mismatches mapped to I02-I07,S04-S06,C/R/G tasks; no security predicate changed.",
+    "lean_checked": "WpartDP, NamedExtractor, TargetForm scratch files re-run by coordinator: exit 0, std axioms, no sorry (extractCore_eq_anaDec abstract agreement; wpartDP_layout/pad_independent; named-target bridge). Paper-only: claim-chain per-round theorems, decoder agreement for the concrete decoder.",
+    "follow_ups": [
+     "SPEC owner: \u00a78.4 must cite the named lemmas (knowledgeSoundWith_EB_of_claimChain etc.), not knowledgeSound_of_claimChain",
+     "G05/I04: wpart and sigma1 placement must use ONE frozen LAY-DP index map",
+     "D-4 record inconsistency (tasks.json vs SPEC \u00a719.2): G04 independent of the answer",
+     "S05/R09 dependency lists over-approximate; not changed",
+     "N>2^24 outside statement"
+    ]
+   },
+   "track": "main"
+  },
+  {
+   "id": "G05",
+   "title": "Freeze data interfaces, parameters and stage ledger",
+   "owner": "coordinator",
+   "kind": "gate",
+   "status": "integrated",
+   "deps": [
+    "G03",
+    "G04",
+    "F02",
+    "F03",
+    "F07"
+   ],
+   "goal": "Publish data-only definitions for stage statements/witnesses, polynomial views, coins, oracle dimensions, parameters and admissibility; assign stable names and file ownership. Parameters include the finite characteristic-two field and chosen code; separate admissible dimensions from particular GF128 profiles and freeze E01 cost-interface requirements.",
+   "hints": "Parameters encode numeric shape conditions, not security conclusions. Separate square local R1CS from rectangular imported representation. Define full/nonzero challenge types and trivial barriers once. No arbitrary fixed 13-round or k+8 schedule from old protocols.",
+   "accept": "Interfaces elaborate without security axioms/sorries; all tasks reference the same frozen objects; useful shape examples planned. Record revision/hash and allowed extension points.",
+   "sources": [
+    "CONTRACT",
+    "ARK-R1CS",
+    "README"
+   ],
+   "track": "main",
+   "result": {
+    "model": "opus/high draft; coordinator installed",
+    "evidence": "evidence/G05/G05.md (= G05_DRAFT.md), evidence/G05/Interfaces.installed.lean, SHA256SUMS",
+    "frozen_module": "Bizook/Capstone/Interfaces.lean (namespace Bizook.Bsm; sha256 0be60aff...; imported in Bizook.lean; default lake build OK 3231 jobs; 21 axiom lines std only; no sorry)",
+    "integrated_scope": "DATA-ONLY interfaces for B^sm[Sigma] SPEC v3.2.1: LAY-DP columns (body|kappa pads|carried); W2 pad-first with mask cells K2=kappa2+4+2*sum mu_s; per-level (mu,B,kappa,C,d,rad,t); FullChal/NonzeroChal/Barrier; terminal blinder objects (G_a,G2,mu') and (u_a,u2); schedule computed from shape, rounds l+5+sum mu_s+S; shape-only admissibility; inhabited GF(2^8) examples. No security statement as a field; no decoder (D-4); no error-ledger (G-4). Q4 terminal accounting is a PARAMETER (TerminalAcct) default: u_a incl pad images, bound 512 (user decision pending).",
+    "refreeze_triggers": "see G05.md: sum-zero masks vs mu-tilde+eps would change the schedule; N>2^24 admissibility (kappa<=B hard clause); changing the LAY-DP index map",
+    "caveat": "wpart and sigma1 placement must use the frozen LAY-DP index map (O11 -> I04/P-series); this module is revision 1 of the interface: any change = new revision/hash + consumer recheck; D-4 record inconsistency is neutral to G05",
+    "revision2": "code-generic rev 2 installed as Bizook/Capstone/InterfacesRev2.lean (namespace Bizook.Bsm2) by G06 integration; rev 1 retained"
+   }
+  },
+  {
+   "id": "G06",
+   "title": "Publish exact typed leaf targets and release waves",
+   "owner": "coordinator",
+   "kind": "gate",
+   "status": "integrated",
+   "deps": [
+    "G05"
+   ],
+   "goal": "Translate each gated card's mathematical sketch into exact Lean Prop/definition targets against the frozen interfaces; expand per-stage families into indexed targets and register helper-task producers.",
+   "hints": "Target definitions are not proofs. Avoid a monolithic structure whose fields assume security. Each open condition must name a producer task. Prove generic core under explicit assumptions only when a downstream discharge task exists. Assignment granularity should be one small proof/module. Publish generic targets first and concrete specialization targets second. Include efficiency targets from SCOPE_UPDATE; previous concrete proofs remain valid only at their recorded scope.",
+   "accept": "Every released proof card has compilable target types, explicit allowed hypotheses, stable prerequisites and disjoint file assignment. No placeholder proofs. Coordinator records stage-specific child targets and counts instead of pretending today's package count is exact theorem count.",
+   "sources": [
+    "README",
+    "CONTRACT"
+   ],
+   "track": "main",
+   "result": {
+    "model": "opus/xhigh draft; coordinator installed",
+    "evidence": "evidence/G06/G06.md (+ SHA256SUMS, InterfacesRev2.installed.lean); drafts evidence/G06_draft/",
+    "installed_modules": "Bizook/Capstone/InterfacesRev2.lean (namespace Bizook.Bsm2; code-generic rev 2), TargetsRev2.lean (typed targets, F04..H04), TargetsProfiles.lean; built as repo modules, std axioms only, no sorry; rev 1 Interfaces.lean (Bizook.Bsm) retained unchanged as RS-shaped fallback/G05 rev 1",
+    "integrated_scope": "STATEMENT-ONLY typed Lean targets for every remaining main-track card, code-generic against the rev-2 abstract per-level code record (hypotheses INJ/U/CA/PAD as Prop definitions with named producers; RS = instance discharged by C-series with eps_s=n_s/|F| at relUDR); named-extractor target S06.Target (KnowledgeSoundWith, implies contract knowledgeFor); generic capstone H00.Target; GF128 corollary H04.Target (N<=2^24, budget 2^-100). NO target is proved. Q4 = TerminalAcct parameter; D-4 decoder = slot; G-4 CA counts = ledger parameter (V02a); profile domain-size rule = data.",
+    "cycle_fix": "Added V02a (declare per-round error ledger, deps G06); P05 and V02 depend on V02a (breaks semantic cycle P05->V02->S06->P05)",
+    "child_targets_and_counts": "see G06.md section 9 (families stated as quantified targets; round certificates 31/40/49 at SM-R profiles split S02/S03 18+13/22+18/26+23)",
+    "release_waves": "G06.md section 8 (22 waves under ledger deps; 16 with generic-first adjustments: wave 1 F04, I02, I07, M01, R00, R02, R03, R05, C04, C09, V00 + proposed children C02.g, C07.g, C08.g, M04.0 (not yet registered as cards))",
+    "caveats": [
+     "targets have NOT had an independent semantic review (independent target review dispatched in parallel; proof results are always checked by the coordinator against the frozen target)",
+     "rev 2 not yet reviewed against CA(1) reduction (CODE_GENERIC limits); layout kept RS/LAY-DP-specific (making layout generic reopens the wpart/sigma1 index map)",
+     "budget inequalities evaluated by #eval in exact rationals, not kernel-proved (V04)",
+     "code family keyed by (length,dimension); generic theorem keeps explicit decoder",
+     "profile choice depends on G-4 (fallback fails 2^-100 at 2^24 with lambda_q=102)",
+     "user explicit yes on code-generic MAIN theorem relayed-pending (scope text deliverable 2 already says code-parameterized)"
+    ],
+    "review": "independent target review running: evidence/G06_review/ (opus/xhigh)",
+    "rev2_1": "TargetsRev2.lean revised (coordinator, after C01 worker found RS.C01 elaborated without CharP and is false in char 3 as stated): explicit [CharP F 2] added to RS.C01/C02/C03/C08; all Work modules rebuilt except C01 (being updated); new sha256 20d54df2a1d1d1ed\u2026; backup evidence/G06/TargetsRev2.before_charp_fix.lean. Lesson: Lean drops unused section instance variables from defs \u2014 reviewer should check other targets for dropped hypotheses.",
+    "review_verdict": "independent target review (evidence/G06_review/REVIEW.md): ACCEPT WITH CORRECTIONS; four statement-level defects with Lean/script witnesses: D1 H04.Target vacuous (free model slot; satModel satisfies it), D2 I04.agree false without DC/U (decCol := none), D3 S06/I06 unprovable without C07.DC (and free b), D4 RS.V04general false for SM-R rule (no LAY-DP-admissible shape at many N<=2^24; shapes only at 2^16,2^19,2^20,2^23,2^24 for p=64). Plus section-instance-dropping class (RS.C01..C08 fixed in rev 2.1; M01.Target missing CharP).",
+    "rev3": "INSTALLED: TargetsRev2.lean sha eeca6fd4\u2026, TargetsProfiles.lean sha a1fe95bb\u2026; changelog evidence/G06/REV3_CHANGELOG.md; coordinator rebuilt default lake build (3231 jobs) + 11 Work modules + their FrozenCheck/Audit files (all pass; M01/R00/V02a frozen-check files edited by coordinator for rev 3 signature changes). Fixes: CharP explicit on all D5 targets (R01,R03,R04?,R05,R06,R07,R08,M01,C05,C06, slot targets, P00), H04 reformulated over RSParams slot families (D1), I04/S06/I06 gained C07.DC (+U) premises and dropped free b (D2,D3), RS.V04general kept but NOT a released card; RS.V04profile at exhibited sizes 2^16,2^19,2^20,2^23,2^24 + admissibleN (D4).",
+    "h00_ruling": "generic H00 keeps CodeHyps, DC and budgetHyp as explicit admissible mathematical data (concrete code/decoder/numeric conditions, never security conclusions); H04 discharges them at the RS instance; task text reworded accordingly",
+    "rev3_open": [
+     "R01.resTable and M01.stageStart still without [CharP F 2] (premises in Work/R00.lean Bridges section lines 533,718,774-775 lack CharP; closures R01.Target/M01.Target carry it) \u2014 fix in R01 task or R00 edit",
+     "I05,I06,S05,P02,P03,P04,M07,M02-M05 not restated over P:Params (breaks R00/M02 frozen checks); carry explicit [CharP F 2] only",
+     "G06.md V04 row must name RS.V04profile as the proved card (doc edit)",
+     "SM-R coverage amendment is a USER/SPEC decision (D4)"
+    ],
+    "rev4": "TargetsRev2 rev 4 (sha c2f50771\u2026): R05.Target now states frontBij/foldBij under the premise (\u2203 a, a\u22600 \u2227 a\u22601) (they fail over GF(2); proved by R05 worker, necessary & sufficient); backup evidence/G06/TargetsRev2.rev3.lean; coordinator rebuilt default lake build + all 21 integrated Work modules, FrozenCheck and Audit files: all pass.",
+    "rev5_6": "rev 5 (writer; evidence/G06/REV5_CHANGELOG.md): Adm p q sh premise added to P02.Target, P03.Target, P04.Target, M05.unif/M05.Target (P02/P03 refuted in Lean without it: p02_target_false, p03_target_false on the no-levels shape); rev 6 (coordinator): same premise on M07.Target; M03 FrozenCheck updated; backups TargetsRev2.rev4.lean, TargetsRev2.rev5.lean; sha rev6 2c5ab69d\u2026. All integrated modules rebuilt + FrozenCheck/Audit passed at rev 5; M03 rechecked at rev 6. Not edited: I06 (no counterexample found; natural proof needs R08.eta / C06.switch Level0Adm/StepAdm \u2014 I06 worker may add premise).",
+    "rev7": "H04.Target slot families (prover, verifier, C, Psi, canon) now take idx : SparseIndex as well (P05 worker: Lean lemma h04_protocol_indep_idx + paper argument that H04 was false for every slot choice without it: same IOP for a satisfiable and an unsatisfiable index); backup evidence/G06/TargetsRev2.rev6.lean; sha f892871d\u2026; TargetsProfiles placeholder example updated; coordinator rebuilt default lake build + 44 integrated Work modules with FrozenChecks: all pass."
+   }
+  },
+  {
+   "id": "F00",
+   "title": "Instantiate GF128 from Mathlib",
+   "owner": "Bizook specialization / Mathlib theory",
+   "kind": "proof",
+   "status": "integrated",
+   "deps": [],
+   "goal": "Field128 has Field, CharP 2, finite/nonempty instances, cardinality 2^128 and dimension 128 over ZMod 2.",
+   "hints": "Already implemented in Bizook/Capstone/Field.lean using GaloisField.card and finrank. Do not re-prove an irreducible Rust modulus. Mathematical construction is noncomputable and carries no executable field claim.",
+   "accept": "field128_card, field128_fintype_card and field128_finrank build; audit closure recorded with this scaffold.",
+   "sources": [
+    "MATHLIB"
+   ],
+   "track": "main"
+  },
+  {
+   "id": "F01",
+   "title": "Define fixed general-R1CS capstone predicates",
+   "owner": "Bizook",
+   "kind": "definition",
+   "status": "integrated",
+   "deps": [
+    "F00"
+   ],
+   "goal": "Candidate is a field-symbol Model for Zook.R1CS.Sat with public/private Field128 vectors; define five properties and capstone predicate without asserting them.",
+   "hints": "Already in Bizook/Capstone/Targets.lean and default Bizook import. Historical Bizook/ContractTargets is Boolean-only and not this target. Final implementation must be the named G03 protocol, not an arbitrary Candidate witness.",
+   "accept": "Definitions elaborate; arbitrary field private coordinates remain allowed; no BooleanWitness premise or security evidence field added.",
+   "sources": [
+    "CONTRACT",
+    "MATHLIB"
+   ],
+   "track": "main"
+  },
+  {
+   "id": "F02",
+   "title": "Bridge square and rectangular R1CS representations",
+   "owner": "z-lean adapter / Bizook specialization",
+   "kind": "proof",
+   "status": "integrated",
+   "deps": [
+    "G01",
+    "F01"
+   ],
+   "goal": "Construct statement/witness maps with honest satisfaction preservation and arbitrary satisfying target-witness pullback to the original public/private R1CS relation.",
+   "hints": "Reuse ArkLib relation_embed_iff, pullbackWitness_embedWitness, embed_preserves_relation. Local matrices have public+private rows/columns; ArkLib permits independent rows. Prove both directions, not just honestly padded assignments. Public values remain fixed.",
+   "accept": "Two-way witness correspondence, public-input preservation and original satisfaction theorem; no extra Boolean or honest-padding assumption in extraction direction.",
+   "sources": [
+    "ARK-R1CS",
+    "CONTRACT",
+    "LOCAL-LIFT"
+   ],
+   "result": {
+    "model": "opus/high",
+    "evidence": "evidence/F02/CLOSURE.txt",
+    "module": "Bizook.Capstone.Work.F02",
+    "theorems": "relation_iff_sat, sat_of_relation, padded_relation_iff, capstone_* (see CLOSURE.txt)",
+    "reuse": "Mathlib; ArkLib 51a35e41 R1CS.relation_embed_iff etc.; z-lean n/a",
+    "verified": "coordinator: lake build module ok; 43 axiom lines, only std axioms, no sorry; semantic review vs card accept (no honest-padding assumption in extraction direction)",
+    "not_covered": [
+     "padded statements with nonzero padded public coords",
+     "rect->square re-encoding",
+     "no constant-one coordinate: F03 must pin one"
+    ]
+   },
+   "track": "main"
+  },
+  {
+   "id": "F03",
+   "title": "Prove index, padding and constant-coordinate laws",
+   "owner": "z-lean",
+   "kind": "proof",
+   "status": "integrated",
+   "deps": [
+    "F02"
+   ],
+   "goal": "Show public/private concatenation, power-of-two row/column padding and hypercube indexing preserve all matrix-vector products and residuals.",
+   "hints": "Use Fin equivalences and finite-sum reindexing. Pin any constant-one coordinate publicly when expressing affine constraints; document MSB/LSB convention. Handle zero/one dimensions or exclude via explicit admissibility.",
+   "accept": "Index inverse and matrix-evaluation equalities, including arbitrary padded witnesses as needed; no assumption all padded variables were honestly generated.",
+   "sources": [
+    "ARK-R1CS",
+    "ZLEAN",
+    "CONTRACT"
+   ],
+   "result": {
+    "model": "opus/high",
+    "evidence": "evidence/F03/CLOSURE.txt",
+    "module": "Bizook.Capstone.Work.F03",
+    "verified": "coordinator: lake build ok (2134); 112 decl axiom lines std only; FrozenCheck clean; arbitrary padded witnesses, LSB-first cube index (matches ArkLib; MSB variant for z-lean), pin_required counterexample",
+    "not_covered": [
+     "statements with nonzero padded public entries",
+     "z-lean CMvPolynomial bridge / MSB-LSB at polynomial level",
+     "affine system row padding with zero rows"
+    ]
+   },
+   "track": "main"
+  },
+  {
+   "id": "F04",
+   "title": "Prove concrete admissibility side conditions",
+   "owner": "Bizook",
+   "kind": "proof",
+   "status": "integrated",
+   "deps": [
+    "G06",
+    "F00"
+   ],
+   "goal": "For the generic finite field/code family, from the frozen numeric admissibility predicate derive nonempty domains, field-size/degree bounds, mask capacity, positive rates and each code theorem's radius conditions.",
+   "hints": "Do not put total security below budget as a parameter field. Derive it later. Fixed GF128 cannot support arbitrary huge evaluation domains; constraints must be explicit and admit useful cases. Generic bounds retain |F|; concrete GF128 size restrictions are discharged by specialization rather than hard-coded into universal claims.",
+   "accept": "Named side-condition lemmas for every downstream premise and at least one nontrivial supported shape; no empty admissible family.",
+   "sources": [
+    "MATHLIB",
+    "ZLEAN",
+    "ARK-CODES"
+   ],
+   "track": "main",
+   "result": {
+    "model": "opus/high",
+    "evidence": "evidence/F04/CLOSURE.txt",
+    "module": "Bizook.Capstone.Work.F04",
+    "theorems": "Bizook.Capstone.F04.target : G06R2.F04.Target; rs_normalizers : RS.F04normalizers; normalizers_of_betaIndependent; Wpoly_root_mem_span",
+    "verified": "coordinator: lake build ok; audit std axioms only, no sorry; FrozenCheck clean; frozen target hashes unchanged; nonempty admissible families built for GF8 and Field128 (paramsS2, rsParamsS2, rsParamsS2_128)",
+    "notes": "radDC trivially true in N; Params has no field-size clause so field-size/degree bounds exist only as named RS lemmas (rsLevel_two_n_le_card etc.); O1 is a ~40-line induction, candidate for z-lean NovelBasis (not staged)"
+   }
+  },
+  {
+   "id": "F05",
+   "title": "Validate relation expressiveness and public binding examples",
+   "owner": "Bizook",
+   "kind": "proof",
+   "status": "integrated",
+   "deps": [
+    "F02",
+    "F03"
+   ],
+   "goal": "Exhibit small relation-level examples with non-Boolean private field values and fixed public values; show optional bit constraints restrict only designated coordinates.",
+   "hints": "These are semantic regression lemmas, not protocol security. Use b^2=b iff b=0 or b=1 in a field. A constant-one coordinate must be publicly pinned; avoid tautological tests only mirroring definitions.",
+   "accept": "A non-Boolean satisfying witness is accepted by the target relation, and changed bound public value invalidates a chosen constraint. No claim of capstone progress from examples alone.",
+   "sources": [
+    "CONTRACT",
+    "MATHLIB"
+   ],
+   "result": {
+    "model": "sonnet/medium",
+    "evidence": "evidence/F05/CLOSURE.txt",
+    "module": "Bizook.Capstone.Work.F05",
+    "verified": "coordinator: lake build ok; 19 decls std axioms only; read system+key theorems (non-bit coordinate accepted, bit slot restricted, public binding, pin matters); semantic regression only, no capstone claim"
+   },
+   "track": "main"
+  },
+  {
+   "id": "I00",
+   "title": "Bridge uniform finite probability carriers",
+   "owner": "z-lean",
+   "kind": "proof",
+   "status": "integrated",
+   "deps": [
+    "G01"
+   ],
+   "goal": "Relate z-lean seedProb and, if selected, ArkLib/VCVio uniform event probability to the exact rational IOPContract.prob with justified casts.",
+   "hints": "Prove finite-sum equality and denominator positivity. Verify SampleableType is uniform and total; account for failure mass rather than assuming it vanishes. Isolate NNReal/ENNReal/rational conversions.",
+   "accept": "Reusable equality/inequality transfer on finite nonempty sample spaces, with all sampling instances specified; no unsafe real-to-rational coercion shortcut.",
+   "sources": [
+    "CONTRACT",
+    "ZLEAN",
+    "ARK-COMPOSE",
+    "LOCAL-PROB"
+   ],
+   "result": {
+    "model": "opus/high",
+    "evidence": "evidence/I00/CLOSURE.txt",
+    "module": "Bizook.Capstone.Work.I00",
+    "reuse": "Mathlib; z-lean d6202f1f seedProb; VCVio fc54dd3d SampleableType.prEvent_uniformSample_eq_ofReal",
+    "verified": "coordinator: lake build ok (2790); 32/32 std axioms only; FrozenCheck clean; condProb_eq_prob_div handles zero mass",
+    "upstream_pending": "staged z-lean file /private/tmp/bizook-swarm/z-lean-work/Probability/I00UniformCarriers.lean (3 thms: seedProb_eq_card_div, probEvent_eq_card_div, probEvent_eq_seedProb); not merged; needs authorization/PR",
+    "limits": "real errors transfer as (prob:\u211d)\u2264\u03b5; whole ArkLib games not bridged"
+   },
+   "track": "main"
+  },
+  {
+   "id": "I01",
+   "title": "Lift fiber bounds to exact conditional probabilities",
+   "owner": "z-lean",
+   "kind": "proof",
+   "status": "integrated",
+   "deps": [
+    "I00"
+   ],
+   "goal": "Pointwise fresh-challenge bounds at every fixed prior prefix imply the exact conditional event bound over arbitrary finite prior coins and independent extractor coins.",
+   "hints": "Reuse card_event_product, card_prefix_condition and condProb_product_le_of_fiber_count. Condition must depend on the prior prefix, not fresh challenge; selected-prefix count zero gives condProb=0. Include arbitrary prior distributions induced by finite coins.",
+   "accept": "The theorem bounds Pr[bad|condition], not merely Pr[bad and condition], and explicitly handles zero condition mass.",
+   "sources": [
+    "LOCAL-PROB",
+    "CONTRACT"
+   ],
+   "result": {
+    "model": "opus/high",
+    "evidence": "evidence/I01/CLOSURE.txt",
+    "module": "Bizook.Capstone.Work.I01",
+    "verified": "coordinator: lake build ok; 25 decl axiom lines std only (+splitFresh none); FrozenCheck clean; bounds condProb with explicit zero-mass (needs 0\u2264\u03b5, proved necessary)",
+    "upstream_pending": "staged /private/tmp/bizook-swarm/z-lean-work/Probability/I01FiberConditioning.lean; Bizook copy to delete after z-lean re-pin",
+    "not_covered": "sampling without replacement bound"
+   },
+   "track": "main"
+  },
+  {
+   "id": "I02",
+   "title": "Bridge transcript rounds and challenge indices",
+   "owner": "z-lean adapter / Bizook instance",
+   "kind": "proof",
+   "status": "integrated",
+   "deps": [
+    "G06"
+   ],
+   "goal": "Translate the selected directed-message reduction into Review prover-message/challenge rounds, preserving prefixes, concatenation, actual challenge laws and error indices.",
+   "hints": "Bundle consecutive prover messages or use justified singleton challenges. Do not create extra independent field challenges. Match starting verifier challenges using an empty prover phase only when its semantics are proved.",
+   "accept": "Round-trip/prefix/glue lemmas and complete fresh-challenge correspondence for every actual phase; out-of-range behavior is total.",
+   "sources": [
+    "CONTRACT",
+    "ARK-COMPOSE"
+   ],
+   "track": "main",
+   "result": {
+    "model": "opus/high",
+    "evidence": "evidence/I02/CLOSURE.txt",
+    "module": "Bizook.Capstone.Work.I02",
+    "theorem": "Bizook.Capstone.I02.target : G06R2.I02.Target p q sh (all F,p,q,sh)",
+    "verified": "coordinator: lake build ok; audit std axioms only, no sorry; FrozenCheck clean; proves frozen target exactly; supporting position lemmas (back_fold, back_switch, back_cover, schedule_*), total out-of-range rounds",
+    "note": "frozen partition states coverage only (docstring says exactly one phase); disjointness not proved, follows from round-kind lemmas if needed"
+   }
+  },
+  {
+   "id": "I03",
+   "title": "Flatten oracle answers into field cells",
+   "owner": "z-lean adapter / Bizook instance",
+   "kind": "proof",
+   "status": "integrated",
+   "deps": [
+    "G06",
+    "I02"
+   ],
+   "goal": "Define coordinate equivalences and Query compilation preserving verifier decisions and observations for arbitrary proof strings.",
+   "hints": "Vector-valued row answers cost one read per field coordinate. Virtual sumcheck polynomial evaluation must use allowed source-oracle reads, not magic access to a hidden polynomial. Explicit scalar messages count too.",
+   "accept": "Generic flattening support/decision lemmas plus exact concrete observation map; no array-as-one-symbol or witness-read loophole.",
+   "sources": [
+    "CONTRACT",
+    "ARK-SUMCHECK"
+   ],
+   "track": "main",
+   "result": {
+    "model": "opus/high",
+    "evidence": "evidence/I03/CLOSURE.txt",
+    "module": "Bizook.Capstone.Work.I03",
+    "theorem": "Bizook.Capstone.I03.target : G06R2.I03.Target p q sh (all F,p,q,sh)",
+    "verified": "coordinator: lake build ok; audit std axioms only, no sorry; FrozenCheck clean; per-round cell counts (lens_all) and word<->cell bijection (wordBij_all) plus row-cell lemmas (card_rowCells=m, disjoint rows, wordOf_row_eq_iff)",
+    "scope_gap": "frozen I03.Target is lens \u2227 wordBij only: query support/distinct-read counts incl. rejection paths belong to V00/V01/V02; concrete verifier read list/decision/observation map belong to P01/P04/I06 (cell lemmas make them statable but bound no verifier reads)"
+   }
+  },
+  {
+   "id": "I04",
+   "title": "Construct permitted extractor and prove access factorization",
+   "owner": "Bizook / reusable factorization lemmas in z-lean",
+   "kind": "proof",
+   "status": "integrated",
+   "deps": [
+    "G06",
+    "I02",
+    "C07"
+   ],
+   "goal": "Define E : Stmt -> fullProverStrings -> finiteCoins -> privateWitness; prove any imported extractor used in the argument yields the same required witness or bad-event domination using only these inputs.",
+   "hints": "Discharge output/intermediate-witness requirements. ArkLib foldExtractor_eq_straightlineExtractor is useful for unmasked Spartan only. Do not smuggle verifier randomness into independent coins, rewind prover, or search satisfiability to evade extraction.",
+   "accept": "Exact Review extractor type, finite nonempty coin instances, and proved factorization/recovery under the actual good event. If impossible, return explicit obstruction to coordinator, not a changed contract.",
+   "sources": [
+    "CONTRACT",
+    "ARK-R1CS",
+    "ARK-CODES"
+   ],
+   "track": "main",
+   "result": {
+    "model": "opus/xhigh",
+    "evidence": "evidence/I04/CLOSURE.txt",
+    "module": "Bizook.Capstone.Work.I04",
+    "theorem": "Bizook.Capstone.I04.target / agree / access P decCol prover verifier (premises DC and level-0 U inside frozen agree; holds for every proof-string sequence incl. malformed); eb_eq_db (E_B factors through first string, any statement), db_agree (single-string form for nativeState: I05/S05/S06), eb_contractType (Review extractor type, coins Unit); RS instance unconditional: agree_rs/target_rs (DC by C07.c07_target, U by C02 via F04.rs_normalizers)",
+    "verified": "coordinator: build ok; audit std axioms (20 decls + EB/DB/extractCore/I04.Target), no sorry; FrozenCheck clean; regression: review D2 counterexample decoder (fun _ => none) violates DC",
+    "notes": "redone against frozen decSpec (requires unique close message \u2014 why U needed); U premise may be redundant given DC (unproved); F04.radDC content (n <= (n-rad)+rad) used directly"
+   }
+  },
+  {
+   "id": "I05",
+   "title": "Construct exact Review state and structural laws",
+   "owner": "Bizook",
+   "kind": "proof",
+   "status": "integrated",
+   "deps": [
+    "G06",
+    "I04"
+   ],
+   "goal": "Define afterVerifier and afterProver and prove empty=false for all statements and false preservation across every arbitrary prover move.",
+   "hints": "ArkLib witness-indexed states are not automatically these Boolean states. Soundness analysis may inspect proof arrays, but actual verifier stays query-limited. Keep index-zero and final round cases explicit.",
+   "accept": "StateFunction structural fields proved for all prefixes and malicious next strings without assuming witness validity. Final rejection law is supplied by S05.",
+   "sources": [
+    "CONTRACT",
+    "ARK-COMPOSE"
+   ],
+   "track": "main",
+   "result": {
+    "model": "opus/xhigh",
+    "evidence": "evidence/I05/CLOSURE.txt",
+    "module": "Bizook.Capstone.Work.I05",
+    "theorem": "Bizook.Capstone.I05.target cs b decCol prover verifier C : I05.Target (every C, shape, code, decoder, prover/verifier slot; no Adm needed; follows from empty+proverMoves for any Review state); stronger exact laws for the actual nativeState: native_afterProver_snoc (prover move never changes state), native_afterVerifier_snoc, event_eq (KnowledgeSound event = \u00acSat(D_B \u03a01) \u2227 chainBad C n), eb_glue, db_eq_D1 (DC+U; db_rs for RS bundles with no premises), terminalLaw_chain (type of S05.Target at C := R00.chain), chainState (hypothesis-free actual state), chainState_full",
+    "verified": "coordinator: build ok (3699 jobs); audit std axioms (40/40), no sorry; FrozenCheck clean (GF8 and GF(2^128) rsParams20)",
+    "notes": "frozen I05.Target alone says very little (holds by definition for any state function); S05.Target is FALSE for arbitrary C (paper: C \u2261 false breaks the terminal law) so S05 must be closed at C := R00.chain \u2014 terminalLaw_chain already has that type"
+   }
+  },
+  {
+   "id": "I06",
+   "title": "Dominate Review bad transitions by component events",
+   "owner": "Bizook / generic bridge in z-lean where applicable",
+   "kind": "proof",
+   "status": "integrated",
+   "deps": [
+    "I04",
+    "I05",
+    "S04"
+   ],
+   "goal": "For each fixed prefix and every adaptive continuation, invalid extracted witness and a bad Review state transition imply the relevant imported polynomial/proximity failure event.",
+   "hints": "Use continuation-derived intermediate witnesses only in the analysis; respect extractor access. Imported existential bad events can contain such witnesses, but source coefficients must remain prefix-fixed. No honest-auxiliary premise.",
+   "accept": "Indexed event-inclusion theorem for every phase, including arbitrary P2 and terminal cases, with exact challenge domain.",
+   "sources": [
+    "CONTRACT",
+    "ARK-COMPOSE",
+    "LOCAL-PROB"
+   ],
+   "track": "main",
+   "result": {
+    "model": "opus/xhigh",
+    "evidence": "evidence/I06/CLOSURE.txt",
+    "module": "Bizook.Capstone.Work.I06",
+    "theorem": "Bizook.Capstone.I06.target P cs b decCol ca ca2 : I06.Target cs b decCol (R00.chain cs b (P01.verifier b cs)) (declaredLedger ca ca2 q P.shape) ca ca2 for every P : Params; target_adm (frozen binder shape with Adm premise); target_of_dom / target_adm_of_dom (any ledger \u2265 proved column; any verifier with P01.hypRP); target_model (S06/H00 instance); condProb_step (I01 lift: Pr[chainBad (n+1) | C(n+1)=false] \u2264 \u03ba(n+2)); i07_premises (all four premises of I07.Target for mkIOP prover (P01.verifier b cs))",
+    "verified": "coordinator: build ok (3723 jobs); audit std axioms (123 decls), no sorry; FrozenCheck clean (GF8 RS bundle where CodeHyps and DC hold)",
+    "statement_defects": "frozen I06.Target read literally (free C, free \u03ba, free shape) is FALSE: not_target_zero (zero ledger fails \u03bb round), constant-true C fails round 1, and Adm is needed at the declared ledger (not_target_declared_nonadm over ZMod 2: switch source level rad=2>n=1 gives declared switch row \u22121/2); closed at slot producers C := R00.chain with P01.verifier, \u03ba := declared ledger, and Adm; suggested later amendment: Adm p q sh as first premise of I06.Target (target_adm matches) \u2014 NOT applied to the frozen file (consumers S06/H00 use target_model)",
+    "premises": "CodeHyps, C07.DC, Adm; Level0Adm/StepAdm/levels\u2260[] used by the Lean proof (paper suggests not needed for truth)"
+   }
+  },
+  {
+   "id": "I07",
+   "title": "Transfer stage certificates to conditional Review bounds",
+   "owner": "Bizook / generic lift in z-lean",
+   "kind": "proof",
+   "status": "integrated",
+   "deps": [
+    "I01",
+    "I06"
+   ],
+   "goal": "Derive each Review KnowledgeSound conditional inequality over T x Rand x C from the fixed-prefix component bound and bad-event inclusion.",
+   "hints": "Preserve quantifier order and finite nonempty malicious/extractor coins. Do not average over an assumed uniform distribution on prefixes; T may induce any prefix law. No conditioning on future observations.",
+   "accept": "Exact contract-shaped per-round theorem with no restriction on P1/P2 beyond their actual types.",
+   "sources": [
+    "CONTRACT",
+    "LOCAL-PROB"
+   ],
+   "track": "main",
+   "result": {
+    "model": "opus/xhigh",
+    "evidence": "evidence/I07/CLOSURE.txt",
+    "module": "Bizook.Capstone.Work.I07",
+    "theorem": "Bizook.Capstone.I07.target : I07.Target (generic: no free slots; four premises \u21d2 KnowledgeSoundWith with firstMessageExtractor; fiber_bound; knowledgeSound_of_claimChain = unchanged contract IOP.KnowledgeSound; knowledgeFor_of_knowledgeWithFor); instance: for every P:Params, idx, decCol, ca, ca2 with CodeHyps and C07.DC: \u2203 hterm, knowledgeWithFor (P05.bizookModelCA P idx ca ca2) Unit (EB \u2026) (nativeState \u2026 (chainBad (R00.chain \u2026)) \u2026 hterm) with \u03ba = V02a.declaredLedger (= bounds.knowledgeError by rfl); s06_named (frozen S06.Target at P05 named slots); knowledgeFor_model(_mode)",
+    "verified": "coordinator: build ok (3730 jobs); audit std axioms (13 decls), no sorry; FrozenCheck clean (RS bundles with no premises; GF(2^128) bizookModel128, rsParams20; GF(2^8) rsParams2)",
+    "notes": "ledger nonnegativity is a premise of the generic theorem (load-bearing; paper counterexample \u03ba\u2081<0) discharged at the instance by I06 declared_nonneg; budget facts not claimed (V03/V02/H00); S06 closure is the coordinator step below"
+   }
+  },
+  {
+   "id": "R00",
+   "title": "Specify stage relations and retained-oracle invariants",
+   "owner": "Bizook",
+   "kind": "definition",
+   "status": "integrated",
+   "deps": [
+    "G06"
+   ],
+   "goal": "Define each actual R1CS-to-terminal relation and its witnesses; prove adjacent interfaces agree or supply explicit deterministic adapters.",
+   "hints": "Use ArkLib seven-stage reduction as the non-ZK reference where chosen. Record mask and linking constraints in every relation. Every probabilistic reduction has its own error task, not Encoding.exists_iff.",
+   "accept": "Typed relation chain and stage certificate inventory with exact retained oracles and no assumed security fields.",
+   "sources": [
+    "ARK-R1CS",
+    "LOCAL-LIFT",
+    "CONTRACT"
+   ],
+   "track": "main",
+   "result": {
+    "model": "opus/high",
+    "evidence": "evidence/R00/CLOSURE.txt",
+    "module": "Bizook.Capstone.Work.R00",
+    "theorem": "Bizook.Capstone.R00.chain_last : R00.Last for all prover/verifier; chain cs b verifier : ClaimFamily (causal by type, total, Boolean, last claim = decision bit)",
+    "verified": "coordinator: lake build ok; audit std axioms only, no sorry; FrozenCheck clean; stage inventory (data) + adjacent-agreement lemmas per arrow (conditional ones name their producers R01, M01, C02/U, I02); chain_one_of_D1_none shows C is non-constant",
+    "caveats": "R00.Last is weak alone (any family ending in the decision bit satisfies it): meaning of C is pinned by I06/P02/P03; gamma->decision bridge belongs to P01/S05/I06; 42 core deprecation warnings (dif_pos etc.)"
+   }
+  },
+  {
+   "id": "R01",
+   "title": "Relate original R1CS to padded residual vector",
+   "owner": "z-lean generic algebra / Bizook instance",
+   "kind": "proof",
+   "status": "integrated",
+   "deps": [
+    "R00",
+    "F03"
+   ],
+   "goal": "Original Sat is equivalent to all padded residuals (Az)i*(Bz)i-(Cz)i being zero, preserving supplied public inputs.",
+   "hints": "Reuse matrix/padding lemmas. Folded intermediate rows need not each satisfy original constraints. Arbitrary field coefficients and witnesses are allowed.",
+   "accept": "Both honest and arbitrary-target-witness implications, no Boolean assumptions or loss of affine constants.",
+   "sources": [
+    "ARK-R1CS",
+    "CONTRACT"
+   ],
+   "track": "main",
+   "result": {
+    "model": "opus/high",
+    "evidence": "evidence/R01/CLOSURE.txt",
+    "module": "Bizook.Capstone.Work.R01",
+    "theorem": "Bizook.Capstone.R01.target {F} [Field F] {p q} [CharP F 2] : G06R2.R01.Target (satIff, mleAgree, rowComb, resTable)",
+    "verified": "coordinator: build ok; audit std axioms, no sorry; FrozenCheck clean; padded witnesses never assumed honest (sat_iff_residualMLE_any, sat_wpart_iff at malicious decoded W1 matrix); C1leaf_iff_mle_charTwo supplies R00 premises",
+    "note": "R01.resTable (sub-statement) has no CharP binder and is false in odd characteristic; only the closure R01.Target carries it; R00 Bridges premise meetable only in char 2 via R01.resTable"
+   }
+  },
+  {
+   "id": "R02",
+   "title": "Row-randomization failure bound",
+   "owner": "Bizook instance / generic polynomial lemma in z-lean",
+   "kind": "proof",
+   "status": "integrated",
+   "deps": [
+    "R01",
+    "I01"
+   ],
+   "goal": "A prefix-fixed nonzero residual vector has a zero random equality-weighted multilinear evaluation only within the exact degree/field-size bound.",
+   "hints": "Try ArkLib ZeroCheck certificate. Keep full-field row coordinates including zero; nonzero vector implies nonzero multilinear polynomial via Boolean-cube evaluation, not a Boolean witness hypothesis.",
+   "accept": "Conditional bad-event bound with polynomial nonzeroness and degree proved, no challenge-dependent residual choice.",
+   "sources": [
+    "ARK-R1CS",
+    "LOCAL-PROB",
+    "ZLEAN"
+   ],
+   "track": "main",
+   "result": {
+    "model": "opus/high",
+    "evidence": "evidence/R02/CLOSURE.txt",
+    "module": "Bizook.Capstone.Work.R02",
+    "theorem": "Bizook.Capstone.R02.target : G06R2.R02.Target; conditional residual bounds condProb_residual_le(_of_not_sat) at \u2113/|F| over the I01 coin space; tau over all F^ell (zero counted), denominator |F|",
+    "verified": "coordinator: build ok; audit std axioms, no sorry; FrozenCheck clean incl. equality example (1/2 over ZMod 2)",
+    "upstream_pending": "staged /private/tmp/bizook-swarm/z-lean-work/Upstream/Probability/SchwartzZippelFiber.lean (uncommitted; Upstream.lean umbrella import not added)",
+    "consumers": "R09, S02 tau-leaf (supply hne via R01 and hroot via C1-leaf event)"
+   }
+  },
+  {
+   "id": "R03",
+   "title": "Identify chosen sumcheck polynomials and degree",
+   "owner": "Bizook",
+   "kind": "proof",
+   "status": "integrated",
+   "deps": [
+    "R00",
+    "R01"
+   ],
+   "goal": "For each selected sumcheck stage, prove its Boolean sum equals its input claim, honest round coefficients match the specified formula, and each variable degree meets the bound.",
+   "hints": "Weighted R1CS products normally give cubic rounds; inner products give quadratic rounds. Use polynomial lenses/MLE rather than sending extra hidden polynomials. Include all mask contributions.",
+   "accept": "Exact identities for every stage, not only first round; correct degree ledger and terminal polynomial expression.",
+   "sources": [
+    "ARK-R1CS",
+    "ARK-SUMCHECK",
+    "ZLEAN",
+    "LOCAL-MASK"
+   ],
+   "track": "main",
+   "result": {
+    "model": "opus/high",
+    "evidence": "evidence/R03/CLOSURE.txt",
+    "module": "Bizook.Capstone.Work.R03",
+    "theorem": "Bizook.Capstone.R03.target {F} [Field F] [CharP F 2] : G06R2.R03.Target (sumQ [char 2 only: constant mask term counted 2^\u2113 times], degree3, partialSum \u2014 any characteristic) ; round_poly gives an explicit Mathlib polynomial of natDegree \u2264 3",
+    "verified": "coordinator: build ok; audit std axioms, no sorry; FrozenCheck clean; statements about actual Qfront/frontMask/mleEval/eqPoly/frontSumAfter for all tables, masks, prefixes (zeros incl.)",
+    "scope_gap": "frozen R03 has no fold-stage degree-2 clause: belongs to R04.fold/R05.fold/R06.foldRoot",
+    "reuse": "Mathlib + integrated M01; z-lean sumcheck degree lemmas over CMvPolynomial not bridged"
+   }
+  },
+  {
+   "id": "R04",
+   "title": "All-round prover/sumcheck representation bridge",
+   "owner": "z-lean reusable bridge / Bizook instance",
+   "kind": "proof",
+   "status": "integrated",
+   "deps": [
+    "R03",
+    "G01",
+    "P00"
+   ],
+   "goal": "Chosen coefficient/evaluation-table prover agrees for every round and prefix with a library sumcheck prover having a proved completeness theorem.",
+   "hints": "Try z-lean perfect_completeness when low effort; ArkLib is preferable if it removes later RBR bridge work. A round-zero optimized-prover lemma is insufficient. Keep address convention explicit.",
+   "accept": "All-round transcript/message equality or equivalent acceptance invariant with actual terminal claim; no unproved implementation correspondence.",
+   "sources": [
+    "ZLEAN",
+    "ARK-SUMCHECK",
+    "LOCAL-CODES"
+   ],
+   "track": "main",
+   "result": {
+    "model": "opus/high",
+    "evidence": "evidence/R04/CLOSURE.txt",
+    "module": "Bizook.Capstone.Work.R04",
+    "theorems": "front : R04.front \u2113 (Qfront \u2026) (P00.frontMsgsFn \u2026); fold : R04.fold \u03bc K M c' (P00.foldMsgFn \u2026); front_rep/fold_rep (every round, every prefix incl. zeros, malicious v,k,M,c'); frontRun_eq; front_terminal (satisfied residual: run ends at Qfront(\u03b1)); generic front_of_rep/fold_of_rep/fold_partial",
+    "verified": "coordinator: build ok; audit std axioms, no sorry; FrozenCheck clean",
+    "notes": "there is no G06R2.R04.Target (only R04.front/R04.fold predicates on a plugged-in message function; both carry [CharP F 2]); proved for P00 honest messages; dependency P00 added to ledger; z-lean eval-table prover only has round 0 (multi_round_correctness open) so not used"
+   }
+  },
+  {
+   "id": "R05",
+   "title": "Compressed round reconstruction in characteristic two",
+   "owner": "z-lean reusable variant / Bizook instance",
+   "kind": "proof",
+   "status": "integrated",
+   "deps": [
+    "R03",
+    "R04"
+   ],
+   "goal": "Selected compressed messages reconstruct a polynomial satisfying the required endpoint sum and preserve its challenge evaluation for arbitrary accepted messages.",
+   "hints": "For cubic compression c1=running+c2+c3 in characteristic two. Never divide by two. Reuse local cubic identities. If construction is uncompressed, prove identity representation and mark compression optional rather than invent a dependency.",
+   "accept": "Verifier equivalence for arbitrary messages, including zero challenge; honest equality alone is insufficient for soundness.",
+   "sources": [
+    "ARK-SUMCHECK",
+    "ZLEAN",
+    "LOCAL-MASK"
+   ],
+   "track": "main",
+   "result": {
+    "model": "opus/high",
+    "evidence": "evidence/R05/CLOSURE.txt",
+    "module": "Bizook.Capstone.Work.R05",
+    "theorem": "Bizook.Capstone.R05.target {F} [Field F] [CharP F 2] : R05.Target (rev 4); front_holds/fold_holds (all messages, zero/one challenges), bij_of / bij_iff (frontBij \u2227 foldBij \u2194 \u2203 a\u22600,1), frontStep_poly/foldStep_poly degree bounds for R06",
+    "verified": "coordinator: after rev 4 full rebuild; build ok; audit std axioms (35 decls), no sorry; FrozenCheck clean; target_field128, bij_field128, target_zmod2; GF(2) controls not_frontBij_zmod2/not_foldBij_zmod2",
+    "doc_fix_pending": "G06.md R-series row says GF(2) true: should say front/fold true at GF(2), bijections only when F is not GF(2)"
+   }
+  },
+  {
+   "id": "R06",
+   "title": "Actual sumcheck RBR certificates",
+   "owner": "Bizook instance / generic adaptation in z-lean",
+   "kind": "proof",
+   "status": "integrated",
+   "deps": [
+    "R04",
+    "R05",
+    "I00"
+   ],
+   "goal": "Instantiate library round-by-round certificates on each actual polynomial/message stage with explicit states, extractors, degree and challenge distributions.",
+   "hints": "Use ArkLib SingleRound/General RBR theorem if z-lean ordinary soundness does not cheaply supply the needed contract. Changed masks require matching polynomial and state invariants. Do not upgrade ordinary soundness by naming it knowledge soundness.",
+   "accept": "Exact component RBR certificates under the selected interface with all non-security hypotheses discharged.",
+   "sources": [
+    "ARK-SUMCHECK",
+    "LOCAL-PROB",
+    "CONTRACT"
+   ],
+   "track": "main",
+   "result": {
+    "model": "opus/xhigh",
+    "evidence": "evidence/R06/CLOSURE.txt",
+    "module": "Bizook.Capstone.Work.R06",
+    "theorem": "Bizook.Capstone.R06.target : G06R2.R06.Target (eps_holds, alpha_holds [char 2], foldRoot_holds [char 2]); epsPoly/alphaPoly/foldPoly have NO challenge argument (prefix-fixed by type); condProb_eps_le (1/|F|), condProb_alpha_le (3/|F|), condProb_foldRoot_le (2/|F|) on I01 coin space; bound reached exactly (prob_eps_eq), zero counted",
+    "verified": "coordinator: build ok; audit std axioms (36 decls), no sorry; FrozenCheck clean; target_field128",
+    "upstream_pending": "staged z-lean Upstream/Probability/RoundAgreement.lean (uncommitted; umbrella not edited)",
+    "consumers": "S02 (eps and alpha stages), C06 (foldRoot); conditional corollaries need: claim false/residual nonzero, and bad event forces agreement"
+   }
+  },
+  {
+   "id": "R07",
+   "title": "Terminal algebra and hidden linear-claim linking",
+   "owner": "Bizook",
+   "kind": "proof",
+   "status": "integrated",
+   "deps": [
+    "R03",
+    "R05"
+   ],
+   "goal": "Prove terminal evaluations, product/square responses if selected, public forms and all mask corrections represent precisely the original reduced R1CS claim. Include deterministic aggregation identities when all residual claims are true.",
+   "hints": "Reuse local product and joint algebra where formulas match; otherwise use ArkLib SendEvaluations/Batching/SecondSumcheck. A changed hidden evaluation is a changed protocol requiring this bridge.",
+   "accept": "Every constant/source coordinate/linking relation appears in exact identities; arbitrary malicious auxiliaries are covered by the soundness direction.",
+   "sources": [
+    "ARK-R1CS",
+    "LOCAL-MASK",
+    "LOCAL-PROB"
+   ],
+   "track": "main",
+   "result": {
+    "model": "opus/high",
+    "evidence": "evidence/R07/CLOSURE.txt",
+    "module": "Bizook.Capstone.Work.R07",
+    "theorem": "Bizook.Capstone.R07.target cs sh : G06R2.R07.Target cs sh ([CharP F 2]); I4_holds, I5_holds, comp_holds (char 2); stageEnd_holds, termHonest_holds (any field); sum_sigma1 for every decoded V; pair0_holds closes C09.pair0",
+    "verified": "coordinator: build ok; audit std axioms, no sorry; FrozenCheck clean; identities hold for arbitrary decoded f1,f2 (pad/mask cells only meet zeros of sigma1/sigma2), all challenge values incl. zero, on the ONE frozen LAY-DP msgCell/wpart map",
+    "notes": "Level0Adm is a premise inside frozen I4/comp (discharged by F04.level0 at H00); frozen R07.stageEnd is only the sigma2-update identity (entry agreement is M01.stageStart); frozen msgCell_placeLevel0 carries an unneeded 0<body premise (non-blocking)"
+   }
+  },
+  {
+   "id": "R08",
+   "title": "Random aggregation failure bounds",
+   "owner": "z-lean reusable algebra / Bizook instance",
+   "kind": "proof",
+   "status": "integrated",
+   "deps": [
+    "R07",
+    "I01"
+   ],
+   "goal": "A nonzero fixed list of residual claims cannot aggregate to zero under the actual fresh challenge except with the proved degree/cardinality error.",
+   "hints": "Reuse Components batch_nonzero/root_count and fresh challenge bounds. Check exponent order, affine constants and nonzero versus full-field challenges. List must be fixed before aggregation randomness, even if it depends on earlier responses.",
+   "accept": "Per-aggregation conditional error with exact denominator and all freshness premises proved by schedule.",
+   "sources": [
+    "LOCAL-PROB",
+    "ARK-R1CS"
+   ],
+   "track": "main",
+   "result": {
+    "model": "opus/high",
+    "evidence": "evidence/R08/CLOSURE.txt",
+    "module": "Bizook.Capstone.Work.R08",
+    "theorem": "Bizook.Capstone.R08.target cs sh : R08.Target (lam_holds, eta_holds); condProb_lam_le and condProb_eta_le \u2264 2/|F| on I01 coin space (all of F, zero counted, denominator |F|); lamC2_ne_zero (\u03bb\u00b2 coefficient nonzero whatever \u03b5E); T,U elimination eL_ne_zero",
+    "verified": "coordinator: build ok; audit std axioms (37 decls), no sorry; FrozenCheck clean; target_field128",
+    "upstream_pending": "staged z-lean Upstream/Probability/BatchRoots.lean (uncommitted; umbrella not edited)",
+    "note": "Level0Adm is a premise of frozen eta (F04.level0 discharges at H00); consumers S03 \u03bb/\u03b7 LeafCert rows"
+   }
+  },
+  {
+   "id": "R09",
+   "title": "Extracted-source public-input and R1CS recovery",
+   "owner": "Bizook",
+   "kind": "proof",
+   "status": "integrated",
+   "deps": [
+    "R01",
+    "R07",
+    "R08",
+    "C07"
+   ],
+   "goal": "Good decoded committed sources yield a private field witness satisfying original Sat with exactly the supplied public inputs.",
+   "hints": "Use F02 arbitrary-witness pullback. Source/product/square oracles must refer to the same assignment wherever required; one random linear claim is not a deterministic encoding of all rows.",
+   "accept": "Original relation conclusion with no freely chosen public coordinates, Boolean restriction, honest-source assumption or missing linking condition.",
+   "sources": [
+    "ARK-R1CS",
+    "LOCAL-LIFT",
+    "CONTRACT"
+   ],
+   "track": "main",
+   "result": {
+    "model": "opus/high",
+    "evidence": "evidence/R09/CLOSURE.txt",
+    "module": "Bizook.Capstone.Work.R09",
+    "theorem": "Bizook.Capstone.R09.target cs l0 : R09.Target cs l0; prob_C1leaf_le_of_not_sat (any witness), prob_C1leaf_EB_le / DB_le at the frozen extractor (every E_B output is wpart of some matrix, default 0 on decoder failure), sat_wpart_of_lt_prob, condProb_C1leaf_wpart_le; public input exactly x (z_pow2_public/private, sat_iff_original); padded variables never assumed honest",
+    "verified": "coordinator: build ok; audit std axioms, no sorry; FrozenCheck clean (rev 6 state)",
+    "note": "frozen R09.Target has no CharP/DecidableEq (classical decide; prob_congr_iff); needs no decoder/proximity results"
+   }
+  },
+  {
+   "id": "C00",
+   "title": "Construct chosen linear code and domain",
+   "owner": "Bizook selection / z-lean generic code",
+   "kind": "definition",
+   "status": "integrated",
+   "deps": [
+    "G06",
+    "F04"
+   ],
+   "goal": "Define actual encoder, source/pad coordinate spaces, evaluation-domain injection and interleaved row alphabet for each code stage.",
+   "hints": "Prefer existing RS representation for proof economy. Novel basis is optional equivalent encoding; chosen basis normalizers need proofs, not Rust constants. Expose dimensions as mathematical parameters. The linear encoder domain includes message AND pad coefficients; fixing pad coins yields an affine slice, not the entire linear code.",
+   "accept": "Total linear encoding and finite domains with size/injectivity proofs; no code security fields in constructors.",
+   "sources": [
+    "ZLEAN",
+    "LOCAL-CODES",
+    "MATHLIB"
+   ],
+   "track": "main",
+   "result": {
+    "model": "opus/high",
+    "evidence": "evidence/C00/CLOSURE.txt",
+    "module": "Bizook.Capstone.Work.C00",
+    "theorem": "Bizook.Capstone.C00.target : RS.C00spec \u2227 RS.C00dom \u2227 RS.C00enc (every beta, [Field F])",
+    "verified": "coordinator: lake build ok; audit std axioms only, no sorry; FrozenCheck clean; builds linear encoders (encL, encInterL, rsEncL), colSplit/auxSplit source+pad coordinates, domains rsDom/levelDom/auxDom with injectivity (O1 from F04), FFT-butterfly identity enc_rsFam_eq_transform; no injectivity/rank/distance/proximity/PAD claims (C01/C02/C03/C08)",
+    "candidates_for_z-lean": "span_eq_sum_testBit, address_addressEquiv_symm (not staged)"
+   }
+  },
+  {
+   "id": "C01",
+   "title": "Identify encoder image with imported code",
+   "owner": "z-lean",
+   "kind": "proof",
+   "status": "integrated",
+   "deps": [
+    "C00"
+   ],
+   "goal": "Prove encoder injectivity and equality of its range with the code submodule used by the imported proximity theorem, including coefficient padding.",
+   "hints": "NovelBasisRank prefix_span_degreeLT and exists_prefix_coefficients give the missing surjectivity direction; FFT message_polynomial_injective and zero-extension identities help. A degree upper bound proves containment only. State code-image equality on the full allowed coefficient space; source constraints/fixed pads are tracked separately.",
+   "accept": "Range equality plus injectivity under actual domain/degree assumptions; not an assumed CodeCommit decoding axiom.",
+   "sources": [
+    "LOCAL-CODES",
+    "ZLEAN",
+    "ARK-CODES"
+   ],
+   "track": "main",
+   "result": {
+    "model": "opus/high",
+    "evidence": "evidence/C01/CLOSURE.txt",
+    "module": "Bizook.Capstone.Work.C01",
+    "theorem": "Bizook.Capstone.C01.c01 : \u2200 {F} [Field F] [CharP F 2] \u03b2 e, G06R2.RS.C01 \u03b2 e (target rev 2.1); target_rsParams discharges O1 via F04",
+    "verified": "coordinator: lake build ok; audit std axioms only; FrozenCheck clean; range of encoder = ArkLib ReedSolomon.code (range_levelCode/range_auxCode), injectivity for char 2; counterexample_char3 documents that the pre-fix reading was false in char 3",
+    "note": "target defect found here: Lean dropped section [CharP F 2] from RS.C01..C08; fixed in TargetsRev2 rev 2.1 (sha 20d54df2\u2026)"
+   }
+  },
+  {
+   "id": "C02",
+   "title": "Instantiate distance and regime-appropriate decoding facts",
+   "owner": "z-lean reuse / Bizook specialization",
+   "kind": "proof",
+   "status": "integrated",
+   "deps": [
+    "C01"
+   ],
+   "goal": "Prove actual interleaved row-code minimum distance; prove unique decoding only when twice the radius is below distance, or the list-size/erasure-recovery premises required by the selected list-decoding route.",
+   "hints": "Reuse InterleavedDistance minimum_distance/unique_decoding under its precise hypotheses. One differing column suffices. A Johnson-range MCA choice need not admit unique nearest-codeword decoding; never assert uniqueness at that radius.",
+   "accept": "All distance/list-size/erasure premises needed by C03/C07, with exact endpoints and explicit regime. No inference of query-test soundness merely from distance.",
+   "sources": [
+    "LOCAL-CODES",
+    "ZLEAN"
+   ],
+   "track": "main",
+   "result": {
+    "model": "opus/high",
+    "evidence": "evidence/C02/CLOSURE.txt",
+    "module": "Bizook.Capstone.Work.C02",
+    "theorems": "c02 : C02.Target (generic: closeBridge, unique, decSpecOfU, injOfU); rs_c02 : RS.C02 \u03b2 e; uHyps_rsParams : UHyps (rsFam \u03b2) P.shape for every RSParams",
+    "verified": "coordinator: build ok; audit std axioms, no sorry; FrozenCheck clean; MDS distance n-K+1 via C01 code identification + ArkLib ReedSolomon.dist_eq_of_le; U \u27fa row-distance (u_iff_row)",
+    "scope": "unique decoding at endpoint 2*rad < n-K+1 only; no list/Johnson claims; card text about list-size/erasure premises is not part of frozen C02 (C03 gets CA from ArkLib; C07 completeness-only per D-4)"
+   }
+  },
+  {
+   "id": "C03",
+   "title": "Instantiate the frozen MCA bound and parameter strategy",
+   "owner": "z-lean specialization or ArkLib reuse",
+   "kind": "proof",
+   "status": "integrated",
+   "deps": [
+    "C01",
+    "C02",
+    "F04",
+    "I00"
+   ],
+   "goal": "Instantiate an existing generator/code MCA theorem at the actual radius with an explicit error formula.",
+   "hints": "Try pinned z-lean conservative bound first. If inadequate, use ArkLib Johnson-range/interleaving results before re-proving literature. Discharge MDS generator, field-size, Johnson and gamma*(arity+1) restrictions. No heuristic Rust error formula. Instantiate G03/G05 frozen choices. A radius/parameter change goes to the coordinator and triggers dependent rechecks; do not silently change admissibility.",
+   "accept": "Exact theorem and parameter ledger, all hypotheses proved, symbolic error transferable to contract probability. Unsupported library assumptions remain open producer tasks.",
+   "sources": [
+    "ZLEAN",
+    "ARK-CODES",
+    "LOCAL-CODES"
+   ],
+   "track": "main",
+   "result": {
+    "model": "opus/xhigh",
+    "evidence": "evidence/C03/CLOSURE.txt",
+    "module": "Bizook.Capstone.Work.C03",
+    "theorem": "Bizook.Capstone.C03.rs_c03 [Field F][Fintype F][DecidableEq F][CharP F 2] \u03b2 e mode : RS.C03 \u03b2 e mode (both G-4 modes); ca_of_rs generic core; caHyps_rsParams (CA clauses of CodeHyps for every RSParams, O1 via F04); probability forms prEvent_lineClose_le / seedProb_lineClose_le (\u2264 n/|F|) / prob_lineClose_le",
+    "verified": "coordinator: build ok (3973 jobs); audit std axioms, no sorry; FrozenCheck clean (GF8 and GF(2^128) instances)",
+    "reuse": "ArkLib mcaError_interleaved_eq + rs_mcaError_le_of_le_relUDR + ReedSolomon.dist_eq_of_le; z-lean MCA_unique_decoding_bound does NOT apply (needs 3*rad<n-K+1; no interleaving thm); all four T2 bridges done in-module",
+    "consequence": "factor-1 ledger term eps_s=n_s/|F| no longer rests on an unproved column-factor-free assumption (frozen CA counts rows with one common row set = ArkLib row-wise interleaved IsMCA)",
+    "note": "duplicate [CharP F 2] linter warning in TargetsRev2 RS.C03/RS.C08 harmless"
+   }
+  },
+  {
+   "id": "C04",
+   "title": "Prove query sampling law",
+   "owner": "z-lean",
+   "kind": "proof",
+   "status": "integrated",
+   "deps": [
+    "C00",
+    "I00"
+   ],
+   "goal": "Bound the chance all sampled coordinates miss a fixed disagreement set under the frozen query distribution.",
+   "hints": "With replacement yields independent product bound; without replacement uses finite ordered-injection counting and sufficient domain size. Repeated indices are legal only where selected. Paired oracle reuse does not create fresh independent samples.",
+   "accept": "Exact finite probability bound and challenge-space nonemptiness for every actual query phase; handles empty disagreement and zero-query boundary if allowed.",
+   "sources": [
+    "ZLEAN",
+    "ARK-CODES",
+    "CONTRACT"
+   ],
+   "track": "main",
+   "result": {
+    "model": "opus/high",
+    "evidence": "evidence/C04/CLOSURE.txt",
+    "module": "Bizook.Capstone.Work.C04",
+    "theorem": "Bizook.Capstone.C04.target F : G06R2.C04.Target F (queryLaw, zetaLaw, termCoord) \u2014 every finite field, no hypotheses",
+    "verified": "coordinator: lake build ok; audit std axioms only, no sorry; FrozenCheck clean (checked against current TargetsRev2 rev 2.1; C04 does not use the changed defs); exact with-replacement law (|D|/n)^t, two-vector adapter keeps correlation, switch law exact value, fresh field challenge 1/|F| with zero counted, I01 lift condProb_queryTuple_le",
+    "reuse": "Mathlib + integrated I00/I01; staged z-lean seedProb lemma not importable; nothing new staged"
+   }
+  },
+  {
+   "id": "C05",
+   "title": "Prove code-response bad-event inclusion",
+   "owner": "Bizook",
+   "kind": "proof",
+   "status": "integrated",
+   "deps": [
+    "C03",
+    "C04",
+    "R07",
+    "C09"
+   ],
+   "goal": "Actual accepted response and sampled consistency checks imply either good code/claim consistency or the imported MCA/query bad event.",
+   "hints": "ArkLib ToyProblem gamma/spotcheck lemmas are a starting point only if relations and timing match. Response may depend on combination challenge but is fixed before query sampling. Retained original oracle cannot be replaced after challenge.",
+   "accept": "Event inclusion for arbitrary oracle arrays and adaptive responses, including all code stages and links to R07 claims.",
+   "sources": [
+    "ARK-CODES",
+    "LOCAL-PROB",
+    "CONTRACT"
+   ],
+   "track": "main",
+   "result": {
+    "model": "opus/xhigh",
+    "evidence": "evidence/C05/CLOSURE.txt",
+    "module": "Bizook.Capstone.Work.C05",
+    "theorem": "Bizook.Capstone.C05.target b : C05.Target b (foldFar, foldClose, switchIff [char 2], switchNone, gammaRoot, termIncl); helper lemmas close_of_rows, decSpec_some, switchAfter_iff_pair for C06",
+    "verified": "coordinator: build ok; audit std axioms, no sorry; FrozenCheck clean",
+    "note": "in-statement hypotheses StepAdm (F04), U of level/\u03b3 codes (C02), C09 pairNext all integrated; gammaRoot holds in any characteristic"
+   }
+  },
+  {
+   "id": "C06",
+   "title": "Conditional code consistency bounds",
+   "owner": "Bizook / generic conditioning in z-lean",
+   "kind": "proof",
+   "status": "integrated",
+   "deps": [
+    "C05",
+    "I01"
+   ],
+   "goal": "Turn actual code bad-event inclusions into the per-phase conditional bounds at every prefix.",
+   "hints": "Apply probability adapters once, then average fixed-prefix bounds. Retain different code lengths/rates across stages. No assumptions that all previous coins or source words are honest.",
+   "accept": "Exact stage errors and state-event hypotheses suitable for S04/I06; no missing conditioning denominator.",
+   "sources": [
+    "LOCAL-PROB",
+    "ARK-CODES",
+    "CONTRACT"
+   ],
+   "track": "main",
+   "result": {
+    "model": "opus/xhigh",
+    "evidence": "evidence/C06/CLOSURE.txt",
+    "module": "Bizook.Capstone.Work.C06",
+    "theorem": "Bizook.Capstone.C06.target : C06.Target sh b ca ca2 (fold [char 2, bound max e 2], switch (any char), gamma, term); prob_fold_le/prob_gamma_le; condProb_fold/switch/gamma/term_le on I01 coin space (prefix data fixed by type); premises_of_codeHyps: every premise follows from CodeHyps + P.adm",
+    "verified": "coordinator: build ok (3704 jobs); audit std axioms (23 decls), no sorry; FrozenCheck clean (GF8, GF(2^128) both G-4 modes); built against rev 5 (C06 section byte-identical to rev 4)",
+    "notes": "in-statement premises \u00acD, \u00acStageEnd, \u00acGammaPre, \u00acCGamma come from the S03/S04/I06 claim chain; U of sh.last needs levels \u2260 [] (ShapeAdm); bounds match kappaCaseSplit rows"
+   }
+  },
+  {
+   "id": "C07",
+   "title": "Recover committed claims from arbitrary oracle words",
+   "owner": "Bizook extractor / z-lean decoder core",
+   "kind": "proof",
+   "status": "integrated",
+   "deps": [
+    "C02",
+    "C05"
+   ],
+   "goal": "Define chosen decoding/recovery rule on every oracle array and prove it recovers all required claims on the good event, including source linkage.",
+   "hints": "Use ArkLib IRS transition/erasure machinery if suitable. Identify available agreement coordinates; do not assume a decoder already recovers. Defaults off the good event must be total. Keep extractor access issues visible for I04. In a list-decoding regime, specify how the transition/constraints select the recovered witness; do not assume global nearest-codeword uniqueness.",
+   "accept": "Recovery theorem with no unproved decoding axiom; representation and field witnesses match R09. Runtime is not asserted without a cost proof.",
+   "sources": [
+    "ARK-CODES",
+    "LOCAL-CODES",
+    "CONTRACT"
+   ],
+   "track": "main",
+   "result": {
+    "model": "opus/xhigh",
+    "evidence": "evidence/C07/CLOSURE.txt",
+    "module": "Bizook.Capstone.Work.C07",
+    "definitions": "decColRS P (= ArkLib BerlekampWelch.decoder on the frozen affine domain + explicit degree check + triCoeffs novel-coefficient recovery; pinned by decColRS_def rfl; no Classical.choice search over relation/witness); has H04 decCol slot type",
+    "theorem": "rs_c07 : RS.C07 P (decColRS P) and c07_target : C07.Target P.toParams (decColRS P) for every RSParams; bwDecCol_eq_some_iff / eq_none_iff (returns some v exactly when v within e; fails exactly when none within e; arbitrary received words); bwDecCol_eq_decSpec / decAll_decColRS_of_decSpec (agreement with analysis decoder; inputs for I04); dc_unique",
+    "verified": "coordinator: build ok; audit std axioms (48 decls), no sorry; FrozenCheck clean",
+    "noncomputable_parts": "ArkLib linsolve (Classical decide + Classical.choice over linear-system SOLUTIONS, not relation/witness) and Mathlib Polynomial arithmetic; solver swap is a proved small adapter (decoderWith solve; bwDecColWith_dc for any SolverSpec solver); an #eval-able decoder additionally needs computable polynomial arithmetic bridged to Mathlib (CompPoly) \u2014 not done, D-4 stays open",
+    "note": "C07.Target cannot hold for arbitrary Params (zero code): H00/S06/I04/I06 take DC as premise and C07 discharges it for the RS instance"
+   }
+  },
+  {
+   "id": "C08",
+   "title": "Instantiate rank and privacy of padded encodings",
+   "owner": "z-lean generic encoding privacy / Bizook instance",
+   "kind": "proof",
+   "status": "integrated",
+   "deps": [
+    "C00",
+    "M00",
+    "M01"
+   ],
+   "goal": "Prove source-independent joint answer distributions for the exact allowed observation maps, with all pad capacity/rank premises discharged.",
+   "hints": "Use existing monomial or novel-basis rank/privacy results matching C00. Count total independent observations of reused oracles. Repeated positions retain equal answers; source-independent does not mean uniform on all raw tuples.",
+   "accept": "Actual vector distribution statement, not coordinate marginals, ready for M05; final coefficient leakage must be handled jointly later.",
+   "sources": [
+    "LOCAL-MASK",
+    "LOCAL-CODES"
+   ],
+   "track": "main",
+   "result": {
+    "model": "opus/high",
+    "evidence": "evidence/C08/CLOSURE.txt",
+    "module": "Bizook.Capstone.Work.C08",
+    "theorems": "C08.target b : C08.Target b (rawOfPAD, rawOfPADAux; JOINT law over the whole raw vector via pad shift + M00 prob_bijective, repeats allowed); rs_target : RS.C08 \u03b2 e; rs_level_pad, rs_aux_pad; rsParams_padHyps : PADHyps for every RSParams",
+    "verified": "coordinator: build ok; audit std axioms, no sorry; FrozenCheck clean (GF8 shapeS2 non-vacuity)",
+    "note": "frozen RS.C08 has a duplicate [CharP F 2] linter warning (section + explicit) at TargetsRev2 ~2094, harmless; tidy in a future revision"
+   }
+  },
+  {
+   "id": "C09",
+   "title": "Prove deterministic code-check and evaluation identities",
+   "owner": "Bizook instance / generic algebra in z-lean",
+   "kind": "proof",
+   "status": "integrated",
+   "deps": [
+    "C01",
+    "R07"
+   ],
+   "goal": "Relate the actual terminal code-check formulas to encoder evaluations and retained source/response claims, before any probabilistic soundness argument.",
+   "hints": "Use linearity/evaluation and coordinate equivalences for arbitrary vectors. Separate honest consistency identities from MCA bad-event inclusions. This shared algebra should let completeness and privacy proceed without waiting for soundness.",
+   "accept": "Exact check-formula identities on the frozen code layout, with no MCA/sampling/security assumptions; usable by P03/M05/C05.",
+   "sources": [
+    "LOCAL-CODES",
+    "ARK-CODES",
+    "CONTRACT"
+   ],
+   "track": "main",
+   "result": {
+    "model": "opus/high",
+    "evidence": "evidence/C09/CLOSURE.txt",
+    "module": "Bizook.Capstone.Work.C09",
+    "theorem": "Bizook.Capstone.C09.target b : C09.Target b (pair0 via R07, pairNext, placeNextInv, foldEnc, eqwFold, blinderLin) for any field and code family",
+    "verified": "coordinator: build ok; audit std axioms, no sorry; FrozenCheck clean; extra pair_switchKernel for C05",
+    "note": "StepAdm premise inside frozen pairNext/placeNextInv (discharged by ShapeAdm/F04)"
+   }
+  },
+  {
+   "id": "M00",
+   "title": "Extract/reuse generic uniform-mask laws",
+   "owner": "z-lean",
+   "kind": "proof",
+   "status": "integrated",
+   "deps": [
+    "I00"
+   ],
+   "goal": "Make existing bijection/surjective-additive-map and translated-mask distribution theorems available without protocol-specific imports.",
+   "hints": "Reuse PadPrivacy bodies; split Bizook.Proofs.Joint2 dependency from generic probability layer. Reconcile the chosen probability API; do not duplicate an already adequate lemma merely to rename it.",
+   "accept": "Generic module builds independently of Bizook/Zook/Review after adapter strategy, exact joint event laws and no protocol assumptions.",
+   "sources": [
+    "LOCAL-MASK",
+    "ZLEAN"
+   ],
+   "result": {
+    "model": "sonnet/medium",
+    "evidence": "evidence/M00/CLOSURE.txt",
+    "module": "Bizook.Capstone.Work.M00",
+    "verified": "coordinator: lake build ok; 15 decls std axioms only; FrozenCheck: PadPrivacy.prob_* = M00.prob_* by rfl (5 originals)",
+    "upstream_pending": "staged /private/tmp/bizook-swarm/z-lean-work/Probability/M00UniformMask.lean (LinearCodes.Uniform); not merged",
+    "scope": "one-step joint/adaptive mask laws only"
+   },
+   "track": "main"
+  },
+  {
+   "id": "M01",
+   "title": "Prove characteristic-two mask observation rank",
+   "owner": "z-lean generic construction / Bizook instantiation",
+   "kind": "proof",
+   "status": "integrated",
+   "deps": [
+    "G06",
+    "M00"
+   ],
+   "goal": "For the selected mask construction, prove the full observation map has the required inverse/surjectivity for every allowed prefix challenge, including zero.",
+   "hints": "Use existing compressed-mask inverse where formulas truly match. Do not import odd-characteristic Zook mask proof. Identify independent versus derived mask coordinates and actual leakage dimension.",
+   "accept": "Rank/inverse theorem for the actual map with admissible dimensions; any unproved mask premise is not accepted as a structure field.",
+   "sources": [
+    "LOCAL-MASK",
+    "ZOOK-PAPER"
+   ],
+   "track": "main",
+   "result": {
+    "model": "opus/xhigh",
+    "evidence": "evidence/M01/CLOSURE.txt",
+    "module": "Bizook.Capstone.Work.M01",
+    "theorem": "Bizook.Capstone.M01.target {F} [Field F] [CharP F 2] : G06R2.M01.Target",
+    "verified": "coordinator: after TargetsRev2 rev 3 (explicit [CharP F 2] on M01.Target) rebuilt module, re-ran Audit (std axioms, no sorry) and FrozenCheck (edited for rev 3: ZMod 3 control restated on the sm1 body); theorem proves the revised frozen target exactly; bijections stageObsEquiv/frontObsEquiv with explicit inverses; every prefix challenge incl. zero",
+    "pending": null
+   }
+  },
+  {
+   "id": "M02",
+   "title": "Define full observable history and leakage ledger",
+   "owner": "Bizook",
+   "kind": "definition",
+   "status": "integrated",
+   "deps": [
+    "G06",
+    "I03"
+   ],
+   "goal": "Define the history of every verifier-visible scalar, sampled position/answer and challenge, and track cross-stage reuse of masks/oracles.",
+   "hints": "Include full terminal coefficients, aggregate scalars and all explicit messages that verifier reads. Unread oracle cells need not be simulated. List dependencies on previously exposed values rather than asserting independence.",
+   "accept": "Exact map from execution to history and proposed projection to Review.View; every visible component has a simulation task and leakage count.",
+   "sources": [
+    "CONTRACT",
+    "LOCAL-MASK"
+   ],
+   "track": "main",
+   "result": {
+    "model": "opus/high",
+    "evidence": "evidence/M02/CLOSURE.txt",
+    "module": "Bizook.Capstone.Work.M02",
+    "delivered": "slots qOf, s2Of, obsOf prover, psi b cs, canon, readList (definitions) + qSpec_holds, canonSpec_holds; history/view projection lemmas; leakage ledger (revealed/hidden/budgetOfKind/ledger, card bounds via F04); psi_hidden; no security conclusion built in",
+    "verified_by_worker": "build ok; 164 declarations std axioms; FrozenCheck clean",
+    "pending": null,
+    "verified": "coordinator: after rev 3 rebuilt module (3690 jobs), Audit std axioms/no sorry, FrozenCheck clean; qSpec_holds, canonSpec_holds; slots delivered"
+   }
+  },
+  {
+   "id": "M03",
+   "title": "Define finite witness-free simulator",
+   "owner": "Bizook",
+   "kind": "definition",
+   "status": "integrated",
+   "deps": [
+    "M02",
+    "M01"
+   ],
+   "goal": "Construct finite nonempty simulator coins and a total simulator using only the public statement, generating the chosen observation history.",
+   "hints": "Simulator must have behavior even on unsatisfiable inputs; equality required only for satisfying witnesses. Use explicit finite uniform coins or proved finite sampling reductions; no unproved rejection-sampling law.",
+   "accept": "No witness parameter/hidden relation oracle, finite nonempty instances, exact output type and reachable-prefix support definitions.",
+   "sources": [
+    "CONTRACT",
+    "LOCAL-MASK",
+    "ZK-ALTERNATIVE"
+   ],
+   "track": "main",
+   "result": {
+    "model": "opus/high",
+    "evidence": "evidence/M03/CLOSURE.txt",
+    "module": "Bizook.Capstone.Work.M03",
+    "theorem": "Bizook.Capstone.M03.target [CharP F 2] b cs verifier : G06R2.M03.Target (sim b cs verifier) \u2026 := rfl; sim = simOf verifier (M02.psi b cs) M02.canon, takes only the statement and SimRand coins (finite, nonempty)",
+    "verified": "coordinator: build ok; audit std axioms, no sorry; FrozenCheck clean; syntactic no-search audit of 218 reachable project defs (no Sat, no choice; enumerations only over Fin n and the public Boolean cube) \u2014 evidence of no search, NOT a complexity proof (B01/H02)",
+    "note": "M01 not actually needed by M03; simulator uses M02 psi (explicit SPEC \u00a77.4 algorithm); sim_eq_projectView needs P01 ReadsWithin premise"
+   }
+  },
+  {
+   "id": "M04",
+   "title": "Prove joint sumcheck/response prefix simulation",
+   "owner": "Bizook",
+   "kind": "proof",
+   "status": "integrated",
+   "deps": [
+    "M03",
+    "M01",
+    "R03",
+    "R07"
+   ],
+   "goal": "For each algebraic message phase, prove the real conditional next-observation kernel equals or is within its declared error of the simulator kernel given the whole prior observable history.",
+   "hints": "Use prob_joint_mask/prob_adaptive_joint_mask, not marginal uniformity. Forms may depend on prior masked values. Coefficient reveals can jointly reveal a mask even when each response alone is uniform.",
+   "accept": "Indexed phase kernel theorems for every reachable prefix and satisfying arbitrary-field witness, with deterministic fallback off support.",
+   "sources": [
+    "LOCAL-MASK",
+    "CONTRACT"
+   ],
+   "track": "main",
+   "result": {
+    "model": "opus/xhigh",
+    "evidence": "evidence/M04/CLOSURE.txt",
+    "module": "Bizook.Capstone.Work.M04",
+    "theorem": "Bizook.Capstone.M04.target b cs : M04.Target (M02.obsOf (P00.prover b cs)); ltri_holds (generic, even empty coin spaces); front/gadget/fold hold over every field; prefix_law_of / prefix_joint_law: JOINT exact uniform law of (T_sc,(T,U), all fold messages) for every x, every witness (satisfying or not), every challenge sequence incl. zeros/repeats; real = simulator on the same cells",
+    "verified": "coordinator: build ok; audit std axioms (30 decls), no sorry; FrozenCheck clean; not_front_zeroObs non-vacuity",
+    "scope": "only the sumcheck/front/gadget/fold-response PREFIX; rest of the core vector (rows, W2, u_a, u2, PADHyps, extra-row control) is M05; read-cell view equality is P04/M07",
+    "note": "frozen target quantifies over arbitrary obs (false for some slots, true at honest one); ell=0 handled directly"
+   }
+  },
+  {
+   "id": "M05",
+   "title": "Prove joint oracle and terminal simulation",
+   "owner": "Bizook",
+   "kind": "proof",
+   "status": "integrated",
+   "deps": [
+    "C08",
+    "M03",
+    "M04",
+    "C09"
+   ],
+   "goal": "Simulate all queried codeword answers and terminal/aggregate messages jointly with earlier observations under actual shared query positions and mask reuse.",
+   "hints": "Do not expose individual aggregate contributions if only their sum is public. Include full response coefficient vectors and their correlation with source queries. Total observation rank, not per-step isolated q, determines padding needs.",
+   "accept": "Conditional joint laws for all remaining observation phases; all rank/independence claims proved rather than assumed.",
+   "sources": [
+    "LOCAL-MASK",
+    "LOCAL-CODES",
+    "CONTRACT"
+   ],
+   "track": "main",
+   "result": {
+    "model": "opus/xhigh",
+    "evidence": "evidence/M05/CLOSURE.txt",
+    "module": "Bizook.Capstone.Work.M05",
+    "theorem": "Bizook.Capstone.M05.target b cs : M05.Target b (M02.obsOf (P00.prover b cs)) M02.canon M02.qOf M02.s2Of (rows, w2, responses over every field/shape; unif with Adm and PADHyps premises); unif_at: JOINT law of the whole canonical core vector (T_sc,(T,U), per-level rows at Q_s, fold messages, W2 at S2, u_a, u2) for every x, witness, \u03c1 incl. zeros/repeats, budget hypotheses per level (\u2264\u03ba_s, \u2264\u03ba2) via readBudget_of_adm; core_joint_law (real = simulator, no Sat premise); unif_params; unif_rs (no premises for any RSParams via C08.rsParams_padHyps)",
+    "verified": "coordinator: build ok (3700 jobs); audit std axioms (81 decls), no sorry; FrozenCheck clean",
+    "controls": "extra_row_leaks (constant code, one row over budget leaks jointly: real prob 1, simulator < 1); unif_needs_budget (unif conclusion without Adm is false at shapes with all \u03ba \u22641 and t \u2265 2, PADHyps non-vacuous); concrete GF(2^8) shapeLeak with \u00acAdm by decide",
+    "reuse": "Mathlib + M00, C04, I00, C08, M01, M02, M04, P00, I02, I03, R00; C09/M06 not needed"
+   }
+  },
+  {
+   "id": "M06",
+   "title": "Generic finite sequential simulation composition",
+   "owner": "z-lean if unsupported in libraries",
+   "kind": "proof",
+   "status": "integrated",
+   "deps": [
+    "I00",
+    "M00"
+   ],
+   "goal": "Prove a finite-history composition theorem: equal conditional next-observation kernels give equal full-history law; or explicit per-stage statistical bounds sum to a whole-history bound.",
+   "hints": "First search z-lean and ArkLib/VCVio. Inspected ArkLib HVZK interface is unfinished, but generic distribution lemmas may suffice. Prove by finite induction/coupling using actual kernels; an uninterpreted StageZK assumption is not an implementation.",
+   "accept": "All-test event distribution theorem with precise support/conditioning premises and proved error accumulation, generic over finite stage types.",
+   "sources": [
+    "LOCAL-MASK",
+    "ARK-COMPOSE",
+    "CONTRACT"
+   ],
+   "result": {
+    "model": "opus/high",
+    "evidence": "evidence/M06/CLOSURE.txt",
+    "module": "Bizook.Capstone.Work.M06",
+    "verified": "coordinator: lake build ok (2791); 58 decl axiom lines std only; FrozenCheck clean; read prob_view_run_close: real side arbitrary fn of uniform coins, per-stage cond-law closeness over positive-mass prefixes, sum eps; no StageZK assumption",
+    "upstream_pending": "staged /private/tmp/bizook-swarm/z-lean-work/Probability/M06SequentialSimulation.lean (LinearCodes.SeqSim)",
+    "limits": "worst-case per-stage eps over positive-mass prefixes"
+   },
+   "track": "main"
+  },
+  {
+   "id": "M07",
+   "title": "Project simulated histories to exact Query view",
+   "owner": "Bizook / reusable projection in z-lean",
+   "kind": "proof",
+   "status": "integrated",
+   "deps": [
+    "M02",
+    "M05",
+    "M06",
+    "P04"
+   ],
+   "goal": "Prove real history projects to protocol.view and simulated history projects to the actual simulator output, preserving public statement, challenges and answer table.",
+   "hints": "Tests of View pull back along this projection. Repeated reads are one answer-table location, but the reconstructed history must retain enough information to reproduce decisions and correlations.",
+   "accept": "Exact projection identity for actual prover/query execution and distribution transfer for every Boolean test.",
+   "sources": [
+    "CONTRACT",
+    "LOCAL-LIFT"
+   ],
+   "track": "main",
+   "result": {
+    "model": "opus/xhigh",
+    "evidence": "evidence/M07/CLOSURE.txt",
+    "module": "Bizook.Capstone.Work.M07",
+    "theorem": "Bizook.Capstone.M07.target cs b : M07.Target cs b (P00.prover b cs) (P01.verifier b cs) (M02.psi b cs) M02.canon (rev 6: premises Adm, PADHyps, Sat only) \u2014 EXACT equality (error 0) of the joint law of the whole contract View, real vs simulator, for every test function; target_params / law_params (Adm from P.adm) / law_rs (RS bundle: only Sat left); companions history_law (full M02 history), run_law (whole Query.run output), real_projection/sim_projection (no premises)",
+    "verified": "coordinator: build ok (3712 jobs); audit std axioms (16 decls), no sorry; FrozenCheck clean (ZeroKnowledgeWith \u2026 (fun _ => 0) corollary for M08; GF8 shapeS2; GF(2^128) rsParams20 with both premises discharged)",
+    "upstream_pending": "staged z-lean LinearCodes/Probability/FiberJointLaw.lean (untracked; seedProb_joint_of_fiber, seedProb_map_eq)",
+    "notes": "proof: P04.view_eq_simOf, M05.unif_holds per \u03c1, product-averaging via M00/C04; M06 not needed"
+   }
+  },
+  {
+   "id": "M08",
+   "title": "Close honest-verifier ZK for named model",
+   "owner": "Bizook",
+   "kind": "proof",
+   "status": "integrated",
+   "deps": [
+    "M07",
+    "P05"
+   ],
+   "goal": "Prove model.HonestVerifierZK using the constructed finite simulator and the proved whole-view error.",
+   "hints": "Zero error only if composition proved exact equality. This is single-session honest-verifier ZK in the stated ideal IOP, not malicious-verifier or Fiat-Shamir ZK.",
+   "accept": "Exact Targets.privacyFor for the named model and original relation, no remaining stage-ZK/rank assumptions.",
+   "sources": [
+    "CONTRACT"
+   ],
+   "track": "main",
+   "result": {
+    "model": "opus/xhigh",
+    "evidence": "evidence/M08/CLOSURE.txt",
+    "module": "Bizook.Capstone.Work.M08",
+    "theorem": "Bizook.Capstone.M08.target P idx \u03ba : M08.Target \u2026 (PADHyps \u2192 privacyWithFor (mkModel \u2026) (Chals \u00d7 SimCoins) (M03.simOf \u2026) \u2227 Generic.Targets.privacyFor (mkModel \u2026) = Model.HonestVerifierZK) for every ledger \u03ba; of_m07; named/namedCA (P05 named model, bizookSim); namedCA_of_codeHyps (H00 form: CodeHyps \u2287 PADHyps); rs_named/rs_namedCA/target_rs (RS bundles, no premises via C08.rsParams_padHyps)",
+    "verified": "coordinator: build ok (3715 jobs); audit std axioms (16 decls), no sorry; FrozenCheck clean (empty sparse index non-vacuity; GF(2^128) rsParams20 no premises)",
+    "notes": "privacy error 0 (mkModel_privacyError rfl); zeroKnowledgeWith_zero_iff: error 0 \u27fa exact law equality for every whole-View test; simulator coin space Chals \u00d7 SimCoins finite nonempty"
+   }
+  },
+  {
+   "id": "P00",
+   "title": "Construct finite coins and causal honest prover",
+   "owner": "Bizook",
+   "kind": "definition",
+   "status": "integrated",
+   "deps": [
+    "G06",
+    "F04",
+    "R00",
+    "C00",
+    "M01"
+   ],
+   "goal": "Define all independent prover coins/challenge spaces and the actual honest prover for every typed prefix, with valid proof-string lengths.",
+   "hints": "Full field, units and query tuples have different sample laws. Out-of-range rounds and inadmissible inputs need total behavior. No message depends on a future challenge; derived mask cells are not extra independent coins.",
+   "accept": "Finite/nonempty instances, dimension/causality lemmas and stage formula agreement; no hidden security fields.",
+   "sources": [
+    "CONTRACT",
+    "ARK-R1CS",
+    "LOCAL-MASK"
+   ],
+   "track": "main",
+   "result": {
+    "model": "opus/high",
+    "evidence": "evidence/P00/CLOSURE.txt",
+    "module": "Bizook.Capstone.Work.P00",
+    "definitions": "prover b cs : ProverFn (causal by type, total, SPEC \u00a77.1; reads challenges via R00 viewOf; kernels/sigma2 from R00.stageIn), frontMsgsFn/foldMsgFn matching R04 slot shapes; coin space = frozen Coins (finite, nonempty, |Coins| = |F|^coinDim = SPEC \u00a76 coin list)",
+    "theorem": "Bizook.Capstone.P00.target [CharP F 2] b cs : G06R2.P00.Target cs b (prover b cs) (W1 \u2227 W2)",
+    "verified": "coordinator: build ok; audit std axioms (64 decls), no sorry; FrozenCheck clean",
+    "observation": "P00.Target pins only W1 and W2 messages: a zero code family also satisfies it with the all-zero prover; identification of the honest prover is by P05 model equation and security targets carry code hypotheses"
+   }
+  },
+  {
+   "id": "P01",
+   "title": "Construct total explicit Query verifier",
+   "owner": "Bizook",
+   "kind": "definition",
+   "status": "integrated",
+   "deps": [
+    "P00",
+    "I03",
+    "R07",
+    "C00"
+   ],
+   "goal": "Implement the frozen verifier solely as Review.Query reads and public computation, including all explicit messages and rejection checks.",
+   "hints": "Public matrices may be computed freely; witness arrays may not. Read whole response vectors only with their actual field-cell cost. Do not assume valid encodings or honest message values in definition.",
+   "accept": "Total field-symbol verifier and per-stage decision correspondence on arbitrary proof strings; malformed mathematical paths reject as specified.",
+   "sources": [
+    "CONTRACT",
+    "ARK-SUMCHECK"
+   ],
+   "track": "main",
+   "result": {
+    "model": "opus/xhigh",
+    "evidence": "evidence/P01/CLOSURE.txt",
+    "module": "Bizook.Capstone.Work.P01",
+    "definitions": "verifier b cs : QueryFn (total, computable, reads every cell of M02.readList \u03c1 once in a \u03c1-determined order; witness not in any type); decisionCore b cs x pf \u03c1 = SPEC \u00a77.2 test (frozen TermChecks on R00's \u03b3-claim arguments, recomputed by R00.stageIn)",
+    "theorem": "Bizook.Capstone.P01.target b cs : P01.Target (verifier b cs) M02.readList (decisionCore b cs) (reads_holds, hypRP_holds via decisionCore_congr); readSet_verifier (distinct cells exactly the read list on every path); queriesFor_verifier : V01.Target for this verifier; chain_last_eq_decisionCore",
+    "verified": "coordinator: build ok; audit std axioms (103 decls), no sorry; FrozenCheck clean; no noncomputable",
+    "notes": "frozen P01.target alone is weak (placeholder verifier0 also satisfies it); verifier_nonconst shows accept and reject both occur; verifier efficiency not claimed (B01); P04 view conjunct and I06 terminal \u03b3-claim stability lemma still open",
+    "targets": "rev 5 changes only added Adm premises to P02/P03/P04/M05.unif; P01 namespace unchanged"
+   }
+  },
+  {
+   "id": "P02",
+   "title": "Honest algebraic-stage completeness",
+   "owner": "Bizook",
+   "kind": "proof",
+   "status": "integrated",
+   "deps": [
+    "P00",
+    "R01",
+    "R04",
+    "R05",
+    "R07"
+   ],
+   "goal": "Every algebraic-stage verifier accepts honest satisfying executions and its output relation holds for every allowed coin/challenge choice.",
+   "hints": "Reuse completeness certificates where interface matched; derive mask terminal identities explicitly. Include zero challenges and smallest admissible dimensions. Random batching of true claims has no completeness loss.",
+   "accept": "Stage-wise perfect-completeness certificates with actual messages, not a relation defined to mean acceptance.",
+   "sources": [
+    "ARK-R1CS",
+    "ARK-SUMCHECK",
+    "LOCAL-MASK"
+   ],
+   "track": "main",
+   "result": {
+    "model": "opus/high",
+    "evidence": "evidence/P02/CLOSURE.txt",
+    "module": "Bizook.Capstone.Work.P02",
+    "theorem": "Bizook.Capstone.P02.target cs b verifier : P02.Target cs b (P00.prover b cs) verifier (R00.chain cs b verifier) for EVERY verifier (rev 5: premise Adm p q sh before UHyps); target_params / claims_params (H00 instantiation, Adm from P.adm)",
+    "verified": "coordinator: against rev 5 (sha 3b2ba8f0\u2026): build ok (3699 jobs); audit std axioms (42 decls), no sorry; FrozenCheck clean",
+    "notes": "does not need P01 (R00.chain consults verifier only at last round, every P02 round earlier: rounds_ge, foldIdx_lt); only U at level 0 and W2 used; local pair_placeNext/msgCell_placeNext duplicate C09 and may be swapped for the C09 theorems; rev-5 writer still verifying integrated modules (coordinator recheck pending)"
+   }
+  },
+  {
+   "id": "P03",
+   "title": "Honest encoding/terminal completeness",
+   "owner": "Bizook",
+   "kind": "proof",
+   "status": "integrated",
+   "deps": [
+    "P00",
+    "C01",
+    "C09",
+    "R07"
+   ],
+   "goal": "Honest encoded sources and responses satisfy all terminal consistency and query tests for every allowed query tuple.",
+   "hints": "Use encoder linearity/evaluation identities. Completeness does not require unique decoding or probabilistic soundness. Paired/repeated positions must follow the actual sampling definition.",
+   "accept": "All code-stage output relations and verifier checks proved, with no assumed sampled-evaluation equality left over.",
+   "sources": [
+    "LOCAL-CODES",
+    "ARK-CODES"
+   ],
+   "track": "main",
+   "result": {
+    "model": "opus/high",
+    "evidence": "evidence/P03/CLOSURE.txt",
+    "module": "Bizook.Capstone.Work.P03",
+    "theorem": "Bizook.Capstone.P03.target cs b : P03.Target cs b (P00.prover b cs) (P01.verifier b cs) (R00.chain cs b (P01.verifier b cs)) (repaired rev 5/6 statement, premises Adm and UHyps only); target_params (H00 instantiation, Adm from P.adm); decision_honest (honest transcript accepted for every coin and challenge, zeros and repeated positions included)",
+    "verified": "coordinator: build ok; audit std axioms, no sorry; FrozenCheck clean (P02.target + P03.target cover rounds 1..k)",
+    "control": "Control.p03_preRepair_false / p02_preRepair_false on old rev-4 bodies; shE_not_adm",
+    "notes": "uses P01 only for chain_last_eq_decisionCore and decisionCore_iff"
+   }
+  },
+  {
+   "id": "P04",
+   "title": "Prove complete execution and observation conformance",
+   "owner": "Bizook",
+   "kind": "proof",
+   "status": "integrated",
+   "deps": [
+    "P01",
+    "P02",
+    "P03",
+    "I02",
+    "I03"
+   ],
+   "goal": "Actual honest prover/Query execution agrees with the frozen stage chain on messages, decisions and complete observations.",
+   "hints": "Use prefix induction and explicit stage boundaries. Oracle scheduling is not evidence of Query execution equivalence. This theorem supplies the shared object used by both completeness and ZK.",
+   "accept": "All-round execution/view equalities, not just example traces or first-round agreement.",
+   "sources": [
+    "CONTRACT",
+    "ARK-COMPOSE"
+   ],
+   "track": "main",
+   "result": {
+    "model": "opus/xhigh",
+    "evidence": "evidence/P04/CLOSURE.txt",
+    "module": "Bizook.Capstone.Work.P04",
+    "theorem": "Bizook.Capstone.P04.target cs b : P04.Target cs (P00.prover b cs) (P01.verifier b cs) (P01.decisionCore b cs) (M02.obsOf \u2026) (M02.psi b cs) (only premise Adm p q sh); target_params (H00 instantiation, Adm from P.adm); view_eq_simOf (honest view = M03.simOf \u2026 (\u03c1, obs): the object M07 compares); derived_honest (\u2605: G_a, G2, \u00b5' derived cells equal those rebuilt by \u03a8); stage_eq (M02 recomputation = R00 stage machine on every proof sequence)",
+    "verified": "coordinator: build ok (3705 jobs); audit std axioms, no sorry; FrozenCheck clean",
+    "control": "Control.p04_preRepair_false (Lean-checked: on P03 shape honest \u00b5' = 0 while \u03a8 derives \u22121) and target_iff_pre \u2014 Adm needed",
+    "notes": "UHyps neither in the target nor used; Mathlib-only reuse"
+   }
+  },
+  {
+   "id": "P05",
+   "title": "Construct named data-only Bizook model",
+   "owner": "coordinator/Bizook",
+   "kind": "definition",
+   "status": "integrated",
+   "deps": [
+    "P04",
+    "F04",
+    "V02a"
+   ],
+   "goal": "Define the named model family for the chosen circuit/parameters, with actual prover/verifier, finite coins and declared symbolic bounds/budgets. Use Generic.Candidate for the main model family with explicit finite field/code parameters, retaining the GF128 model as an instance.",
+   "hints": "Use Bizook.Capstone.Candidate. Protocol data may include numeric budgets but no proof of security as a field. Avoid namespace conflict with historical Model namespace. Coordinator chooses final stable model name and references it everywhere.",
+   "accept": "Model elaborates for admissible parameters and shares exact definitions with every later property; budget truth is still a V task.",
+   "sources": [
+    "CONTRACT"
+   ],
+   "track": "main",
+   "result": {
+    "model": "opus/high",
+    "evidence": "evidence/P05/CLOSURE.txt",
+    "module": "Bizook.Capstone.Work.P05",
+    "definitions": "bizookModelCA P idx ca ca2 = mkModel P idx (P00.prover \u2026) (P01.verifier \u2026) (V02a.declaredLedger ca ca2 q P.shape) (the form H00/V03 quantify over); bizookModel P idx mode (H04 ledger); bizookModel128; named slots bizookProver/Verifier/Ledger/IOP/Sim(=M03.sim)/Chain(=R00.chain)",
+    "theorem": "target/targetCA/target128 : P05.Target \u2026 (bizookModel \u2026) by rfl; model equations by rfl (protocol = mkIOP P00 P01, rounds, coinsFinite/nonempty, |Coins| = |F|^coinDim, bounds = V02a.declaredBounds, privacy error 0); depends only on (P, idx); v01 (V01 query bound at the named model), p04, verifier_nonconst; s01_iff/v03_iff/s06_iff/m08_iff/h00_iff slot ties; h00_capstone_mode",
+    "verified": "coordinator: build ok; audit std axioms (31 decls), no sorry; FrozenCheck clean; no security content in the model (security from H00 under CodeHyps, C07.DC, V03.budgetHyp)",
+    "found": "H04.Target defect (slot families ignored idx) \u2192 fixed in rev 7"
+   }
+  },
+  {
+   "id": "S00",
+   "title": "Discharge component guards and oracle-state premises",
+   "owner": "Bizook / reusable adapters in z-lean",
+   "kind": "proof",
+   "status": "integrated",
+   "deps": [
+    "R00",
+    "P01",
+    "P02",
+    "P03"
+   ],
+   "goal": "Supply pure-output, guarded-verifier and shared-oracle-state conditions required by the selected composition route.",
+   "hints": "ArkLib theorems may require every deterministic initial shared state, not only an honest one. Prove exact condition or select the native composition route fixed in G04; no hidden weakening.",
+   "accept": "All non-security composition premises discharge for the same stages used by P04.",
+   "sources": [
+    "ARK-COMPOSE",
+    "CONTRACT"
+   ],
+   "track": "main",
+   "result": {
+    "model": "opus/high",
+    "evidence": "evidence/S00/CLOSURE.txt",
+    "module": "Bizook.Capstone.Work.S00",
+    "theorem": "Bizook.Capstone.S00.target sh : S00.Target sh for every field, p, q and shape (inv1, inv4, inv4\u03c31, I02.order via order_all); placeNext_padPos / placeLevel0_padPos helpers",
+    "verified": "coordinator: build ok; audit std axioms, no sorry; FrozenCheck clean",
+    "scope_note": "frozen S00.Target is the structural conjunction only (not the ArkLib composition premises the task card text mentions: pure output, guarded verifier, shared oracle state \u2014 if H00/S01 need those as separate facts they remain open); inv4 covers only the pad block (body/carried cells of the switch kernel are the reshaped kernel and not zero)"
+   }
+  },
+  {
+   "id": "S01",
+   "title": "Compose perfect completeness",
+   "owner": "Bizook instance",
+   "kind": "proof",
+   "status": "integrated",
+   "deps": [
+    "S00",
+    "P04",
+    "P05"
+   ],
+   "goal": "Prove named model.Completeness by existing composition or the chosen native execution induction.",
+   "hints": "Use guarded sequential perfect-completeness theorem if compatible. Every satisfying original witness and every honest coin combination must accept, hence probability exactly one.",
+   "accept": "Exact Targets.completenessFor named model, original general-R1CS relation and no stage acceptance assumptions left.",
+   "sources": [
+    "ARK-COMPOSE",
+    "CONTRACT"
+   ],
+   "track": "main",
+   "result": {
+    "model": "opus/high",
+    "evidence": "evidence/S01/CLOSURE.txt",
+    "module": "Bizook.Capstone.S01 (Work/S01.lean)",
+    "theorem": "Bizook.Capstone.S01.target P idx \u03ba : S01.Target P idx (P00.prover \u2026) (P01.verifier \u2026) \u03ba (no premises, no code hypothesis); completeness_bizookModel(CA/128), complete_bizookModel (probability over coins and challenges = 1); decision_honest (only Adm and Sat; every code, coin, challenge incl. zero and repeated positions); p04_decision_conj cross-check",
+    "verified": "coordinator: build ok (3709 jobs); audit std axioms (13 decls), no sorry; FrozenCheck clean",
+    "notes": "P03.decision_honest requires UHyps only because derived from the whole P03.target; the terminal branch (acceptance) uses just Adm and Sat; native execution route (no ArkLib composition premises)"
+   }
+  },
+  {
+   "id": "S02",
+   "title": "Certify row and sumcheck security stages",
+   "owner": "Bizook",
+   "kind": "proof",
+   "status": "integrated",
+   "deps": [
+    "R02",
+    "R06",
+    "S00"
+   ],
+   "goal": "Produce named component extractors/states and all RBR certificates for row randomization and each sumcheck stage in the selected interface.",
+   "hints": "Use imported RBR proofs via R06; retain names for later access factorization and error mapping. Masks alter relations and must satisfy R03 invariants.",
+   "accept": "No unnamed existential gap preventing composition; actual degree/challenge bounds in every certificate.",
+   "sources": [
+    "ARK-R1CS",
+    "ARK-SUMCHECK",
+    "ARK-COMPOSE"
+   ],
+   "track": "main",
+   "result": {
+    "model": "opus/xhigh",
+    "evidence": "evidence/S02/CLOSURE.txt",
+    "module": "Bizook.Capstone.Work.S02",
+    "theorem": "Bizook.Capstone.S02.target P cs b ca ca2 : S02.Target P cs b (declaredLedger \u2026); target_of_rows (any \u03ba \u2265 \u2113/|F| at round 1, 1/|F| at round 2, 3/|F| at round j+2), target_of_decl, target_caseSplit (S02 rows of V02.just); leafCert_commitW1 (\u03c4 via R09), leafCert_maskSum (\u03b5 via R06), leafCert_front (\u03b1_j via R06); cert_tau/eps/alpha (the \u2113+2 indexed members); for I06: round1, roundStep_eps/alpha, chain_s02, alpha_incl, condProb_chainBad_le (I01 lift)",
+    "verified": "coordinator: build ok; audit std axioms (48 decls), no sorry; FrozenCheck clean (declared ledger and V02a; GF8, GF(2^128) rsParams20)",
+    "kappa_condition": "S02.Target is FALSE for arbitrary \u03ba (not_target_zero: zero ledger when \u2113\u22651, \u03b5 bound attained at 1/|F|): closed at the declared ledger; S03 (same), S04, S06 take free \u03ba and must be closed the same way",
+    "notes": "round1/chain_s02 need C07.DC and level-0 U (used only to match extractor output with the claim decoding via I04.db_agree); fold close case belongs to S03"
+   }
+  },
+  {
+   "id": "S03",
+   "title": "Certify linking, aggregation and code security stages",
+   "owner": "Bizook",
+   "kind": "proof",
+   "status": "integrated",
+   "deps": [
+    "R07",
+    "R08",
+    "C06",
+    "C07",
+    "S00"
+   ],
+   "goal": "Produce all remaining component RBR certificates, including malformed auxiliary values, source linking and terminal/query stages.",
+   "hints": "Use actual product/square residual elimination only if selected. Code gamma/spotcheck events differ from mere min-distance. Zero-error deterministic phases still require state preservation proof.",
+   "accept": "Complete per-stage certificate list with no omitted barriers/terminal challenges and exact errors.",
+   "sources": [
+    "LOCAL-PROB",
+    "ARK-CODES",
+    "ARK-COMPOSE"
+   ],
+   "track": "main",
+   "result": {
+    "model": "opus/xhigh",
+    "evidence": "evidence/S03/CLOSURE.txt",
+    "module": "Bizook.Capstone.Work.S03",
+    "theorem": "Bizook.Capstone.S03.target P cs b ca ca2 : S03.Target P cs b (declaredLedger \u2026) ca ca2; target_of_decl (any \u03ba = declared ledger), target_v02a, target_of_dom (any \u03ba \u2265 proved case-split column on rounds \u2113+3..k), target_caseSplit (S03 half of V02.just), target_field128; per-round leaf rows (\u03bb 2/|F|, \u03b7 2/|F|, fold max(e,2)/|F|, switch, \u03b3, terminal) with cert_* at frozen round indices",
+    "verified": "coordinator: build ok (3707 jobs); audit std axioms (34 decls), no sorry; FrozenCheck clean (unconditional at GF8 and GF(2^128); CodeHyps assembled for RS bundles)",
+    "kappa_condition": "S03.Target is FALSE for an arbitrary ledger \u03ba (lam_row_zero_false; \u00acS03.Target at \u03ba\u22610 on F04.rsParamsS2): closed at the declared ledger (V02a) and any ledger above the proved bounds \u2014 same as S06/H00; S04 must be closed the same way",
+    "notes": "V02.dom with a free shape is false when rad > n; holds at admissible shapes (only form V02.Target uses). C07/I04 not used by any S03 row (belong to round 1/S06)"
+   }
+  },
+  {
+   "id": "S04",
+   "title": "Compose named knowledge certificates",
+   "owner": "Bizook instance / generic library reuse",
+   "kind": "proof",
+   "status": "integrated",
+   "deps": [
+    "S02",
+    "S03"
+   ],
+   "goal": "Compose component certificates while keeping the actual extractor, intermediate states and challenge-error mapping explicit.",
+   "hints": "Reuse ArkLib seqCompose_rbrKnowledgeSoundnessWith_of_guarded if selected. Native route proves analogous concrete certificate without claiming a generic Ark transfer. This is not yet Review KnowledgeSound until I04-I07 close.",
+   "accept": "Complete selected-interface certificate or concrete component-event family, with no missing stage hypotheses; original relation linkage identified.",
+   "sources": [
+    "ARK-COMPOSE",
+    "CONTRACT"
+   ],
+   "track": "main",
+   "result": {
+    "model": "opus/xhigh",
+    "evidence": "evidence/S04/CLOSURE.txt",
+    "module": "Bizook.Capstone.Work.S04",
+    "theorem": "Bizook.Capstone.S04.target P cs b ca ca2 : S04.Target \u2026 (declaredLedger \u2026) (premises CodeHyps and P.adm only); target_v02a, target_field128, target_of_decl (any \u03ba with V02.decl), target_of_dom (any \u03ba \u2265 proved case-split column), target_caseSplit, just : V02.just (full frozen), target_iff_halves (S04 \u2194 (CodeHyps \u2192 S02.Target) \u2227 S03.Target), round_cases (nine-way split of every round via I02 partition_all), leafCert_declared",
+    "verified": "coordinator: build ok (3718 jobs); audit std axioms (14 decls), no sorry; FrozenCheck clean (S04 holds for every RS bundle in both G-4 modes at GF8 and GF(2^128), CodeHyps assembled from C01/C02/C03/C08/F04 as evidence only; producer RS.discharge H04/C10)",
+    "kappa_condition": "frozen S04.Target (and S02/S03) is FALSE for arbitrary \u03ba (not_target_zero: zero ledger fails at round \u2113+3 \u03bb row); closed at the declared ledger per G06 slot rule (\u03ba = V02.decl slot); H00/S06 use the declared ledger; optional future cleanup: add V02.decl premise to S02/S03/S04 targets (target_of_decl already proves that form)",
+    "notes": "frozen sanity line \u03ba0\u22610 with paramsGeneric is vacuous (zero code: CodeHyps fails); ArkLib seqCompose not used"
+   }
+  },
+  {
+   "id": "S05",
+   "title": "Prove final false state forces rejection",
+   "owner": "Bizook",
+   "kind": "proof",
+   "status": "integrated",
+   "deps": [
+    "I05",
+    "R09",
+    "P01",
+    "S04"
+   ],
+   "goal": "Complete StateFunction.full and show the good decoded/extracted witness satisfies the original public-input R1CS statement.",
+   "hints": "Keep all verifier acceptance checks in the implication, not only algebraic terminal equality. Original public input is fixed; arbitrary full proof strings remain quantified.",
+   "accept": "Actual final decision rejection law and relation recovery sufficient for I07/S06; no hidden honest-source premise.",
+   "sources": [
+    "CONTRACT",
+    "ARK-R1CS",
+    "ARK-CODES"
+   ],
+   "track": "main",
+   "result": {
+    "model": "opus/high",
+    "evidence": "evidence/S05/CLOSURE.txt",
+    "module": "Bizook.Capstone.Work.S05",
+    "theorem": "Bizook.Capstone.S05.target : S05.Target cs b decCol prover verifier (R00.chain cs b verifier) (every shape/code/decoder/prover/verifier; premise only [Fintype F] for writing R00.chain); target_of_last: any C given R00.Last (no Fintype); consequences full_chain, accept_EB, accept_original (original R1CS rows, public block x, extracted witness = wpart of decoded W1), target_P01/accept_decisionCore",
+    "verified": "coordinator: build ok (3708 jobs); audit std axioms (20 decls), no sorry; FrozenCheck clean",
+    "frozen_target_decision": "Option B chosen: S05.Target left unchanged and used ONLY at C := R00.chain (as I05.terminalLaw_chain, H00 and S06 do); the frozen S05.Target is false for arbitrary C (Lean control target_false_of_unsat / not_target_const_false: acceptAll verifier, C \u2261 false, unsatisfiable system over ZMod 2); Option A (R00.Last premise) is proved as target_of_last if a later cleanup wants it",
+    "premises": "no code hypotheses, no Adm, no honest-source assumption"
+   }
+  },
+  {
+   "id": "S06",
+   "title": "Close exact Review knowledge soundness",
+   "owner": "Bizook",
+   "kind": "proof",
+   "status": "integrated",
+   "deps": [
+    "I07",
+    "S05",
+    "P05"
+   ],
+   "goal": "Prove model.KnowledgeSoundness with the named allowed extractor, complete StateFunction and exact per-round conditional errors.",
+   "hints": "Read the whole KnowledgeSound type before writing the final proof. Quantify arbitrary finite prior malicious coins, P1, arbitrary Aux and P2. Include finite nonempty extractor coins and all rounds.",
+   "accept": "Exact Targets.knowledgeFor named model with no contract changes, guessed equivalence or unproved extraction assumptions.",
+   "sources": [
+    "CONTRACT"
+   ],
+   "track": "main",
+   "result": {
+    "model": "opus/high",
+    "evidence": "evidence/S06/CLOSURE.txt",
+    "module": "Bizook.Capstone.Work.S06",
+    "theorem": "Bizook.Capstone.S06.target P idx decCol prover ca ca2 : S06.Target P idx decCol prover (P01.verifier \u2026) (declaredLedger ca ca2 q P.shape) (R00.chain \u2026) ca ca2 (every P:Params, idx, decoder, prover slot; premises only CodeHyps and C07.DC) = H00 conjunct word for word (target_named, s06_named_model); contract-level knowledgeSound/knowledgeFor (any prover slot) and for P05.bizookModel(CA); RS: rs_discharge mode : RS.discharge (proved from C01/C02/C03/C08/F04, previously only assembled privately in check files), codeHyps_rs, target_rs, knowledgeFor_rs, knowledgeSound_128/knowledgeFor_128 (every RS bundle at GF(2^128)), knowledgeFor_128_rsParams20",
+    "verified": "coordinator: build ok (4013 jobs); audit std axioms (16 decls), no sorry; FrozenCheck clean",
+    "notes": "closed at the slot producers (free verifier/ledger/claim chain versions are false: S05 Lean counterexamples); malicious prover: arbitrary finite nonempty coin type, arbitrary aux, extractor coins Unit reading only the first message; budget facts neither used nor claimed (V03/V04/H00)"
+   }
+  },
+  {
+   "id": "V00",
+   "title": "Generic Query support and distinct-read lemmas",
+   "owner": "z-lean adapter if absent",
+   "kind": "proof",
+   "status": "integrated",
+   "deps": [
+    "I03"
+   ],
+   "goal": "Prove support/cardinality bounds for Query.read, composition and flattened vector reads under the contract's answer-table semantics.",
+   "hints": "Repeated reads count once. Generic lemmas should not depend on Bizook schedules. Compare ArkLib query tracking before implementing new infrastructure.",
+   "accept": "Support-union and cardinality lemmas valid for arbitrary proof strings and branch-dependent queries.",
+   "sources": [
+    "CONTRACT",
+    "ARK-SUMCHECK"
+   ],
+   "track": "main",
+   "result": {
+    "model": "opus/high",
+    "evidence": "evidence/V00/CLOSURE.txt",
+    "module": "Bizook.Capstone.Work.V00",
+    "theorem": "Bizook.Capstone.V00.target : G06R2.V00.Target (lread, card, mono)",
+    "verified": "coordinator: lake build ok; audit std axioms only, no sorry; FrozenCheck clean (readSet rfl-equal to frozen Finset; repeated-read-then-reject example); rejection paths bounded (readSet_subset_of_readsWithin), repeated reads count once, queryComplexity_of_readsWithin bridge for V01",
+    "reuse": "Mathlib only; nothing in z-lean/ArkLib on Review Query; nothing staged"
+   }
+  },
+  {
+   "id": "V01",
+   "title": "Per-round actual verifier query bounds",
+   "owner": "Bizook",
+   "kind": "proof",
+   "status": "integrated",
+   "deps": [
+    "V00",
+    "P01",
+    "P05"
+   ],
+   "goal": "Bound distinct read positions of each proof string for every verifier coin sequence and arbitrary proof array, including rejection paths.",
+   "hints": "Count scalar/response coefficients as well as codeword queries. Do not report oracle sampling alone as total visibility. Flattened vector rows cost all coordinates read.",
+   "accept": "Named model.QueryBound with exact bounds.queries function; no reliance only on intended schedule counts.",
+   "sources": [
+    "CONTRACT"
+   ],
+   "track": "main",
+   "result": {
+    "model": "opus/high",
+    "evidence": "evidence/V01/CLOSURE.txt",
+    "module": "Bizook.Capstone.Work.V01",
+    "theorem": "perRound : V01.perRound M02.readList; target P idx prover \u03ba : V01.Target \u2026 (any prover/ledger); target_named / target_namedCA (P05 named model, declared ledger); queryComplexity_named; per-round readSet_card_le (arbitrary proof strings, accepting AND rejecting paths, repeated positions once); per-kind formulas queries_*/reads_*; sum_schedule_queriesOf = readBound (SPEC \u00a712.2) for every shape; profile checks 5637/7678/9654 (+9757 fallback at 2^24) by decide",
+    "verified": "coordinator: build ok (3710 jobs); audit std axioms (57 theorems), no sorryAx/ofReduceBool; FrozenCheck clean",
+    "notes": "claims read counts only (no verifier work/randomness, not tightness); frozen queriesOf charges switch round s with the NEXT level oracle m_{s+1}\u00b7t_{s+1} (not t_s\u00b7m_s as the task text said)"
+   }
+  },
+  {
+   "id": "V02",
+   "title": "Verify frozen per-round error ledger and nonnegativity",
+   "owner": "Bizook",
+   "kind": "proof",
+   "status": "integrated",
+   "deps": [
+    "S06",
+    "M08",
+    "V02a"
+   ],
+   "goal": "Verify that every contribution in the P05 frozen knowledge/privacy error functions is justified by the closed stage theorem, and prove nonnegativity without redefining those functions.",
+   "hints": "Keep |F| versus |F|-1 and all extra reduction/proximity losses. Distinguish component error from final union/sum bound. No leftover heuristic queryError formula absent a theorem. If a missing term is found, coordinator must reconcile definitions and rebuild affected security theorems before closure; never edit budgets beneath a proved statement.",
+   "accept": "All actual rounds accounted for; error functions are those already declared in P05 or definitionally reconciled by coordinator without altering proof meaning.",
+   "sources": [
+    "CONTRACT",
+    "LOCAL-PROB",
+    "ARK-CODES"
+   ],
+   "track": "main",
+   "result": {
+    "model": "opus/high",
+    "evidence": "evidence/V02/CLOSURE.txt",
+    "module": "Bizook.Capstone.Work.V02",
+    "theorem": "Bizook.Capstone.V02.target P cs ca ca2 : V02.Target \u2026 (declaredLedger ca ca2 q P.shape) (decl by rfl; dom from S03 caseSplit_le_profile using P.adm; just from S04; nonneg for every r from I06 caseSplit_nonneg + dom); target_iff_decl; target_of_decl / target_v02a; target_mode / factor1 / columnUnion at P05 bizookLedger; sumEq (the frozen G06R2.V03.sumEq: sum of declared rows = closed form, every shape/\u2113/|F|, no levels\u2260[] premise) and sumEq_params; s06_of_target, m08_of_target; named_package(_mode) (V02, S06, M08 together at the named slots)",
+    "verified": "coordinator: build ok (4018 jobs); audit std axioms (27 decls), no sorry; FrozenCheck clean (GF(2^128) SM-R rsParams20, GF(2^8) rsParamsS2, both G-4 modes)",
+    "notes": "V02.Target contains decl so it is only true at the declared ledger (not_target_zero: all-zero ledger fails at round \u2113+4); no frozen V02.sumEq exists (it is V03.sumEq: equality only; V03 left with its budget conjunct); dom_free_false (non-admissible badShape) shows dom is false for free shapes \u2014 V02.Target uses it only at P.shape"
+   }
+  },
+  {
+   "id": "V03",
+   "title": "Prove symbolic budgets and admissible-family inequalities",
+   "owner": "Bizook",
+   "kind": "proof",
+   "status": "integrated",
+   "deps": [
+    "V02",
+    "F04"
+   ],
+   "goal": "Prove sum of per-round knowledge errors <= declared budget <1 and privacy error <= declared budget <1 throughout the admissible parameter family.",
+   "hints": "Use exact rational arithmetic and library sum bounds. Admissibility may state degree/domain numeric restrictions but may not simply assume this security conclusion. Fixed field bounds require explicit dimension limits.",
+   "accept": "Targets.budgetsFor named model, with no unresolved numeric premise or vacuous parameter range.",
+   "sources": [
+    "CONTRACT",
+    "MATHLIB",
+    "ZLEAN"
+   ],
+   "track": "main",
+   "result": {
+    "model": "opus/xhigh",
+    "evidence": "evidence/V03/CLOSURE.txt",
+    "module": "Bizook.Capstone.Work.V03",
+    "theorem": "Bizook.Capstone.V03.target P idx prover verifier ca ca2 : V03.Target (sumEq via V02.sumEq_params; budgets: under budgetHyp all eight BoundsValid clauses hold for mkModel \u2026 (declaredLedger \u2026)); budgetHyp_iff_budgetsFor; budgetHyp_iff_card (exact field-size threshold: fieldNum \u2264 (budget \u2212 queryPart)\u00b7|F| \u2227 budget < 1); closedForm_eq (fieldNum/|F| + queryPart), fieldNum_factor1 \u03a3\u03bc_s(n_s+2), fieldNum_columnUnion \u03a3((2^\u03bc_s\u22121)n_s+2\u03bc_s); sufficient-condition and monotonicity lemmas; pow_le_of_nat (kernel-decidable query terms); budgetHyp_of_V04shape/profile; budgets128; target_named/budgets_namedCA/budgets_named",
+    "verified": "coordinator: build ok (4019 jobs); audit std axioms (45 decls), no sorry; FrozenCheck clean; budgetHyp_rsParams20 shows premise satisfiable; budgets_rsParams20 unconditional at GF(2^128) SM-R 2^20; kernel check that V04 budget clauses hold at all smrExps (both tables)",
+    "notes": "numeric premise budgetHyp CANNOT be dropped: frozen admissible shapeN12 has queryPart 79/48 > 1 so budgetHyp fails for every budget (card text \"throughout the admissible family\" false without it); H00/H04 keep budgetHyp as explicit premise; V04 still must prove ShapeAdm/RSLevel/RSAux/TerminalOK per profile and admissibleN; SM-R smr24 under column-union misses 2^-100 (the fallback table uses smr24fb): an H04 instance (columnUnion, smr24) has a false premise"
+   }
+  },
+  {
+   "id": "V04",
+   "title": "Instantiate useful parameter profiles and report costs",
+   "owner": "Bizook",
+   "kind": "proof",
+   "status": "integrated",
+   "deps": [
+    "V03",
+    "V01"
+   ],
+   "goal": "Exhibit useful supported sizes with exact query/error inequalities and identify any desired profile not yet covered by proved bounds. Instantiate specifically at GF128 for the concrete corollary; keep ideal-IOP error/cost data distinct from compiled bytes/security and measured runtime.",
+   "hints": "Use norm_num/rational bounds rather than floating-point approximations as evidence. Query complexity is not wall-clock time; do not claim measured speed or deployed security. Conservative z-lean bound may be enough; compare before demanding sharper theory.",
+   "accept": "Nonempty nontrivial profiles with explicit field/cardinality/domain/leakage assumptions; source and error ledger reproducible.",
+   "sources": [
+    "CONTRACT",
+    "MATHLIB"
+   ],
+   "track": "main",
+   "result": {
+    "model": "opus/xhigh",
+    "evidence": "evidence/V04/CLOSURE.txt",
+    "module": "Bizook.Capstone.Work.V04",
+    "theorem": "v04profile_factor1 : RS.V04profile .factor1 {} smrProfile and v04profile_columnUnion : RS.V04profile .columnUnion {} smrProfileFb (fallback table uses smr24fb at 2^24), default accounting reading A (bound 512); admissibleN_factor1/admissibleN_columnUnion (exact frozen statement via the Lean SM-R rule smrRule mode = line-by-line copy of the SPEC generator, least \u03bb_q in [101,129]); rule_eq_table (\u03bb_q = 101/102/102/102/102 factor 1; 101/102/102/102/103 fallback); grid (19 sizes \u00d7 29 \u03bb_q kernel-checked) \u21d2 noShape (no other N=2^k, 6\u2264k\u226424, has an admissible shape); not_v04general (V04general FALSE, in Lean); minT_spec; budgetHyp128/budgetHyp_of_table; h04_premises (concrete rsParams mode k bundles: N \u2264 2^24, budget 2^-100, budgetHyp); cost_table / ledger_brackets (kernel-computed from interface counters; match SPEC v3.3 \u00a713 and B01)",
+    "verified": "coordinator: build ok (4021 jobs); audit std axioms (82 decls), no sorryAx, no ofReduceBool; FrozenCheck clean",
+    "q4_readings": "v04profile_iff_terminal: card holds iff terminal check holds. Reading A passes (403/262/403/262/403; 405 fallback 2^24); B passes (256/128); C fails (554/578/570 at 2^16/2^20/2^24; 573 fallback) but passes at 2^19 (437) and 2^23 (429)",
+    "costs": "reads 5,637/7,312/7,678/9,288/9,654 (+9,757 fallback 2^24); rounds 31/39/40/48/49; oracle cells 299,008/2,396,160/4,755,456/38,047,744/76,058,624; \u03a3\u03ba\u00b72^100: factor-1 table 0.742/0.588/0.639/0.862/0.932; fallback table 0.743/0.594/0.651/0.959/1.127(FAILS at smr24, passes with smr24fb: 0.696; smr24fb under factor 1: 0.502)",
+    "not_claimed": "any other N or p\u226064; admissibleN beyond p=64, N=2^k, 6\u2264k\u226424; V04general; other rules; reading C; compiled security/bytes/runtime/op counts",
+    "note": "SPEC generator min_t never terminates at 2^12, \u03bb_q=106 (radius 0): genuinely no shape there; Lean rule records inadmissible",
+    "user_decisions_relayed_2026-11-21": "see evidence/HANDOFF_TECH_LEAD.md \u00a729: adapt rust/bizook (IC-1..14) + benchmarks vs Flock/Zook labelling ZK vs non-ZK; Q4 reading A; D-4 later; extend unconditional corollary to every N=2^16..2^24 (needs amended rule (a)); publish \u03bb_q=103 at 2^24; code-generic main theorem; z-lean push after H02 passes (user-authored, protocol-neutral)",
+    "nine_size_extension": "Work/V04All.lean + Work/H04All.lean (evidence/V04All, H04All): coordinator-verified build, std axioms, FrozenCheck clean, in Bizook.lean (4108 jobs). Covers N=2^16..2^24, p=64, both G-4 modes. Delta H02 audit ACCEPT WITH CORRECTIONS (evidence/H02/delta/AUDIT.md, CLOSURE.md); H03 may cite with the listed scope."
+   }
+  },
+  {
+   "id": "H00",
+   "title": "Assemble parameterized same-model capstone",
+   "owner": "coordinator/Bizook",
+   "kind": "proof",
+   "status": "integrated",
+   "deps": [
+    "S01",
+    "S06",
+    "M08",
+    "V01",
+    "V03",
+    "V04"
+   ],
+   "goal": "Prove Bizook.Capstone.Generic.Targets.capstoneFor for the named model over finite characteristic-two fields and admissible codes/parameters using capstone_of_parts.",
+   "hints": "Check all five premises use identical parameters, coins, oracle layout and query program. Assembly itself should be small. Do not prove existence of some unrelated Candidate.",
+   "accept": "Final theorem has only explicit admissible mathematical data as hypotheses (CodeHyps U/INJ/CA/PAD, explicit-decoder condition C07.DC, numeric budget hypothesis; each a concrete code/decoder/numeric condition, never a security conclusion, each with a named producer); all state/simulator/extractor facts are discharged. Concludes capstoneFor plus the named extractor and named simulator targets.",
+   "sources": [
+    "CONTRACT"
+   ],
+   "track": "main",
+   "result": {
+    "model": "opus/xhigh",
+    "evidence": "evidence/H00/CLOSURE.txt",
+    "module": "Bizook.Capstone.Work.H00",
+    "theorem": "Bizook.Capstone.H00.target P idx decCol ca ca2 : H00.Target \u2026 (P00.prover, P01.verifier, R00.chain, M02.psi/canon) \u2014 concludes capstoneFor (mkModel \u2026 (declaredLedger \u2026)) \u2227 named-extractor S06.Target conjunct \u2227 privacyWithFor \u2026 (M03.simOf \u2026); hypotheses exactly CodeHyps, C07.DC, V03.budgetHyp (Adm from P.adm); capstone_of_parts at ONE m = P05.bizookModelCA P idx ca ca2 (rfl): S01.target (completeness, no premise), S06.knowledgeFor (CodeHyps, DC), M08.target .2 (PADHyps from CodeHyps via padHyps_of_codeHyps), V01.target (queries), V03.budgets (budgetHyp); forms: capstone_bizookModelCA/\u2026Model/\u2026Model128 (+ Capstone.Targets.capstoneFor name), RS bundles over any char-2 field (target_rs, capstone_rs: CodeHyps by S06.codeHyps_rs, DC by C07.c07_target; only budgetHyp left); capstone_profile mode k hk idx: NO hypothesis at the V04 exhibited profiles (k \u2208 {16,19,20,23,24}, both G-4 modes, budget 2^-100, budgetHyp from V04.h04_premises)",
+    "verified": "coordinator: build ok (4023 jobs); audit std axioms (21 decls), no sorry/ofReduceBool; FrozenCheck clean (capstone unfolds to IOP.Fulfils \u2227 BoundsValid)",
+    "notes": "GENERIC-code capstone: CodeHyps remains an explicit admissible-data premise; H04 is a one-line corollary (fun _ _ P idx _ _ hB => H00.rs mode P idx hB per worker scratch check)"
+   }
+  },
+  {
+   "id": "H01",
+   "title": "Final upstream dependency and duplicate-proof audit",
+   "owner": "coordinator",
+   "kind": "integration",
+   "status": "integrated",
+   "deps": [
+    "H04"
+   ],
+   "goal": "Confirm all generic work was incrementally integrated into the selected z-lean/ArkLib dependency before downstream consumers; finalize reproducible pins and remove any remaining duplicate staged proof bodies.",
+   "hints": "Existing ArkLib stays ArkLib. Generic unsupported work is z-lean; concrete applications stay here. Do not reset unrelated checkout changes or silently update incompatible dependencies. This is final housekeeping, not permission to postpone upstream integration until H00. Every upstream producer must already be available through the selected reproducible dependency graph before its consumer is released.",
+   "accept": "Single coherent dependency graph, no unintended duplicate maintained theory, default imports cover final theorem and all used modules.",
+   "sources": [
+    "README",
+    "ZLEAN",
+    "ARK-COMPOSE"
+   ],
+   "track": "main",
+   "result": {
+    "model": "coordinator",
+    "evidence": "evidence/H01/HeadlineAudit.lean/.out",
+    "integrated_scope": "Dependency/duplicate audit at current revisions: Bizook.lean aggregator now imports Interfaces, InterfacesRev2, TargetsRev2, TargetsProfiles and ALL 63 Work modules (default lake build: 4106 jobs, succeeds; backup evidence/G06/Bizook.lean.before_h01); #print axioms of 24 headline theorems (H00, H04, S01, S06, M07, M08, V01\u2013V04, I06, I07, P02\u2013P04, C03, C07 incl. not_v04general) = only propext/Classical.choice/Quot.sound; no `declaration uses sorry` / sorryAx anywhere in the default build; text scan of sorry/admit/native_decide/axiom hits only docstrings stating their absence.",
+    "open_duplicates": "generic probability/algebra files staged in /private/tmp/bizook-swarm/z-lean-work (local branch z-tech/generic-probability, unpushed; evidence/upstream_prep) and uncommitted additional staged files (SchwartzZippelFiber, RoundAgreement, BatchRoots, SuffixMaskCube, FiberJointLaw): Bizook keeps verbatim local copies (Generic namespaces in Work/I01, M00, M06, R02, R06, R08, M01, M07) until they are merged upstream and re-pinned; upstream decisions (namespace/placement/headers/open P0 check) are the user's; E01\u2013E04 optional cost proofs not done",
+    "scaffold_notes": "S02/S03/S04/I06 frozen statements are false for arbitrary ledger; closed at declared ledger/slot producers (optional later cleanup to add V02.decl premise); S05 closed at C := R00.chain; generic rev 2 interface is code-generic only for the code record (layout stays LAY-DP/RS)"
+   }
+  },
+  {
+   "id": "H02",
+   "title": "Kernel/dependency and semantic closure audit",
+   "owner": "independent reviewer/coordinator",
+   "kind": "audit",
+   "status": "integrated",
+   "deps": [
+    "H01",
+    "F05"
+   ],
+   "goal": "Build complete default target and audit final theorem's transitive axioms, source hashes, hypotheses, parameter nonvacuity and exact relation/view/query semantics. Audit generic theorem, GF128 corollary without making optional algorithm-cost theorems a prerequisite.",
+   "hints": "Reject sorryAx/custom security axioms, weakened predicates, hidden Boolean restriction, oracle-symbol inflation and unresolved producer assumptions. Recheck after dependency integration, not against earlier logs.",
+   "accept": "Reproducible build/audit evidence and checked final theorem type; every main-track task dependency either integrated or explicitly superseded by a proved stronger result with traceability.",
+   "sources": [
+    "README",
+    "CONTRACT"
+   ],
+   "track": "main",
+   "result": {
+    "model": "opus/max x2 independent audits",
+    "file": "evidence/H02/CLOSURE.md",
+    "verified": "both audits ACCEPT WITH CORRECTIONS (AUDIT.md, r2/AUDIT.md); coordinator reconciled in CLOSURE.md; nine-size extension needs delta H02 before H03 cites it"
+   }
+  },
+  {
+   "id": "H03",
+   "title": "Publish precise capstone boundary and remaining layers",
+   "owner": "coordinator",
+   "kind": "documentation",
+   "status": "integrated",
+   "deps": [
+    "H02",
+    "B01",
+    "B02"
+   ],
+   "goal": "Report final mathematical guarantee, supported parameters, explicit query/error results and separately unproved external layers. Distinguish generic security, concrete instantiation, paper-proved complexity, any separately completed machine-checked cost results, and benchmark correspondence. Label each evidence level explicitly; optional E01-E04 do not block this report or the eprint. Compiled-argument claims require an independently checked compiler application.",
+   "hints": "Do not claim efficient extractor/simulator, malicious-verifier or repeated-session ZK, Merkle/Fiat-Shamir/QROM, Rust refinement, ML-DSA circuit correctness or batching speedups without separate proofs. Update stale status maps.",
+   "accept": "Readers can locate the exact named theorem and reproduce validation; no historical implementation milestone misrepresented as the new capstone.",
+   "sources": [
+    "README",
+    "CONTRACT"
+   ],
+   "track": "main",
+   "result": {
+    "user_decisions_relayed_2026-11-21": "see evidence/HANDOFF_TECH_LEAD.md \u00a729: adapt rust/bizook (IC-1..14) + benchmarks vs Flock/Zook labelling ZK vs non-ZK; Q4 reading A; D-4 later; extend unconditional corollary to every N=2^16..2^24 (needs amended rule (a)); publish \u03bb_q=103 at 2^24; code-generic main theorem; z-lean push after H02 passes (user-authored, protocol-neutral)",
+    "user_decisions_relayed": "see evidence/HANDOFF_TECH_LEAD.md \u00a729: adapt rust/bizook + benchmarks vs Flock and Zook; Q4 reading A; D-4 later; extend unconditional corollary to every N=2^16..2^24 (needs rule amendment: not same method); publish \u03bb_q=103 at 2^24; code-generic main theorem; z-lean push after H02 and user confirmation",
+    "coordination_note": "Two coordinator sessions are active (peer notice). This session stopped its duplicate follow-up workers (SPEC v3.4, COMPARE_ZOOK, COMPARE_FLOCK, IMPL_PLAN) to avoid conflicting writes; the other session owns RUST_ADAPT/SPEC v3.4/\u03bb_q=103/z-lean prep; this session continues H02 audit and H03.",
+    "model": "opus/high",
+    "file": "evidence/H03/BOUNDARY.md",
+    "verified": "coordinator: spot-checked scope wording and checksums; reproduction runs by worker; 16 stale status maps listed in s6 (not yet edited)"
+   }
+  },
+  {
+   "id": "F06",
+   "title": "Publish parameterized characteristic-two target interface",
+   "owner": "Bizook",
+   "kind": "definition",
+   "status": "integrated",
+   "deps": [
+    "F01"
+   ],
+   "goal": "Define general field-valued R1CS Candidate and five contract predicates over a field F with CharP F 2; retain GF128 target names as a concrete specialization.",
+   "hints": "GenericTargets.lean provides the main interface. Finiteness and code-size/admissibility premises belong to the named model. Do not add assumed security fields.",
+   "accept": "Generic target builds and existing GF128 Candidate is definitionally usable at that interface; no security theorem claimed.",
+   "sources": [
+    "CONTRACT",
+    "MATHLIB"
+   ],
+   "result": {
+    "evidence": "evidence/capstone-scope-update-2026-11-19/",
+    "scope": "Generic target definitions; no new protocol security proof",
+    "validation": "lake build Bizook.Capstone.Targets passed; compatibility audit and full build recorded separately"
+   },
+   "track": "main"
+  },
+  {
+   "id": "F07",
+   "title": "Audit and lift foundational adapters to generic parameters",
+   "owner": "z-lean reusable adapters / Bizook specialization",
+   "kind": "proof",
+   "status": "integrated",
+   "deps": [
+    "F06",
+    "F02",
+    "F03"
+   ],
+   "goal": "Check every integrated foundational result used by the general theorem for accidental GF128 restrictions; provide generic versions or prove specialization bridges.",
+   "hints": "Preserve existing evidence/status. Reuse proofs already generic; do not duplicate or silently claim a concrete theorem is universal. Track characteristic/cardinality and square/rectangular indexing assumptions.",
+   "accept": "Generic relation/padding/probability prerequisites available under explicit hypotheses; all required lifts registered and discharged before G05.",
+   "sources": [
+    "CONTRACT",
+    "ZLEAN",
+    "ARK-R1CS"
+   ],
+   "result": {
+    "model": "opus/high",
+    "evidence": "evidence/F07/AUDIT.md, CLOSURE.txt",
+    "module": "Bizook.Capstone.Work.F07",
+    "verified": "coordinator: lake build ok (2137); 101 axiom lines std only, no sorryAx (grep hits were names containing \"Error\"); FrozenCheck clean; GF128 targets rfl-equal to generic at Field128; generic wrappers rfl-equal to concrete; pullback transfers take source properties as premises",
+    "hashes": "GenericTargets.lean d2963614...; Targets.lean c7be603f...",
+    "notes_for_G05": [
+     "named model must carry [Fintype F][DecidableEq F] and field-size admissibility (2 < card F where it matters, shown necessary: F05 nonbit false over GF(2))",
+     "F07a (coordinator): decide permanent home of pullback transport layer (Review/ProofTargets or shared interface module)",
+     "F07b optional: card F = 2^finrank if G05 parameterizes by extension degree",
+     "F08 optional: rect->square re-encoding only if G05 needs rectangular inputs",
+     "affine model: Candidate -> affine only (pin_required)"
+    ]
+   },
+   "track": "main"
+  },
+  {
+   "id": "E00",
+   "title": "Freeze efficiency requirements and classify B0",
+   "owner": "coordinator/research reviewer",
+   "kind": "gate",
+   "status": "integrated",
+   "deps": [
+    "G02"
+   ],
+   "goal": "Record parameterized communication, field-cell query, round, prover/verifier work and extractor/simulator cost requirements for the intended efficient construction; compare B0 and the recursive route.",
+   "hints": "Read SCOPE_UPDATE.txt. B0 sends full witness-length coefficient vectors. Treat it as base case/reference unless its final role meets explicit intended efficiency requirements. Do not impose accidental Rust details; account for public matrix access, setup and online costs. This remains a design gate: require explicit formulas and a credible algorithmic route, not completed Lean cost instrumentation. B01 discharges the paper complexity analysis; E01-E04 are optional.",
+   "accept": "Concrete cost acceptance criteria and B0 role recorded; G03 cannot close on proof convenience alone. Differences from benchmarked backend identified.",
+   "sources": [
+    "CONTRACT",
+    "ARK-R1CS",
+    "ZOOK-PAPER"
+   ],
+   "result": {
+    "model": "opus/xhigh",
+    "evidence": "evidence/E00/E00.md v2 (sha cdfb6cba\u2026); review evidence/E00_review/REVIEW.md",
+    "b0_role": "base case / reference (zero-level point of recursive family); fails read/terminal/verifier/GF128 criteria (reads linear in witness length)",
+    "criteria": "FC-0..FC-12; decisive FC-2, FC-3, FC-7",
+    "open": [
+     "D-1 B0 classification",
+     "D-2 full-mask vs small-mask ZK for levels",
+     "D-3 GF128 thresholds",
+     "D-4 BW decoder sufficiency",
+     "D-5 sparse matrix index model data vs setup",
+     "U-E3/U-E4 unverified: code-switching soundness in unique decoding, interleaved proximity factor"
+    ],
+    "preparatory": {
+     "independent_review": "evidence/E00_review/REVIEW.md: ACCEPT WITH CORRECTIONS (M1-M8); revision by E00 author in progress",
+     "note": "D-1..D-5 and thresholds remain PROPOSALS; recursive ledger unproved",
+     "smallmask": "bizook-6b -> evidence/G03_smallmask/",
+     "tech_lead": "fable/medium -> evidence/G03_decisions/DECISIONS.md"
+    },
+    "user_decisions_relayed": "D-2 small masks (1+o(1)); D-3 thresholds accepted (terminal<=512, error<=2^-100, >=32x reads vs B0 from 2^20, N<=2^24; recompute under small masks). Relayed via bizook-6b, not first-hand.",
+    "integrated_scope": "efficiency CRITERIA (FC-0..FC-12, formulated for B01 paper discharge), cost-measure separation, B0 role (D-1: base case/reference baseline, never the final), delta list vs rust/bizook (D1..D24), thresholds (D-3: terminal<=512, error<=2^-100, >=32x fewer reads than B0 from N=2^20, N up to 2^24) accepted by the user (relayed via bizook-6b). D-4 (explicit decoder) and D-5 (sparse index = model data) adopted per technical-lead recommendation. D-2: user chose SMALL MASKS, which supersedes E00 full-mask numbers.",
+    "NOT_integrated_as_facts": "all profile numbers/ratios (8.2/98.6/1283 x reads etc.) are ILLUSTRATIVE paper counts for the full-mask reference design under an UNPROVED error ledger (SPEC T1-T4, no-column-factor via ArkLib mcaError_interleaved_eq + bridges); must be recomputed under the small-mask design; FC-11 cannot be claimed met until proved + V04 numerics on the frozen layout",
+    "reviewed": "independent review accept-with-corrections, M1-M8 applied by author (E00_review)",
+    "open_after_integration": [
+     "U-E2 small-mask design",
+     "U-E3/U-E11/U-E12 (SPEC T1-T4)",
+     "U-E13 factored reshape",
+     "SPEC misquotes E00 v1 read counts (8,611/1,049,388 vs 8,610/1,049,378) and O(K1) reshape cost claim \u2014 for SPEC owner"
+    ]
+   },
+   "track": "main"
+  },
+  {
+   "id": "E01",
+   "title": "Define mathematical cost model and algorithm instrumentation",
+   "owner": "z-lean generic cost tools / Bizook instance",
+   "kind": "definition",
+   "status": "open",
+   "deps": [
+    "G06",
+    "E00"
+   ],
+   "goal": "Specify field-operation, memory/query, encoding/decoding and matrix-processing costs for actual algorithms with size parameters and setup/online separation.",
+   "hints": "Reuse existing cost machinery if practical. Executable does not imply efficient. Primitive cost hypotheses are explicit and later discharged for selected codes. Avoid hardware-instruction claims.",
+   "accept": "Cost semantics and semantics-preserving instrumented algorithm interfaces build; no claimed asymptotic bounds assumed as fields.",
+   "sources": [
+    "ZLEAN",
+    "ARK-R1CS",
+    "CONTRACT"
+   ],
+   "track": "optional-formal-cost"
+  },
+  {
+   "id": "E02",
+   "title": "Prove prover/verifier communication and work bounds",
+   "owner": "Bizook / reusable recurrences in z-lean",
+   "kind": "proof",
+   "status": "open",
+   "deps": [
+    "E01",
+    "P04",
+    "S01",
+    "V01"
+   ],
+   "goal": "Prove operation-count and communication/proof-length bounds for the selected construction, including recursive reduction and terminal size if used.",
+   "hints": "Count all full coefficient messages and matrix input reading. Derive recurrences rather than borrowing Rust formulas. Retain field/code/security parameters and explicit primitive costs.",
+   "accept": "Bounds satisfy E00 and are tied to actual algorithm semantics; all assumptions have producer proofs. No query-bound-to-runtime inference.",
+   "sources": [
+    "CONTRACT",
+    "ZLEAN",
+    "ARK-CODES"
+   ],
+   "track": "optional-formal-cost"
+  },
+  {
+   "id": "E03",
+   "title": "Prove explicit extraction and simulation efficiency",
+   "owner": "Bizook / reusable algorithms in z-lean",
+   "kind": "proof",
+   "status": "open",
+   "deps": [
+    "E01",
+    "I04",
+    "S06",
+    "M03",
+    "M08"
+   ],
+   "goal": "Prove chosen explicit extractor and simulator agree with security witnesses and satisfy stated operation bounds under the algorithm cost model.",
+   "hints": "Review contract permits arbitrary functions but this delivery does not accept exhaustive satisfiability extraction. Noncomputable choice may support analysis, not the claimed efficient implementation. Specify input length and oracle access costs.",
+   "accept": "Named algorithms with proved access/semantics and cost bounds; no hidden search or unimplemented primitive. Security contract unchanged; efficiency established separately.",
+   "sources": [
+    "CONTRACT",
+    "ARK-CODES",
+    "ARK-COMPOSE"
+   ],
+   "track": "optional-formal-cost"
+  },
+  {
+   "id": "H04",
+   "title": "Specialize generic capstone to GF128 and concrete codes",
+   "owner": "Bizook",
+   "kind": "proof",
+   "status": "integrated",
+   "deps": [
+    "H00",
+    "V04"
+   ],
+   "goal": "Instantiate the parameterized theorem at Field128 and the chosen concrete code/parameters, discharging every algebraic, rank, proximity and numeric hypothesis.",
+   "hints": "Use existing GF128 Targets names for the corollary. Generic code assumptions must describe concrete properties, not assume full protocol security. Preserve useful nonvacuous profiles.",
+   "accept": "Concrete named-model capstone with no unresolved abstract code or field hypotheses; exact inherited error/query formulas.",
+   "sources": [
+    "CONTRACT",
+    "MATHLIB",
+    "ZLEAN"
+   ],
+   "track": "main",
+   "result": {
+    "model": "opus/high",
+    "evidence": "evidence/H04/CLOSURE.txt",
+    "module": "Bizook.Capstone.Work.H04",
+    "theorem": "Bizook.Capstone.H04.target mode : H04.Target mode (slot families = producer definitions P00.prover, P01.verifier, C07.decColRS, R00.chain, M02.psi, M02.canon) \u2014 frozen premises only (p+q \u2264 2^24, knowledgeBudget = 1/2^100, V03.budgetHyp; the first two unused by the proof); body \u2192 H00.rs; profile mode k hk idx: NO premise at the V04 exhibited profiles (p = 64, q = 2^k \u2212 64, k \u2208 {16,19,20,23,24}, both G-4 modes); corollary_bizookModel128 / corollary_profile / capstone_profile128: capstoneFor \u2227 named extractor (EB with C07.decColRS) \u2227 named simulator (P05.bizookSim = M03.simOf) in the one model P05.bizookModel128 P idx mode",
+    "verified": "coordinator: build ok (4024 jobs); audit std axioms (12 decls), no sorry/ofReduceBool; FrozenCheck clean",
+    "covers": "exhibited profiles only without premise; elsewhere budgetHyp is a premise; N \u2264 2^24 explicit clause; p \u2260 64 / non-power-of-two N not claimed; RS instance over GF(2^128) with C07 Berlekamp\u2013Welch decoder; Q4 accounting = parameter (default reading A; B also passes; C fails at 2^16/2^20/2^24); no cost/timing claims",
+    "nine_size_extension": "Work/V04All.lean + Work/H04All.lean (evidence/V04All, H04All): coordinator-verified build, std axioms, FrozenCheck clean, in Bizook.lean (4108 jobs). Covers N=2^16..2^24, p=64, both G-4 modes. Delta H02 audit ACCEPT WITH CORRECTIONS (evidence/H02/delta/AUDIT.md, CLOSURE.md); H03 may cite with the listed scope."
+   }
+  },
+  {
+   "id": "B00",
+   "title": "Draft theorem-to-implementation correspondence and delta report",
+   "owner": "coordinator / implementation reviewer",
+   "kind": "audit",
+   "status": "integrated",
+   "deps": [
+    "G03"
+   ],
+   "goal": "After construction freeze, map the benchmarked implementation to the selected relation, transcript, masks, codes, parameters and compiled layer. Identify mismatches and required implementation changes early.",
+   "hints": "This is a preparation/review task, not final benchmark approval or full Rust verification. Pin source revisions. Existing recursive-backend timings do not automatically apply to B0 or a changed protocol. B02 validates the final correspondence after H04.",
+   "accept": "Versioned mapping and explicit delta list, with an owner and resolution plan for each mismatch. Unresolved differences are recorded; this task alone does not license benchmark claims.",
+   "sources": [
+    "CONTRACT",
+    "README"
+   ],
+   "track": "main",
+   "result": {
+    "model": "sonnet/medium",
+    "evidence": "evidence/B00_draft/B00_DRAFT.md v0.2 (sha 281b1297\u2026) against SPEC v3.2 (425ca711\u2026) and E00 v2 (cdfb6cba\u2026)",
+    "integrated_scope": "versioned correspondence map + delta list D1-D31 (E00 numbering preserved) with owner and resolution plan per row; unresolved differences recorded; NO benchmark claim licensed (B02 final validation after H04+B01)",
+    "verified": "coordinator spot-checked sha256 and 5 rust/bizook file:line citations (protocol.rs:73/328/349, field.rs:60, code.rs:13 consistent with the described items); draft not read end-to-end by author after scripted edits; independent review not done",
+    "key_findings": "Rust = full-mask construction (8 extra full-length mask columns), unmasked folds, no terminal blinder/gamma, level-0 high pads only (level 1 none), fixed 2-stage schedule with 650-cell terminal, flat (non-exact) reshape fails FC-7, unsalted leaves (D30), no R1CS front end, no extractor/simulator/decoder",
+    "unverified": [
+     "D1 C++ frontend R1CS reduction",
+     "D22 credential numbers attribution",
+     "D15 272,719 mults",
+     "zook/zlock/comparisons/zkgolf not inspected"
+    ]
+   }
+  },
+  {
+   "id": "E04",
+   "title": "Audit optional machine-checked algorithm cost results",
+   "owner": "independent reviewer/coordinator",
+   "kind": "audit",
+   "status": "open",
+   "deps": [
+    "E02",
+    "E03",
+    "H02"
+   ],
+   "track": "optional-formal-cost",
+   "goal": "Audit the separate formal cost theorems and their agreement with the final security algorithms. Publish this optional result when ready without gating the main capstone report or eprint.",
+   "hints": "Check exact theorem types, operation primitives, semantics agreement, source revisions and transitive axioms. State explicitly that abstract operation counts are not measured wall-clock time or full Rust verification.",
+   "accept": "Reproducible build and axiom audit of E02/E03, explicit primitive costs and discharged concrete hypotheses, with no inflated claims about runtime.",
+   "sources": [
+    "README",
+    "CONTRACT"
+   ]
+  },
+  {
+   "id": "B01",
+   "title": "Establish paper-level algorithm complexity bounds",
+   "owner": "protocol researcher / independent reviewer",
+   "kind": "analysis",
+   "status": "integrated",
+   "deps": [
+    "E00",
+    "G04",
+    "P04",
+    "I04",
+    "M03"
+   ],
+   "track": "main",
+   "goal": "Give explicit algorithms and a reviewed mathematical complexity derivation for prover, verifier, extractor and simulator, plus communication and rounds. Tie the analysis to the algorithms used by the security proof; Lean operation-count instrumentation is optional.",
+   "hints": "Draft alongside G03/G04, then finalize against published algorithm definitions. Count matrix input access, setup/online work, encoding/decoding, full-vector terminals, and randomness. State worst-case versus expected bounds and dependencies on success probability or security parameters. Discharge primitive cost assumptions for GF128 profiles. Do not use exhaustive satisfiability search, noncomputable choice, executability alone, or query counts alone as an efficiency argument.",
+   "accept": "Versioned pseudocode/definition mapping and reviewed derivations meeting E00, including explicit extractor/simulator algorithms and agreement with the security witnesses. Clearly label these as paper proofs rather than machine-checked runtime bounds. Unproved complexity claims remain unclaimed.",
+   "sources": [
+    "README",
+    "CONTRACT",
+    "ARK-CODES",
+    "ZOOK-PAPER"
+   ],
+   "result": {
+    "model": "opus/xhigh author; opus/max independent review (accept with corrections R1\u2013R7 + O1\u2013O4 applied in v1.1)",
+    "evidence": "evidence/B01/B01.md v1.1 (sha 335d4a93\u2026), costs_check.py/.out; review evidence/B01_review/REVIEW.md",
+    "integrated_scope": "PAPER-level complexity derivations (labelled as paper proofs, NOT machine-checked runtime bounds): versioned pseudocode for prover/verifier/extractor/simulator mapped to Lean (P00,P01,M02,M03,C07,I04); closed forms for proof length, reads, rounds, prover/verifier/extractor/simulator work at the EXHIBITED sizes N=2^16/2^19/2^20/2^23/2^24 only (E00 interval form N \u2264 N_max NOT met); verifier total \u0398(N+nnz) (no sublinear claim; proof-dependent part independent of N under the condition of R2); extractor Berlekamp\u2013Welch cubic (polynomial, infeasible at 2^24), Gao quadratic cited; no compiled bytes/wall-clock/Rust numbers",
+    "verified": "coordinator re-ran costs_check.py (deterministic, ALL B01 CHECKS PASSED); independent reviewer reproduced all numbers (125 + 67 checks, 0 mismatches), mapping to Lean verified",
+    "fc_status": "met independent of ledger: FC-0,1,2(a),4,5,6,8,10,12; at exhibited sizes using unproved-ledger query counts: FC-2(b),3,7 (FC-3 depends on Q4); FC-9 except Classical.choice clause (D-4); FC-11 NOT claimed met",
+    "prover_totals_v1_1": "3,369,923 / 63,712,330 / 1,180,585,025 field mults (online, plus 2\u00b7nnz) at 2^16/2^20/2^24",
+    "open": "D-4 computable decoder in Lean (user/policy); Q4; ledger proof (V02\u2013V04, S06, H04); optional E01\u2013E04"
+   }
+  },
+  {
+   "id": "B02",
+   "title": "Validate final benchmark-to-theorem correspondence",
+   "owner": "coordinator / implementation reviewer",
+   "kind": "audit",
+   "status": "integrated",
+   "deps": [
+    "B00",
+    "H04",
+    "B01"
+   ],
+   "track": "main",
+   "goal": "Resolve the correspondence delta list against the final proved GF128 construction and measured implementation. Adapt implementation or withhold mismatched benchmark numbers.",
+   "hints": "Check the same relation, transcript, masks, codes, dimensions and achieved security assumptions/losses. Pin theorem and implementation revisions. Reference tests support correspondence but do not prove Rust machine semantics. Separate ideal IOP claims, compiler assumptions and empirical timings.",
+   "accept": "Versioned final correspondence report, resolved implementation changes and appropriate reference/benchmark checks. Any withheld numbers and remaining external assumptions are explicit. Formal cost tasks E01-E04 are not prerequisites.",
+   "sources": [
+    "README",
+    "CONTRACT"
+   ],
+   "result": {
+    "model": "opus/xhigh",
+    "evidence": "evidence/B02/B02.md v1.0 (sha d1ae8718\u2026), checks/",
+    "integrated_scope": "Benchmark-to-theorem correspondence audit; route chosen: WITHHOLD (no existing Rust benchmark number may be reported alongside the theorem: the crate proves a different relation (linear-form opening on a committed vector + product triples + GF(2^16) membership, not R1CS) with 8 full-length mask columns, unmasked folds, high pads at level 0 only, fixed two-stage schedule with ~N/128 clear terminal, flat reshape/dense kernel, unsalted leaves, no extractor/simulator/decoder; 110-bit figure is its own unproved accounting). Delta rows D1\u2013D31 resolved + D32\u2013D36 added: 3 match (D4,D7,D29), 23 fixable by implementation change (listed as IC-1..IC-14, not made), 6 need theorem/compiler/frontend-side work (D1,D16\u2013D19,D33), 4 n/a. Previously unverified attributions now checked from source: D1 (credential driven by GordieHowe GKR/batch/packing frontend, not R1CS), D15 (accumulate_points = 272,719 mults at credential shape), D22 (complete-credential figures combine GKR frontend + bizook3 + masked zo0k backend over F_q; bizook3 = 151,876 of 315,132 bytes; headline times disagree across sources: README 472 ms, RESULTS 476.5 ms, log 497.0 ms; 472 ms in no log), D23. New: D32 (Lean code on \u03b2_d+span(\u03b2_<d); Rust offset x^64 at every level \u2014 Rust code not in the theorem code family), D33 (GF(2^128) corollary uses noncomputable unspecified basis; explicit-basis instance reachable since V04.budgetHyp128 holds for any bundle with a V04 table shape).",
+    "checks": "cargo test --offline --locked --release 23/23 (self-consistency only); read-only probe of crate layout reproduces 151,876 B / 4,940 cells / 272,719 mults; lake env lean on H04 scratch exit 0 std axioms; no benchmarks or Lean builds run; crate files byte-identical",
+    "paper_may_say": "H04 theorem and scope; V04 ideal-IOP errors and field-cell costs (Lean); B01 counts (paper proofs); compiled security NOT claimed (needs salted leaves at every oracle + checked compiler theorem); at most one sentence calling bizook3 a related different experimental protocol, no numbers in the body",
+    "paper_may_not_say": "any Rust/credential timing, byte, read, round or security figure as a property of the construction (151,876 B, 20/4/2 ms, 4,940 cells, 12 rounds, 110 bits, 472/476.5 ms); \"implemented and benchmarked\"; Rust tests validate the construction; credential benchmark measures Bizook; sublinear verification; measured extraction; compiled security",
+    "caveats": "TWO B02 writers overlapped on evidence/B02/B02.md (another writer\u2019s earlier B02.md, sha c88d353f\u2026, was overwritten before it was seen; its contents are lost): single-run re-check advisable; no independent review of B02 yet",
+    "spec_followups": [
+     "SPEC \u00a719.1 still says profile results depend on an open factor-1 bridge \u2014 now discharged in Lean (C03)",
+     "SPEC \u00a717 salt estimate ~0.6k at 2^20 vs formula 817",
+     "B01 cites SPEC v3.3.1 as 2441586a; current is 7537f378",
+     "DESIGN.md stage timings (8.4/8.3 ms) vs logged (8.306/8.071 ms)"
+    ],
+    "user_decisions_relayed_2026-11-21": "see evidence/HANDOFF_TECH_LEAD.md \u00a729: adapt rust/bizook (IC-1..14) + benchmarks vs Flock/Zook labelling ZK vs non-ZK; Q4 reading A; D-4 later; extend unconditional corollary to every N=2^16..2^24 (needs amended rule (a)); publish \u03bb_q=103 at 2^24; code-generic main theorem; z-lean push after H02 passes (user-authored, protocol-neutral)"
+   }
+  },
+  {
+   "id": "V02a",
+   "title": "Declare the per-round error ledger (data) before the named model",
+   "owner": "Bizook",
+   "kind": "definition",
+   "status": "integrated",
+   "deps": [
+    "G06"
+   ],
+   "goal": "Declare the frozen per-round knowledge-error ledger kappa_r (rational, nonnegative, independent of the statement) and the correlated-agreement counts as ledger data/parameters against the Bizook.Bsm2 interfaces, so that P05 can build the named model with bounds without depending on V02/S06. Splits the declaration out of V02 to break the semantic cycle P05 -> V02 -> S06 -> P05.",
+   "hints": "Declaration only: no verification of nonnegativity or budget inequalities (those stay in V02/V03). G-4 (column-factor fallback) is a ledger parameter; CA counts e_s are parameters discharged by C03/C06. Use SPEC v3.3 section 8 ledger forms; do not embed security conclusions.",
+   "accept": "Ledger declaration elaborates against the frozen interfaces with no sorry/axioms and matches SPEC section 8 forms and the G06 draft V02a target; P05 consumes it.",
+   "sources": [
+    "README",
+    "CONTRACT"
+   ],
+   "track": "main",
+   "result": {
+    "model": "sonnet/medium",
+    "evidence": "evidence/V02a/CLOSURE.txt",
+    "module": "Bizook.Capstone.Work.V02a",
+    "verified": "coordinator: lake build ok; audit std axioms only; FrozenCheck clean (V02.decl by rfl with frozen G06R2.declaredLedger; mkModel accepts it; S06.Target elaborates); SM-R 2^20 exact sum = V03.closedForm; log2 -100.644858 (factor 1) / -100.617666 (column-union) match SPEC",
+    "scope": "declaration only (profile column of SPEC \u00a78.3; case-split column as reference data); nonnegativity/dom/just/budget stay V02/V03; CA counts are parameters (C03/C06)"
+   }
+  }
+ ],
+ "scope_update": "SCOPE_UPDATE.txt (preserve existing integrated evidence; broaden through F06/F07)",
+ "delivery_roots": {
+  "main": "H03",
+  "optional-formal-cost": "E04"
+ }
+}

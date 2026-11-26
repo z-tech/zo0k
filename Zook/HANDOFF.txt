@@ -1,0 +1,271 @@
+Zook proof handoff: concrete components, then the shared IOP capstone
+
+Read this file before changing a definition to make a proof easier. The active
+specification is Review/IOPContract.lean. Review/ProofTargets.lean adds protocol
+data and typed goals without assuming security. Zook/ComponentTargets.lean,
+Zook/ReferenceTargets.lean and Zook/ContractTargets.lean name UNPROVED
+propositions. They are not completed
+protocols, security certificates, or replacement contracts.
+
+FIRST PROFILE
+
+ComponentTargets.Parameters specializes the existing reference model to finite
+indices and Reed--Solomon codes. Main messages have mainLength coefficients;
+mainRandomness top coefficients hide them. The same construction uses
+maskLength and maskRandomness for mask messages. Domain points are explicit
+functions from Fin mainDomain / Fin maskDomain into the field.
+
+Admissible fixes the existing corrected MaskWeights.fixed convention:
+  - 2 is nonzero in the field, and the sumcheck has at least one round;
+  - main/mask message lengths are positive;
+  - coefficients is at least 3 and at least maskLength;
+  - each full coefficient vector fits within its evaluation domain;
+  - positive per-code query counts do not exceed the respective randomness;
+  - evaluation points are distinct and nonzero in each domain.
+These conditions are explicit component hypotheses, not a cryptographic
+security profile. They do not yet account for combined or adaptive query reuse.
+Do not use this profile for Bizook: its characteristic-two masks are different.
+The bound 3 comes from the ACTUAL old honestRound: two multilinear folds are
+multiplied, giving degree at most 2 in the current variable. It is not the cubic
+Bizook R1CS polynomial. Adding a cubic term later requires changing this bound.
+
+DEFINITION AND PROOF RULES
+
+1. Keep the target definitions unchanged unless a concrete counterexample shows
+   a modelling error. Record that counterexample and explain any correction.
+2. Put actual proofs in new files; import the target module. Use theorem names
+   suggested below, with explicit Admissible hypotheses as needed.
+3. No sorry, admit, custom axioms, or security conclusions supplied as instances.
+   No constant-True relation, empty randomness, or vacuous error-one capstone.
+4. A theorem that only packages the five common security properties is mechanical
+   assembly. It must not be presented as a proof of those properties.
+5. Preserve the existing namespace and real R1CS relation. Do not replace
+   Zook.R1CS.Sat with an easier relation or with acceptance itself.
+
+AVAILABLE RESULTS: REUSE THESE
+
+Zook/Basic.lean:
+  dot_add_left, dot_smul_left, dot_add_right, dot_smul_right.
+Zook/Encoding.lean:
+  ZKEnc.encode_add_smul and ZKEnc.foldWord_encodeInt.
+Zook/Base.lean:
+  Base.complete already proves honest acceptance of Construction 7.2.
+Zook/Instances/Base.lean:
+  Base.ior_complete proves completeness in the older internal IOR model.
+Upstream/Lift.lean:
+  Property transfer along a proved Encoding, conditional on an already-proved
+  source protocol property. These theorems do not construct an R1CS reduction.
+
+COMPONENT TASKS AND ACCEPTANCE CRITERIA
+
+All C01--C06 and S01--S04 theorems are profile-guarded. For example, the exact
+first theorem statement, inside namespace Zook.Targets, should have the form:
+
+  theorem main_encoding_injective {F : Type} [Field F]
+      (p : Parameters) (dom : Fin p.mainDomain → F)
+      (maskDom : Fin p.maskDomain → F) (h : Admissible p dom maskDom) :
+      MainEncodingInjectiveTarget p dom
+
+Use the analogous target and same explicit profile/domain hypotheses for the
+other component theorems; code-privacy theorems additionally require [Fintype F].
+CombinedHonestAcceptanceTarget also takes [DecidableEq F]. Do not try to prove
+these targets for an arbitrary repeated or zero-containing domain.
+
+C01/C02 -- RS coefficient recovery
+Targets: MainEncodingInjectiveTarget and MaskEncodingInjectiveTarget.
+Suggested file: Zook/Proofs/ReedSolomon.lean.
+Suggested theorem names: main_encoding_injective, mask_encoding_injective.
+Use a polynomial of degree below messageLength+randomness. Distinct evaluation
+points and domain size at least this coefficient count imply uniqueness.
+Acceptance: prove injectivity of the ENTIRE pair (message, randomness), using
+the actual mainCode/maskCode definitions, not a separately assumed encoding.
+
+C03/C04 -- RS perfect fixed-set privacy
+Targets: MainCodePrivacyTarget and MaskCodePrivacyTarget, with [Fintype F].
+Same suggested proof file; names main_code_privacy and mask_code_privacy.
+For a set S with |S| <= randomness, the top-coefficient evaluation map has full
+row rank: the Vandermonde part uses distinct points, and multiplication by
+point^messageLength is invertible because points are nonzero. Show every
+evaluation vector has the same number of randomness preimages. Use that count
+to construct the message-independent distribution required by ZKEnc.IsZK.
+Acceptance: actual IsZK ... 0 statements, not merely a rank lemma or an assumed
+simulator. This settles fixed-set code privacy only; adaptive joint privacy is
+still a later task. ZKEnc.Prop_3_19 is currently a definition, not a usable proof.
+
+C05/C06 -- RS distance
+Targets: MainDistanceTarget and MaskDistanceTarget.
+Same suggested proof file; names main_distance and mask_distance.
+Count roots of the nonzero difference polynomial. The specified bound is
+1 - (messageLength+randomness-1)/domainSize, with real division as in relDist.
+Acceptance: the bound applies to every distinct coefficient pair and actual
+encoded words. Do not substitute a distance hypothesis for the proof.
+
+S01 -- Construct honest sumcheck coefficient messages
+Target: HonestMessagesTarget; this is the existing Sumcheck.HonestExists.
+Suggested file: Zook/Proofs/SumcheckHonest.lean.
+Suggested name: honest_messages_exist.
+Expand Sumcheck.honestRound as a polynomial in its current variable. Its mask
+part has degree below maskLength and the folded product has degree at most 2.
+Construct a coefficient vector of length coefficients with zero padding.
+Prove evaluation equality for every field element and the required encoded
+mask/mu fields. Do not choose messages using an unproved existence assumption.
+Acceptance: an explicit coefficient construction plus the stated existence
+theorem. A noncomputable choice from existence alone is not an executable prover.
+
+S03 -- Prove round causality
+Target: HonestRoundCausalityTarget.
+Same suggested proof file; name honest_round_causal.
+Unfold pt: earlier coordinates use gamma, the current coordinate uses the
+polynomial argument, and later coordinates use the Boolean suffix. Prove the
+equality from equal epsilon and equal gamma before j.
+Acceptance: the target function equality, AND a separate causality theorem for
+the explicit coefficient construction from S01 before using it in a prover.
+Equality as functions on a finite field alone does not identify coefficient
+vectors of unrestricted degree, so do not infer the latter without proof.
+
+S02 -- Sumcheck completeness and relation preservation
+Target: SumcheckCompletenessTarget; this is the existing Sumcheck.Complete.
+Suggested file: Zook/Proofs/SumcheckComplete.lean.
+Suggested name: sumcheck_complete.
+Dependencies: the concrete definitions, folding linearity, and char != 2.
+Prove the initial Boolean sum, each telescoping step, and the final folded
+relation. Track the old-mask term with the exact 2^(-j-1) / 2^(-k) weights.
+Acceptance: both halves of Sumcheck.Complete. Verifier-check consistency alone
+does not establish the target relation. The paper-weight variant has a recorded
+counterexample and is not interchangeable with MaskWeights.fixed.
+
+S04 -- Combine sumcheck with the existing terminal completeness theorem
+Target: CombinedHonestAcceptanceTarget.
+Suggested file: Zook/Proofs/CombinedComplete.lean.
+Suggested name: combined_honest_acceptance.
+Dependencies: the theorem completing S02 and existing Base.complete.
+Use S02's accepted checks to simplify Sumcheck.verify, and its output relation
+to apply Base.complete to the exact outInst/outOrc/outWit values.
+Acceptance: Thm1.Accepts for the concrete honest terminal messages in the target.
+This is reference acceptance, not yet IOPContract.IOP.Complete.
+
+PROTOCOL CONSTRUCTION: REQUIRED BEFORE P01--P06
+
+Suggested implementation files:
+  Zook/Protocol/Layout.lean
+  Zook/Protocol/Queries.lean
+  Zook/Protocol/Honest.lean
+  Zook/Protocol/R1CSReduction.lean
+  Zook/Protocol/Model.lean
+These files are future work; no protocol value is supplied by this scaffold.
+Zook/ReferenceTargets.lean already fixes the reference data and exact goals:
+
+  A01 LayoutAgreementTarget: k+3 rounds, a bijection between each scalar Cell and
+      an actual proof-string address, correct message round and decoded value.
+  A02 ChallengeAgreementTarget: a bijection of full challenges and equality of
+      prefixes in BOTH directions. Raw early challenges cannot reveal future
+      reference challenges through an oversized random message.
+  A03 CoinAgreementTarget: a bijection onto the independent sumcheck and base
+      coin vectors. Supply their finite uniform distributions when using it.
+  A04 QueryAgreementTarget: the exact Query.run read set, for ALL proof strings,
+      agrees with expectedRead. All explicit scalar fields are included.
+  A05 DecisionAgreementTarget: the actual decision equals Thm1.Accepts after
+      decoding the same proof strings and challenges.
+  A06 HonestAgreementTarget: source encoding, Sumcheck.IsHonest, Base.honest1
+      and Base.honest2 agree with the actual honest execution.
+
+The reference timeline is initial source/masks/mu then epsilon; each round's
+coefficient vector then its gamma; base masks/targets then combination gamma;
+full response coefficients then sampled query positions. Source oracles are
+ReferenceProof data, never SourceInstance/public-statement data. The source
+witness in this reference component includes encoding randomness already
+chosen; the full R1CS construction must generate and bind fresh source encoding.
+It is not enough to prove A01--A06 and then assume that freshness.
+
+First provide an explicit scalar-symbol layout for the existing sumcheck/base
+transcript and prove the serializer/decoder roundtrips. Every field element is
+one symbol. An interleaved symbol with 2^k coordinates must account for all of
+those scalar coordinates. Initial source oracles, mask oracles, fully read
+sumcheck coefficients, mu values and terminal coefficient vectors must appear
+at their actual positions and rounds.
+
+Define a verifier Query tree. Prove its decision agrees with the concrete
+Thm1.Accepts predicate after decoding AND prove the query-answer map matches
+the intended reads. Decision equality alone permits an adapter that reads all
+secret oracle positions, which would invalidate the intended privacy claim.
+Do not move prover oracle arrays into the public statement, hide an entire
+array inside one symbol, or omit full explicit messages from the view.
+
+Define the honest prover using the causal coefficient construction and fresh
+randomness with finite, nonempty types. Connect its transcript to IsHonest,
+Base.honest1 and Base.honest2. The current base IOR's transcript representation
+does not automatically supply a shared-interface prover or query tree.
+
+The final candidate relation in ContractTargets is the actual R1CS.Sat of a
+fixed matrix system. The existing committed linear relation and Thm1.Accepts
+are intermediate objects, NOT already an R1CS protocol. Implement the missing
+R1CS layer/reduction and prove its relation-preservation and witness-recovery
+claims before connecting them. If a deterministic relation Encoding genuinely
+captures that layer, use Review.Encoding/Upstream.Lift; a randomized interactive
+reduction needs its own composition theorem and must not be disguised as such
+an Encoding. Do not make up an identity compiler between different relations.
+
+The final construction deliverable is a concrete, inspectable NAMED value:
+  Zook.model : Zook.Targets.R1CSCandidate cs
+Its field alphabet and R1CS relation are fixed by the type. It supplies protocol
+data, finite/nonempty randomness, bounds and budgets; no security evidence.
+Populate bounds with derived formulas and document their parameter assumptions.
+Prove A01--A06 for its actual reference component and the full R1CS-to-reference
+connection. An arbitrary candidate, brute-force statement decider or differently
+implemented proof system is not Zook merely because it has the same relation.
+
+SHARED-CONTRACT TARGETS
+
+Suggested proof files: Zook/Proofs/ProtocolComplete.lean,
+Zook/Proofs/ProtocolSound.lean, Zook/Proofs/ProtocolZK.lean,
+Zook/Proofs/ProtocolQueries.lean, Zook/Proofs/ProtocolBounds.lean,
+Zook/Proofs/Capstone.lean.
+
+P01 CompletenessTarget model:
+  Connect actual honest transcripts to the proven reference completeness and
+  the R1CS reduction. Obtain probability one under the declared actual coins.
+
+P02 KnowledgeSoundnessTarget model:
+  Construct the extractor and StateFunction, including empty/prover/full state
+  clauses. Prove bad-challenge bounds for each real round, code proximity and
+  composition. The extractor must recover an R1CS witness; a terminal folded
+  witness alone is insufficient. Uniform challenges and their domains must
+  match the actual model, including any excluded values.
+
+P03 HonestVerifierZKTarget model:
+  Construct a simulator for the complete shared view. Compose masks, scalar
+  messages, terminal full responses and all codeword reads. Prove any required
+  adaptive/fixed-set transfer rather than assuming C03/C04 already establish
+  the combined transcript's distribution. Record every statistical loss.
+
+P04 QueryBoundTarget model:
+  Count the actual Query.run answer-map positions in each proof string.
+  Include all field coordinates of interleaved symbols and all explicit
+  coefficient/scalar messages. The common target counts distinct positions,
+  not runtime or repeated accesses; report those separately if needed.
+
+P05 BoundsTarget model:
+  Prove nonnegative per-round errors, their sum within the declared knowledge
+  budget, and privacy error within its declared privacy budget. Both budgets
+  must be below one. This prevents a vacuous certificate but does not establish
+  the deployment's cryptographic or quantum resource target; calibrate that
+  separately with the actual derived formulas and implementation costs.
+
+P06 CapstoneTarget (Zook.model ...):
+  Only after P01--P05 are independently proved, assemble the actual
+  IOPContract.IOP.Fulfils statement with valid budgets. The common
+  ProofTargets.Model.capstone_of_parts is mechanical assembly, not an extractor
+  or simulator. The capstone theorem must refer to the named implemented value,
+  not quantify over a hypothetical already-secure protocol.
+
+VALIDATION / FINISH CRITERIA
+
+Build each new module and affected dependencies; run existing Zook finite-field
+regressions after changes to the reference. Add a small regression only when it
+tests a distinct boundary or previously false modelling choice. Report the
+exact theorem names proved, explicit hypotheses, and remaining targets.
+Print axioms for completed security/capstone theorems and ensure there is no
+sorryAx or added custom axiom. Kernel-checkable source is not Rust conformance.
+Merkle/Fiat-Shamir/QROM compilation, algorithmic efficiency, implementation
+refinement and the full credential wrapper remain separate obligations after
+the mathematical IOP capstone.

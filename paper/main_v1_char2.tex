@@ -1,0 +1,1088 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{tikz}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}[section]
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[lemma]{Definition}
+\newtheorem{construction}[lemma]{Construction}
+\theoremstyle{remark}
+\newtheorem{remark}[lemma]{Remark}
+
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\Ftwo}{\mathbb{F}_2}
+\newcommand{\eq}{\mathsf{eq}}
+\newcommand{\Enc}{\mathsf{Enc}}
+\newcommand{\charF}{\operatorname{char}}
+\newcommand{\tail}{\mathsf{tail}}
+\newcommand{\run}{\mathsf{run}}
+\newcommand{\ip}[2]{\langle #1, #2\rangle}
+% Draft-only markers. \status records how a claim is currently supported; \todo marks missing text.
+\newcommand{\status}[1]{\par\noindent{\small\textsf{[Status: #1]}}\par}
+\newcommand{\todo}[1]{{\small\textsf{[TODO: #1]}}}
+
+\title{Bizook: Zero-Knowledge IOPs with Code Switching\\ in Characteristic Two\\[4pt]
+\large Working draft, not for circulation}
+\author{[authors]}
+\date{Draft of November 19, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Zook (Chiesa, Fenzi and Weissenberg) gives honest-verifier zero-knowledge interactive oracle proofs
+for constrained interleaved codes and for R1CS with zero-knowledge overhead $1+o(1)$. Every
+zero-knowledge statement in that work assumes a field of odd characteristic. We explain why: its
+sumcheck mask vanishes from all but the last two rounds in characteristic two, and we give an explicit
+example over $\F_4$ in which the masked transcript depends on the witness.
+
+We then construct Bizook, a public-coin IOP for R1CS over any finite field of characteristic two,
+with perfect honest-verifier zero knowledge, round-by-round knowledge soundness with a straight-line
+extractor that reads only the first prover message, and a recursive code-switching back end whose
+query complexity does not grow with the witness length. The construction replaces Zook's mask by a
+\emph{suffix-selector} mask whose transcript map is a bijection that does not depend on the verifier's
+challenges, hides the product check behind a three-move gadget, and masks every level of code
+switching with pads and with fold masks that sum to zero over the Boolean cube for every choice of
+their coins. No full-length blinding codeword is committed.
+
+Over $\F_{2^{128}}$, for $2^{20}$ constraints, the verifier reads $7{,}678$ field elements against
+about $1.05$ million for the same protocol without code switching, with total round-by-round error at
+most $2^{-100}$ in the unique-decoding regime. Completeness, knowledge soundness, zero knowledge and
+the query bound of the interactive oracle proof are machine-checked in Lean~4, for any code family
+satisfying four explicit hypotheses, and the error budget is machine-checked for nine instance sizes.
+The compilation to a non-interactive argument is not formalized. This draft marks the status of every
+claim.
+\end{abstract}
+
+\noindent\fbox{\parbox{0.97\linewidth}{\small\textbf{Draft conventions.} A \textsf{[Status]} line after
+a statement says how it is currently supported: \emph{Lean} (kernel-checked in the repository),
+\emph{scratch Lean} (kernel-checked in an evidence file, not yet a repository module), \emph{paper}
+(written derivation, independently reviewed where stated), or \emph{computed} (exact arithmetic on the
+stated parameters). Nothing marked \emph{paper} or \emph{computed} is a machine-checked theorem. All
+numbers are counts for the ideal IOP in field elements. There are no timing or proof-size
+measurements in this draft: the existing implementation proves a different relation
+(Section~\ref{sec:impl}). The protocol described is the one frozen in
+\texttt{evidence/G03/SPEC.md} (version 3.4), sha256 \texttt{35819ee03e4ddddb\ldots}. Completeness,
+round-by-round knowledge soundness, zero knowledge and the query bound of the ideal IOP are
+kernel-checked for this construction, and so is the error budget for each parameter set of
+Corollary~\ref{cor:gf128} (Section~\ref{sec:lean}). Sections of this draft written before that proof
+was finished still carry older \textsf{[Status]} lines; where they disagree with
+Section~\ref{sec:intro}, the introduction is current.}}
+
+\tableofcontents
+
+%======================================================================
+\section{Introduction}\label{sec:intro}
+
+Hash-based succinct arguments are obtained by compiling an interactive oracle proof
+(IOP)~\cite{BCS16} with Merkle commitments and the Fiat--Shamir transformation. Two developments
+motivate this work.
+
+First, proof systems over binary fields have become practical. Flock~\cite{Flock} proves
+R1CS statements over $\F_2$ using a zerocheck and lincheck over $\F_{2^{128}}$ with a code-switching
+polynomial commitment; it is not zero knowledge. Binary fields suit Boolean computations such as hash
+functions and signature verification, where every wire is a bit.
+
+Second, Zook~\cite{Zook} shows that zero knowledge need not cost a factor of two. Earlier concretely
+efficient zero-knowledge IOPs commit to a blinding codeword as long as the witness
+codeword~\cite{AHIV17,Aurora}. Zook masks only what the verifier sees: a few sumcheck coefficients
+and a bounded number of codeword positions per level of code switching. Its zero-knowledge overhead
+is $1+o(1)$.
+
+These two lines do not compose. Every zero-knowledge lemma and theorem in Zook carries the hypothesis
+$\charF(\F)\neq 2$. The purpose of this paper is to remove it.
+
+\subsection{Why characteristic two fails}
+
+Zook's zero-knowledge sumcheck masks the summand with a sum of univariate polynomials,
+$\hat s_1(X_1)+\dots+\hat s_k(X_k)$. When the prover sums this mask over the Boolean variables that
+are still free in round~$j$, each term is counted $2^{k-j}$ or $2^{k-j-1}$ times. In odd characteristic
+these factors are invertible and the mask randomizes every round message. In characteristic two they
+are zero for all $j\le k-2$: the mask disappears from those rounds and the round polynomials equal the
+unmasked ones. Section~\ref{sec:obstruction} makes this precise and exhibits two witnesses over $\F_4$
+with the same public claim and different transcript distributions. A second use of the hypothesis is
+in Zook's reduction from R1CS, where a revealed value has the form $\mathrm{const}+2\cdot\xi(\alpha)$
+and the argument uses that multiplication by two is a bijection.
+
+So the restriction is not an artifact of the proofs. The masks have to change.
+
+\subsection{Results}
+
+Let $\F$ be a finite field of characteristic two. For an R1CS instance with $p$ public and $q$
+private variables write $N:=p+q$ and $\ell:=\lceil\log_2 N\rceil$.
+
+\begin{theorem}[informal]\label{thm:main}
+For every admissible parameter choice (Section~\ref{sec:params}) there is a public-coin IOP for R1CS
+over $\F$, with arbitrary field-valued private witnesses, such that:
+\begin{enumerate}[nosep]
+\item \emph{Completeness} is perfect.
+\item \emph{Knowledge soundness} holds round by round, with an explicit error for each round, in the
+unique-decoding regime. The extractor is straight-line and deterministic: it decodes the first
+prover message and uses no verifier randomness.
+\item \emph{Zero knowledge} is perfect against the honest verifier, with an explicit simulator that
+runs in the verifier's time plus a term independent of the witness length.
+\item \emph{Queries.} With $S$ levels of code switching, the verifier reads
+$O(\ell + S\cdot m\cdot t + T)$ field elements, where $m$ is the interleaving width, $t$ the number
+of positions queried per level and $T$ the size of the final opened vector. None of these grows with
+$q$ once $S=\Theta(\log N/\log m)$.
+\item \emph{Overhead.} The cells committed for privacy alone are the pads, one auxiliary codeword and
+two blinders of terminal size; their total is independent of $N$ up to the number of levels.
+\end{enumerate}
+\end{theorem}
+\status{Lean, for items 1, 2 and 4 and for perfect zero knowledge in item 3 (not the simulator's
+running time): the code-generic statement over any finite field of characteristic
+two, under three explicit premises (the per-level code hypotheses, the decoder contract, and the error
+budget inequality); two independent audits. The extractor, decoder and simulator are explicit
+functions but are not shown to be efficiently computable. Item 5 is a count, not a Lean theorem.
+The overhead statement is before rounding evaluation domains to powers of two, see
+Remark~\ref{rem:rounding}.}
+
+\begin{corollary}[informal, $\F=\F_{2^{128}}$]\label{cor:gf128}
+For each $N\in\{2^{16},2^{17},\dots,2^{24}\}$, with Reed--Solomon codes in the additive (LCH)
+basis, interleaving width at most $16$ and the parameters of Section~\ref{sec:params}, the total
+round-by-round knowledge error is at most $2^{-100}$ and:
+\begin{center}
+\begin{tabular}{rrrrrrr}
+\toprule
+$N$ & levels & rounds & reads & blinded terminal & oracle cells & reads vs.\ base case\\
+\midrule
+$2^{16}$ & 2 & 31 & 5{,}637 & 403 & 299{,}008 & $1/11.8$\\
+$2^{17}$ & 3 & 34 & 5{,}911 & 472 & 598{,}016 & $1/22.3$\\
+$2^{18}$ & 3 & 37 & 6{,}375 & 273 & 1{,}200{,}128 & $1/41.3$\\
+$2^{19}$ & 3 & 39 & 7{,}312 & 262 & 2{,}396{,}160 & $1/71.8$\\
+$2^{20}$ & 3 & 40 & 7{,}678 & 403 & 4{,}755{,}456 & $1/136.7$\\
+$2^{21}$ & 4 & 43 & 7{,}932 & 472 & 9{,}510{,}912 & $1/264.5$\\
+$2^{22}$ & 4 & 46 & 8{,}353 & 272 & 19{,}025{,}920 & $1/502.2$\\
+$2^{23}$ & 4 & 48 & 9{,}288 & 262 & 38{,}047{,}744 & $1/903.3$\\
+$2^{24}$ & 4 & 49 & 9{,}757 & 405 & 76{,}058{,}624 & $1/1719.6$\\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{corollary}
+\status{Lean for the error budget at each of the nine sizes (no statement is made for other $N$);
+counts computed in exact rational arithmetic by two independent generators. The budget holds under the
+interleaved proximity bound and also under the weaker per-column bound; the smallest margin under the
+latter is $0.06$ bits, at $N=2^{23}$. The blinded-terminal column counts the vector $u_a$ only; the
+auxiliary opening $u_2$ adds $151$ to $181$ cells. At sizes that are not a power of $16$ times $2^{16}$
+one level folds fewer than four variables.}
+
+\paragraph{What is not claimed.} The verifier's running time is linear in the size of the constraint
+system: it reads the R1CS matrices to evaluate them at a random point. The protocol is not
+holographic. Soundness is proved only in the unique-decoding regime, so the number of queried positions
+per level ($123$ to $140$ in the profiles above) is larger than list-decoding analyses would
+give. Section~\ref{sec:listdec} reports a parameter study of a list-decoding variant, which is not
+proved. \todo{Re-check the per-level query range against the nine profiles.} Zero knowledge is honest-verifier, as in Zook; the compiled argument inherits its
+zero-knowledge and soundness from the Merkle and Fiat--Shamir compilation, which this paper does not
+analyze (Section~\ref{sec:impl}).
+
+\subsection{Techniques}\label{sec:techniques}
+
+\paragraph{A sumcheck mask whose transcript map is a challenge-free bijection.}
+We mask a degree-$D$ sumcheck in $k$ variables with
+\[
+M(X)\;=\;\tail+\sum_{j=1}^{k}s_j(X_j)\prod_{l>j}X_l,\qquad s_j(Y)=\sum_{e=1}^{D}m_{j,e}Y^{e},
+\]
+using $Dk+1$ uniform coins. The product of later variables selects the single Boolean suffix
+$1\cdots1$, so partial sums never accumulate a power of two. In characteristic two the round-$j$
+partial sum of $M$ is $s_j(Y)+Y\cdot R_{j-1}+s_{j+1}(1)$ (with $\tail$ in place of $s_{j+1}(1)$ in the
+last round), where $R_{j-1}$ depends only on earlier challenges. If the prover omits the linear
+coefficient of each round polynomial, which the verifier can reconstruct, the coins enter the
+transmitted values through a fixed invertible linear map. The masked transcript is therefore uniform
+for every witness and every challenge, including zero challenges.
+
+\paragraph{Hiding the product check.} A Spartan-style reduction~\cite{Spartan} ends by revealing the
+three values $a=\widetilde{Az}(\alpha)$, $b=\widetilde{Bz}(\alpha)$, $c=\widetilde{Cz}(\alpha)$, which
+are linear in the witness. We reveal instead $T=\rho_1+\lambda a$ and $U=\rho_2+\lambda b$ for a
+challenge $\lambda$ and committed randomness $\rho_1,\rho_2$, together with commitments to
+$\pi=\rho_1\rho_2$ and $\sigma=\rho_1 b+\rho_2 a$. The identity
+$TU=\pi+\lambda\sigma+\lambda^2ab$ turns the product check into linear claims about committed
+values, which are batched into one hidden linear claim.
+
+\paragraph{Code switching without a full blinder.} The hidden linear claim is opened by recursive
+code switching in the style of WHIR and Ligerito~\cite{WHIR,Ligerito}: fold the columns of an
+interleaved codeword with a sumcheck, commit to the folded vector under a shorter code, and check the
+two against each other at random positions. Three things keep this private at cost independent of the
+witness length.
+\begin{itemize}[nosep]
+\item Every committed codeword carries, in each column, at least as many random pad coefficients as
+positions the verifier reads from it.
+\item Each fold sumcheck is masked by a degree-two suffix-selector mask constrained by
+$s_1(1)=0$. This mask sums to zero over the cube \emph{for every value of its coins}, so it changes
+no claim and needs neither an extra prover message nor an extra challenge, and a malicious prover
+cannot use it to shift a claim.
+\item Only the final vector, a few hundred field elements, is opened with a blinder of its own size.
+\end{itemize}
+Privacy of the whole transcript then follows from a single observation: ordering the prover's coins
+level by level, each group of values the verifier sees is an affine image of its own group of coins,
+shifted by a quantity that depends only on earlier groups. Such a map sends uniform coins to a uniform
+vector, and everything else the verifier reads is a public function of that vector.
+
+\paragraph{Soundness in the unique-decoding regime.} Each fold round is charged to correlated
+agreement on an affine line plus a degree-two polynomial identity; each code switch to a spot check
+plus one random linear combination. No out-of-domain sampling is used. The proximity term for an
+interleaved code has no factor for the number of columns, by a recent result on interleaved
+correlated agreement~\cite{Jo26} that is available as a kernel-checked theorem in ArkLib.
+
+
+\subsection{Zook and Bizook side by side}\label{sec:sidebyside}
+
+Bizook keeps the architecture of Zook and changes the steps that depend on the characteristic or on
+the decoding regime. Figure~\ref{fig:sidebyside} lists the steps of both protocols for R1CS in
+order. A wide box is a step the two share; a pair of boxes is a step where they differ.
+
+\begin{figure}[p]
+\centering
+\begin{tikzpicture}[
+  every node/.style={font=\footnotesize, inner sep=3pt},
+  lab/.style={text width=2.25cm, align=right, font=\footnotesize\itshape},
+  shared/.style={draw, rounded corners=2pt, fill=black!7, text width=12.6cm, align=center, minimum height=8.5mm},
+  zk/.style={draw, rounded corners=2pt, fill=blue!10, text width=6.0cm, align=left, minimum height=11.5mm},
+  bz/.style={draw, rounded corners=2pt, fill=orange!22, text width=6.0cm, align=left, minimum height=11.5mm},
+  rg/.style={draw, dashed, rounded corners=2pt, fill=green!14, text width=6.0cm, align=left, minimum height=11.5mm}]
+\def\xl{-3.3}\def\xr{3.3}\def\xlab{-8.0}
+\node[font=\footnotesize\bfseries] at (\xl,1.0) {Zook};
+\node[font=\footnotesize\bfseries] at (\xr,1.0) {Bizook (this work)};
+
+\node[lab] at (\xlab,0) {field and codes};
+\node[zk] at (\xl,0) {odd characteristic; any additive code with a zero-knowledge encoding (error $\zeta$)};
+\node[bz] at (\xr,0) {characteristic two; any linear code with a perfect zero-knowledge encoding};
+
+\node[lab] at (\xlab,-1.45) {commit};
+\node[zk] at (\xl,-1.45) {encode the witness; send each mask as its own small encoded oracle};
+\node[bz] at (\xr,-1.45) {encode witness and sumcheck-mask coins together in $W_1$};
+
+\node[lab] at (\xlab,-2.75) {constraint check};
+\node[shared] at (0,-2.75) {zero-check sumcheck over the rows of the R1CS, at a random point $\tau$ / $r$};
+
+\node[lab] at (\xlab,-4.05) {sumcheck mask};
+\node[zk] at (\xl,-4.05) {$\sum_i \hat s_i(X_i)$: partial sums carry $2^{k-j}$, so it needs $\charF\neq 2$};
+\node[bz] at (\xr,-4.05) {$\tail+\sum_j s_j(X_j)\prod_{l>j}X_l$: challenge-free bijection onto the transcript};
+
+\node[lab] at (\xlab,-5.5) {end of the reduction};
+\node[zk] at (\xl,-5.5) {reveal $v_A,v_B,v_C$, each hidden by $2\cdot(\text{mask})$; reveal the mask values $\xi_j(\alpha_j)$};
+\node[bz] at (\xr,-5.5) {reveal $T=\rho_1+\lambda a$, $U=\rho_2+\lambda b$; commit $\rho_1\rho_2$ and $\rho_1 b+\rho_2 a$ in $W_2$};
+
+\node[lab] at (\xlab,-6.8) {output};
+\node[shared] at (0,-6.8) {one hidden linear claim on the committed words};
+
+\node[lab] at (\xlab,-7.9) {fold};
+\node[shared] at (0,-7.9) {fold the interleaved columns with a masked sumcheck};
+
+\node[lab] at (\xlab,-9.2) {fold mask};
+\node[zk] at (\xl,-9.2) {sum of univariates again, with the mask's initial sum sent and a fresh challenge};
+\node[bz] at (\xr,-9.2) {suffix-selector mask with $s_1(1)=0$: sums to zero, so no extra message or challenge};
+
+\node[lab] at (\xlab,-10.5) {switch code};
+\node[shared] at (0,-10.5) {commit the folded message under a shorter code, with fresh random padding};
+
+\node[lab] at (\xlab,-11.8) {consistency};
+\node[rg] at (\xl,-11.8) {out-of-domain sample through a private zero-evader, then in-domain queries; list decoding};
+\node[rg] at (\xr,-11.8) {in-domain queries only; unique decoding (the regime of our current proof)};
+
+\node[lab] at (\xlab,-13.1) {carry forward};
+\node[shared] at (0,-13.1) {batch the queried generator rows into the linear claim; repeat from ``fold''};
+
+\node[lab] at (\xlab,-14.2) {base case};
+\node[shared] at (0,-14.2) {blind the last small message, combine with a challenge $\gamma$, open it in full, spot-check};
+\end{tikzpicture}
+\caption{The steps of Zook and of Bizook for R1CS, in protocol order. Wide grey boxes are shared.
+Solid paired boxes (blue for Zook, orange for Bizook) are the changes that characteristic two forces:
+the two masks and the end of the reduction. The dashed green pair is a choice of decoding regime, not
+a consequence of the characteristic: our proof is for unique decoding, and nothing in the other rows
+depends on that choice.}
+\label{fig:sidebyside}
+\end{figure}
+\status{Zook column: from the February 2026 text of~\cite{Zook} (Constructions 6.3, 7.2, 9.7 and 11.4
+and the overview Construction 2.15); to be re-checked against the November revision.}
+
+\subsection{Why a binary field: a motivating application}\label{sec:application}
+
+Verifying an ML-DSA signature mixes two kinds of computation: arithmetic modulo the prime
+$q=8{,}380{,}417$, and SHAKE hashing, which is Boolean. When the verification key is hidden, as in an
+anonymous credential, the public matrix must be expanded inside the proof, and hashing is a large part
+of the statement. A proof system over one field pays for the other kind: over a prime field every XOR
+is a multiplication gate and bits cannot be packed; over a binary field arithmetic modulo $q$ is a
+Boolean circuit. A natural design uses two domains, a binary field for hashing and a field containing
+$\F_q$ for the lattice arithmetic, and links them inside one proof. Zook supplies an efficient
+zero-knowledge back end for the second domain; the first needs one in characteristic two.
+
+Measurements from a companion implementation of signature knowledge for ML-DSA-65 (public key,
+private signature; one thread, same machine) are consistent with this: a two-domain prover takes
+$64$~ms, a prover entirely over $\F_{q^6}$ takes $1{,}955$~ms, and a prover entirely over
+$\F_{2^{128}}$ takes $473$ to $520$~ms.
+\status{measured, but not a controlled comparison: the three provers have different front ends and
+back ends and are not normalized for security (the binary-only prover runs at a $96$-bit setting, the
+others near $110$ bits per round), and none of them uses the protocol proved in this paper.
+\todo{Replace by an ablation with one front end, one statement and one security target: two domains,
+prime field only, binary field only. State clearly which back ends are the proved protocol.}}
+
+\subsection{Formal verification}
+
+The statements in this paper are extracted from a Lean~4 development. Its main theorem is
+code-generic: for any finite field of characteristic two and any family of per-level linear codes
+satisfying four hypotheses (injective encoding, a unique-decoding radius, a correlated-agreement
+count, and surjectivity of the pad columns on small position sets), the ideal IOP is complete,
+round-by-round knowledge sound with the stated error ledger, perfectly honest-verifier zero knowledge,
+and meets the query bound. A corollary instantiates it with Reed--Solomon codes over $\F_{2^{128}}$ at
+the nine sizes of Corollary~\ref{cor:gf128}. An independent audit rebuilt the development from scratch and found that every constant depends
+only on the three standard axioms of Lean's classical logic; it covers the code-generic theorem and
+the sizes $2^{16},2^{20},2^{24}$. The six further sizes were added afterwards and are covered by a
+separate, smaller audit of that extension. \todo{Check this paragraph and the status line of
+Theorem~\ref{thm:main} against the final audit reports.} Not formalized: the compilation to a non-interactive argument (Merkle commitments, leaf
+hiding, Fiat--Shamir), running times, an executable decoder, and the correspondence between the
+implementation and the specification.
+Section~\ref{sec:lean} lists what is checked and what is not.
+
+\subsection{Related work}
+\todo{Zook in detail; Ligero and Aurora (full blinders); BCL22 and RW24 (tensor codes); Diamond's
+zero-knowledge PCS over binary fields~\cite{Dia25}; Libra-style masking~\cite{Libra}; Flock and its
+experimental hiding mode; proximity gaps~\cite{BCIKS20} and the counterexamples beyond the Johnson bound
+over binary fields~\cite{DKTZ26}. State precisely which regime each system's parameters rely on.}
+
+%======================================================================
+\section{Preliminaries}\label{sec:prelim}
+\todo{Notation; finite fields of characteristic two and $\Ftwo$-bases; multilinear extensions and
+$\eq$; R1CS with public inputs and its padding to $2^\ell$ rows; IOPs, round-by-round knowledge
+soundness with a state function, honest-verifier zero knowledge, query complexity (the contract of the
+Lean development); Reed--Solomon codes in the LCH basis~\cite{LCH14} on affine domains, interleaving,
+unique decoding; correlated agreement on affine lines.}
+
+%======================================================================
+\section{The obstruction in characteristic two}\label{sec:obstruction}
+
+We recall the mask of Zook's zero-knowledge sumcheck and compute its contribution to the transcript.
+Let $F$ be the summand, of individual degree at most $d$, and let
+$\hat s_1,\dots,\hat s_k$ be uniformly random univariate polynomials of degree below $\ell_{zk}$. The
+masked claim is about $\varepsilon F(X)+\sum_i\hat s_i(X_i)$, and the honest round polynomial is
+\[
+\hat h_j(Y)=\sum_{b\in\{0,1\}^{k-j}}\Bigl[\varepsilon F(\gamma_{<j},Y,b)
++\sum_{i<j}\hat s_i(\gamma_i)+\hat s_j(Y)+\sum_{i>j}\hat s_i(b_i)\Bigr].
+\]
+Summing the mask terms over $b$ gives
+\begin{equation}\label{eq:zookmask}
+2^{k-j}\Bigl(\sum_{i<j}\hat s_i(\gamma_i)+\hat s_j(Y)\Bigr)
++2^{k-j-1}\sum_{i>j}\bigl(\hat s_i(0)+\hat s_i(1)\bigr).
+\end{equation}
+
+\begin{lemma}\label{lem:vanish}
+If $\charF(\F)=2$ then for every $j\le k-2$ the expression \eqref{eq:zookmask} is zero, and for
+$j=k-1$ it is the constant $\hat s_k(0)+\hat s_k(1)$. Consequently, for $j\le k-2$ the round message
+$\hat h_j$ equals $\varepsilon$ times the unmasked round polynomial of $F$.
+\end{lemma}
+\begin{proof}
+For $j\le k-2$ both $2^{k-j}$ and $2^{k-j-1}$ are even. For $j=k-1$ the first factor is $2$ and the
+second is $1$.
+\end{proof}
+
+The unmasked round polynomials are linear functions of the witness that are not determined by the
+public claim, so the transcript leaks. Zook's proof of zero knowledge for this construction uses
+$\charF(\F)\neq 2$ exactly to assert that the non-constant coefficients of $\hat h_j$ are $2^{k-j}$
+times those of $\hat s_j$.
+
+\paragraph{An explicit example.} \todo{Insert the $\F_4$ instance from the evidence files: $k$,
+$\ell_{zk}$, two degree-two witness polynomials with equal public sum, and the two transcript
+distributions (support $4^3$ instead of $4^5$). Also the rank table over $\F_{2^8}$: for
+$(k,\ell_{zk})=(4,4)$ the mask-to-transcript map has rank $4$ where $13$ is needed. Over $\F_5$ the same
+experiment gives identical distributions.}
+\status{computed; exhaustive over $\F_4$.}
+
+\paragraph{Which statements are affected.} In the February 2026 version of~\cite{Zook}, the hypothesis
+enters through the sumcheck mask in the zero-knowledge sumcheck and everything built on it, and through
+the value claim of the R1CS reduction. The statements about zero-knowledge encodings, the base
+protocol and the code-switching step carry no characteristic hypothesis. \todo{Re-check against the
+revision of November 16, 2026, which we have not yet been able to read.}
+
+%======================================================================
+\section{The suffix-selector mask}\label{sec:mask}
+
+\begin{definition}
+Fix $k\ge1$ and $D\ge1$. For coins $m_{j,e}\in\F$ ($1\le j\le k$, $1\le e\le D$) and $\tail\in\F$ let
+$s_j(Y):=\sum_{e=1}^{D}m_{j,e}Y^e$ and
+$M(X):=\tail+\sum_{j=1}^{k}s_j(X_j)\prod_{l>j}X_l$.
+\end{definition}
+
+\begin{lemma}[partial sums]\label{lem:partial}
+Let $\charF(\F)=2$, let $\gamma_1,\dots,\gamma_{j-1}\in\F$, and put $R_0:=0$,
+$R_i:=R_{i-1}\gamma_i+s_i(\gamma_i)$. Then
+\[
+\sum_{b\in\{0,1\}^{k-j}}M(\gamma_{<j},Y,b)=s_j(Y)+Y\cdot R_{j-1}+
+\begin{cases}s_{j+1}(1)& j<k,\\ \tail & j=k.\end{cases}
+\]
+In particular $\sum_{b\in\{0,1\}^k}M(b)=s_1(1)$, and after $k$ rounds the running value is
+$M(\gamma)=\tail+\sum_j s_j(\gamma_j)\prod_{l>j}\gamma_l$.
+\end{lemma}
+\begin{proof}
+A term with index $i<j$ is nonzero only at $b=1\cdots1$, where it equals
+$s_i(\gamma_i)\prod_{i<l<j}\gamma_l\cdot Y$; these sum to $Y\cdot R_{j-1}$. The term $i=j$ contributes
+$s_j(Y)$ once. The term $i=j+1$ contributes $s_{j+1}(0)+s_{j+1}(1)=s_{j+1}(1)$. A term with $i>j+1$ has
+$i-j-1\ge1$ free variables and is counted an even number of times. The constant $\tail$ is counted
+$2^{k-j}$ times.
+\end{proof}
+
+\begin{lemma}[observation bijection]\label{lem:observe}
+Suppose the prover sends the initial sum $\tilde\mu=s_1(1)$ and, in each round, all coefficients of
+the round polynomial except the linear one. The mask's contribution to the transmitted values is
+\[
+\Bigl(\textstyle\sum_e m_{1,e}\;;\;\; s_{j+1}(1)\text{ or }\tail\;;\;\; m_{j,2},\dots,m_{j,D}\Bigr)_{j=1,\dots,k}.
+\]
+This is a linear bijection of $\F^{Dk+1}$ that does not depend on the challenges.
+\end{lemma}
+\begin{proof}
+By Lemma~\ref{lem:partial} the term $Y\cdot R_{j-1}$ affects only the linear coefficient. The inverse
+is $m_{j,e}=c_{j,e}$ for $e\ge2$, $\tail=c_{k,0}$, and
+$m_{j,1}=(\tilde\mu\text{ if }j=1\text{, else }c_{j-1,0})+\sum_{e\ge2}m_{j,e}$.
+\end{proof}
+\status{Lemmas~\ref{lem:partial} and~\ref{lem:observe}: the cubic case and the challenge-free
+bijection are Lean; the link from the multivariate mask to the round formula is paper, independently
+reviewed.}
+
+The verifier reconstructs the omitted coefficient from the running claim: in characteristic two a
+polynomial $h$ of degree at most $D$ with $h(0)+h(1)=r$ has linear coefficient
+$r+\sum_{e\ge2}c_e$.
+
+\begin{remark}
+The $Dk+1$ coins are used up by the transcript. Revealing any further independent function of the
+mask, for example an individual value $s_j(\gamma_j)$ or $M(\gamma)$, breaks zero knowledge unless
+more coins are added. In our protocol $M(\gamma)$ is never revealed: it becomes part of a hidden
+linear claim on a committed codeword.
+\end{remark}
+
+\begin{lemma}[sum-zero variant for the fold rounds]\label{lem:sumzero}
+Let $D=2$ and constrain $s_1(Y)=m_1(Y^2+Y)$, leaving $2k$ coins. Then $\sum_{b\in\{0,1\}^k}M(b)=0$
+for every value of the coins, and the map from the coins to the transmitted coefficients
+$(c_{j,0},c_{j,2})_{j\le k}$ is a challenge-free linear bijection of $\F^{2k}$.
+\end{lemma}
+\status{sum-zero identity: scratch Lean, for every $k\ge1$ over any commutative ring of characteristic
+two. Bijection: paper, reviewed.}
+
+%======================================================================
+\section{The protocol}\label{sec:protocol}
+
+Throughout, $\F$ is a finite field of characteristic two with $|\F|=2^e$, and
+$\beta_0,\dots,\beta_{e-1}$ is a basis of $\F$ over $\Ftwo$. This section describes the protocol as it
+is fixed in the specification and modelled in Lean. Sections~\ref{sec:completeness}
+to~\ref{sec:zk} give the three security arguments.
+\status{the construction is the one of the specification, version 3.4; the Lean development defines
+its prover and verifier as explicit functions (\texttt{P00.prover}, \texttt{P01.verifier}), and the
+theorems of Sections~\ref{sec:completeness}--\ref{sec:zk} are about those functions. The prose here is
+a transcription; where it disagrees with the Lean, the Lean is right.}
+
+\subsection{The relation}
+
+An R1CS instance has $p$ public and $q$ private variables. Put $\ell:=\lceil\log_2(p+q)\rceil$ and pad
+the three matrices $A,B,C$ to size $2^\ell\times 2^\ell$ and the assignment $z=(x,w)$ to length
+$2^\ell$ with zeros. The witness $w\in\F^q$ satisfies the instance for the public input $x\in\F^p$ if
+$(Az)\circ(Bz)=Cz$, that is, if the residual $(Az)\circ(Bz)+Cz$ is the zero vector. Only $w$ is
+committed. For a vector $v\in\F^{2^\ell}$ we write $\tilde v$ for its multilinear extension and
+$\eq(\tau,X)$ for the multilinear polynomial that is the indicator of $\tau$ on the cube. The witness
+is satisfying exactly when the multilinear extension of the residual is the zero polynomial.
+
+For $\alpha\in\F^\ell$ and $M\in\{A,B,C\}$, the row combination $\sum_i\eq(\alpha,i)M_{i,\cdot}$ is a
+public vector; we split it into its public and private coordinates, $r_M^{\mathrm{pub}}(\alpha)$ and
+$r_M^{w}(\alpha)$, so that
+$\widetilde{Mz}(\alpha)=\ip{r_M^{\mathrm{pub}}(\alpha)}{x}+\ip{r_M^{w}(\alpha)}{w}$.
+
+\subsection{Parameters}\label{sec:params}
+
+\paragraph{Levels.} The back end has $S\ge1$ levels $s=0,\dots,S-1$, each with one committed oracle
+$O_s$; the first is the witness oracle, $O_0=W_1$. Level $s$ has
+\begin{itemize}[nosep]
+\item $\mu_s\ge0$ fold variables and $m_s=2^{\mu_s}$ columns;
+\item a body length $B_s$, a power of two; a number of pads $\kappa_s$; a carried length $C_s$; and
+the column dimension $K_s:=B_s+\kappa_s+C_s$;
+\item a code length $n_s=2^{d_s}$ on the affine domain
+$L_s:=\beta_{d_s}+\operatorname{span}(\beta_0,\dots,\beta_{d_s-1})$, a decoding radius $\delta_s$, and
+a number of queries $t_s$.
+\end{itemize}
+The first oracle carries $N_1:=q+3\ell+1$ message cells: the witness and the coins of the front-end
+mask. The remaining quantities are derived:
+$C_0:=\lceil\max(0,N_1-m_0B_0)/m_0\rceil$, and for $s\ge1$,
+$B_s:=B_{s-1}/m_s$ and $C_s:=\lceil(K_{s-1}-B_{s-1})/m_s\rceil$.
+
+\paragraph{Auxiliary word.} A second, short oracle $W_2$ holds the randomness of the product gadget
+and the coins of all fold masks. It has $\kappa_2$ pads, dimension
+$K_2:=\kappa_2+4+\sum_s2\mu_s$, length $n_2=2^{d_2}$, radius $\delta_2$ and $t_2$ queries.
+
+\paragraph{Terminal.} The vector opened at the end has $N_S:=K_{S-1}$ cells.
+
+\begin{definition}[admissible parameters]\label{def:adm}
+The parameters are \emph{admissible} if $p+q\ge2$ and:
+\begin{enumerate}[nosep]
+\item \emph{domains:} $1\le d\le e-1$ and $K\le n$ for every level code and for $W_2$;
+\item \emph{unique decoding:} $0<\delta$ and $2\delta n\le n-K$ for every code, where $K$ is the
+dimension \emph{including} pads and carried cells;
+\item \emph{read budgets:} $1\le t_s\le\kappa_s$ for every level, and $1\le t_2\le\kappa_2$;
+\item \emph{layout:} $1\le\kappa_s\le B_s$ for every $s$; $m_sB_s=B_{s-1}$ and
+$m_sC_s\ge K_{s-1}-B_{s-1}$ for $s\ge1$; and $m_0(B_0+C_0)\ge N_1$;
+\item \emph{full folds:} stage $s$ binds all $\mu_s$ column variables, so that the last stage ends
+with a single column.
+\end{enumerate}
+\end{definition}
+Admissibility has no condition on the rate. It is a condition on shapes only; the error bound of
+Section~\ref{sec:soundness} is a separate, numerical statement about a given parameter set.
+
+\begin{remark}[rounding]\label{rem:rounding}
+Evaluation domains are affine subspaces, so their sizes are powers of two. If the rate bound of a
+parameter rule is imposed on the padded dimension $K_0$, the pads can push level~$0$ over a
+power-of-two boundary and double its domain. The parameter sets of Corollary~\ref{cor:gf128} size the
+level-$0$ domain by the body alone, $n_0=4B_0$, so that the level-$0$ oracle is exactly as long as it
+would be without pads; the level-$0$ rate is then between $0.2500$ and $0.2593$. Later levels and
+$W_2$ use the smallest domain of rate at most $1/4$ including pads.
+\end{remark}
+
+\subsection{Codes and layout}\label{sec:layout}
+
+\paragraph{Codes.} Let $b_0,b_1,\dots$ be the polynomial basis of~\cite{LCH14} for the basis
+$\beta$; $b_i$ has degree $i$, and $b_{2^r+j}=b_{2^r}\cdot b_j$ for $j<2^r$. For $d$ and $K\le2^d$,
+\[
+\Enc_{d,K}(c)[x]:=\sum_{i<K}c_i\,b_i(L_d(x)),\qquad L_d(x):=\beta_d+\sum_{j<d}\mathrm{bit}_j(x)\beta_j,
+\]
+is the Reed--Solomon code of dimension $K$ on the affine domain, with coefficients in the
+basis $(b_i)$. We write $\mathrm{Bas}_{d,K}(x):=(b_i(L_d(x)))_{i<K}$ for the row of the generator
+matrix at position $x$, so that $\Enc_{d,K}(c)[x]=\ip{c}{\mathrm{Bas}_{d,K}(x)}$. An $m$-column
+interleaved word assigns to each position a row of $m$ symbols; two such words are $\delta$-close if
+their rows agree on at least $(1-\delta)n$ positions. By the unique-decoding condition every word is
+$\delta_s$-close to at most one interleaved codeword. We abbreviate $\Enc_s:=\Enc_{d_s,K_s}$ and
+$\Enc_2:=\Enc_{d_2,K_2}$.
+
+\paragraph{Messages.} The message of $W_1$ is
+$\mathrm{msg}_1:=(w,\;(m_{j,e})_{j\le\ell,\,e\le3},\;\tail)\in\F^{N_1}$: the witness followed by the
+coins of the cubic suffix-selector mask of Section~\ref{sec:mask}. The message of $W_2$ is
+$f_2:=(p_2;\;\rho_1,\rho_2,\pi,\sigma;\;M_0,\dots,M_{S-1})\in\F^{K_2}$: its pads first, then the four
+cells of the product gadget, then for each stage the $2\mu_s$ coins $M_s$ of its fold mask. A stage
+with $\mu_s=0$ has no mask and no coins.
+
+\paragraph{Columns.} At every level, column $c$ of $O_s$ is the encoding of the coefficient vector
+\[
+\bigl(\,\mathrm{body}_c\in\F^{B_s}\;\big\|\;p_{s,c}\in\F^{\kappa_s}\;\big\|\;\mathrm{carried}_c\in\F^{C_s}\,\bigr),
+\]
+with fresh uniform pads $p_{s,c}$ in the aligned block of indices $[B_s,B_s+\kappa_s)$.
+\begin{itemize}[nosep]
+\item \emph{Level $0$.} The bodies are consecutive blocks of $\mathrm{msg}_1$:
+$\mathrm{body}_c:=\mathrm{msg}_1[cB_0,(c+1)B_0)$. Whatever does not fit, at most $m_0C_0$ cells, goes to
+the carried regions in the same way. Unused cells are zero.
+\item \emph{Level $s\ge1$.} The input is the folded vector $v\in\F^{K_{s-1}}$ of the previous level,
+which has that level's layout. Its body is reshaped exactly,
+$\mathrm{body}_c:=v[cB_s,(c+1)B_s)$, which is possible because $m_sB_s=B_{s-1}$. Its remaining cells
+$v[B_{s-1},K_{s-1})$, the images of the previous pads and carried cells, are distributed over the
+carried regions and zero-filled.
+\end{itemize}
+A vector on the coefficient cells of $O_s$ that is zero on all pads is called a \emph{kernel}; the
+same placement maps a kernel of level $s-1$, after folding, to a kernel of level $s$.
+
+Two properties of this layout are used later. The exact reshape of the body lets the verifier keep
+the kernel in a factored form (Section~\ref{sec:efficiency}). And the pads are surjective onto the
+values the verifier reads:
+
+\begin{lemma}[pads]\label{lem:pads}
+Let $s$ be a level and $X\subseteq L_s$ a set of at most $\kappa_s$ points. The map
+$\F^{\kappa_s}\to\F^{X}$, $p\mapsto\bigl(\sum_{j<\kappa_s}p_j\,b_{B_s+j}(x)\bigr)_{x\in X}$, is
+surjective.
+\end{lemma}
+\begin{proof}
+Since $B_s$ is a power of two and $\kappa_s\le B_s$, $b_{B_s+j}=b_{B_s}\cdot b_j$ for $j<\kappa_s$. The
+polynomials $b_0,\dots,b_{\kappa_s-1}$ span the polynomials of degree below $\kappa_s$, whose
+evaluation at $|X|\le\kappa_s$ distinct points is surjective. The factor $b_{B_s}$ vanishes only on
+$\operatorname{span}(\beta_0,\dots,\beta_{\log_2B_s-1})$, which is disjoint from the affine domain
+$L_s$.
+\end{proof}
+\status{Lean (the hypothesis \textsf{PAD} of the code-generic theorem, discharged for these codes).}
+\begin{remark}
+The offset $\beta_{d_s}$ of the domain is needed here. On the linear domain
+$\operatorname{span}(\beta_0,\dots,\beta_{d_s-1})$ the factor $b_{B_s}$ vanishes at the point $0$, the
+pads do not reach the value read there, and the transcript depends on the witness. The pads of $W_2$
+occupy the low indices, where no such factor appears.
+\end{remark}
+
+\subsection{Front end}\label{sec:front}
+
+The front end reduces satisfiability to one linear claim about the messages of $W_1$ and $W_2$. It
+has $\ell+4$ rounds; in each, the prover sends one string and the verifier answers with a uniform
+challenge.
+
+\begin{enumerate}[nosep,leftmargin=*]
+\item The prover samples the mask coins and the pads $p_0$ and sends $W_1$. The verifier sends
+$\tau\in\F^\ell$. This fixes the zero-check polynomial
+$P_\tau(X):=\eq(\tau,X)\bigl(\widetilde{Az}(X)\widetilde{Bz}(X)+\widetilde{Cz}(X)\bigr)$, of degree at
+most $3$ in each variable, whose sum over the cube is the residual's extension at $\tau$.
+\item The prover sends $\tilde\mu:=\sum_{b}M(b)=s_1(1)$, where $M$ is the mask whose coins are in
+$W_1$. The verifier sends $\varepsilon\in\F$. The claim is now $\sum_b Q(b)=\tilde\mu$ for
+$Q:=\varepsilon P_\tau+M$.
+\item For $j=1,\dots,\ell$: the prover sends the coefficients $(c_{j,0},c_{j,2},c_{j,3})$ of the
+round polynomial $h_j(Y)=\sum_{b}Q(\alpha_{<j},Y,b)$. The verifier sets
+$c_{j,1}:=\run_{j-1}+c_{j,2}+c_{j,3}$ with $\run_0:=\tilde\mu$, sends $\alpha_j\in\F$ and sets
+$\run_j:=h_j(\alpha_j)$. After round $\ell$ write $R:=\run_\ell$, $E:=\eq(\tau,\alpha)$,
+$a:=\widetilde{Az}(\alpha)$, $b:=\widetilde{Bz}(\alpha)$, $c:=\widetilde{Cz}(\alpha)$. The claim is
+$\varepsilon E(ab+c)+M(\alpha)=R$.
+\item The prover samples $\rho_1,\rho_2$, the fold-mask coins $M_0,\dots,M_{S-1}$ and the pads $p_2$,
+sets $\pi:=\rho_1\rho_2$ and $\sigma:=\rho_1b+\rho_2a$, and sends $W_2:=\Enc_2(f_2)$. The verifier
+sends $\lambda\in\F$.
+\item The prover sends $T:=\rho_1+\lambda a$ and $U:=\rho_2+\lambda b$. The verifier sends
+$\eta\in\F$.
+\end{enumerate}
+
+\paragraph{The hidden linear claim.} Since $TU=\pi+\lambda\sigma+\lambda^2ab$, the claim of step~3,
+multiplied by $\lambda^2$, and the definitions of $T$ and $U$ are three equations that are linear in
+committed cells:
+\begin{align*}
+\rho_1+\lambda\ip{r_A^{w}}{w}&=T+\lambda\ip{r_A^{\mathrm{pub}}}{x},\\
+\rho_2+\lambda\ip{r_B^{w}}{w}&=U+\lambda\ip{r_B^{\mathrm{pub}}}{x},\\
+\varepsilon E(\pi+\lambda\sigma)+\lambda^2\varepsilon E\ip{r_C^{w}}{w}+\lambda^2M(\alpha)
+&=\lambda^2R+\varepsilon E\,TU+\lambda^2\varepsilon E\ip{r_C^{\mathrm{pub}}}{x},
+\end{align*}
+with all row combinations taken at $\alpha$. The verifier combines them with coefficients
+$1,\eta,\eta^2$ into
+\begin{equation}\label{eq:hidden}
+\ip{\mathrm{msg}_1}{\sigma_1}+\ip{f_2}{\sigma_2}=\mu,
+\end{equation}
+where $\sigma_1$, $\sigma_2$ and $\mu$ are computed from the public input, the challenges and
+$(T,U,R)$:
+\begin{itemize}[nosep]
+\item on the witness cells, $\sigma_1=\lambda r_A^{w}+\eta\lambda r_B^{w}+\eta^2\lambda^2\varepsilon E\,r_C^{w}$;
+on the coin $m_{j,e}$, $\sigma_1=\eta^2\lambda^2\alpha_j^e\prod_{i>j}\alpha_i$; on $\tail$,
+$\sigma_1=\eta^2\lambda^2$;
+\item on $(\rho_1,\rho_2,\pi,\sigma)$, $\sigma_2=(1,\;\eta,\;\eta^2\varepsilon E,\;\eta^2\varepsilon E\lambda)$,
+and $\sigma_2$ is zero on the pads $p_2$ and on every fold-mask coin;
+\item $\mu=T+\lambda\ip{r_A^{\mathrm{pub}}}{x}+\eta\bigl(U+\lambda\ip{r_B^{\mathrm{pub}}}{x}\bigr)
++\eta^2\bigl(\lambda^2R+\varepsilon E\,TU+\lambda^2\varepsilon E\ip{r_C^{\mathrm{pub}}}{x}\bigr)$.
+\end{itemize}
+Placed on the coefficient cells of $W_1$ by the layout, and set to zero on pads and unused cells,
+$\sigma_1$ is the first kernel. Neither $a,b,c$ nor $M(\alpha)$ is revealed.
+
+\subsection{Back end}\label{sec:back}
+
+The back end proves \eqref{eq:hidden} without opening $W_1$. Its state is: the coefficient columns $F$
+of the current oracle, a kernel $k$ of the same shape, the vector $\sigma_2$, and a running value
+$\run$. Initially $F$ holds the columns of $W_1$, $k=\sigma_1$ and $\run=\mu$, and the claim is
+$\ip{F}{k}+\ip{f_2}{\sigma_2}=\run$.
+
+\paragraph{Stage $s$: masked fold.} Let $\mu=\mu_s\ge1$. The stage's mask is the sum-zero mask of
+Lemma~\ref{lem:sumzero} on the $2\mu$ coins $M_s$:
+$M_s(X)=\tail+\sum_{j=1}^{\mu}s_j(X_j)\prod_{l>j}X_l$ with $s_1(Y)=m_1(Y^2+Y)$ and
+$s_j(Y)=m_{j,1}Y+m_{j,2}Y^2$ for $j\ge2$. Let $F_X$ and $k_X$ be the multilinear extensions, over the
+column index, of the columns of $F$ and of $k$, and let $c_s:=\ip{f_2}{\sigma_2}$. The stage runs a
+sumcheck on
+\[
+G_s(X):=\ip{F_X}{k_X}+M_s(X)+c_s\cdot X_1\cdots X_\mu ,
+\]
+which has degree at most $2$ in each variable. Its sum over the cube is $\ip{F}{k}+c_s$: the mask
+sums to zero and the monomial contributes $c_s$ at the single point $1\cdots1$. So the stage starts
+from the current claim with no additional message.
+
+In round $j=1,\dots,\mu$ the prover sends the coefficients $(c_0,c_2)$ of
+$h_j(Y)=\sum_{b}G_s(\theta_{<j},Y,b)$. The verifier sets $c_1:=\run+c_2$, sends $\theta_j\in\F$ and
+sets $\run:=h_j(\theta_j)$. Both parties fold the columns of $F$ and of $k$ in halves:
+$\mathrm{fold}_\theta(\mathrm{cols})[i]:=\mathrm{cols}[i]+\theta\,(\mathrm{cols}[i]+\mathrm{cols}[i+m/2])$.
+
+After the last round a single column $v:=F$ and a single kernel column $k'$ remain, and the claim is
+$\ip{v}{k'}+M_s(\theta)+c_s\prod_j\theta_j=\run$. The two hidden terms are linear in $f_2$, so the
+verifier absorbs them into $\sigma_2$:
+\[
+\sigma_2\;\leftarrow\;\Bigl(\prod_j\theta_j\Bigr)\sigma_2+\mathrm{coeff}(M_s(\theta)),
+\]
+where $\mathrm{coeff}(M_s(\theta))$ is supported on the cells of $M_s$, with values
+$(\theta_1^2+\theta_1)\prod_{l>1}\theta_l$ on $m_1$, $\theta_j\prod_{l>j}\theta_l$ on $m_{j,1}$,
+$\theta_j^2\prod_{l>j}\theta_l$ on $m_{j,2}$, and $1$ on $\tail$. The claim is again
+$\ip{v}{k'}+\ip{f_2}{\sigma_2}=\run$. A stage with $\mu_s=0$ does nothing.
+
+\paragraph{Switch $s\to s+1$.} If $s<S-1$, the prover samples pads $p_{s+1}$, arranges $v$ and the
+pads in the columns of level $s+1$ and sends $O_{s+1}$. The verifier sends positions
+$Q_s\in[n_s]^{t_s}$, sampled with replacement, and coefficients $\zeta_s\in\F^{t_s}$. For each queried
+position the verifier reads row $Q_q$ of $O_s$ and folds it with the stage's challenges,
+$z_q:=\sum_c\eq(\theta_s,c)\,O_s[Q_q][c]$; for an honest prover $z_q=\Enc_s(v)[Q_q]$. Both parties set
+\[
+k\;\leftarrow\;\text{the placement at level $s+1$ of }\;k'+\sum_q\zeta_{q}\,\mathrm{Bas}_s(Q_q),
+\qquad\run\;\leftarrow\;\run+\sum_q\zeta_{q}z_q,
+\]
+with the new kernel zero on the fresh pads, and $F$ becomes the columns of $O_{s+1}$. The claim
+$\ip{F}{k}+\ip{f_2}{\sigma_2}=\run$ now contains, besides the previous claim, a random combination of
+the statements ``$\Enc_s(v)$ agrees with the fold of $O_s$ at $Q_q$''.
+
+\paragraph{Blinded terminal.} After the last stage, $v=v^{(S)}\in\F^{N_S}$. The prover samples
+$g_a\in\F^{N_S}$ and $g_2\in\F^{K_2}$ and sends $G_a:=\Enc_{S-1}(g_a)$, $G_2:=\Enc_2(g_2)$ and
+$\mu':=\ip{g_a}{k'}+\ip{g_2}{\sigma_2}$. The verifier sends $\gamma\in\F$. The prover sends
+$u_a:=g_a+\gamma v^{(S)}$ and $u_2:=g_2+\gamma f_2$. The verifier sends positions
+$Q_{S-1}\in[n_{S-1}]^{t_{S-1}}$ and $S_2\in[n_2]^{t_2}$, reads the corresponding rows of $O_{S-1}$ and
+cells of $G_a$, $W_2$ and $G_2$, and accepts if and only if
+\begin{align}
+\ip{u_a}{k'}+\ip{u_2}{\sigma_2}&=\mu'+\gamma\cdot\run,\label{eq:lin}\\
+\ip{u_a}{\mathrm{Bas}_{S-1}(q)}&=G_a[q]+\gamma z_q&&\text{for all }q\in Q_{S-1},\label{eq:spota}\\
+\ip{u_2}{\mathrm{Bas}_2(x)}&=G_2[x]+\gamma W_2[x]&&\text{for all }x\in S_2.\label{eq:spot2}
+\end{align}
+
+\subsection{Rounds, reads and order}\label{sec:rounds}
+
+\begin{center}
+\small
+\begin{tabular}{lll}
+\toprule
+round & prover string (cells) & challenge\\
+\midrule
+$1$ & $W_1$ \;($m_0n_0$) & $\tau\in\F^\ell$\\
+$2$ & $\tilde\mu$ \;($1$) & $\varepsilon\in\F$\\
+$2+j$,\; $j\le\ell$ & $(c_{j,0},c_{j,2},c_{j,3})$ \;($3$) & $\alpha_j\in\F$\\
+$\ell+3$ & $W_2$ \;($n_2$) & $\lambda\in\F$\\
+$\ell+4$ & $(T,U)$ \;($2$) & $\eta\in\F$\\
+fold $(s,j)$ & $(c_0,c_2)$ \;($2$) & $\theta_{s,j}\in\F$\\
+switch $s<S-1$ & $O_{s+1}$ \;($m_{s+1}n_{s+1}$) & $Q_s\in[n_s]^{t_s}$, $\zeta_s\in\F^{t_s}$\\
+blinders & $G_a,\,G_2,\,\mu'$ \;($n_{S-1}+n_2+1$) & $\gamma\in\F$\\
+terminal & $u_a,\,u_2$ \;($N_S+K_2$) & $Q_{S-1}\in[n_{S-1}]^{t_{S-1}}$, $S_2\in[n_2]^{t_2}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The stages and switches alternate in the order $s=0,1,\dots,S-1$. There are
+$\ell+5+\sum_s\mu_s+S$ rounds. The verifier is public-coin and its queries are non-adaptive: it reads
+all non-oracle strings; for each level the $m_s$ cells of row $q$ of $O_s$ for $q\in Q_s$; the cells of
+$G_a$ at $Q_{S-1}$; and the cells of $W_2$ and of $G_2$ at $S_2$. Nothing else is read. Hence the
+number of field elements read is at most
+\begin{equation}\label{eq:reads}
+\underbrace{3\ell+4+2\sum_s\mu_s+N_S+K_2}_{\text{non-oracle strings}}
+\;+\;\sum_{s<S}m_st_s\;+\;t_{S-1}\;+\;2t_2 ,
+\end{equation}
+the total oracle length is $m_0n_0+\sum_{s\ge1}m_sn_s+n_{S-1}+2n_2$, and the prover uses
+$3\ell+3+\sum_s(m_s\kappa_s+2\mu_s)+\kappa_2+N_S+K_2$ random field elements.
+
+\paragraph{Order matters.} Three orderings are used by the soundness proof and cannot be relaxed:
+$W_2$, which contains every fold-mask coin, is sent before any fold challenge; $O_{s+1}$ is sent before
+$(Q_s,\zeta_s)$; and $G_a,G_2,\mu'$ are sent after every fold challenge and before $\gamma$, with
+$u_a,u_2$ before the final queries. For instance, if the coins of a fold mask could be chosen after the
+fold challenges, a false claim would pass for every challenge.
+
+%======================================================================
+\section{Completeness}\label{sec:completeness}
+
+\begin{theorem}\label{thm:completeness}
+For admissible parameters and a satisfying witness, the verifier accepts with probability one.
+\end{theorem}
+\begin{proof}[Proof sketch]
+The residual vanishes, so $\sum_bQ(b)=\sum_bM(b)=\tilde\mu$ and every reconstructed linear
+coefficient is the true one; hence $R=Q(\alpha)$. The gadget identity
+$TU=\pi+\lambda\sigma+\lambda^2ab$ gives the three linear equations and therefore \eqref{eq:hidden}.
+At the start of each stage the sum of $G_s$ over the cube equals the current claim by
+Lemma~\ref{lem:sumzero}; within the stage each message is the true round polynomial, and the update of
+$\sigma_2$ rewrites the same value. At a switch, $\Enc_s(v)$ equals the fold of $O_s$ at every
+position, because encoding is linear and folding acts on columns; so $z_q=\ip{v}{\mathrm{Bas}_s(Q_q)}$
+and the new claim is the old one plus a combination of true equations, the pads contributing nothing
+since the kernel is zero on them. Finally \eqref{eq:lin} is the last claim multiplied by $\gamma$ plus
+the definition of $\mu'$, and \eqref{eq:spota}, \eqref{eq:spot2} are the encodings of
+$u_a=g_a+\gamma v^{(S)}$ and $u_2=g_2+\gamma f_2$ at the queried positions.
+\end{proof}
+\status{Lean (part of the capstone theorem, for every admissible parameter set and every code family
+satisfying the hypotheses of Section~\ref{sec:lean}).}
+
+%======================================================================
+\section{Knowledge soundness}\label{sec:soundness}
+
+We prove round-by-round knowledge soundness in the sense of the Lean contract
+(Section~\ref{sec:lean}): there is a state function on partial transcripts and an extractor such that
+the state is doomed at the empty transcript whenever the extracted witness is not satisfying, can
+leave the doomed set in round $r$ only with probability $\kappa_r$ over the verifier's challenge, and
+is not doomed on any accepting full transcript.
+
+\paragraph{Extractor.} The extractor reads only $W_1$. It decodes each of the $m_0$ columns to the
+unique codeword within the unique-decoding radius, checks that the columns agree with $W_1$ on a
+common set of at least $(1-\delta_0)n_0$ positions, and returns the witness cells of the decoded
+message, or $0$ if any step fails. It uses no challenge, no randomness and no knowledge of the
+relation. Its cost is that of $m_0$ unique decodings.
+\status{Lean, for a decoder given as a function together with a completeness hypothesis
+(\texttt{C07.DC}); for Reed--Solomon codes the hypothesis is discharged with the Berlekamp--Welch
+decoder of ArkLib. The decoder is not shown to run in polynomial time inside Lean.}
+
+\paragraph{The chain of claims.} Let $D_1$ be the decoding of $W_1$ and $D_2$ the decoding of $W_2$,
+when they exist; $D_2$ determines decoded values of the gadget cells and of all fold-mask coins. The
+state function is a chain of claims, one after each challenge, each about these decodings and the
+transcript so far:
+\begin{itemize}[nosep]
+\item after $\tau$: $D_1$ exists and the residual of its witness part vanishes at $\tau$;
+\item after $\varepsilon$ and after each $\alpha_j$: $D_1$ exists and the partial sums of the masked
+polynomial of the decoded data equal the running value;
+\item after $\lambda$: the gadget identity holds for the decoded data; after $\eta$: $D_1,D_2$ exist
+and satisfy \eqref{eq:hidden};
+\item after fold challenge $(s,j)$: $D_2$ exists, the $j$-fold of $O_s$ is $\delta_s$-close to the
+encoding of some $v$, and the partial sum of the stage polynomial of $v$, with the \emph{decoded}
+mask coins and hidden constant, equals $\run$;
+\item after $(Q_s,\zeta_s)$: the same statement at level $s+1$ for the new kernel and running value;
+\item after $\gamma$: there are $v_a,v_2$ such that $\Enc_{S-1}(v_a)$ is $\delta_{S-1}$-close to
+$G_a+\gamma F_{S-1}$, $\Enc_2(v_2)$ is $\delta_2$-close to $G_2+\gamma W_2$, and
+$\ip{v_a}{k'}+\ip{v_2}{\sigma_2}=\mu'+\gamma\cdot\run$, where $F_{S-1}$ is the fully folded last
+oracle.
+\end{itemize}
+The state is doomed while the current claim is false. Two facts make the chain close up. First, at
+the start of a stage the claim does not involve the mask: by Lemma~\ref{lem:sumzero} the decoded mask
+sums to zero \emph{whatever its coins are}, so the stage-start claim is the plain claim
+$\ip{v}{k}+\ip{D_2}{\sigma_2}=\run$; in particular the claim after $\eta$ and the first claim of stage
+$0$ are the same statement. Second, the kernel is zero on pads, so the pad cells of a decoded oracle
+are unconstrained and cannot be used to shift a claim.
+
+\paragraph{Per-round errors.} Let $e_s(w)$ be a bound on the number of exceptional points in the
+correlated-agreement statement for $w$ interleaved copies of the level-$s$ code at radius $\delta_s$
+(hypothesis \textsf{CA} of Section~\ref{sec:lean}), and $e_2$ the same for the code of $W_2$ at width
+$1$.
+
+\begin{theorem}[round-by-round knowledge soundness]\label{thm:rbr}
+For admissible parameters the protocol is round-by-round knowledge sound with the extractor above and
+the following errors.
+\begin{center}
+\small
+\begin{tabular}{ll}
+\toprule
+round (challenge) & error\\
+\midrule
+$\tau$ & $\ell/|\F|$\\
+$\varepsilon$ & $1/|\F|$\\
+$\alpha_j$ & $3/|\F|$\\
+$\lambda$,\; $\eta$ & $2/|\F|$ each\\
+fold $(s,j)$ & $\bigl(e_s(m_s/2^j)+2\bigr)/|\F|$\\
+switch $s<S-1$ & $(1-\delta_s)^{t_s}+1/|\F|$\\
+blinders ($\gamma$) & $\bigl(e_{S-1}(1)+e_2+1\bigr)/|\F|$\\
+terminal queries & $\max\bigl\{(1-\delta_{S-1})^{t_{S-1}},\,(1-\delta_2)^{t_2}\bigr\}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{theorem}
+\status{Lean: this is the error function of the capstone theorem (\texttt{kappaProfile}), with
+$e_s(\cdot)$ and $e_2$ as parameters constrained by the hypothesis \textsf{CA}. The proofs below are
+sketches of the arguments formalized there.}
+
+\begin{proof}[Proof sketch]
+The front-end rounds are standard. A non-satisfying decoded witness has a nonzero residual
+extension, which vanishes at a random $\tau$ with probability at most $\ell/|\F|$; this round also
+accounts for the case that the extractor fails. The round of $\varepsilon$ is a degree-one identity,
+each sumcheck round a degree-three identity, and the rounds of $\lambda$ and $\eta$ polynomial
+identities of degree two in the challenge.
+
+\emph{Fold round $(s,j)$.} Fix the transcript before $\theta_j$; this fixes the current oracle fold
+$O$, the kernel, the decoded mask and hidden constant (because $W_2$ was sent earlier), the running
+value and the message $(c_0,c_2)$. Suppose the claim before the round is false. If $W_2$ has no decoding, the
+claim after the round is false for every challenge. If $O$ is not close to the code, then any $\theta$ for which $\mathrm{fold}_\theta(O)$ is close is an exceptional point of
+correlated agreement for the line through the two halves of $O$; there are at most $e_s(m_s/2^j)$. If
+$O$ is close to the encoding of $v$, then the decoding of $\mathrm{fold}_\theta(O)$ is
+$\mathrm{fold}_\theta(v)$, and the true round polynomial $h^*$ of $v$ with the decoded coins has
+degree at most $2$ and satisfies $h^*(0)+h^*(1)\neq\run=h(0)+h(1)$. So $h^*\ne h$, and the two agree on
+at most $2$ values of $\theta$.
+
+\emph{Switch.} If $O_{s+1}$ has no decoding, the new claim is false for every challenge. Otherwise let
+$v'$ be the level-$s$ vector that the layout places in the body and carried cells of the decoding. The
+new claim is equivalent to $a+\sum_q\zeta_q r_q=0$, where $a$ is the defect of the old claim for $v'$
+and $r_q:=\Enc_s(v')[Q_q]+F_s[Q_q]$ is the disagreement at the queried position between
+$\Enc_s(v')$ and the fold $F_s$ of $O_s$. Suppose the old claim is false. Then either $a\neq0$, or $a=0$ and
+$\Enc_s(v')$ is not $\delta_s$-close to $F_s$, since otherwise $v'$ would witness the old claim. In the
+second case the two words agree on fewer than $(1-\delta_s)n_s$ positions, so with probability at most
+$(1-\delta_s)^{t_s}$ every query lands on an agreement and all $r_q$ vanish. In every other case the
+condition $a+\sum_q\zeta_qr_q=0$ is either false outright or a nontrivial affine condition on
+$\zeta_s$, and holds with probability at most $1/|\F|$.
+
+\emph{Blinding round.} Suppose there are no $v,v_2$ with $\Enc_{S-1}(v)$ close to $F_{S-1}$,
+$\Enc_2(v_2)$ close to $W_2$ and $\ip{v}{k'}+\ip{v_2}{\sigma_2}=\run$. If the pair $(G_a,F_{S-1})$ is
+not jointly close to the code, at most $e_{S-1}(1)$ values of $\gamma$ make $G_a+\gamma F_{S-1}$ close;
+likewise at most $e_2$ for $(G_2,W_2)$. If both pairs are jointly close, the decodings of the two
+lines are affine in $\gamma$ and the linear condition is a nonzero affine equation in $\gamma$, with
+one root.
+
+\emph{Terminal.} If \eqref{eq:lin} holds while the claim after $\gamma$ is false, then $\Enc_{S-1}(u_a)$
+is not $\delta_{S-1}$-close to $G_a+\gamma F_{S-1}$ or $\Enc_2(u_2)$ is not $\delta_2$-close to
+$G_2+\gamma W_2$, and which of the two is determined before the queries. Each query to that word
+detects a disagreement with probability at least $\delta$.
+\end{proof}
+
+\paragraph{The interleaved proximity term.} The fold rounds use correlated agreement for an affine
+line of words over an interleaved Reed--Solomon code. The textbook route is a union bound over
+columns, which gives $e_s(w)\le w\cdot n_s$. We instead use that affine-line (mutual) correlated
+agreement is invariant under row-wise interleaving~\cite{Jo26}, which together with the
+unique-decoding bound of~\cite{BCIKS20} gives $e_s(w)\le n_s$ for every width. Both statements are
+kernel-checked theorems in ArkLib. The parameter sets of Corollary~\ref{cor:gf128} meet the
+$2^{-100}$ budget under either bound; under the union bound the smallest margin is $0.06$ bits, at
+$N=2^{23}$. \todo{State the two ArkLib theorems with their exact hypotheses.}
+
+\paragraph{What the blinding round does not need.} The last stage ends with a single column, so the
+blinding round uses correlated agreement at width one only, and no interleaving statement.
+
+%======================================================================
+\section{Zero knowledge}\label{sec:zk}
+
+\begin{theorem}[perfect honest-verifier zero knowledge]\label{thm:zk}
+For admissible parameters there is a simulator that, given the public input and the verifier's
+challenges, outputs the verifier's view with exactly the distribution of an honest execution on any
+satisfying witness.
+\end{theorem}
+\status{Lean, with the simulator as an explicit function (\texttt{M03.simOf}) and privacy error
+zero.}
+
+\paragraph{The core of the view.} Fix the challenges. Collect the following cells of the view into a
+vector $Y$:
+\begin{itemize}[nosep]
+\item the front-end sumcheck values $(\tilde\mu,(c_{j,0},c_{j,2},c_{j,3})_j)$ and the pair $(T,U)$;
+\item for each level $s$: the rows of $O_s$ at the distinct positions of $Q_s$, and the fold messages
+$(c_0,c_2)$ of stage $s$;
+\item the cells of $W_2$ at the distinct positions of $S_2$;
+\item the opened vectors $u_a$ and $u_2$.
+\end{itemize}
+Order the prover's coins as
+\[
+\text{front mask},\;(\rho_1,\rho_2),\;p_0,\;M_0,\;p_1,\;M_1,\;\dots,\;p_{S-1},\;M_{S-1},\;p_2,\;g_a,\;g_2 .
+\]
+
+\begin{lemma}[triangular structure]\label{lem:tri}
+For every witness and every value of the challenges, each block of $Y$ is an affine function of its
+own block of coins, with a linear part that is onto and does not depend on the witness, plus a shift
+that depends only on the witness, the challenges and earlier blocks of coins:
+\begin{center}
+\small
+\begin{tabular}{lll}
+\toprule
+block of $Y$ & coins & why the map is onto\\
+\midrule
+front sumcheck values & front mask & Lemma~\ref{lem:observe}\\
+$(T,U)$ & $(\rho_1,\rho_2)$ & translation\\
+rows of $O_s$ at $Q_s$ & $p_s$ & Lemma~\ref{lem:pads}, since $|Q_s|\le t_s\le\kappa_s$\\
+fold messages of stage $s$ & $M_s$ & Lemma~\ref{lem:sumzero}\\
+$W_2$ at $S_2$ & $p_2$ & pads of $W_2$, since $|S_2|\le t_2\le\kappa_2$\\
+$u_a$ & $g_a$ & translation\\
+$u_2$ & $g_2$ & translation\\
+\bottomrule
+\end{tabular}
+\end{center}
+Consequently $Y$ is uniform on its range, and the range does not depend on the witness.
+\end{lemma}
+The points to check are the shifts. The body and carried cells of $O_s$ are functions of the witness,
+the front mask and the pads of earlier levels. The fold messages of stage $s$ are shifted by the
+partial sums of $\ip{F_X}{k_X}$, to which the pads $p_s$ do not contribute because the kernel is zero
+on them; the hidden constant $c_s$ and the term $Y\cdot R_{j-1}$ of the mask affect only the linear
+coefficient, which is not sent. The cells of $W_2$ are shifted by the gadget cells and by all fold-mask
+coins, which come earlier in the order.
+
+\paragraph{Everything else is public.} Every other cell the verifier reads is a function of the
+public input, the challenges and $Y$: the values $\run$, $\sigma_2$, $k'$ and $z_q$ are computed by
+the verifier from $Y$; the read cells of the blinders are
+$G_a[q]=\ip{u_a}{\mathrm{Bas}_{S-1}(q)}+\gamma z_q$ and
+$G_2[x]=\ip{u_2}{\mathrm{Bas}_2(x)}+\gamma W_2[x]$; and
+$\mu'=\ip{u_a}{k'}+\ip{u_2}{\sigma_2}+\gamma\cdot\run$, where the last equality uses completeness.
+
+\paragraph{Simulator.} Sample $Y$ uniformly from its range, run the verifier's own computation on it
+to obtain $\run$, $\sigma_2$, $k'$ and the $z_q$, and set the remaining read cells by the three
+formulas above. No rejection sampling is involved, and the simulator's work is the verifier's plus
+$O(\sum_sm_st_s+t_{S-1}N_S+t_2K_2)$ field operations.
+
+\paragraph{The read budget does not accumulate.} The pads of level $s$ are exposed directly only
+through the $t_s\le\kappa_s$ rows read at that level. Their images in later levels are covered by the
+fresh pads $p_{s+1}$, the masks $M_{s+1}$ and, at the end, the blinder $g_a$. This is why the pad
+count per level is the number of queries at that level and not a sum over levels.
+
+\paragraph{What breaks it.} The argument certifies exactly the verifier's read list. Each of the
+following changes the distribution of the view in a way that depends on the witness: reading one row
+of some $O_s$ outside $Q_s$, or one cell of $W_2$ or $G_2$ outside $S_2$; using fewer pads than
+queries at some level; omitting a fold mask or the terminal blinder; revealing $M(\alpha)$, a value
+$M_s(\theta)$ or the hidden constant $c_s$; and using a linear instead of an affine evaluation domain.
+With one extra row of $O_1$, each individual string still has a witness-independent distribution but
+the joint view does not, so the joint argument above cannot be replaced by a string-by-string one.
+\status{computed: exact distributions over a small field for the honest protocol and for each
+variation listed, by two independent implementations.}
+
+%======================================================================
+\section{Efficiency}\label{sec:efficiency}
+\todo{Formulas for oracle length, non-oracle communication, reads, rounds, randomness; prover and
+verifier work with the split into input-dependent and proof-dependent parts; the factored kernel that
+keeps proof-dependent verifier work independent of $N$; extractor and simulator costs; comparison
+table: no code switching, full blinder, small masks.}
+
+%======================================================================
+\section{Beyond unique decoding}\label{sec:listdec}
+
+The protocol of this paper is proved in the unique-decoding regime. Zook~\cite{Zook} works up to the
+list-decoding radius, using out-of-domain samples whose answers are hidden by private cells. This
+section records a parameter study of the same extension for Bizook. \emph{Nothing in this section is
+proved for the composed protocol, and none of it is part of Theorem~\ref{thm:main}.} Proof sizes and
+prover costs below are estimates from a stated cost model, not measurements.
+
+\paragraph{Characteristic two does not force unique decoding.} The proximity bounds that a
+list-decoding variant needs hold for our codes. The mutual correlated agreement error of Reed--Solomon
+codes strictly below the Johnson radius is bounded by a count that is linear in the code length, for
+every finite field and every evaluation domain, in particular for affine subspaces of binary fields;
+interleaving does not increase it; and list sizes of interleaved codes are bounded by the Johnson
+bound. All three are kernel-checked theorems of ArkLib. The out-of-domain lemmas of
+Zook (Lemmas 9.1 and 9.3 there) carry no hypothesis on the characteristic. Above the Johnson radius
+no such bound can hold over binary fields in general~\cite{DKTZ26}.
+\status{Lean (ArkLib) for the three proximity and list-size bounds, re-checked at
+$\F_{2^{128}}$ with an arbitrary injective domain and interleaving width $16$; paper (Zook) for the
+out-of-domain lemmas. \todo{State the three theorems with exact hypotheses and constants.}}
+
+\paragraph{A hybrid configuration over $\F_{2^{128}}$.} Keep unique decoding for the first oracle, so
+that the extractor of Theorem~\ref{thm:main} is unchanged, and use list decoding with one
+out-of-domain sample only at the short later levels. With the first level at rate $1/2$, later levels
+at rate $1/4$ and the auxiliary code at rate $1/8$, the error ledger evaluates to at most $2^{-100}$
+at $N=2^{16},2^{20},2^{24}$. The table compares it with the proved profile of
+Corollary~\ref{cor:gf128} and with a unique-decoding profile at the same three rates.
+\begin{center}
+\begin{tabular}{lrrr}
+\toprule
+estimated proof size / prover cost, relative to & $N=2^{16}$ & $N=2^{20}$ & $N=2^{24}$\\
+\midrule
+the profile of Corollary~\ref{cor:gf128} & $0.95$ / $0.76$ & $0.96$ / $0.73$ & $1.00$ / $0.71$\\
+unique decoding at the same rates & $0.79$ / $0.99$ & $0.84$ / $1.00$ & $0.87$ / $1.00$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The second row isolates the decoding regime: list decoding makes the proof $13$ to $21$ percent
+smaller at equal prover cost. The prover saving in the first row comes from the higher rate of the
+first level, which unique decoding obtains as well, at the price of a proof about $15$ percent larger
+than that of Corollary~\ref{cor:gf128}. In this study list decoding buys proof size, not prover time.
+\status{computed; two independent scripts agree on every quantity both compute. The prover cost is a
+whole-prover operation count under assumed unit costs; over the range of unit costs examined the
+first-row cost ratio at $N=2^{20}$ lies between $0.62$ and $0.90$.}
+
+\paragraph{What a proof would need.} The zero-knowledge overhead of the hybrid is small: the
+out-of-domain answers are hidden by a few tens of additional uniform cells. A proof of the composed
+protocol would need (i) a state function carrying a list of candidates at the list-decoded levels,
+with the out-of-domain claim and its collision bound; (ii) the fold and switch bounds at list radius,
+with list-size factors; (iii) an extension of the change of variables in the zero-knowledge proof by
+one block for the out-of-domain answers; (iv) new parameter tables. Our assessment is that each item
+either exists in~\cite{Zook} or adapts from it, and that the extractor is unchanged; none of this has
+been written out or checked. \todo{Table of items with status, from the gap analysis.}
+
+%======================================================================
+\section{Formal verification}\label{sec:lean}
+\todo{The contract (completeness, round-by-round knowledge soundness, HVZK, query bound, budgets);
+the parameterized theorem over fields of characteristic two and the $\F_{2^{128}}$ corollary; table of
+kernel-checked results with theorem names and axioms; what is outside the formalization (Merkle,
+Fiat--Shamir, running times, the implementation).}
+
+%======================================================================
+\section{Implementation and compilation}\label{sec:impl}
+\todo{The existing Rust backend proves a masked vector-opening relation with a full blinder and a
+fixed two-level schedule, not the protocol of this paper; list the differences. Compilation: leaf
+hiding is needed at every level's oracle. No measurements are reported until the implementation
+matches the theorem.}
+
+\begin{thebibliography}{99}\small
+\bibitem{AHIV17} S.~Ames, C.~Hazay, Y.~Ishai, M.~Venkitasubramaniam. Ligero: Lightweight sublinear
+arguments without a trusted setup. CCS 2017.
+\bibitem{Aurora} E.~Ben-Sasson, A.~Chiesa, M.~Riabzev, N.~Spooner, M.~Virza, N.~P.~Ward. Aurora:
+Transparent succinct arguments for R1CS. EUROCRYPT 2019.
+\bibitem{BCIKS20} E.~Ben-Sasson, D.~Carmon, Y.~Ishai, S.~Kopparty, S.~Saraf. Proximity gaps for
+Reed--Solomon codes. FOCS 2020.
+\bibitem{BCS16} E.~Ben-Sasson, A.~Chiesa, N.~Spooner. Interactive oracle proofs. TCC 2016.
+\bibitem{DKTZ26} Dao, Kominers, Thaler, Zheng \todo{full names}. Counterexamples to beyond-Johnson proximity gaps over binary fields. ECCC TR26-237.
+\bibitem{Dia25} B.~Diamond. Zero-knowledge polynomial commitment in binary fields. ePrint 2025/1015.
+\bibitem{Flock} B\"unz, Rothblum, Wang \todo{full names; check title and identifier against the paper}. Flock: Fast proving for batch Boolean computations. arXiv:2607.27491.
+\bibitem{Jo26} \todo{author and title}. ePrint 2026/891.
+\bibitem{LCH14} S.-J.~Lin, W.-H.~Chung, Y.~S.~Han. Novel polynomial basis and its application to
+Reed--Solomon erasure codes. FOCS 2014.
+\bibitem{Libra} T.~Xie, J.~Zhang, Y.~Zhang, C.~Papamanthou, D.~Song. Libra: Succinct zero-knowledge
+proofs with optimal prover computation. CRYPTO 2019.
+\bibitem{Ligerito} A.~Novakovic, G.~Angeris. Ligerito: A small and concretely fast polynomial
+commitment scheme. ePrint 2025. \todo{number}
+\bibitem{Spartan} S.~Setty. Spartan: Efficient and general-purpose zkSNARKs without trusted setup.
+CRYPTO 2020.
+\bibitem{WHIR} G.~Arnon, A.~Chiesa, G.~Fenzi, E.~Yogev. WHIR: Reed--Solomon proximity testing with
+super-fast verification. EUROCRYPT 2025.
+\bibitem{Zook} A.~Chiesa, G.~Fenzi, G.~Weissenberg. Zero-knowledge IOPPs for constrained interleaved
+codes. ePrint 2026/391.
+\end{thebibliography}
+
+\end{document}

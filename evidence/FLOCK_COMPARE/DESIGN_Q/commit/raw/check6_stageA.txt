@@ -1,0 +1,11 @@
+check: first16 = 6 (ranges [(786432, 262144), (1048576, 1048576)]), message 786709 rows x 32 lanes, salts 20971520 bytes, reference = tuned full ambient transform + merkle_tree_leafn
+reference done in 1.1 s; roots 756ae81ddefd92c289fc83bc6f7e81a6899571ae5607fb7d18983277e0dd6d6f 6251db87964b6b906f715c4eeccfd6af66414a618b36f0d9b4b5fe8a0608e788; digest of the domain rows c125142c9d4d822285fa8c40b9838968
+reference trees: 200 sampled leaves per tree == scalar leaf (row || salt), 200 sampled parents per tree == hash_pair: true
+OLD (commit_l0 of e2e/qe2e_main.rs): domain rows == reference: true; both trees (every node) == reference: true; roots 756ae81ddefd92c289fc83bc6f7e81a6899571ae5607fb7d18983277e0dd6d6f 6251db87964b6b906f715c4eeccfd6af66414a618b36f0d9b4b5fe8a0608e788; digest c125142c9d4d822285fa8c40b9838968
+NEW [s10] Opts { split: 10, fuse: true }: domain rows == reference: true; both trees (every node, 524287 + 2097151) == reference: true; roots == reference: true; rows, trees and roots == OLD: true
+NEW [s6] Opts { split: 6, fuse: true }: domain rows == reference: true; both trees (every node, 524287 + 2097151) == reference: true; roots == reference: true; rows, trees and roots == OLD: true
+NEW [s6,nofuse] Opts { split: 6, fuse: false }: domain rows == reference: true; both trees (every node, 524287 + 2097151) == reference: true; roots == reference: true; rows, trees and roots == OLD: true
+NEW [s9] Opts { split: 9, fuse: true }: domain rows == reference: true; both trees (every node, 524287 + 2097151) == reference: true; roots == reference: true; rows, trees and roots == OLD: true
+NEW [s7] Opts { split: 7, fuse: true }: domain rows == reference: true; both trees (every node, 524287 + 2097151) == reference: true; roots == reference: true; rows, trees and roots == OLD: true
+NEW [s13] Opts { split: 13, fuse: true }: domain rows == reference: true; both trees (every node, 524287 + 2097151) == reference: true; roots == reference: true; rows, trees and roots == OLD: true
+RESULT check: PASS

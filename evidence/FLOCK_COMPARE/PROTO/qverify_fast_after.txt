@@ -1,0 +1,23 @@
+proof 468832 B; uptime 17:19  up 2 days,  3:09, 4 users, load averages: 13.30 12.58 10.23
+verify_factored (opening): median 2.015 ms, min 1.952 ms, max 2.294 ms over 100 runs
+section (mean per verification)            ms    calls
+merkle level rows                       0.511      3.0
+engine switch                           0.460      3.0
+factored: switch                        0.459      3.0
+merkle: paths                           0.416      7.0
+engine terminal                         0.277      1.0
+factored: terminal expand               0.277      1.0
+merkle: leaf hashes                     0.256      7.0
+engine fold_level                       0.245      4.0
+factored: fold_level                    0.245      4.0
+terminal: G_a encode checks             0.122      1.0
+terminal: merkle (level, G_a)           0.097      2.0
+terminal: W2 encode checks              0.095      1.0
+terminal: merkle (W2, G2)               0.065      2.0
+draw queries+zetas                      0.044      3.0
+fold rounds (transcript)                0.005     17.0
+sigma2 update                           0.002      4.0
+pow check                               0.002      4.0
+terminal: identity                      0.001      1.0
+sum of listed                           3.577   (sections overlap only where nested: factored spans sit inside engine spans)
+verify while parsing the wire bytes (single pass): median 2.062 ms, min 1.968 ms, max 2.333 ms

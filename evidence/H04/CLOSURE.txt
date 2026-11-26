@@ -1,0 +1,164 @@
+H04 CLOSURE — Specialize generic capstone to GF128 and concrete codes (Bizook)
+==============================================================================
+
+Task ID and status
+------------------
+H04 — PROVED (integrated pending coordinator). The frozen G06R2.H04.Target (TargetsRev2.lean rev 7,
+sha256 f892871de944fa6359c9ed44e49e5597a4484241f46742ca998a255eca7ff116) is proved at the integrated
+slot families, for both G-4 modes, with exactly the frozen premises; and it is proved with NO
+premise at the V04 exhibited profiles.
+
+Files changed
+-------------
+  Bizook/Capstone/Work/H04.lean      (new; sha256 f1d6a086…; intended home: this repo, Capstone/Work)
+  evidence/H04/CLOSURE.txt, FrozenCheck.lean(+.out), Audit.lean(+.out), Build.out, SHA256SUMS
+Nothing else edited (no lakefile/manifest/aggregator/tasks.json/Interfaces*/Targets*/other Work).
+
+Inputs (sha256 at reading): TargetsRev2.lean f892871d…, Work/H00.lean c510f011…,
+Work/V04.lean a16cabda…, Work/P05.lean 34d1c92d….
+
+Exact theorem names and types (namespace Bizook.Capstone.H04; local DecidableEq Field128 :=
+Classical.decEq _, the same as the frozen H04 namespace, P05, H00, V04)
+-------------------------------------------------------------------------------------------------
+Slot families (noncomputable abbrevs of producer definitions, over RSParams Field128 p q):
+  slotProver P idx   := P00.prover P.toParams.code idx.denote          (P00)
+  slotVerifier P idx := P01.verifier P.toParams.code idx.denote        (P01)
+  slotDecCol P       := C07.decColRS P                                 (C07, BW decoder)
+  slotC P idx        := R00.chain idx.denote P.toParams.code (slotVerifier P idx)   (R00)
+  slotPsi P idx      := M02.psi P.toParams.code idx.denote             (M02)
+  slotCanon P _      := M02.canon                                      (M02)
+  (P.toParams.code = rsFam P.field.β definitionally.)
+
+body (mode) {p q} (P : RSParams Field128 p q) (idx) (_ : p + q ≤ 2^24)
+     (_ : P.knowledgeBudget = 1/2^100) (hB : V03.budgetHyp (caOf mode) P.shape.aux.n2 P.toParams) :
+  Targets.capstoneFor (cs := idx.denote) (mkModel P.toParams idx (slotProver P idx)
+      (slotVerifier P idx) (declaredLedger (caOf mode) P.shape.aux.n2 q P.shape)) ∧
+  (∃ hterm, knowledgeWithFor (mkModel …) Unit (EB (rsFam P.field.β) (slotDecCol P) …)
+      (nativeState (mkIOP …) idx.denote.Sat (DB (rsFam P.field.β) (slotDecCol P))
+        (chainBad (slotC P idx)) (roundsOf_pos p q P.shape) hterm)) ∧
+  privacyWithFor (mkModel …) (Chals Field128 p q P.shape × SimCoins Field128 (ell p q) P.shape)
+      (M03.simOf (slotVerifier P idx) (slotPsi P idx) (slotCanon P idx))
+
+target (mode : G4Mode) :
+  G06R2.H04.Target mode (fun P idx => slotProver P idx) (fun P idx => slotVerifier P idx)
+    (fun P => slotDecCol P) (fun P idx => slotC P idx) (fun P idx => slotPsi P idx)
+    (fun P idx => slotCanon P idx)
+  — FrozenCheck §1 restates it with the producer definitions written INLINE:
+    H04.Target mode (fun P idx => P00.prover P.toParams.code idx.denote)
+      (fun P idx => P01.verifier P.toParams.code idx.denote) (fun P => C07.decColRS P)
+      (fun P idx => R00.chain idx.denote P.toParams.code (P01.verifier P.toParams.code idx.denote))
+      (fun P idx => M02.psi P.toParams.code idx.denote) (fun _ _ => M02.canon)
+    := H04.target mode;  both modes;  and §2 the body unfolded BY HAND.
+
+profile (mode) (k) (hk : k ∈ RS.smrExps) (idx : SparseIndex Field128 64 (2^k − 64)) :
+  the three conjuncts of `body` at P := V04.rsParams mode k hk, NO hypothesis.
+
+corollary_bizookModel128 (mode) {p q} (P : RSParams Field128 p q) (idx)
+    (hN : p + q ≤ 2^24) (hBud : P.knowledgeBudget = 1/2^100)
+    (hB : V03.budgetHyp (caOf mode) P.shape.aux.n2 P.toParams) :
+  Targets.capstoneFor (cs := idx.denote) (P05.bizookModel128 P idx mode) ∧
+  (∃ hterm, knowledgeWithFor (P05.bizookModel128 P idx mode) Unit
+      (EB (rsFam P.field.β) (C07.decColRS P) (P05.bizookProver P.toParams idx)
+          (P05.bizookVerifier P.toParams idx))
+      (nativeState (P05.bizookIOP P.toParams idx) idx.denote.Sat
+          (DB (rsFam P.field.β) (C07.decColRS P)) (chainBad (P05.bizookChain P.toParams idx))
+          (roundsOf_pos p q P.shape) hterm)) ∧
+  privacyWithFor (P05.bizookModel128 P idx mode) (Chals × SimCoins) (P05.bizookSim P.toParams idx)
+  — the PAPER FORM (named model, named extractor E_B, named simulator). P05.bizookModel128 is the
+    frozen H04 model by rfl (FrozenCheck §4), bizookSim = M03.simOf … by rfl.
+
+corollary_profile (mode) (k) (hk : k ∈ RS.smrExps) (idx) :
+  the three conjuncts of corollary_bizookModel128 at P := V04.rsParams mode k hk, NO hypothesis.
+
+capstone_profile128 (mode) (k) (hk) (idx) :
+  Targets.capstoneFor (cs := idx.denote) (P05.bizookModel128 (V04.rsParams mode k hk) idx mode)
+
+Reused theorems
+---------------
+Integrated Bizook only: H00.rs (RS bundle; CodeHyps via S06.codeHyps_rs, DC via C07.c07_target,
+budgetHyp premise), V04.h04_premises (all three frozen premises at V04.rsParams), V04.rsParams,
+P05.bizookModel128 / bizookProver / bizookVerifier / bizookIOP / bizookChain / bizookSim (all
+definitional). No Mathlib/z-lean/ArkLib theorem needed (contract-level specialization).
+
+Proof outline
+-------------
+target: `fun _ _ P idx hN hBud hB => body mode P idx hN hBud hB`, body := H00.rs mode P idx hB (the
+GF(2^128) Targets.capstoneFor and the generic one are the same Model.Capstone, defeq; the local
+DecidableEq instances unfold to the same Classical.decEq). profile/corollary_profile: apply
+target/corollary to V04.rsParams with the three components of V04.h04_premises.
+corollary_bizookModel128: `body` re-typed at P05's named abbreviations (defeq).
+
+Validation commands and results (lake root /Users/zitek/Documents/GitHub/bizook)
+------------------------------------------------------------------------------
+lake build Bizook.Capstone.Work.H04     -> "✔ [4024/4024] Built Bizook.Capstone.Work.H04 (33s)",
+                                          "Build completed successfully (4024 jobs)." (Build.out;
+                                          H04 had no prior artifacts; other lines are replayed
+                                          upstream infos)
+lake env lean Bizook/Capstone/Work/H04.lean     -> exit 0, no output
+lake env lean evidence/H04/FrozenCheck.lean     -> exit 0, no errors/warnings (FrozenCheck.out =
+                                                   the #check @G06R2.H04.Target print only)
+lake env lean evidence/H04/Audit.lean           -> exit 0 (Audit.out)
+grep -wE 'sorry|admit|native_decide|axiom' H04.lean -> only the docstring sentence stating absence
+
+Transitive #print axioms (Audit.out)
+------------------------------------
+All 12 delivered declarations (6 slot abbrevs, body, target, profile, corollary_bizookModel128,
+corollary_profile, capstone_profile128): [propext, Classical.choice, Quot.sound].
+No sorryAx, no custom axiom, no Lean.ofReduceBool.
+
+Remaining assumptions, with producer task IDs
+---------------------------------------------
+target / body / corollary_bizookModel128: exactly the three FROZEN premises
+  - p + q ≤ 2^24 (explicit admissibility clause; NOT used by the proof)
+  - P.knowledgeBudget = 1/2^100 (NOT used by the proof)
+  - V03.budgetHyp (caOf mode) P.shape.aux.n2 P.toParams (numeric closed form ≤ budget < 1; used
+    for BoundsValid only). Producer: V04 (V04.h04_premises / budgetHyp128 / budgetHyp_of_table) at
+    the exhibited profiles; for other shapes it stays a premise (V03 §3 family conditions).
+  CodeHyps (U/INJ/CA/PAD of the RS family) and C07.DC are NOT premises: discharged by
+  S06.codeHyps_rs (C01/C02/C03/C08 + F04) and C07.c07_target inside H00.rs.
+profile / corollary_profile / capstone_profile128: NONE.
+
+WHAT THE COROLLARY COVERS AND DOES NOT COVER (for the paper)
+-------------------------------------------------------------
+COVERS
+  - Field GF(2^128) (Field128), the Reed–Solomon code instance rsFam P.field.β with the explicit
+    Berlekamp–Welch column decoder C07.decColRS; the honest prover P00, total Query verifier P01,
+    declared ledger declaredLedger (caOf mode) n2 q (V02a), named extractor E_B (S06/G04 form,
+    Unit coins, nativeState) and named simulator M03.simOf (= P05.bizookSim), privacy error 0,
+    all in ONE model (P05.bizookModel128 = the frozen mkModel, rfl).
+  - Both G-4 modes (factor1, columnUnion), each with its own CA counts caOf mode.
+  - Unconditionally (no premise): the V04 EXHIBITED profiles only — p = 64, q = 2^k − 64, i.e.
+    N = 2^k for k ∈ RS.smrExps = {16, 19, 20, 23, 24}, shape = V04.table mode k (SM-R v3.3 profile;
+    the fallback profile under columnUnion), normalised GF(2^128) basis, Q4 terminal accounting
+    the DEFAULT reading (A) (TerminalAcct := {}), budget 2^-100. Every sparse index idx of those
+    sizes.
+  - Conditionally on V03.budgetHyp: every RSParams Field128 p q bundle with p + q ≤ 2^24 and
+    budget 2^-100 (any admissible RS shape, any Q4 accounting P.terminal with its TerminalOK).
+DOES NOT COVER / NOT CLAIMED
+  - budgetHyp is NOT discharged for any shape outside the exhibited table; for other shapes it is
+    a premise.
+  - N ≤ 2^24 is an explicit clause of the statement (unused by the proof, but part of the frozen
+    theorem); nothing is claimed beyond it, and no claim is made that the SM-R rule yields an
+    admissible shape for every N ≤ 2^24 — V04.not_v04general / admissibleN_rule show the rule is
+    RS-admissible at p = 64, N = 2^k, 6 ≤ k ≤ 24 EXACTLY for k ∈ {16,19,20,23,24}.
+  - p ≠ 64 and non-power-of-two N: no exhibited profile, no unconditional claim.
+  - Code-specific: only the RS instance (rsFam over GF(2^128) with the C07 BW decoder). Other code
+    families are covered only by the generic H00 (with CodeHyps and DC as premises).
+  - Q4 terminal accounting is a PARAMETER (RSParams.terminal); the unconditional profile result is
+    at default reading (A). Reading (B) also satisfies V04profile (V04.v04profile_readingB) but no
+    rsParams bundle for it is built here; reading (C) FAILS at the exhibited table at
+    k ∈ {16, 20, 24} (V04.not_v04profile_readingC / not_v04shape_readingC; it passes only at
+    k ∈ {19, 23}, V04.v04shape_readingC_19_23).
+  - No claim about concrete costs/timings (V04 cost tables are separate; B01/E0x).
+
+Source/model discrepancy or counterexample
+------------------------------------------
+None. Note: the premises p + q ≤ 2^24 and knowledgeBudget = 1/2^100 are logically redundant for the
+conclusion (H00.rs needs only budgetHyp); they are kept because they are frozen.
+
+Importers / suggested imports and newly enabled cards
+-----------------------------------------------------
+Importers today: none (only evidence/H04/*.lean). Coordinator: add
+`import Bizook.Capstone.Work.H04` to the Work aggregator / default target if used.
+Enables H01/H02 audits of the GF(2^128) corollary (H02 can `#check` H04.target against the frozen
+H04.Target with the inline slot families — FrozenCheck §1).

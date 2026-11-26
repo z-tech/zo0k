@@ -1,0 +1,94 @@
+PARAMETERIZED THEOREM, EFFICIENCY AND BENCHMARK ALIGNMENT — 2026-11-19
+
+This update supersedes the earlier GF128-only final-target wording. Preserve
+all completed task evidence. Reuse remains z-lean where applicable/low effort,
+otherwise ArkLib, otherwise new reusable mathematics in z-lean.
+
+FOUR DELIVERABLES
+1. Generic reusable component theorems with explicit hypotheses.
+2. ONE named Bizook R1CS construction over finite characteristic-two fields,
+   parameterized by code/encoding and admissible dimensions/security parameters.
+   Code hypotheses are concrete algebra/rank/proximity properties; never assume
+   the full desired soundness or ZK conclusion. Small fields/huge dimensions
+   may fail admissibility; no theorem for every parameter combination is claimed.
+3. GF(2^128) corollary discharging all code/field/rank/numeric hypotheses for
+   concrete useful profiles. Existing Capstone/Targets names remain this layer;
+   Capstone/GenericTargets is the main parameterized target.
+4. Explicit algorithms, paper-proved complexity and benchmark correspondence.
+   Machine-checked operation-count proofs are an optional follow-up.
+
+G03 MUST NOT SILENTLY FREEZE B0 AS THE FINAL EFFICIENT PROTOCOL
+G02 selected B0 as a reviewed research baseline, not a finished ZK theorem.
+B0's full coefficient-vector terminal has communication and explicit verifier
+reads linear in that vector length. That may be a useful base case/intermediate
+lemma. It does not establish the recursive backend's efficiency. G03 must
+classify B0 as base case, reference baseline or justified final construction
+under the E00 cost requirements. Choosing a simpler proof is not sufficient
+justification for losing the intended efficiency properties.
+
+Do not force the theorem to match accidental Rust details. Instead specify
+the desired efficient mathematical construction and record which changes its
+benchmarked implementation would require. Do not attach existing benchmark
+numbers to B0 or another construction without a correspondence argument.
+
+G03 OUTPUTS, IN ADDITION TO ITS ORIGINAL REQUIREMENTS
+* Field/code/size/security parameter list and nonvacuous admissibility.
+* Communication and proof/oracle length in field elements, actual field-cell
+  reads, round count, prover and verifier work formulas, including setup versus
+  online work and public matrix representation/access costs.
+* Exact terminal/base-case size and recursive/code-switching reduction schedule
+  where used. An entire witness-sized terminal is not a succinct read bound.
+* Named explicit extractor and simulator algorithms, permitted inputs, and
+  their paper complexity proof obligations (B01). Exhaustive satisfiability search is not
+  an acceptable extractor implementation even though the old contract has no
+  runtime restriction. Do not strengthen/alter that security contract silently:
+  establish algorithm agreement and justify efficiency separately.
+* A theorem-to-implementation delta list. It may choose to change Rust later;
+  it may not claim existing measurements already cover the new construction.
+
+EFFICIENCY: REQUIRED PAPER ANALYSIS, OPTIONAL LEAN COST PROOFS
+E00 remains the efficiency design gate before G03 closes. B01 requires explicit
+algorithms and reviewed mathematical complexity derivations, with stated
+primitives: field operations, accesses, encoding/decoding and matrix processing.
+The derivations must match the algorithms in the security proof, including
+extractor and simulator. Abstract primitive costs need concrete justification
+for GF128 profiles. State expected versus worst-case costs and any dependence
+on success probability. Executability alone is not an efficiency proof.
+
+E01-E04 form the OPTIONAL formal-cost track: instrument algorithms, prove
+operation counts in Lean and audit those theorems. They do not block H02/H03,
+benchmark validation or the eprint. Do not assign them ahead of available main
+work unless explicitly requested. Formal security, field-cell query and error
+bounds remain mandatory. This split does not weaken the security contract.
+Do not promise unqualified sublinear verification: include preprocessing and
+input reading. Query bounds alone do not establish runtime bounds.
+
+B00 starts the implementation correspondence/delta report after G03, while
+proofs continue. B01 supplies paper complexity analysis. B02 resolves the final
+mapping against H04 and the measured implementation; mismatched numbers must
+be withheld or the implementation adapted. Neither B00 nor B02 requires E01-E04.
+The main delivery root is H03; optional formal cost closure is E04. The checker
+enforces that no optional task is an ancestor of H03.
+
+PAPER AND COMPILATION BOUNDARIES
+Paper drafting is deferred by the user's latest direction until the existing
+coordinator resolves the construction and integrates E00 and G03-G06 against
+their acceptance evidence. See RESOLVE_CONSTRUCTION_PROMPT.txt for the focused
+handoff and exit report. This is a construction/interface milestone, not a
+requirement to finish all downstream Lean proofs or optional formal cost work.
+Generic IOP security and the GF128 corollary are the Lean core. Complexity
+claims have separate paper proofs in B01, explicitly labeled as such. Benchmark alignment is an additional delivery/review task,
+not part of Model.Capstone and not a requirement to prove Rust machine semantics.
+Merkle/Fiat-Shamir/QROM remains separate. A compiler citation requires checking
+its hypotheses and loss, including hiding of the actual commitment scheme.
+Parameter tables must distinguish ideal-IOP error, compiled claims, field-cell
+costs and measured bytes/time. V04 does not by itself provide all of those.
+
+ACTIVE-WORK HANDOFF
+Tell G03 workers to absorb this update before finalizing. Keep G03 working;
+do not overwrite their evidence or start a competing specification. Existing
+integrated tasks stay integrated for their recorded statements. F07 checks
+which concrete proofs lift to the generalized interface; do not relabel an
+old GF128 proof as universally quantified. Dependent proofs wait for updated
+G05/G06 definitions. Every changed target gets a new revision/hash and consumer
+recheck. Added task cards distinguish formal core from benchmark delivery.

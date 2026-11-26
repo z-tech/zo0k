@@ -1,0 +1,170 @@
+M02 — Define full observable history and leakage ledger            CLOSURE NOTE
+==============================================================================
+
+Task ID and status: M02 — proved (definition card), integrated pending coordinator.
+Kind: definition. All frozen M02 slots are produced as definitions; both frozen M02 laws
+(`G06R2.M02.qSpec`, `G06R2.M02.canonSpec`) are proved for them.
+
+Files (only these were written)
+  Bizook/Capstone/Work/M02.lean         (1515 lines; sha256 79f4a856…b3da7f4)
+  evidence/M02/CLOSURE.txt              (this file)
+  evidence/M02/FrozenCheck.lean / .out  (frozen-slot/target `example`s; exit 0, empty output)
+  evidence/M02/Audit.lean / .out        (#check + #print axioms of all 164 declarations; exit 0)
+Intended repository: Bizook (protocol-specific; nothing generic enough for z-lean except
+`run_congr`, which is V00's `lread` and is kept local only until V00 integrates).
+
+Frozen inputs (read-only, unchanged; sha256 at use)
+  Bizook/Capstone/TargetsRev2.lean     20d54df2…d777c5
+  Bizook/Capstone/InterfacesRev2.lean  507838dd…c2f4
+  integrated: Work/I02.lean 25341994…007d, Work/I03.lean 84a2ee2a…8685, Work/F04.lean 4be2e04d…d7d9
+Imports: Bizook.Capstone.Work.I03, Bizook.Capstone.Work.F04 (both integrated). No ArkLib/z-lean
+protocol layer; no R00/V00 import (both still "working").
+
+------------------------------------------------------------------------------
+1. SLOT DEFINITIONS (namespace Bizook.Capstone.M02) — exact frozen types
+------------------------------------------------------------------------------
+  qOf  : Chals F p q sh → (s : Fin sh.levels.length) → QueryTuple (sh.levels.get s).t (sh.levels.get s).n
+         Q_s read from the challenge of `qRound s` (switch s→s+1, or terminal for s = S−1), fitted
+         by `fitQ` (identity on matching shapes; no cast).
+  s2Of : Chals F p q sh → QueryTuple sh.aux.t2 sh.aux.n2         (terminal challenge, 2nd comp.)
+  obsOf (prover : ProverFn F p q sh) : M02.ObsFn F p q sh
+         := fun x w c ρ => coreOf ρ (honestOf prover x w c ρ)       (honestOf = IOP.honest, rfl)
+  psi (b : CodeFam F) (cs : Generic.ConstraintSystem F p q) : M02.PsiFn F p q sh
+         witness-free by type; := psiOf ρ (readY ρ y) b cs x
+  canon : M02.CanonFn F p q sh       (repeated slot of Q_s / S2 takes its first occurrence's value)
+  readList : ReadList F p q sh       (SPEC §7.2 read list; a function of ρ only — a candidate for
+                                      P01's `readList` slot)
+The coordinator instantiates obs := obsOf <P00 prover>, Psi := psi P.code idx.denote.
+
+------------------------------------------------------------------------------
+2. FROZEN LAWS
+------------------------------------------------------------------------------
+  qSpec_holds : ∀ {F} (p q) (sh), G06R2.M02.qSpec sh qOf s2Of                 (no hypotheses)
+  canonSpec_holds : ∀ b cs (prover : ProverFn F p q sh) (readList : ReadList F p q sh),
+      G06R2.M02.canonSpec readList (obsOf prover) (psi b cs) canon
+    — for EVERY prover slot and EVERY read list (Ψ is canon-invariant: `psi_canon`).
+FrozenCheck also instantiates, with these slots, the frozen M03.Target (by rfl), M04.Target,
+M05.Target, M07.Target, P04.Target, M08.Target, H00.Target, P01.Target types, plus the concrete
+`shapeS2`/GF8 instance of qSpec.
+
+------------------------------------------------------------------------------
+3. THE FULL OBSERVABLE HISTORY (definitions + structural lemmas)
+------------------------------------------------------------------------------
+  coreOf ρ pf : SimCoins     SPEC §9 core vector Y read off ANY proof sequence in actual field
+      cells: T_sc (round 2 cell 0; round j+3 cells 0..2), (T,U) (round ℓ+4), rows of O_s at every
+      slot of Q_s (row-major x·m_s+c of round 1 / switchIdx(s−1)), folds (c0,c2), W2 at S2, u_a, u2.
+  Entry = cell (j) (pos : Fin (len (j+1))) (v : F) | chal (j) (c : Rand (j+1))
+  history ρ pf : List Entry  round by round in schedule order: every read cell (sorted), then ρ_j.
+  readsOfKind / revealed ρ r / hidden ρ r := range (len r) \ revealed ρ r.
+Lemmas:
+  history_length : length = Σ_j |readList ρ j| + k
+  history_length_cells (levels ≠ []) : length = Σ_{scalar rounds} len(j+1)   [I03 cell counts]
+                                               + Σ_{oracle rounds} |revealed ρ (j+1)| + k
+  mem_history_cell / mem_history_chal; revealed_sub (every revealed position is a genuine cell,
+  via I02.partition + I03 lens); card_readList; revealed_hidden_partition; mem_hidden;
+  card_revealed_le_queries : |revealed ρ r| ≤ queriesOf sh (roundKind r)   (no hypothesis).
+Relation to Review View/Query (total projection):
+  answersOfHistory (total) with answersOfHistory_history = histAnswers (read-list answers);
+  run_congr (local L-READ); run_history; view_eq_projectView:
+    (mkIOP prover verifier).view x w c ρ =
+      projectView verifier x ρ (answersOfHistory (history ρ (honest …)))   [premise: verifier
+      reads within `readList` = P01.reads for this read list]
+  decision_eq_project; simOf_eq_projectView (M03.simOf is the same projection of Ψ(canon y)).
+  coreOf_congr: Y depends on pf only through the history; obsOf_of_history.
+Core identity (the core part of P04's (★)):
+  coreOf_psi : coreOf ρ (psi b cs x ρ y) = canon ρ y
+  coreOf_psi_obs : coreOf ρ (psi b cs x ρ (obsOf prover x w c ρ)) = obsOf prover x w c ρ
+  canon_coreOf, canon_idem, readY_canon, psi_canon.
+
+------------------------------------------------------------------------------
+4. LEAKAGE LEDGER
+------------------------------------------------------------------------------
+Revealed (with budgets) vs never revealed, per round kind (budgetOfKind, table `ledger`):
+  W1 = O_0 (round 1)     rows set Q_0, m_0·|set Q_0| cells          budget m_0·κ_0
+  µ̃ / front / (T,U) / folds / u_a‖u2   all cells (scalar)           budget = cells (I03)
+  W2 (round ℓ+3)         cells set S2                               budget κ2
+  O_{s+1} (switch s)     rows set Q_{s+1}                           budget m_{s+1}·κ_{s+1}
+  G_a‖G2‖µ' (blinders)   G_a at set Q_{S−1}, G2 at set S2, µ'       budget κ_{S−1}+κ2+1
+  NEVER revealed: `hidden ρ r` = every other cell (unread rows of every O_s incl. W1, unread W2,
+  G_a, G2 cells). Non-cell secrets (M(α), M_s(θ), c_s, c1, aux entries, ⟨f2,σ2⟩, folded pads) are
+  not cells of any string, hence outside `history` by construction (Entry has only cells and
+  challenges). psi_hidden: every hidden cell of Ψ is 0 (unread cells are not simulated).
+Budget lemmas (CharP F 2, P : Params; producer F04 = integrated):
+  queriesOf_le_budget, card_revealed_le_budget : |revealed ρ r| ≤ budgetOfKind P.shape (kind r)
+  card_qSet_le_kappa : s < S → |set Q_s| ≤ κ_s     (distinct O_s rows; G_a rows for s = S−1)
+  card_s2Set_le_kappa2 : |set S2| ≤ κ2              (W2 ∪ G2 positions, same set)
+  The union over levels is the per-level set: W1/O_s is read only in its own round (readsOfKind).
+Leakage count / simulation task per visible component:
+  simDim = (3ℓ+1) [T_sc: M04.front via M01.frontBij] + 2 [(T,U): M04.gadget]
+         + Σ m_s t_s [rows: M05.rows, PAD/C08] + 2Σμ_s [folds: M04.fold via M01.sm3Bij]
+         + t2 [W2: M05.w2] + N_S + K2 [u_a, u2: M05.responses]; joint law: M05.unif
+  derivedCells = t_{S−1} [G_a] + t2 [G2] + 1 [µ']: functions of (x, ρ, Y) in Ψ; equality with the
+         honest cells is P04 (★) (µ' needs L-COMP: R03/R07, PRIVACY F4).
+  readBound_eq : readBound ℓ sh = simDim ℓ sh + derivedCells sh
+  card_simCoins : |SimCoins F ℓ sh| = |F|^simDim ℓ sh
+
+------------------------------------------------------------------------------
+5. NO SECURITY CONCLUSION
+------------------------------------------------------------------------------
+All slot objects are `def`s of data (no Prop field in VCore/StageIn/Entry/LedgerRow). The frozen
+laws are proved for every prover and every read list. `obsOf_separates` (0 < q): for the
+dishonest prover slot writing w 0 into every cell, obsOf x 0 ≠ obsOf x 1 — so M02 asserts no
+privacy; privacy of Y is M04/M05's theorem about P00's prover. `muPrime_check`: µ' of Ψ solves the
+terminal linear check by pure algebra (any field), a well-formedness fact, not a security claim.
+
+------------------------------------------------------------------------------
+Proof outline
+------------------------------------------------------------------------------
+qSpec: `chalAt ρ j.val = some ⟨roundKind (j+1), ρ j⟩`; with I02.roundKind_switch / roundKind_term
+(and `levelAt_get`, `last_get`) the kind is generalized and substituted, and `fitQ_self` closes.
+canonSpec: `firstOcc` idempotence; `coreOf` reads Q_s i and Q_s (firstOcc i) at the same cell;
+Ψ is a function of `readY`, which reads first slots only (`firstOcc_of_firstSlot`).
+coreOf_psi: per component, the round is in 1..k (I02 order/pre_le_back), its kind is known (I02),
+the position is below len (I03), and psiKind returns the canonical coordinate (row-major div/mod).
+history/ledger: list/Finset counting; revealed_sub and psi_hidden case-split on I02.partition.
+
+Reuse: Mathlib only (Finset, List.findSome?, Fintype.card_pi, Fin.sum_univ_fun_getElem); frozen
+leaves sigma1/sigma2Init/muBatch/frontRun/foldStep/sigma2Next/switchKernel/enc for Ψ's verifier
+recomputation. z-lean/ArkLib have no Bizook history/ledger objects; nothing ported.
+The ℕ-indexed fold helpers foldN/foldsN/natOf2 and the stage machine mirror R00's (working)
+definitions verbatim in content; R00 is not imported because it is not integrated.
+
+------------------------------------------------------------------------------
+Validation
+------------------------------------------------------------------------------
+  lake build Bizook.Capstone.Work.M02          → Build completed successfully (3690 jobs)
+  lake env lean evidence/M02/FrozenCheck.lean  → exit 0, no output (FrozenCheck.out empty)
+  lake env lean evidence/M02/Audit.lean        → exit 0; 164 declarations:
+      97 [propext, Classical.choice, Quot.sound], 27 [propext, Quot.sound], 32 [propext],
+      8 none. No sorryAx, no custom axiom, no native_decide.
+
+------------------------------------------------------------------------------
+Remaining assumptions (with producers)
+------------------------------------------------------------------------------
+  NONE for the M02 laws (qSpec_holds, canonSpec_holds) and the structural lemmas.
+  Conditional lemmas carry explicit premises, not assumptions of M02:
+   * view_eq_projectView / decision_eq_project / simOf_eq_projectView: `∀ x ρ, ReadsWithin
+     (readList ρ) (verifier x ρ)` — producer P01 (`P01.reads verifier readList`), if P01 adopts
+     M02.readList as its readList slot (otherwise P01 must read within a subset; V00.mono).
+   * ledger budget lemmas: `P : Params` admissibility — producer F04 (integrated).
+   * revealed_sub / card_readList / history_length_cells / psi_hidden: `sh.levels ≠ []`
+     (= F04.levels_ne_nil for any Params).
+  Downstream obligations M02 does NOT discharge (by design): equality of the derived cells
+  G_a, G2, µ' of Ψ(obs) with the honest blinder string (P04 (★); needs L-COMP R03/R07 and P00/P01
+  agreeing with SPEC §7.1/7.2 as encoded in psiKind/stageIn).
+
+Source/model discrepancies: none found. Notes for the semantic review:
+  * The frozen `ObsFn` docstring says "of an honest execution"; the slot type cannot mention the
+    prover, so M02 delivers `obsOf prover` and the coordinator must plug in P00's prover.
+  * `PsiFn` has no code/constraint-system argument; M02 delivers `psi b cs` (M07/M08/H00 already
+    carry `b`/`P.code` and `cs`/`idx.denote`).
+  * canonSpec's third clause holds for every read list because Ψ is canon-invariant; the law is
+    therefore not informative about which read list P01 picks (not a defect).
+  * Ψ uses subtraction (G_a = enc u_a − γz, µ' = ⟨u_a,k'⟩+⟨u2,σ2⟩−γ·run) — equal to SPEC's `+` in
+    characteristic 2 and exact in every field.
+
+Suggested imports / newly enabled cards
+  Coordinator: add Bizook.Capstone.Work.M02 to the Work aggregator after review.
+  Enabled: M03 (simOf with psi/canon is rfl), M04/M05 (slots obsOf/qOf/s2Of/canon), P04 (core part
+  of (★) = coreOf_psi_obs + view_eq_projectView), M07 (simOf_eq_projectView). P01 may adopt
+  `readList` and the §5 verifier recomputation (or R00's twin) for its decisionCore.

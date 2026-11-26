@@ -1,0 +1,27 @@
+G01 commands (2026-11-19). All Lean/Lake runs happened in scratch projects under /private/tmp/bizook-swarm/.
+Nothing was run in the repo root except reading files and writing evidence/G01/.
+
+git clone https://github.com/Verified-zkEVM/ArkLib.git /private/tmp/bizook-swarm/ArkLib-g01      # HEAD 608f550b
+git clone https://github.com/Verified-zkEVM/CompPoly.git /private/tmp/bizook-swarm/CompPoly-g01
+git -C ArkLib-g01 show <rev>:lean-toolchain / :lake-manifest.json / :lakefile.toml   (revs 608f550b, 608f550b~1=51a35e41, a17d4dee)
+git -C ArkLib-g01 diff --stat a17d4dee 51a35e41 -- <audited dirs>      -> empty
+git -C ArkLib-g01 diff --stat 51a35e41 608f550b -- <audited files>     -> only CoordinateWiseSpecialSoundness/TranscriptTree (+ToyProblem notation)
+git -C CompPoly-g01 merge-base --is-ancestor 06686e4c a1ac8925          -> true (7 commits)
+git ls-remote https://github.com/z-tech/z-lean HEAD refs/heads/main     -> d6202f1f (= pin)
+
+probe-pinned (repo manifest minus credential_policy; packages are APFS clones of the repo's .lake/packages):
+  lake build SumcheckProtocol.Properties.Theorems.{Completeness,Soundness} LinearCodes.MCA.Case2Capstone LinearCodes.MCA.RS.MCABound  -> EXIT 0
+  lake env lean ZLeanAudit.lean   -> audit/ZLeanAudit.pinned.out
+probe-g01 (audit/probe-g01_lakefile.toml, audit/probe-g01_lake-manifest.json):
+  lake env true                    (materialized VCVio, QuantumFoundations, PolyFun, cslib)
+  lake build --no-build Mathlib.FieldTheory.Finite.GaloisField   -> up to date (mathlib oleans reused)
+  lake build <4 z-lean modules + 16 ArkLib modules, see build_cone_combined.log>  -> "Build completed successfully (4386 jobs)", EXIT 0
+  lake env lean ZLeanAudit.lean / ArkLibAudit.lean / ArkLibDefs.lean / JointImport.lean (fails, by design) / Clash_*.lean / DumpZ.lean / DumpA.lean
+probe-bizook (copy of repo sources + .lake/build; credential-policy copied to /private/tmp/bizook-swarm/anonymous_credentials/...):
+  edit lakefile.toml (proposed); lake update Arklib CompPoly; lake build   -> "Build completed successfully (3229 jobs)", EXIT 0
+  diff -u repo/{lakefile.toml,lake-manifest.json} probe-bizook/... > proposed_dependency.diff
+Paper:
+  curl https://eprint.iacr.org/2026/391                 -> 200 (zook-paper/landing.html)
+  curl https://eprint.iacr.org/2026/391.pdf             -> 403 cf-mitigated: challenge (not bypassed)
+  curl https://eprint.iacr.org/archive/versions/2026/391 -> 403 cf-mitigated: challenge
+  WebFetch https://eprint.iacr.org/2026/391.pdf         -> 403

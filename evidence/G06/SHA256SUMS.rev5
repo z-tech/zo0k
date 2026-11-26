@@ -1,0 +1,6 @@
+# rev 5 (Adm premise on P02/P03/P04/M05.unif; see REV5_CHANGELOG.md)
+507838dd9d5c3faf597575fe291203e4b9abccd2d67fedc254a6bdb3dcd8c2f4  Bizook/Capstone/InterfacesRev2.lean
+3b2ba8f0bfb4e484d86d7207c5023659015e26bff77e5af4666ddac5fc91456c  Bizook/Capstone/TargetsRev2.lean  (rev 5)
+a1fe95bb56d12962dde8ebb9e717978ab749079b1bce2a8484caf094b0d2c618  Bizook/Capstone/TargetsProfiles.lean  (unchanged since rev 3)
+c2f507716d4589a785acaf4b46a5349d84edbf7087557429e82552bd222bafcc  evidence/G06/TargetsRev2.rev4.lean  (backup of rev 4)
+5b7a30fa8ecd0a2da22d9d7cd6bf4651879db4cf3f3bd59be8e63122de034a26  evidence/G06/REV5_CHANGELOG.md

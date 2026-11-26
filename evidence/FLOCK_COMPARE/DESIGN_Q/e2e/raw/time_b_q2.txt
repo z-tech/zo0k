@@ -1,0 +1,72 @@
+Mon Nov 23 16:39:50 CET 2026
+16:39  up 2 days,  2:29, 4 users, load averages: 3.47 5.22 6.28
+total = 12288.00M  used = 10839.50M  free = 1448.50M  (encrypted)
+setup 0.48 s (public precomputation: link constants, circuit digest over the full A_T, B_T, NTT tables; in no timed figure)
+statement: circuit_id ce4bc2eb7a4ca0f924f6c8114d4c23b653b009d801117b0b5157bef005a0c196 log_triples 16 compressions 262144 pin slot 512 profile_id a4cec67b549c47892eb63d319b1b8c924f396afb88f3286df2b40c0c2d6a7854
+threads=1 m=30 sub-instances=3 x 2^16 blocks (2^18 tight compressions); warm-up runs 2; load average at start [3.4697265625, 5.22265625, 6.2841796875]
+warm-up done: 3128 MiB parked and touched
+run 1: total 1.820 s  cpu 1.821 s  cpu/wall 1.001  minor faults 44  load 3.4  [witness 0.095 rand 0.023 msg 0.009 commit 0.626 (fill 0.047 ntt 0.296 merkle 0.283) front 0.919 (proj 0.407 zc 0.430 zfold 0.079 tail 0.0032) W2 0.0003 opening 0.146 ser 0.0001]  proof 467024 B  verify Ok(()) 0.0174 s (parse 0.0001 front 0.0011 opening 0.0162)
+run 2: total 1.863 s  cpu 1.829 s  cpu/wall 0.981  minor faults 24  load 3.4  [witness 0.095 rand 0.023 msg 0.010 commit 0.628 (fill 0.047 ntt 0.298 merkle 0.283) front 0.966 (proj 0.431 zc 0.453 zfold 0.079 tail 0.0030) W2 0.0003 opening 0.141 ser 0.0001]  proof 468784 B  verify Ok(()) 0.0180 s (parse 0.0001 front 0.0011 opening 0.0167)
+run 3: total 1.829 s  cpu 1.829 s  cpu/wall 1.000  minor faults 34  load 3.2  [witness 0.096 rand 0.023 msg 0.010 commit 0.633 (fill 0.053 ntt 0.296 merkle 0.284) front 0.925 (proj 0.411 zc 0.431 zfold 0.081 tail 0.0028) W2 0.0004 opening 0.142 ser 0.0001]  proof 470400 B  verify Ok(()) 0.0176 s (parse 0.0001 front 0.0011 opening 0.0164)
+run 4: total 1.822 s  cpu 1.824 s  cpu/wall 1.001  minor faults 25  load 3.2  [witness 0.095 rand 0.023 msg 0.009 commit 0.631 (fill 0.051 ntt 0.298 merkle 0.282) front 0.919 (proj 0.406 zc 0.431 zfold 0.079 tail 0.0030) W2 0.0003 opening 0.143 ser 0.0001]  proof 469120 B  verify Ok(()) 0.0172 s (parse 0.0001 front 0.0011 opening 0.0160)
+run 5: total 1.830 s  cpu 1.831 s  cpu/wall 1.000  minor faults 36  load 3.2  [witness 0.095 rand 0.023 msg 0.009 commit 0.629 (fill 0.050 ntt 0.296 merkle 0.283) front 0.929 (proj 0.407 zc 0.440 zfold 0.079 tail 0.0032) W2 0.0003 opening 0.144 ser 0.0001]  proof 468160 B  verify Ok(()) 0.0173 s (parse 0.0001 front 0.0011 opening 0.0161)
+run 6: total 1.842 s  cpu 1.842 s  cpu/wall 1.000  minor faults 35  load 3.1  [witness 0.095 rand 0.023 msg 0.009 commit 0.630 (fill 0.047 ntt 0.297 merkle 0.286) front 0.942 (proj 0.419 zc 0.439 zfold 0.080 tail 0.0030) W2 0.0003 opening 0.142 ser 0.0001]  proof 466480 B  verify Ok(()) 0.0178 s (parse 0.0001 front 0.0012 opening 0.0165)
+run 7: total 1.819 s  cpu 1.820 s  cpu/wall 1.001  minor faults 25  load 3.1  [witness 0.095 rand 0.023 msg 0.009 commit 0.627 (fill 0.047 ntt 0.296 merkle 0.284) front 0.922 (proj 0.408 zc 0.432 zfold 0.079 tail 0.0030) W2 0.0003 opening 0.142 ser 0.0001]  proof 468864 B  verify Ok(()) 0.0174 s (parse 0.0001 front 0.0011 opening 0.0162)
+run 8: total 1.819 s  cpu 1.819 s  cpu/wall 1.000  minor faults 17  load 3.1  [witness 0.096 rand 0.023 msg 0.009 commit 0.632 (fill 0.050 ntt 0.299 merkle 0.283) front 0.918 (proj 0.406 zc 0.430 zfold 0.079 tail 0.0030) W2 0.0003 opening 0.141 ser 0.0001]  proof 469568 B  verify Ok(()) 0.0176 s (parse 0.0001 front 0.0011 opening 0.0164)
+run 9: total 1.818 s  cpu 1.817 s  cpu/wall 0.999  minor faults 33  load 3.1  [witness 0.095 rand 0.023 msg 0.009 commit 0.628 (fill 0.046 ntt 0.298 merkle 0.283) front 0.921 (proj 0.406 zc 0.432 zfold 0.080 tail 0.0032) W2 0.0004 opening 0.142 ser 0.0001]  proof 470048 B  verify Ok(()) 0.0177 s (parse 0.0001 front 0.0011 opening 0.0165)
+opening detail of the last run:
+     W2 encode + commit                                                     0.0004
+     L0 Gram matrices                                                       0.0047
+     L0 round messages + challenges                                         0.0000
+     L0 witness fold (v), K0 x m0 mul-adds                                  0.0202
+     L0 folded kernel (byte tables)                                         0.0131
+     L1 LAY-DP columns                                                      0.0014
+     L1 encode (16 lanes, n = 262144)                                       0.0259
+     L1 salts                                                               0.0047
+     L1 salted leaves + Merkle tree                                         0.0388
+     grind 16 bits before Q_0                                               0.0003
+     O_0 query answers (rows, salts, multiproofs)                           0.0001
+     L1 kernel update (transposed transform of 271 query rows) + LAY-DP     0.0157
+     L1 fold stage (49286 rows x 16 lanes)                                  0.0062
+     L2 LAY-DP columns                                                      0.0001
+     L2 encode (16 lanes, n = 16384)                                        0.0012
+     L2 salts                                                               0.0003
+     L2 salted leaves + Merkle tree                                         0.0024
+     grind 16 bits before Q_1                                               0.0001
+     O_1 query answers (rows, salts, multiproofs)                           0.0000
+     L2 kernel update (transposed transform of 116 query rows) + LAY-DP     0.0019
+     L2 fold stage (3199 rows x 16 lanes)                                   0.0004
+     L3 LAY-DP columns                                                      0.0000
+     L3 encode (16 lanes, n = 2048)                                         0.0001
+     L3 salts                                                               0.0000
+     L3 salted leaves + Merkle tree                                         0.0003
+     grind 16 bits before Q_2                                               0.0003
+     O_2 query answers (rows, salts, multiproofs)                           0.0000
+     L3 kernel update (transposed transform of 118 query rows) + LAY-DP     0.0001
+     L3 fold stage (371 rows x 16 lanes)                                    0.0000
+     terminal: G_a, G2 encode + commit, mu'                                 0.0006
+     grind 16 bits before Q_3                                               0.0012
+     terminal query answers (O_{S-1}, G_a, G2, W2)                          0.0000
+RUNS 9  disturbed (cpu/wall < 0.97 or more than 2000 minor faults) 0  load average at end [3.1328125, 5.02978515625, 6.189453125]  peak rss 5019 MiB
+  MEDIAN TOTAL inputs -> proof bytes                    1.8216 s   (min 1.8182, max 1.8634)
+  MEDIAN witness                                        0.0953 s   (min 0.0947, max 0.0958)
+  MEDIAN randomness (coins, 21 MB salts)                0.0229 s   (min 0.0228, max 0.0235)
+  MEDIAN level-0 message assembly                       0.0093 s   (min 0.0091, max 0.0098)
+  MEDIAN level-0 commitment                             0.6293 s   (min 0.6257, max 0.6331)
+  MEDIAN   fill + top layers                            0.0474 s   (min 0.0458, max 0.0528)
+  MEDIAN   transform                                    0.2971 s   (min 0.2957, max 0.2991)
+  MEDIAN   salted leaves + trees                        0.2834 s   (min 0.2824, max 0.2864)
+  MEDIAN front end (without W2)                         0.9221 s   (min 0.9180, max 0.9659)
+  MEDIAN   projection x3                                0.4070 s   (min 0.4057, max 0.4309)
+  MEDIAN   zero-check lockstep + adapter                0.4322 s   (min 0.4300, max 0.4529)
+  MEDIAN   z-fold x3                                    0.0791 s   (min 0.0788, max 0.0807)
+  MEDIAN   tail (gadget, lincheck, link, claim data)    0.0030 s   (min 0.0028, max 0.0032)
+  MEDIAN W2 commitment                                  0.0003 s   (min 0.0003, max 0.0004)
+  MEDIAN opening                                        0.1418 s   (min 0.1405, max 0.1463)
+  MEDIAN   claims + carried kernel                      0.0011 s   (min 0.0011, max 0.0012)
+  MEDIAN serialisation                                  0.0001 s   (min 0.0001, max 0.0001)
+  MEDIAN verifier (parse + front end + opening, factored kernel)  0.0176 s (min 0.0172, max 0.0180)
+  proof bytes: min 466480 max 470400
+  all proofs verified, all self-checks true: true
+RESULT time: PASS
+16:40  up 2 days,  2:29, 4 users, load averages: 3.13 5.03 6.19

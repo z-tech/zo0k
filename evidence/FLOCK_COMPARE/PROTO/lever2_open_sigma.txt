@@ -1,0 +1,7 @@
+Mon Nov 23 12:23:18 CET 2026
+12:23  up 1 day, 22:13, 4 users, load averages: 4.39 3.77 4.35
+SIGMA_Q (6-bit chunks, 4-position groups, L1 tables) wall median 0.1152 s (cpu 0.1150) = 4.993 ns/cell, min 0.1091
+SIGMA_PF dist 1: wall median 0.1135 s (cpu 0.1129) = 4.921 ns/cell, min 0.1109
+SIGMA_PF dist 2: wall median 0.1246 s (cpu 0.1243) = 5.402 ns/cell, min 0.1236
+SIGMA_PF dist 4: wall median 0.1428 s (cpu 0.1424) = 6.190 ns/cell, min 0.1414
+SIGMA blocks 2^18 cells 23068672 : generators 0.0041 s, tables 0.0009 s, eq table 0.0027 s | kernel wall median 0.0902 s (cpu 0.0900) = 3.908 ns/cell, min 0.0875

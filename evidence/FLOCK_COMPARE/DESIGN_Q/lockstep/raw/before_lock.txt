@@ -1,0 +1,8 @@
+m=30 threads=1 mode=lock
+run 1: front x3 1.824 s  cpu 1.456 ratio 0.80  minor faults 122452 peak rss 2646 MiB  resolves 38 mismatches 0
+run 2: front x3 1.631 s  cpu 1.412 ratio 0.87  minor faults 114338 peak rss 2677 MiB  resolves 38 mismatches 0
+run 3: front x3 1.446 s  cpu 1.341 ratio 0.93  minor faults 111054 peak rss 2864 MiB  resolves 38 mismatches 0
+run 4: front x3 1.049 s  cpu 1.038 ratio 0.99  minor faults 42676 peak rss 3555 MiB  resolves 38 mismatches 0
+run 5: front x3 0.988 s  cpu 0.962 ratio 0.97  minor faults 15298 peak rss 3555 MiB  resolves 38 mismatches 0
+run 6: front x3 0.989 s  cpu 0.975 ratio 0.99  minor faults 18217 peak rss 3555 MiB  resolves 38 mismatches 0
+MEDIAN lock front x3 1.446 s (cpu 1.341)  MIN 0.988

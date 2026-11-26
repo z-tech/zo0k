@@ -1,0 +1,5 @@
+case A: KS=2 CB=2 NB=2 LB=1 L=11 coins=48 honest=true: field true, carried layout true, messages and claim data equal the reference: true; verifier recomputation equals prover's claim data: true; prover self-checks (*)=true R1=true R2=true chain=true stats=true claim=true; dense claim holds: true
+case B: KS=3 CB=3 NB=1 LB=2 L=10 coins=51 honest=true: field true, carried layout true, messages and claim data equal the reference: true; verifier recomputation equals prover's claim data: true; prover self-checks (*)=true R1=true R2=true chain=true stats=true claim=true; dense claim holds: true
+case C: KS=2 CB=3 NB=2 LB=2 L=12 coins=53 honest=true: field true, carried layout true, messages and claim data equal the reference: true; verifier recomputation equals prover's claim data: true; prover self-checks (*)=true R1=true R2=true chain=true stats=true claim=true; dense claim holds: true
+toy: 3 cases
+RESULT toy: PASS

@@ -1,0 +1,10 @@
+G04_prep — commands run (repo root /Users/zitek/Documents/GitHub/bizook, Lean 4.35.0, lake env of the repo graph:
+mathlib 56a00585, ArkLib 51a35e41 (package dir clean, HEAD 51a35e417c2ebbace76e4fff746d3f521bf1f812), z-lean d6202f1f).
+No repo .lean, tasks.json, lakefile, manifest or .lake/packages file was edited. All outputs are in this directory.
+
+lake env lean evidence/G04_prep/ExactTypes.lean            > ExactTypes.out            exit 0 (#check/#print only)
+lake env lean evidence/G04_prep/NativeRoute.lean           > NativeRoute.out           exit 0 (6 #print axioms: std only)
+lake env lean evidence/G04_prep/FactorizationTransfer.lean > FactorizationTransfer.out exit 0 (2 #print axioms: std only)
+lake env lean evidence/G04_prep/JohnsonExponentCheck.lean  > JohnsonExponentCheck.out  exit 0 (exponent is (1/2 : ℝ))
+grep -c sorryAx evidence/G04_prep/*.out                    -> 0 in every file
+grep -n "sorry|admit|native_decide|^axiom" *.lean          -> only doc-comment text ("No sorry")

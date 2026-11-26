@@ -1,0 +1,23 @@
+16:20  up 2 days,  2:10, 4 users, load averages: 4.59 6.63 7.81
+threads=1 m=30 sub-instances=3 x 2^16 blocks (2^18 tight compressions)
+warm-up done: 3128 MiB parked and touched
+run 1: front end 1.251 s (cpu 1.239, minor faults 62974) [projection x3 0.466, zero-check lockstep+adapter 0.700, z-fold x3 0.082, tail 0.0030: comb 0.0006 lincheck 0.0010 lane-bank stats 0.0003 link+claim+images 0.0010]   3 x prove_fast_core 1.021 s (cpu 1.013, minor faults 3602)   self-checks true
+run 2: front end 0.970 s (cpu 0.963, minor faults 17) [projection x3 0.420, zero-check lockstep+adapter 0.466, z-fold x3 0.081, tail 0.0033: comb 0.0006 lincheck 0.0014 lane-bank stats 0.0003 link+claim+images 0.0009]   3 x prove_fast_core 0.975 s (cpu 0.970, minor faults 15)   self-checks true
+run 3: front end 0.941 s (cpu 0.935, minor faults 8) [projection x3 0.415, zero-check lockstep+adapter 0.442, z-fold x3 0.081, tail 0.0031: comb 0.0006 lincheck 0.0013 lane-bank stats 0.0003 link+claim+images 0.0009]   3 x prove_fast_core 0.986 s (cpu 0.978, minor faults 1562)   self-checks true
+run 4: front end 0.953 s (cpu 0.946, minor faults 7) [projection x3 0.420, zero-check lockstep+adapter 0.448, z-fold x3 0.082, tail 0.0031: comb 0.0006 lincheck 0.0013 lane-bank stats 0.0003 link+claim+images 0.0009]   3 x prove_fast_core 0.987 s (cpu 0.981, minor faults 2050)   self-checks true
+run 5: front end 0.944 s (cpu 0.938, minor faults 89) [projection x3 0.415, zero-check lockstep+adapter 0.445, z-fold x3 0.081, tail 0.0028: comb 0.0006 lincheck 0.0009 lane-bank stats 0.0003 link+claim+images 0.0010]   3 x prove_fast_core 0.981 s (cpu 0.973, minor faults 6)   self-checks true
+run 6: front end 0.941 s (cpu 0.936, minor faults 18) [projection x3 0.416, zero-check lockstep+adapter 0.441, z-fold x3 0.081, tail 0.0033: comb 0.0006 lincheck 0.0014 lane-bank stats 0.0003 link+claim+images 0.0009]   3 x prove_fast_core 1.026 s (cpu 0.975, minor faults 10)   self-checks true
+run 7: front end 0.940 s (cpu 0.935, minor faults 7) [projection x3 0.415, zero-check lockstep+adapter 0.441, z-fold x3 0.081, tail 0.0032: comb 0.0006 lincheck 0.0013 lane-bank stats 0.0004 link+claim+images 0.0009]   3 x prove_fast_core 1.003 s (cpu 0.981, minor faults 0)   self-checks true
+run 8: front end 0.956 s (cpu 0.947, minor faults 7) [projection x3 0.416, zero-check lockstep+adapter 0.455, z-fold x3 0.082, tail 0.0035: comb 0.0007 lincheck 0.0014 lane-bank stats 0.0004 link+claim+images 0.0009]   3 x prove_fast_core 1.001 s (cpu 0.992, minor faults 0)   self-checks true
+run 9: front end 0.981 s (cpu 0.968, minor faults 6) [projection x3 0.423, zero-check lockstep+adapter 0.469, z-fold x3 0.086, tail 0.0031: comb 0.0006 lincheck 0.0012 lane-bank stats 0.0003 link+claim+images 0.0009]   3 x prove_fast_core 1.815 s (cpu 1.361, minor faults 35231)   self-checks true
+MEDIAN front end 0.953 s (min 0.940)   3 x prove_fast_core 1.001 s (min 0.975)   peak rss 3395 MiB
+  MEDIAN projection x3: 0.4161 s
+  MEDIAN zero-check lockstep + adapter: 0.4481 s
+  MEDIAN z-fold x3: 0.0814 s
+  MEDIAN tail: 0.0031 s
+  MEDIAN   comb (transpose_triple): 0.0006 s
+  MEDIAN   lincheck 9 rounds: 0.0013 s
+  MEDIAN   lane-bank statistics: 0.0003 s
+  MEDIAN   link + claim data + images: 0.0009 s
+RESULT time: PASS
+16:21  up 2 days,  2:10, 4 users, load averages: 5.47 6.65 7.77

@@ -1,0 +1,127 @@
+P02 CLOSURE — Honest algebraic-stage completeness
+==================================================
+Date: 2026-11-20. Worker: P02 (Bizook Lean proof swarm).
+
+Task ID and status
+------------------
+P02: PROVED, integrated pending coordinator.
+The frozen target G06R2.P02.Target (TargetsRev2.lean REV 5, sha256 3b2ba8f0…, i.e. with the
+premise `Adm p q sh` added first) is proved for the P00 prover slot and the R00 claim slot, for
+EVERY verifier slot, field of characteristic two, constraint system, code family and shape.
+P01 is NOT imported and NOT needed: R00.chain consults the verifier only at r = roundsOf (the
+decision bit), and every P02 round is < roundsOf (proved: rounds_ge, foldIdx_lt).
+
+Revision note (important)
+-------------------------
+The assignment named rev 4 (target `UHyps → Sat → …`, no `Adm`). While this work was in progress the
+frozen file moved to rev 5 (premise `Adm p q sh` added; REV5_CHANGELOG, `Work/P03.lean`
+`p02_target_false`). My own analysis reached the same conclusion independently: the rev-4 statement
+is FALSE at inadmissible shapes. Paper counterexample (P02-side, round 1): take a single level with
+body = κ = carried = 0 (so K0 = 0 and Level0Adm fails), aux code = identity rows with rad2 = 0
+(UHyps holds: U is vacuous for K = 0 and trivial for the identity code), and a relation with
+Sat x w but ¬Sat x 0. Then wpart(any V1) = 0, so the round-1 claim is C1leaf cs x 0 τ, which fails
+at a Boolean τ where the residual table of witness 0 is nonzero. Rev 5 removes exactly this. The
+proof below uses only the `Adm` premise of rev 5 (2 ≤ p+q gives ℓ ≥ 1; ShapeAdm gives levels ≠ [],
+Level0Adm and StepAdm).
+
+Files changed (only these)
+--------------------------
+Bizook/Capstone/Work/P02.lean   (new; namespace Bizook.Capstone.P02; eventual repo: Bizook)
+evidence/P02/CLOSURE.txt, Audit.lean(.out), FrozenCheck.lean(.out), Build.out, sha256.txt
+No edits to lakefile, manifest, aggregators, tasks.json, Interfaces*/Targets* or other Work files.
+Imports: Work.R04 (brings P00, R03, M01, R00, I02, TargetsRev2), Work.R07 (R01), Work.C02 (C01).
+No z-lean / ArkLib protocol layer beyond what TargetsRev2 already imports.
+
+Exact theorem names and types
+-----------------------------
+Bizook.Capstone.P02.target :
+  ∀ {F} [Field F] [Fintype F] [DecidableEq F] {p q} {sh : Shape} [CharP F 2]
+    (cs : ConstraintSystem F p q) (b : CodeFam F) (verifier : QueryFn F p q sh),
+    G06R2.P02.Target cs b (P00.prover b cs) verifier (R00.chain cs b verifier)
+Bizook.Capstone.P02.target_params :
+  ∀ … [CharP F 2] (P : Params F p q) (idx : SparseIndex F p q) (verifier : QueryFn F p q P.shape),
+    G06R2.P02.Target idx.denote P.code (P00.prover P.code idx.denote) verifier
+      (R00.chain idx.denote P.code verifier)
+Bizook.Capstone.P02.claims_params : the unfolded claim `R00.chain … r x (honest.take r) (ρ.take r) = true`
+  at the H00 instantiation, with `Adm` discharged by `P.adm`.
+(`[Fintype F]` is needed by R00.chain itself; every consumer of the chain slot has it.)
+FrozenCheck.lean: `example : <frozen target> := target cs b verifier` (generic slots), the same with
+the rev-5 body restated by hand, the H00 instantiation, and the concrete GF(2^8) sanity instance
+(paramsGeneric, idx0, verifier0). All exit 0.
+
+Main helper results (all in Bizook.Capstone.P02)
+-----------------------------------------------
+Prefix agreement: AgrC/AgrP (challenges / cells of rounds ≤ m), agrC_trunc, agrP_trunc;
+  congruence of R00 state: eps/alpha/muT/fmsg/run/pub/D1/D2/theta/foldsN/runAt/kEnd congr,
+  stageIn_kerσ_congr (kernel and σ2 read only challenges ≤ stageBase s), stageIn_congr.
+Prover causality: frontMsgAt_congr, f2H/aAt/bAt_congr, colsAt_congr(_m), foldMsgAt_congr,
+  oracleCols_congr.
+Honest view: hpf/HV/GV, honest_cell(') (cell of round i+1 of the honest view = P00.proverKind on
+  (chv ρ).trunc i).
+Front: W1w_H, D1_H (U at level 0 + C02.decSpecOfU), wpart_w1, fmask_w1, C1leaf_of_sat, muT_H,
+  fmsg_H, frontClaim_H (all j ≤ ℓ), R_H (R = Q(α)), W2w_H, D2_H, phi_zero, claimW2_H, eta_eq_H,
+  claimEta_H.
+Back: placeNext_eq_placeLevel0, msgCell_placeNext (= C09.placeNextInv under StepAdm),
+  pair_placeNext (= C09.pairNext under StepAdm), stepAdm_of_shape, stageBase/foldIdx/switchIdx
+  bounds, foldsN_lin, foldCols_nat, word_H, fold_cell, foldMsg_H, foldObs_eq, StartAt, RunInv,
+  runInv_of_start, startAt_zero, startAt_succ, end_eq, FEnd_H, switch_alg, stage_all, claimFold_H.
+Transfer: Qp_congr, commitW1_transfer, frontClaim_transfer, PhiLam_pub_congr, foldClaim_congr.
+
+Reused theorems (integrated, no re-proof)
+-----------------------------------------
+P00: prover, proverKind, chv_take, honest_apply shape, wordCell_flat, frontMsgOf_congr,
+  auxOf_f2Of, stageMaskOf_f2Of.  R00: chain_of_ne, viewOf_take, claimAt/claimOfKind, stageIn,
+  stageBase_succ, levelAt_zero, levelAt_eq_get, frontSumAfter_congr/full, thetaList_succ, PS_end,
+  stageX_end, thetaList_prod, sigma2Next_inner.  R01: satIff, C1leaf_iff_mle_charTwo.
+  R03: sumQ.  R04: front, fold, frontRun_eq.  R07: comp_holds, msgCell_placeLevel0',
+  pair_placeLevel0.  M01: stageStart_holds, maskCoeffEq_holds.  C02: decSpecOfU.
+  I02: roundKind_two/front/commitW2/gadget/fold/switch, stageBase_eq, pre_mono, pre_length.
+  Mathlib: Nat.clog_pos, Finset sums, CharTwo.two_eq_zero.
+Reuse tier: Mathlib + integrated Bizook only. Nothing generic was missing (no z-lean candidate);
+z-lean/ArkLib sumcheck completeness has different (non-masked, non-LAY-DP) types.
+
+Proof outline
+-------------
+The claim view at round r is (HV).trunc r, HV the view of the full honest transcript (viewOf_take).
+Every claim at round r reads only rounds ≤ r (congruence lemmas), so it suffices to prove it on HV;
+HV's cells are P00's messages on truncated challenge views, which equal the messages on the full
+challenge view by prover causality. On HV: W1 decodes (U) to the honest LAY-DP columns, which read
+back w and the front mask (Level0Adm); τ from Sat; ε/α_j from R03.sumQ + R04.frontRun_eq (all
+challenges, zeros included); λ: Φ'(λ) = 2·(…) = 0 using R = Q(α); η: R07.comp. Folds: each stage
+word is the interleaved encoding of the honest columns and stays so under folding (foldsN_lin), so
+Close holds at distance 0; PS_{s,j}(v) = run_{s,j} by induction on j (M01.stageStart, R04.fold with
+P00's foldMsgFn, the masks being the decoded W2 cells) and on s (stage end: end_eq via
+M01.maskCoeffEq; switch: LAY-DP pairing + read-back under StepAdm, spot values F_s[Q] = enc(v')(Q)).
+
+Validation commands and results
+-------------------------------
+lake build Bizook.Capstone.Work.P02          -> Build completed successfully; P02.lean emits no
+                                                 warning (Build.out; upstream replays only)
+lake env lean evidence/P02/FrozenCheck.lean  -> exit 0 (FrozenCheck.out: #check types)
+lake env lean evidence/P02/Audit.lean        -> exit 0 (Audit.out)
+grep sorry/admit/native_decide/axiom P02.lean -> only the module docstring sentence
+
+Transitive #print axioms (Audit.out, 42 declarations)
+-----------------------------------------------------
+Every one, including target / target_params / claims_params: [propext, Classical.choice, Quot.sound].
+No sorryAx, no custom axiom, no Lean.ofReduceBool.
+
+Remaining assumptions, with producer task IDs
+---------------------------------------------
+NONE beyond the frozen target's own premises (`Adm p q sh` — producer G05 via Params.adm — and
+`UHyps b sh` — RS producer C02 `uHyps_rsParams`). Not assumed: anything about the verifier (P01).
+
+Source/model discrepancy or counterexample
+------------------------------------------
+Rev 4 statement is false without `Adm` (see Revision note); rev 5 is proved. Observations:
+(1) P02 needs U only at level 0 and at W2 (UHyps also gives other levels; unused).
+(2) C09.pairNext / C09.placeNextInv are proved here locally (msgCell_placeNext, pair_placeNext)
+    from R07 under StepAdm because no integrated C09 module existed when this started; if C09
+    integrates, these can be replaced by its theorems.
+
+Suggested imports / newly enabled
+---------------------------------
+Add `import Bizook.Capstone.Work.P02` to the Work aggregator. Consumers: S01 (completeness: P02
+covers rounds ≤ ℓ+4 and folds; P03 the rest incl. r = k), H00. The honest-view machinery
+(HV/GV, honest_cell, AgrC/AgrP, stageIn_congr, word_H, RunInv/stage_all) is directly reusable by P03
+(switch, blinder, terminal rounds) and P04.

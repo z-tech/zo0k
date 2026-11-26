@@ -1,0 +1,34 @@
+Independent experimental Zlock validation, 2026-11-18
+Host architecture: arm64
+Compiler: rustc 1.100.0-nightly (787af2b8c 2026-08-25)
+
+Final release-mode integration checks, RAYON_NUM_THREADS=1:
+  flock-core --test hiding:       3 passed
+  flock-core --test zk_mask:      3 passed
+  flock-core --test zk_lincheck:  3 passed
+  flock-core --test zk_relations: 3 passed
+  flock-prover --test zk_roundtrip: 2 passed
+
+Additional release-mode unit checks:
+  flock-core --lib pcs::zk_relations::tests: 2 passed
+  Entire upstream library test executable (522 tests) compiles.
+  Three GPU URM checks skip without an available Metal pipeline.
+  The whole upstream 522-test suite was not run.
+
+Coverage includes real Fiat-Shamir replay, native encoder pad rank at zero,
+fresh commitment randomness, packed masked zerocheck with padding and dimensions
+13/14/17, striped and block-major lincheck, constant pins, zero lincheck rounds,
+tensor transpose correspondence and its lack of extension-field linearity,
+captured C tensor versus full native folding, product/square/bitness links,
+invalid hidden relations bypassing honest prechecks, malformed shapes/overflow,
+altered messages/roots/context/statements, serialization, incompatible proof
+splicing, and rejecting false external A/B projections that satisfy A*B=W.
+
+End-to-end tests exercise the free API and immutable preprocessed Setup API.
+Separate native BLAKE3 benchmark verifies every proof under Secure parameters.
+The separate rust/comparisons harness verifies identical linear statements in
+native hiding and Bizook, with explicitly unequal security-parameter targets.
+
+These tests establish implementation correspondence and rejection regressions.
+They do not establish a complete adaptive-Merkle/Fiat-Shamir ZK or soundness
+theorem. See ZLOCK_PROTOCOL.md and crates/flock-core/src/pcs/HIDING.md.

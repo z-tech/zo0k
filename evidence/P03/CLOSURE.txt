@@ -1,0 +1,151 @@
+P03 CLOSURE — Honest encoding/terminal completeness
+===================================================
+Date: 2026-11-20. Worker: P03 (Bizook Lean proof swarm).
+Target: the TargetsRev2.lean currently on disk, sha256 2c5ab69d… (rev 6 per the coordinator: it adds
+Adm to M07 only). Its P03 namespace is the rev-5 statement (3b2ba8f0…): `Adm p q sh →` comes
+before `UHyps b sh →`.
+
+Task ID and status
+------------------
+P03: PROVED, integrated pending coordinator.
+G06R2.P03.Target is proved for the integrated slots: prover P00.prover b cs, verifier
+P01.verifier b cs, claim family R00.chain cs b (P01.verifier b cs). It holds for every
+characteristic-two finite field, constraint system, code family and shape. No premise is added
+beyond the target's own (Adm, UHyps).
+
+History: the rev-4 statement had no Adm and was FALSE. The earlier P03 delivery refuted it
+(Lean-checked). That refutation is now kept as a documented regression control. It is stated on
+the rev-4 bodies Control.preP03 / Control.preP02, so it does not touch the frozen target.
+
+Frozen target (`#check @G06R2.P03.Target`)
+------------------------------------------
+{F} [Field F] [DecidableEq F] {p q} [CharP F 2] (cs) {sh} (b) (prover) (verifier) (C) : Prop :=
+  Adm p q sh → UHyps b sh → ∀ x w c ρ, cs.Sat x w → ∀ r (h : r ≤ roundsOf p q sh), 1 ≤ r →
+    ¬ (r ≤ ell p q + 4 ∨ IsFoldRound (ell p q) sh r) →
+    C r x (((mkIOP prover verifier).honest x w c ρ).take r h) (ρ.take r h) = true
+
+Exact delivered names and types (namespace Bizook.Capstone.P03)
+---------------------------------------------------------------
+target : ∀ {F} [Field F] [Fintype F] [DecidableEq F] {p q} {sh} [CharP F 2]
+    (cs : ConstraintSystem F p q) (b : CodeFam F),
+    G06R2.P03.Target cs b (P00.prover b cs) (P01.verifier b cs) (R00.chain cs b (P01.verifier b cs))
+target_params (P : Params F p q) (idx : SparseIndex F p q) :
+    G06R2.P03.Target (sh := P.shape) idx.denote P.code (P00.prover P.code idx.denote)
+      (P01.verifier P.code idx.denote) (R00.chain idx.denote P.code (P01.verifier P.code idx.denote))
+decision_honest cs b (hadm : Adm p q sh) (hU : UHyps b sh) x w c ρ (hsat : cs.Sat x w) :
+    (mkIOP (P00.prover b cs) (P01.verifier b cs)).decision x (honest x w c ρ) ρ = true
+    -- the r = k case unfolded: perfect completeness of the decision bit, for every coin and
+    -- challenge, including zero challenges and repeated query positions
+[Fintype F] is required by R00.chain and P01.verifier themselves; every consumer has it.
+
+Helpers: agrC_trans, S_pos, blind_succ, term_eq, lastStage_end, enc_lin, gamma_congr,
+gammaClaim_congr, termOK_congr', vH, FEnd_last, run_last, blind_cell, Ga_H, G2_H, agr_blind,
+mu'_H, term_cell, agr_term, term_parts, ua_H, u2_H, gamma_H, termOK_H.
+Control (namespace Control): preP03, preP02 (the rev-4 bodies), target_iff_pre (Iff.rfl:
+the frozen target is exactly Adm → preP03), p02_target_iff_pre, shE, idCode, uhyps_idCode,
+p03_preRepair_false, p02_preRepair_false, shE_not_adm (¬ Adm p q shE), plus the instance helpers.
+
+Proof outline
+-------------
+I02.partition_all splits the rounds that are neither ≤ ℓ+4 nor fold rounds into three cases.
+The claim view at round r is (P02.HV).trunc r (R00.viewOf_take).
+* switch round switchIdx s (s+1 < S). By R00.switchClaim_iff_start (M01.stageStart_holds),
+  SwitchAfter is the stage-(s+1) start claim D_{s+1,0} in fold form. That claim reads only
+  rounds ≤ stageBase(s+1) = switchIdx s (P02.stageIn_congr and P02.foldClaim_congr with
+  j = 0), and P02.claimFold_H (s+1) 0 proves it on HV.
+* blinder round k−1. The γ-claim objects read only rounds ≤ k−1 (gamma_congr). On HV:
+  - G_a = Enc(g_a) and G2 = Enc(g2) (P00.blindCell).
+  - F_{S−1} = Enc(v^{(S)}) (P02.FEnd_H, moved to sh.last by R00.levelAt_last).
+  - W2 = Enc(f2) (P02.W2w_H).
+  - µ' = ⟨g_a,k'⟩ + ⟨g2,σ2^{(S)}⟩: the prover's internal kernel and σ2 equal the claim
+    view's (P02.stageIn_kerσ_congr).
+  Then v_a = g_a + γ·v^{(S)} and v2 = g2 + γ·f2 are Close at distance 0, because enc is linear.
+  The sum identity is R07.termHonest_holds, fed by the last-stage end identity
+  ⟨v^{(S)},k'⟩ + ⟨f2,σ2^{(S)}⟩ = run (P02.stage_all + P02.end_eq at stage S−1, j = μ).
+* terminal round k. P01.chain_last_eq_decisionCore (R00.chain_last + P01.hypRP_holds) and
+  P01.decisionCore_iff reduce the claim to P01.termOK on the k-view, which equals the HV one
+  (termOK_congr'). The honest terminal cells are u_a = g_a + γ·v^{(S)} and u2 = g2 + γ·f2
+  (P00.termCell): the prover's γ, v^{(S)} and f2 equal HV's (P02.AgrC, colsAt_congr_m,
+  f2H_congr). The sum check is R07.termHonest_holds. The two spot checks hold at EVERY row,
+  so they hold for every (Q, S2) the verifier draws, repeated positions included.
+
+Verifier facts used (producer P01, integrated)
+----------------------------------------------
+P01.chain_last_eq_decisionCore and P01.decisionCore_iff. That is all. The switch and blinder
+rounds need nothing from the verifier, because R00.chain consults it only at r = k.
+
+Reuse
+-----
+Integrated P02: HV, GV, hpf, AgrC/AgrP, agrC_trunc, agrP_trunc, agrC_trunc_G, agrC_HG,
+honest_cell', stageIn_congr, stageIn_kerσ_congr, thetas_congr, kEnd_congr, runAt_congr,
+foldsN_congr, D2_congr, foldClaim_congr, claimFold_H, stage_all, end_eq, FEnd_H, W2w_H,
+colsAt_congr_m, f2H_congr, close_self, stageBase_ge, stageBase_S, roundsOf_eq, switchIdx_lt,
+foldIdx_lt, rounds_ge, one_le_ell.
+Integrated P01: verifier, termOK, decisionCore_iff, chain_last_eq_decisionCore.
+R00: chain_of_ne, chain_last, viewOf_take, claimAt, gammaClaim, switchClaim_iff_start,
+stageBase_succ, levelAt_last.
+I02: partition_all, roundKind_switch, roundKind_blind, roundKind_term.
+R07: termHonest_holds. M01: stageStart_holds.
+P00: prover, blindCell, termCell, muPrimeH, kLast, σ2Last, vLast, vEnd.
+Mathlib otherwise. No z-lean or ArkLib result applies, because this is protocol-specific. C09 is
+not imported; enc linearity is re-proved in 1 line (enc_lin), the same computation as
+C09.blinderLin_holds.
+
+Files changed (only these)
+--------------------------
+Bizook/Capstone/Work/P03.lean (namespace Bizook.Capstone.P03; eventual repo: Bizook)
+evidence/P03/{CLOSURE.txt, Audit.lean, Audit.out, FrozenCheck.lean, FrozenCheck.out, Build.out, sha256.txt}
+Imports: Bizook.Capstone.Work.P02 and Bizook.Capstone.Work.P01 (both integrated; they bring P00,
+R00, R04, R07, C02, M01, M02, V00, I02 and TargetsRev2).
+
+Validation commands and results
+-------------------------------
+lake build Bizook.Capstone.Work.P03          → Build completed successfully (3704 jobs). The only
+                                               P03.lean warnings are core dif_pos/dif_neg
+                                               deprecation notices (Build.out).
+lake env lean evidence/P03/FrozenCheck.lean  → exit 0. It checks:
+    `example : <frozen target at the slots> := P03.target cs b`;
+    the rev-5 body restated by hand;
+    the H00 instantiation;
+    decision completeness at Params;
+    P02.target + P03.target covering EVERY round 1 ≤ r ≤ k (S01's chain);
+    the rev-4 regression control and ¬ Adm at the control shape.
+lake env lean evidence/P03/Audit.lean        → exit 0
+grep sorry/admit/native_decide/axiom in P03.lean → only the module docstring sentence
+
+Transitive #print axioms (Audit.out)
+------------------------------------
+target, target_params, decision_honest and every helper: [propext, Classical.choice, Quot.sound].
+shE_not_adm: [propext]. There is no sorryAx, no custom axiom and no Lean.ofReduceBool.
+
+sha256 (sha256.txt)
+-------------------
+TargetsRev2.lean        2c5ab69d65f0b0f03220609417886f6a84eee96c7b8acd49690a04096668b95b
+InterfacesRev2.lean     507838dd9d5c3faf597575fe291203e4b9abccd2d67fedc254a6bdb3dcd8c2f4
+Review/IOPContract.lean 1d8c608abd1fee4d72c2da91b5e745c28aec6f17755467e005a6a88b339b6402
+Work/P00.lean           302a92f11999cae0ee6cffe2a27ce613592304e6bd02d499a37cc11a0831e839
+Work/R00.lean           76fa6ae25790358fb6133566ef691bf0915c8f18aa4f622fdf3b301b0bf5af0a
+Work/P01.lean           ae9b7ec04952e49fb40d54a2aad29ca24a47092be2f2e592d240523f3f7f2835
+Work/P02.lean           e4bc795c31c67630723d950af548144b4daaa0222fbfbc387b194b554db50692
+Work/P03.lean           196421eba3e15a852e8d460b6fc62b0baed6f0ca7500a35592c4a7017044f910
+evidence/P03/Audit.lean       11242b14c7d129257bc9cfcf5a789faa59821b035c72ed1e0f9a92958c9218bd
+evidence/P03/FrozenCheck.lean 2823af6e04272497ea352cb9ca9e09e98da0e88c542306b77194fe39a2f26d6f
+
+Remaining assumptions, with producer task IDs
+---------------------------------------------
+NONE beyond the frozen target's own premises:
+  Adm p q sh — producer G05, via Params.adm (target_params).
+  UHyps b sh — the RS producer is C02.
+P03 uses U only through P02's decodings (D2 at W2, and claimFold_H).
+
+Source/model discrepancy
+------------------------
+None against the frozen target. The rev-4 statement was false; it is retained only as Control.
+
+Suggested imports / newly enabled
+---------------------------------
+Add `import Bizook.Capstone.Work.P03` to the Work aggregator. This enables S01: completeness is
+P02.target + P03.target. FrozenCheck shows that together they cover every round, and
+decision_honest is the decision bit directly. It also enables H00 (slot instantiation through
+target_params). P04's view conjunct can reuse the µ'/terminal-cell identities here (mu'_H,
+ua_H, u2_H).

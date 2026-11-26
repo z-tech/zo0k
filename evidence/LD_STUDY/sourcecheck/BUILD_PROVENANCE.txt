@@ -1,0 +1,8 @@
+Clone: https://github.com/Verified-zkEVM/ArkLib checked out at 51a35e417c2ebbace76e4fff746d3f521bf1f812, toolchain leanprover/lean4:v4.35.0
+ArkLib modules compiled from source in the clone (no ArkLib oleans copied); dependency packages (mathlib etc., same revs as ArkLib manifest) copied from bizook .lake/packages.
+ArkLib modules built in clone: 290
+sorry warnings in the build log:
+warning: ArkLib/Data/CodingTheory/ProximityGap/CapacityBounds.lean:315:8: declaration uses `sorry`
+diff -rq clone/ArkLib vs bizook .lake/packages/Arklib/ArkLib: no differences
+lake build ArkLib.Data.CodingTheory.ProximityGap.CapacityBounds      847.79s user 292.41s system 400% cpu 4:44.42 total
+EXIT 0

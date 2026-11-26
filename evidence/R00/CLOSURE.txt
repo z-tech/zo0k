@@ -1,0 +1,186 @@
+R00 CLOSURE — Specify stage relations and retained-oracle invariants
+=====================================================================
+Date: 2026-11-20. Worker: R00 (Bizook Lean proof swarm).
+
+Task ID and status
+------------------
+R00: PROVED (definition card + its frozen target), integrated pending coordinator.
+The frozen target G06R2.R00.Last is proved for EVERY prover/verifier slot (so for the P00/P01
+slots once produced); no premise.
+
+Files changed (only these)
+--------------------------
+Bizook/Capstone/Work/R00.lean          (new; namespace Bizook.Capstone.R00; eventual repo: Bizook)
+evidence/R00/CLOSURE.txt, Audit.lean(.out), FrozenCheck.lean(.out), Build.out, sha256.txt
+No edits to lakefile, manifest, aggregators, tasks.json, Interfaces*/Targets* files.
+
+Frozen inputs (sha256, see sha256.txt)
+--------------------------------------
+Bizook/Capstone/TargetsRev2.lean    20d54df2a1d1d1ed89f7aa0315c64eac809125affbbbf92ad379d6655bd777c5
+Bizook/Capstone/InterfacesRev2.lean 507838dd9d5c3faf597575fe291203e4b9abccd2d67fedc254a6bdb3dcd8c2f4
+Review/IOPContract.lean             1d8c608abd1fee4d72c2da91b5e745c28aec6f17755467e005a6a88b339b6402
+Bizook/Capstone/Work/R00.lean       76fa6ae25790358fb6133566ef691bf0915c8f18aa4f622fdf3b301b0bf5af0a
+
+Exact delivered names and types
+-------------------------------
+SLOT (ClaimFamily, producer R00):
+  Bizook.Capstone.R00.chain :
+    {F : Type} → [Field F] → [DecidableEq F] → {p q : ℕ} → {sh : Shape} →
+    Bizook.Capstone.Generic.ConstraintSystem F p q → CodeFam F → QueryFn F p q sh →
+    G06R2.ClaimFamily F p q sh
+  chain cs b verifier j x pf ρ :=
+    if h : j = roundsOf p q sh then ((verifier x (cast _ ρ)).run (cast _ pf)).1     -- C_k = decision
+    else decide (claimAt (viewOf pf ρ) cs b x j)                                    -- C_r, r < k
+  Total, Bool, causal by type (C j sees Π_{≤j}, ρ_{≤j}) and by construction (viewOf_take).
+  Depends on the constraint system cs, the code family b and the verifier; never on the prover.
+
+FROZEN TARGET:
+  Bizook.Capstone.R00.chain_last :
+    ∀ {F} [Field F] [Fintype F] [DecidableEq F] {p q} {sh}
+      (cs : ConstraintSystem F p q) (b : CodeFam F) (prover : ProverFn F p q sh)
+      (verifier : QueryFn F p q sh) [CharP F 2],
+      G06R2.R00.Last prover verifier (chain cs b verifier)
+  FrozenCheck.lean: `example … : G06R2.R00.Last prover verifier (chain cs b verifier) :=
+  chain_last cs b prover verifier`, the same in I07's premise shape
+  (`∀ x pf ρ, C (mkIOP …).rounds x pf ρ = (mkIOP …).decision x pf ρ`), and a concrete GF(2^8)
+  instance with the G06 sanity slots; `chain` plugs into S05/S06/I05/I06/P02/P03/H00 types.
+
+TYPED RELATION CHAIN (claimOfKind, dispatched on the FROZEN roundKind; G06 leaf forms):
+  commitW1 (τ)    ∃V1, D1 = some V1 ∧ C1leaf cs x (wpart l0 q V1) τ
+  maskSum (ε)     ∃V1, D1 = some V1 ∧ frontSumAfter Q' α 0 = µ̃
+  front j (α_j)   ∃V1, D1 = some V1 ∧ frontSumAfter Q' α j = frontRun µ̃ msgs α j
+  commitW2 (λ)    ∃V1 f2, D1 = some V1 ∧ D2 = some f2 ∧ PhiLam cs pub w' M' (auxOf sh f2) = 0
+  gadget (η)      ∃V1 f2, D1, D2 ∧ ⟨V1,σ1⟩ + ⟨f2,σ2Init⟩ = muBatch   (batched claim)
+  fold s j (θ)    ∃f2, D2 = some f2 ∧ DClaim b l j (μ−j) O_s^{(j)} k^{(s,j)} M'_s θ_{s,≤j} c'_s run_{s,j}
+  switch s        ∃f2, D2 = some f2 ∧ SwitchAfter b l l' O_{s+1} k'_s ⟨f2,σ2^{(s+1)}⟩ run F_s Q_s ζ_s
+  blinders (γ)    CGamma b last n2 K2 rad2 G_a F_{S−1} G2 W2 k' σ2^{(S)} µ' γ run
+  terminal        the decision bit (in `chain`); `claimOfKind .terminal = False` is never used
+  barrier         False (C 0 = false: chain_zero)
+  Q' = Qfront ε τ (rowTable … w') M', w' = wpart l0 q V1, M' = frontMaskOf l0 q ℓ V1,
+  D1 = decSpec(W1), D2 = decSpec(W2) — ONE pair of analysis decodings for every claim (SPEC §8.5).
+  Verifier state recomputed from the view: pub (τ, ε, α, λ, η, T, U, R = run_ℓ), stageIn s
+  (kernel / oracle / σ2^{(s)} / run at the stage start: start0 = (σ1, W1, σ2Init, µ); switchStep
+  = (LAY-DP switchKernel with zero pads, O_{s+1}, σ2End, run + Σ ζ_q F_s[Q_q])), kerAt/wordAt/
+  runAt (ℕ-indexed folds = frozen foldCols), σ2End = sigma2Next (INV-2), kEnd/FEnd/runEnd.
+
+STAGE-CERTIFICATE INVENTORY (§6; data, no Prop fields):
+  Stage = row | maskSum | front j | lam | eta | fold s j | switch s | gamma | decision
+  stageOfKind : RoundKind → Option Stage; stageRound; oracleRound;
+  Oracle = level s (level 0 = W1) | aux (W2) | blindA (G_a) | blind2 (G2)
+  Access = decoded | close | spot | read
+  retained : Shape → Stage → List (Oracle × Access) — EXACT retained oracles:
+    row/maskSum/front: [(W1, decoded)];  lam/eta: [(W1, decoded), (W2, decoded)]
+    fold s j: [(W2, decoded), (O_s, close)]
+    switch s: [(W2, decoded), (O_s, spot), (O_{s+1}, close)]
+    gamma:    [(W2, close), (O_{S−1}, close), (G_a, close), (G2, close)]
+    decision: [(O_s, read) for s < S] ++ [(W2, read), (G_a, read), (G2, read)]
+  Retained-oracle invariants (INV-3):
+    retained_fold_before   : I02.order ℓ sh → s < S → 1 ≤ j ≤ μ_s → ∀ o ∈ retained sh (.fold s j),
+                             oracleRound o < stageRound (.fold s j)
+    retained_switch_before : I02.order ℓ sh → s+1 < S → ∀ o ∈ …, oracleRound o ≤ stageRound (.switch s)
+                             (O_{s+1} is sent in the switch round itself, before (Q_s, ζ_s))
+    retained_gamma_before  : levels ≠ [] → ∀ o ∈ retained sh .gamma, oracleRound o ≤ blindIdx
+    helpers stageBase_succ, switchIdx_lt_blindIdx (direct, code-free).
+
+ADJACENT-INTERFACE AGREEMENT LEMMAS / DETERMINISTIC ADAPTERS (§1, §5)
+  Adapters (no casts): cellD, fitTau, fitSwitch, foldN, foldsN, natOf2, TView, viewOf, TView.trunc.
+  View ↔ frozen objects (no premise):
+    W1w_viewOf : 0 < j → W1w (viewOf pf ρ) = firstWordOf (pf ⟨0, _⟩)
+    D1_viewOf_full : D1 (viewOf pf ρ) b = decSpec b n0 K0 m0 rad0 (firstWord p q sh pf)
+    fch_viewOf / tau_viewOf / sw_viewOf : the view's challenges = ChalView.asField/asTau/asSwitch
+      (sw/tau under the I02.chalLaws-shaped premise `asSwitch … = some ⟨t, n, e⟩`)
+    fitTau_self, fitSwitch_self, natOf2_restrict, foldN_eq_foldCols
+    viewOf_take : viewOf (pf.take m) (ρ.take m) = (viewOf pf ρ).trunc m
+    viewOf_take_snoc : viewOf (pf.take (n+1)) ρ = (viewOf pf (ρ.snoc c)).trunc (n+1)  (I06 shape)
+    claimAt_of_kind : roundKind … r = k → (claimAt … r ↔ claimOfKind … k)
+    chain_of_ne : j ≠ k → (chain … j x pf ρ = true ↔ claimAt (viewOf pf ρ) cs b x j)
+  Arrow bridges (each premise is a frozen G06 target; producer named):
+    τ→ε        C1leaf_iff_mle (R01.mleAgree, R01.resTable → C1leaf ↔ mleEval(Az∘Bz+Cz)(τ) = 0)
+    α rounds   frontSumAfter_congr, frontRun_succ (code-free)
+    →λ         frontSumAfter_full (code-free: frontSumAfter G α ℓ = G α)
+    η→fold     eta_of_start0 (M01.stageStart, C02.decSpecOfU, (levelCode b level0).U):
+               D_{0,0} (fold form) → batched η claim, i.e. ¬C_η → ¬D_{0,0}
+    fold→fold  foldClaim_succ (code-free): claim after (s,j+1) = DClaim on foldCols θ of the
+               j-fold objects, θs ++ [θ], foldStep — exactly LeafCert .fold's conclusion form
+    fold end   foldClaim_end_iff (M01.maskCoeffEq): D_{s,μ_s} ↔ StageEnd with σ2^{(s+1)}
+               (helpers sum_block_reindex, sigma2Next_inner, PS_end, stageX_end, DClaim_r0)
+    μ_s = 0    foldClaim_start_end (M01.maskCoeffEq)
+    switch     switchClaim_iff_start (M01.stageStart): SwitchAfter ↔ D_{s+1,0} in fold form
+    →γ         stageEnd_of_gammaPre (C02.decSpecOfU, (auxCode b sh).U): GammaPre → D2-form
+               StageEnd, i.e. ¬C_{k−2} → ¬GammaPre
+    shapes     levelAt_eq_get, levelAt_zero, levelAt_last (claims take the level shape as an
+               argument with ℕ-indexed data, so these equations rewrite them)
+  Non-degeneracy: chain_zero (C 0 = false), chain_one_of_D1_none (W1 not decodable → C 1 = false).
+
+Reuse tier and revisions
+------------------------
+Tier 1 Mathlib only (List/Finset/Fin lemmas). No z-lean or ArkLib protocol layer is imported;
+only the frozen TargetsRev2 (which pulls Review, InterfacesRev2, integrated I01/M00/F07, ArkLib
+DATA module ReedSolomon). No theorem was ported. The leaf predicates, decSpec, foldCols, PS,
+DClaim, SwitchAfter, CGamma, sigma2Next, switchKernel etc. are reused verbatim from the frozen
+files (G06). No generic theory warranted a z-lean candidate (all objects are Bizook-specific).
+
+Proof outline
+-------------
+chain_last: at j = roundsOf the dite takes the decision branch; the casts are along `rfl`, so
+the value is definitionally `((verifier x ρ).run pf).1 = (mkIOP prover verifier).decision x pf ρ`.
+Bridges: unfold the leaf predicates; ℕ-indexed folds agree with foldCols by `rfl`; the r = μ−μ
+type is transported by a substitution lemma (DClaim_r0); the σ2 update is reindexed over the
+mask block [off, off+2μ) (sum_block_reindex); SM1/maskCoeff/uniqueness enter only as the named
+premises. Ordering: arithmetic on stageBase via List.take sums and length_schedule.
+
+Validation commands and results
+-------------------------------
+lake build Bizook.Capstone.Work.R00                      -> Build completed successfully (exit 0)
+    (only warnings in R00.lean: 42 deprecation notices for core `dif_pos/dif_neg/if_pos/if_neg`
+     in this toolchain; no other warning; log Build.out)
+lake env lean evidence/R00/FrozenCheck.lean              -> exit 0 (FrozenCheck.out: #check types)
+lake env lean evidence/R00/Audit.lean                    -> exit 0 (Audit.out, 53 lines)
+grep sorry/admit/native_decide/axiom in R00.lean, evidence -> none (one docstring mention only)
+
+Transitive #print axioms (Audit.out)
+------------------------------------
+Every R00 declaration: ⊆ {propext, Classical.choice, Quot.sound}; retained/stageOfKind: none.
+chain_last: [propext, Classical.choice, Quot.sound]. No sorryAx, no custom axiom.
+
+Remaining assumptions (with producer task IDs)
+----------------------------------------------
+For the frozen target R00.Last: NONE.
+The adjacent-interface bridges are CONDITIONAL lemmas whose premises are frozen G06 targets
+(not used by chain_last; consumed by I06/S05):
+  R01.mleAgree, R01.resTable           -> R01   (C1leaf_iff_mle)
+  M01.stageStart                       -> M01   (eta_of_start0, switchClaim_iff_start)
+  M01.maskCoeffEq                      -> M01   (foldClaim_end_iff, foldClaim_start_end)
+  C02.decSpecOfU                       -> C02   (eta_of_start0, stageEnd_of_gammaPre)
+  (levelCode b level0).U, (auxCode b sh).U -> CodeHyps premise of S06/I06/H00 (RS: C02.rs)
+  I02.order                            -> I02   (retained_fold_before, retained_switch_before)
+  I02 kind equations / chalLaws        -> I02   (to instantiate claimAt_of_kind, tau/sw_viewOf)
+NOT bridged by R00 (by design): γ → decision (C_γ false ⇒ Pr[decision] ≤ κ_k) needs HYP-RP
+(P01.hypRP with a TermChecks-based decisionCore) and TERM (C05/C06) -> P01, S03/S05, I06.
+
+Source/model discrepancy or counterexample
+------------------------------------------
+None that falsifies the frozen target. Observations for the coordinator / G06 review:
+(1) R00.Last alone is weak: ANY family whose last value is the decision bit satisfies it; the
+    semantic content of C is pinned only by I06 (soundness arrows) and P02/P03 (honest claims).
+    The delivered C follows SPEC §8.2 / G04_FINAL §4.2 exactly and is non-degenerate
+    (chain_one_of_D1_none); the bridges above show every consecutive pair of claims meets the
+    corresponding LeafCert premise/conclusion form.
+(2) LeafCert types fold/switch objects at `levels.get ⟨s, _⟩`, while the stage recursion uses the
+    total `levelAt s`; R00 claims take the level shape as an argument and carry ℕ-indexed data,
+    so `levelAt_eq_get` rewrites them (no cast).
+(3) LeafCert .fold's premise width is `μ − j + 1` (for j ≥ 1) while the claim after fold j−1 is
+    stated at `μ − (j−1)`; these are equal but not definitionally. Because R00's objects are
+    ℕ-indexed, I06 can restate at either width (foldClaim_succ gives the conclusion form;
+    DClaim_r0 shows the substitution pattern).
+(4) Stage start D_{s,0} for s ≥ 1 is NOT a separate round's claim: it is the switch claim
+    (SwitchAfter form), bridged to fold form by switchClaim_iff_start. For s = 0 it is C_η
+    (bridged by eta_of_start0), as in SPEC §8.2.
+
+Importers / suggested imports
+-----------------------------
+Current importers: none (not in an aggregator; coordinator decides).
+Suggested consumers: I06 (Round1 via D1_viewOf_full + C1leaf; RoundStep via viewOf_take_snoc,
+claimAt_of_kind and the arrow bridges), S05 (with I07 premise `chain_last`), S06/H00 (slot C :=
+chain idx.denote P.code verifier), P02/P03 (honest claims), I05.
+Newly enabled: I06, S05 and P02/P03 have a concrete C to target.

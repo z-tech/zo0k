@@ -1,0 +1,214 @@
+M05 — Prove joint oracle and terminal simulation                       CLOSURE NOTE
+==============================================================================
+Date: 2026-11-20. Worker: M05 (Bizook Lean proof swarm).
+Target revision: Bizook/Capstone/TargetsRev2.lean as on disk at 03:51 (header "rev 5"; M07 docstring
+says rev 6). The M05 block is the REV-5 block (unif carries `Adm p q sh →` before `PADHyps`); it is
+unchanged in the rev-6 file. The assignment text said "rev 4"; the coordinator installed rev 5
+during this run and the work targets the installed file (sha below).
+
+Task ID and status: M05 — PROVED, integrated pending coordinator.
+The frozen target
+  G06R2.M05.Target b obs canon qOf s2Of := (∀ s, rows b obs qOf s) ∧ w2 b obs s2Of ∧
+                                            responses obs ∧ unif b obs canon
+holds at the integrated slots obs := M02.obsOf (P00.prover b cs), canon := M02.canon,
+qOf := M02.qOf, s2Of := M02.s2Of for EVERY finite field of characteristic two, code family,
+constraint system and shape. No premise beyond the frozen ones (`unif` itself carries
+`Adm p q sh → PADHyps b sh →`). Remaining assumptions: NONE.
+
+Files (only these were written)
+  Bizook/Capstone/Work/M05.lean          (1117 lines; namespace Bizook.Capstone.M05; repo: Bizook)
+  evidence/M05/CLOSURE.txt               (this file)
+  evidence/M05/FrozenCheck.lean / .out   (`example : <frozen target> := <theorem>`; exit 0)
+  evidence/M05/Audit.lean / .out         (#check + #print axioms of all 81 declarations; exit 0)
+  evidence/M05/Build.out, sha256.txt
+No edits to lakefile, manifest, aggregators, tasks.json, Interfaces*/Targets*, other Work modules.
+No staged z-lean file.
+
+Frozen inputs (sha256, see sha256.txt)
+  Bizook/Capstone/TargetsRev2.lean     2c5ab69d…668b95b (M05 block `namespace M05 … end M05`:
+                                       65872a78…0345c9)
+  Bizook/Capstone/InterfacesRev2.lean  507838dd…d8c2f4
+  Review/IOPContract.lean              1d8c608a…6b402
+  integrated: M04 9305bc95…, C08 3af17594…, P00 302a92f1…, M02 79f4a856…, M01 90258600…,
+              M00 550e174d…, C04 e439b1d4…, I02 25341994…, I03 84a2ee2a…, R00 76fa6ae2…
+Imports of M05.lean: Bizook.Capstone.Work.M04, Bizook.Capstone.Work.C08 (both integrated;
+transitively P00, M03, M02, M01, M00, C04, C00, I00–I03, R00, R07, F04). Neither the z-lean
+InteractiveProtocol nor the ArkLib protocol layer.
+
+`#check @G06R2.M05.Target` (FrozenCheck.out) = {F} [Field F] [Fintype F] [DecidableEq F] {p q}
+  [CharP F 2] {sh} → CodeFam F → M02.ObsFn F p q sh → M02.CanonFn F p q sh →
+  (Chals F p q sh → (s : Fin sh.levels.length) → QueryTuple (sh.levels.get s).t (sh.levels.get s).n)
+  → (Chals F p q sh → QueryTuple sh.aux.t2 sh.aux.n2) → Prop
+
+------------------------------------------------------------------------------
+1. EXACT DELIVERED THEOREMS (namespace Bizook.Capstone.M05)
+------------------------------------------------------------------------------
+FROZEN TARGET
+  target : ∀ {F} [Field F] [Fintype F] [DecidableEq F] {p q} {sh} [CharP F 2]
+             (b : CodeFam F) (cs : Generic.ConstraintSystem F p q),
+           G06R2.M05.Target b (M02.obsOf (P00.prover b cs)) M02.canon M02.qOf M02.s2Of
+  := ⟨rows_holds b cs, w2_holds b cs, responses_holds b cs, unif_holds b cs⟩
+  FrozenCheck: rfl-unfolding to the four conjuncts; unif rfl-unfolds to
+  `Adm p q sh → PADHyps b sh → ∀ x w ρ ev, prob (c ↦ ev (canon ρ (obs x w c ρ))) =
+   prob (y ↦ ev (canon ρ y))`; coordinator instantiation (P.code, idx.denote, P.shape);
+  concrete GF(2^8)/shapeS2/p=q=1 and Field128 (any shape, p=3, q=5) instances elaborate.
+
+CONJUNCTS (honest slot; rows/w2/responses hold over EVERY field and EVERY shape, no premise)
+  rows_holds      : ∀ b cs s, G06R2.M05.rows b (M02.obsOf (P00.prover b cs)) M02.qOf s
+  w2_holds        : ∀ b cs,   G06R2.M05.w2 b (M02.obsOf (P00.prover b cs)) M02.s2Of
+  responses_holds : ∀ b cs,   G06R2.M05.responses (M02.obsOf (P00.prover b cs))
+  unif_holds      : ∀ b cs,   G06R2.M05.unif b (M02.obsOf (P00.prover b cs)) M02.canon
+
+JOINT LAW OF THE WHOLE CORE VECTOR (acceptance; not marginals, not per level)
+  unif_at b obs hfr hga hfo hrows hw2 hresp (hPAD : PADHyps b sh) x w ρ
+      (hQ : ∀ s, |image (M02.qOf ρ s)| ≤ κ_s) (hS : |image (M02.s2Of ρ)| ≤ κ2) ev :
+      prob (fun c => ev (M02.canon ρ (obs x w c ρ))) = prob (fun y => ev (M02.canon ρ y))
+    — for EVERY obs slot with the frozen block-triangular structure (M04 front/gadget/fold,
+      M05 rows/w2/responses), every x, every w (satisfying or not), every ρ (zero/repeated
+      challenges and repeated query positions included), every event on the WHOLE SimCoins vector
+      (T_sc, (T,U), rows of every O_s at Q_s, every fold message, W2 at S2, u_a, u2). The budget
+      hypotheses are on the DISTINCT read positions of the actual read set (sharpest form).
+  readBudget_of_adm : Adm p q sh → ∀ ρ, (∀ s, |image Q_s| ≤ κ_s) ∧ |image S2| ≤ κ2
+      (LevelAdm t ≤ κ, AuxAdm t2 ≤ κ2; budgets per level, they do not accumulate)
+  unif_of  : front ∧ gadget ∧ fold ∧ rows ∧ w2 ∧ responses → G06R2.M05.unif b obs M02.canon
+  core_joint_law b cs verifier (hadm : Adm p q sh) (hPAD : PADHyps b sh) x w
+      (ev : Chals → SimCoins → Bool) :
+      prob (cρ : Coins × Chals ↦ ev cρ.2 (M02.coreOf cρ.2 ((mkIOP (P00.prover b cs) verifier).honest
+              x w cρ.1 cρ.2)))
+    = prob (ρy : Chals × SimCoins ↦ ev ρy.1 (M02.coreOf ρy.1 (M02.psi b cs x ρy.1
+              (M02.canon ρy.1 ρy.2))))
+    i.e. (challenges, every core cell of the REAL honest transcript) and (challenges, the same
+    cells of the M03 simulator's virtual proof Ψ_ρ(canon ρ y)) have the SAME joint law, in the
+    frozen coin orders of M07. No Sat premise.
+  unif_params (P : Params F p q) cs (hPAD : PADHyps P.code P.shape) … : the unif conclusion at
+      sh := P.shape with Adm := P.adm (only PADHyps remains; producer C08 / RS.discharge).
+  unif_rs (P : RSParams F p q) cs … : premise-free for RS bundles (Adm := P.adm,
+      PADHyps := C08.rsParams_padHyps P).
+
+CONTROLS (budget is load-bearing; the statement is NOT provable for budget-violating read sets)
+  constCode F : CodeFam F := 1 (every generator entry 1); constCode_padHyps : every pad budget
+      ≤ 1 ⇒ PADHyps (constCode F) sh (PAD holds non-vacuously at κ = 1).
+  extra_row_leaks cs x w ρ s i i' (hii : M02.qOf ρ s i ≠ M02.qOf ρ s i') :
+      ∃ ev, prob (real canonical core) = 1 ∧ prob (simulated) ≠ 1
+    (one read row more than the budget κ = 1 leaks JOINTLY: event "the two read rows agree").
+  exists_chal_last : every query tuple of the last level is Q_{S−1} of some challenge sequence.
+  unif_needs_budget cs (κ_l ≤ 1 ∀ l) (κ2 ≤ 1) s (s last) (2 ≤ t_s) (2 ≤ n_s) :
+      PADHyps (constCode F) sh ∧ ¬ (∀ x w ρ ev, prob real = prob sim)
+    — the budget-free conclusion of unif is FALSE for the honest prover at every such shape, over
+      every finite field. FrozenCheck instantiates it at a concrete one-level shape `shapeLeak`
+      (κ = 1, t = 2, n = 2; `¬ Adm 1 1 shapeLeak` by decide) over GF(2^8).
+
+HELPERS (exact names in Audit.out): law_of_split, card_eq_of_injective_pair, CanonSim, CanonKer,
+  canon_add/sub/zero, canon_law, padRows_{sub,add,zero,congr,surj}, w2Pad(+_{sub,add,zero,congr,
+  surj}), padMap, w2Map, KerCoins, padMap_section, w2Map_section, canon_rows, canon_w2, genN, rowN,
+  restN, sum_range_split, wordCell_encInter, cell_oracle, row_honest, colsAt_pad, colsAt_nonpad,
+  layoutCol_nonpad, natOf2_pads0, rowN_sub_padRows, w2_cell, w2Sum_sub, f2H_pad, f2H_nonpad,
+  term_cells, pad_le_one, const_rows_eq, asTerminal_cast.
+
+------------------------------------------------------------------------------
+2. PROOF OUTLINE
+------------------------------------------------------------------------------
+Generic joint law (unif_at). Fix x, w, ρ. Canonical core vectors CanonSim ρ = {y | canon ρ y = y}
+(canon is additive and idempotent). Pad maps P_s := C08.padRows b l_s (qOf ρ s) and
+P_2 := (p2 ↦ Σ_j p2_j·gen2(S2_i, j)) are additive with canonical image; PAD at ≤ κ distinct rows
+(+ C08.exists_shift, per column, repeats included) makes them surjective onto the canonical row
+blocks, giving sections σ_s, σ2 on canonical blocks. Ψ(c) := (canon ρ (obs c),
+(p_s − σ_s(P_s p_s))_s, p2 − σ2(P_2 p2)) ∈ CanonSim ρ × KerCoins. Ψ is injective by ONE strong
+induction over the frozen coin order m, (ρ1,ρ2), p_0, M_0, p_1, M_1, …, p2, g_a, g2:
+front + frontObsVec injectivity pins m; gadget pins (ρ1,ρ2); with all blocks before p_s equal,
+`rows` + canon (evaluate at first occurrences) pins P_s(p_s), and the kernel coordinate pins p_s;
+then `fold` + SM3 injectivity pins M_s; `w2` + kernel pins p2; `responses` pins g_a then g2.
+The reverse map Θ(z,k) := (z.1, z.2.1, σ_s(z.rows_s)+k_s, SM3⁻¹(z.folds_s), σ2(z.W2)+k2, z.u_a,
+z.u2) is injective (apply P_s / P_2), so |Coins| = |CanonSim × KerCoins| and Ψ is a bijection
+(law_of_split: M00.prob_bijective + C04.prob_prod_fst). The simulator side: y ↦ (canon y, y−canon y)
+is a bijection SimCoins ≃ CanonSim × ker canon (canon_law). Both laws are uniform on CanonSim ρ.
+Honest blocks. A read cell x·m+col of O_s (round 1 for s = 0, switch s−1 → s otherwise) is the row
+sum Σ_{k<K} colsAt_s(c)[col,k]·gen(x,k) (wordCell_encInter, cell_oracle; ℕ-indexed to cross the
+levelAt/levels.get transport). Splitting k at the LAY-DP pad block [B, B+κ): the pad part is
+exactly padRows(p_s) (colsAt_pad, layoutCol_padPos; level 0 through the frozen pads0 transport,
+natOf2_pads0), the rest only sees colsAt_s outside the pad block, a function of m and p_{<s}
+(colsAt_nonpad from M04.colsAt_congr). W2 = Enc_2(f2H) with f2H = (p2 ‖ ρ1,ρ2,ρ1ρ2,σ ‖ M_s): the
+first κ2 coordinates are p2 (f2H_pad), the rest sees only (ρ1,ρ2), M_s and the view (f2H_nonpad).
+u_a = g_a + γ·v^{(S)} (v^{(S)} a fold of colsAt_{S−1}: m and pads only), u2 = g2 + γ·f2H (term_cells).
+Why JOINT: the bijection Ψ is on the whole coin vector and the induction runs over the stage order
+inside one injectivity proof; shifts of a block may depend on ALL earlier blocks (only the frozen
+block-triangular conjuncts are used, never independence or per-level marginals). Diagonal maps carry
+no challenge, so zero/repeated challenges are covered; repeated query positions are handled by canon
+(the budget counts DISTINCT positions per level; budgets do not accumulate across levels because each
+level has its own fresh pad block).
+
+------------------------------------------------------------------------------
+3. VALIDATION (repo root, Lean 4.35.0)
+------------------------------------------------------------------------------
+  lake build Bizook.Capstone.Work.M05          → ✔ Built Bizook.Capstone.Work.M05;
+                                                 Build completed successfully (3700 jobs).
+                                                 M05.lean emits no warnings (Build.out: only
+                                                 upstream deprecation notes).
+  lake env lean evidence/M05/FrozenCheck.lean  → exit 0; output = the six #check lines only.
+  lake env lean evidence/M05/Audit.lean        → exit 0 (Audit.out).
+  grep sorry/admit/native_decide/axiom in M05.lean → only the module-docstring sentence.
+
+Transitive #print axioms (Audit.out; 81 declarations)
+  79: [propext, Classical.choice, Quot.sound] (incl. target, unif_at, unif_of, unif_holds,
+      rows_holds, w2_holds, responses_holds, core_joint_law, unif_params, unif_rs,
+      extra_row_leaks, unif_needs_budget)
+   1: [propext, Quot.sound] (genN)
+   1: none (constCode)
+  No sorryAx, no custom axiom, no Lean.ofReduceBool (native_decide).
+
+------------------------------------------------------------------------------
+4. REUSE TIER
+------------------------------------------------------------------------------
+  Mathlib v4.35.0: Fintype.card_le_of_injective, Fintype.bijective_iff_injective_and_card,
+    Fintype.ofFinite, Finset.sum_range, Finset.sum_filter, Finset.sum_Ico_eq_sum_range,
+    Finset.sum_add_distrib/sum_sub_distrib, Finset.card_image_le, Function.update_self,
+    sub_right_inj/sub_left_inj, add_left_cancel.
+  Integrated Bizook: M00.prob_bijective; C04.prob_prod_fst, prob_prod_eq_sum_div;
+    I00.prob_eq_one_iff; C08.exists_shift (PAD at distinct rows realizes any position-respecting
+    source; the same route as C08.rawOfPAD), C08.rsParams_padHyps; M01.stageObsEquiv,
+    stageObserve_injective; M04.front_holds/gadget_holds/fold_holds, frontObsVec_injective,
+    cellAt_honest, colsAt_congr; M02 obsOf/coreOf/canon/canon_idem/canon_coreOf/coreOf_psi/
+    firstOcc*/qOf/s2Of/qSpec_holds/levelAt_get/last_get/…; P00 prover internals (colsAt, w1Cols,
+    padsL0/padsN, f2H/f2Of, termCell, vLast, wordCell_flat); I02 roundKind_{one,commitW2,switch,term};
+    I03 len_*; R00.natOf2; Interfaces layoutCol_padPos.
+  z-lean d6202f1f / ArkLib: no lemma for the n-block triangular law with SURJECTIVE (non-injective)
+    pad blocks on contract prob. law_of_split / canon_law are generic (no Bizook objects) and are
+    candidates for the staged z-lean Probability module (tier 3); NOT staged here (optional; the
+    z-lean-work checkout was not modified by M05).
+  Card dependencies C09 (pairNext, placeNextInv, foldEnc, blinderLin), M06 and M03's simulator body
+    are NOT needed by the frozen M05 target: the honest rows/W2/terminal cells are affine in their
+    pad/blinder blocks by construction (P00), so no layout-inverse identity or sequential-composition
+    step enters; M06/M07 consume `core_joint_law`/`unif_holds` downstream.
+
+------------------------------------------------------------------------------
+5. REMAINING ASSUMPTIONS (with producers)
+------------------------------------------------------------------------------
+  NONE for `target` and its four conjuncts.
+  The frozen `unif` carries its own premises: `Adm p q sh` (producer G05/Params: `P.adm`) and
+  `PADHyps b sh` (producer C08 / RS.discharge; for RS bundles discharged in `unif_rs` via
+  C08.rsParams_padHyps). `core_joint_law` and `unif_params` take exactly these.
+  Scope notes (not assumptions):
+   * SimCoins holds the core vector only; the derived blinder cells G_a, G2, µ' (and every read-cell
+     view equality, L-COMP for µ') are P04/M07's (Ψ reproduces them from Y; M02.psi).
+
+------------------------------------------------------------------------------
+6. SOURCE/MODEL DISCREPANCIES / OBSERVATIONS
+------------------------------------------------------------------------------
+  * Rev-4 `unif` (no `Adm`) was FALSE at the honest slot for budget-violating shapes; rev 5 added
+    `Adm`. Lean-checked counterexample family (stronger than the rev-5 docstring's vacuous-PAD
+    example κ = 0): `unif_needs_budget` — PADHyps holds NON-vacuously (constant code, κ = 1) and one
+    extra read row (t = 2 > κ = 1) already breaks the joint law; concrete instance `shapeLeak`
+    over GF(2^8) in FrozenCheck. The rev-5 target is neither false nor vacuous at admissible shapes
+    (RS bundles satisfy both premises: `unif_rs`).
+  * `rows`, `w2`, `responses` hold for the honest slot at EVERY shape and field (no Adm/PAD/char 2).
+  * The frozen Target is quantified over arbitrary obs/canon/qOf/s2Of slots; `unif_of` shows the
+    six frozen structural conjuncts alone imply `unif` for any obs at canon/qOf/s2Of := M02's.
+  * The sharper per-read-set form `unif_at` needs only |distinct Q_s| ≤ κ_s and |distinct S2| ≤ κ2
+    for the given ρ (repeats are free).
+
+------------------------------------------------------------------------------
+7. SUGGESTED IMPORTS / NEWLY ENABLED CARDS
+------------------------------------------------------------------------------
+  Coordinator: add `import Bizook.Capstone.Work.M05` to the Work aggregator after review.
+  Enabled: M07 (view equality: combine M02.view_eq_projectView / P04 (★) with
+  `core_joint_law` — the joint law of (ρ, real core) = (ρ, simulated core)), M08, H00 privacy leg.

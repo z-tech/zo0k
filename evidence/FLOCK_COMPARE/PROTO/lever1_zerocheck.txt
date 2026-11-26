@@ -1,0 +1,15 @@
+# lever1 zero-check measurements [M], single thread, medians of 7 after warm-up, wall and CPU; shared machine
+12:30  up 1 day, 22:20, 4 users, load averages: 4.46 4.42 4.46
+basic: 262144 blocks, median wall 0.9580 s (min 0.9535) cpu 0.9563 s [projection part 0.0000]
+basic_164rows: 262144 blocks, median wall 0.9591 s (min 0.9541) cpu 0.9564 s [projection part 0.0000]
+basic_capture_sc(pinned stat): 262144 blocks, median wall 1.1042 s (min 1.0785) cpu 1.1013 s [projection part 0.0000]
+precomputed: 262144 blocks, median wall 1.0460 s (min 1.0349) cpu 1.0416 s [projection part 0.3811]
+fused None carry_c=false, live 163, 262144 blocks: total median 1.3552 s (min 1.3263) cpu 1.3329 | round1 0.6121 (vendored) + skip-bind+round0 0.3387 + rounds 1.. 0.3865
+fused Pinned carry_c=false, live 163, 262144 blocks: total median 1.4660 s (min 1.4353) cpu 1.4620 | round1 0.7474 (vendored) + skip-bind+round0 0.3390 + rounds 1.. 0.3791
+fused None carry_c=true, live 163, 262144 blocks: total median 1.5944 s (min 1.5575) cpu 1.5918 | round1 0.6102 (vendored) + skip-bind+round0 0.4660 + rounds 1.. 0.5019
+vendored basic prove_packed_padded, live 163: median 0.9570 s (min 0.9562)
+fused None carry_c=false, live 164, 262144 blocks: total median 1.3134 s (min 1.3113) cpu 1.3129 | round1 0.5997 (vendored) + skip-bind+round0 0.3359 + rounds 1.. 0.3769
+fused Pinned carry_c=false, live 164, 262144 blocks: total median 1.4407 s (min 1.4329) cpu 1.4401 | round1 0.7271 (vendored) + skip-bind+round0 0.3360 + rounds 1.. 0.3771
+fused None carry_c=true, live 164, 262144 blocks: total median 1.5529 s (min 1.5489) cpu 1.5515 | round1 0.5995 (vendored) + skip-bind+round0 0.4545 + rounds 1.. 0.4967
+vendored basic prove_packed_padded, live 164: median 0.9583 s (min 0.9531)
+12:32  up 1 day, 22:22, 4 users, load averages: 2.59 3.69 4.15

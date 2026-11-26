@@ -1,0 +1,93 @@
+C08 CLOSURE NOTE — Instantiate rank and privacy of padded encodings (G06 rev 3)
+Date 2026-11-20. Status: PROVED (pending coordinator integration). No remaining assumptions.
+
+FILES
+  Bizook/Capstone/Work/C08.lean   module Bizook.Capstone.Work.C08, namespace Bizook.Capstone.C08
+                                  imports Bizook.Capstone.Work.C00, Upstreaming.NovelBasisPad,
+                                  Upstreaming.NovelBasisRank
+                                  sha256 3af175941be86ef675a83731a9301928c3ce1ef75e1a349750a40fae78155c8b
+  evidence/C08/FrozenCheck.lean (+ .out, empty = clean)  `example : <frozen target> := <theorem>`
+                                  by name and unfolded by hand, with EXACTLY the frozen binders
+  evidence/C08/Audit.lean (+ .out) #check + #print axioms of all 9 delivered declarations
+  Intended eventual repository: Bizook (both parts). No z-lean file staged: the only generic
+  probability fact needed (uniform law is translation invariant) is integrated M00
+  `prob_bijective` (itself a wrapper of the staged z-lean seedProb lemmas); the C08.g statement
+  is phrased over Bizook's LevelShape/padRows, and its remaining content (`exists_shift`,
+  distinct-row reduction, 15 lines) is too small/specific to justify a z-lean module. Candidate
+  for z-lean if desired: `exists_shift` (protocol-neutral).
+
+FROZEN INTERFACE (read-only; hashes equal evidence/G06/SHA256SUMS.rev3, unchanged)
+  Bizook/Capstone/InterfacesRev2.lean  507838dd…c2f4
+  Bizook/Capstone/TargetsRev2.lean     eeca6fd4…2b32a (rev 3)
+  Bizook/Capstone/TargetsProfiles.lean a1fe95bb…c618 (rev 3)
+  Frozen signatures (checked):
+    @G06R2.C08.Target : {F : Type} → [Field F] → [Fintype F] → CodeFam F → Prop
+    @G06R2.RS.C08     : {F : Type} → [Field F] → [CharP F 2] → (ℕ → F) → ℕ → Prop
+
+EXACT DELIVERED THEOREMS
+  theorem Bizook.Capstone.C08.target {F} [Field F] [Fintype F] (b : CodeFam F) : G06R2.C08.Target b
+  theorem Bizook.Capstone.C08.rawOfPAD    {F} [Field F] [Fintype F] (b) : G06R2.C08.rawOfPAD b
+  theorem Bizook.Capstone.C08.rawOfPADAux {F} [Field F] [Fintype F] (b) : G06R2.C08.rawOfPADAux b
+  theorem Bizook.Capstone.C08.rs_target {F} [Field F] [CharP F 2] (β : ℕ → F) (e : ℕ) : G06R2.RS.C08 β e
+  theorem Bizook.Capstone.C08.rs_level_pad {F} [Field F] [CharP F 2] (β) (e)
+      (hN : G06R2.Normalizers β e) (l : LevelShape) (hl : RSLevel e l) : (levelCode (rsFam β) l).PAD
+  theorem Bizook.Capstone.C08.rs_aux_pad {F} [Field F] [CharP F 2] (β) (e)
+      (hN : G06R2.Normalizers β e) (sh : Shape) (ha : RSAux e sh) : (auxCode (rsFam β) sh).PAD
+  theorem Bizook.Capstone.C08.rsParams_padHyps {F} [Field F] [Fintype F] [DecidableEq F] [CharP F 2]
+      {p q} (P : RSParams F p q) : G06R2.PADHyps (rsFam P.field.β) P.shape
+      (hypothesis-free for every RS bundle; O1 via F04.rs_normalizers) — consumer M05 / H04
+  helpers:
+  theorem exists_shift {F} [Field F] {X} [DecidableEq X] {P} (g : X → Fin P → F)
+      (hsurj : ∀ r (rows : Fin r → X), Injective rows → r ≤ P →
+         Surjective (fun pads i => ∑ j, pads j * g (rows i) j))
+      {t} (Q : Fin t → X) (hQ : (univ.image Q).card ≤ P) (v : X → F) :
+      ∃ δ, ∀ i, ∑ j, δ j * g (Q i) j = v (Q i)
+  theorem levelDom_affine (β) (l) (hn : l.n = 2^log₂ l.n) (x) :
+      ∃ s : FFT.Bits (log₂ l.n), C00.levelDom β l x = β (log₂ l.n) + FFT.span β s
+
+PROOF OUTLINE
+  Generic: enumerate the distinct rows of Q (Finset.equivFin of its image, card ≤ κ); PAD at
+  those rows gives, per column c, a pad vector δ_c whose pad image equals src(·,c) at every
+  distinct row, hence at every (repeated) query. padRows is additive in pads, so
+  padRows(pads + δ) = padRows(pads) + src∘Q jointly in all columns; translation by δ is a
+  bijection of the uniform pad space (M00.prob_bijective). W2 identical with one column and
+  padStart = 0. The law is the JOINT vector law (not marginals); it is source-independent, not
+  claimed uniform on raw tuples (repeats keep equal answers).
+  RS level: body = 2^k (IsPow2Le), κ ≤ 2^k, so basis_{2^k+j} = basis_{2^k}·basis_j
+  (NovelBasisPad.pad_eval_factor); the common factor is nonzero on the AFFINE domain
+  β_d + span (basis_eval_affine_ne_zero, normalizers j ≤ d from Normalizers β e with
+  d+1 ≤ e); domN = FFT affine point (C00.c00dom); the r ≤ κ ≤ 2^d distinct points
+  (C00.levelDom_injective ∘ rows) give a surjective prefix evaluation
+  (NovelBasisRank.prefix_evaluation_surjective); divide the target by the nonzero factor.
+  RS W2: pad-first prefix [0,κ2), κ2 ≤ K2 ≤ n2 = 2^d (RSAux), direct prefix_evaluation_surjective.
+
+REUSE (tier / provenance)
+  Mathlib (Finset.equivFin, Equiv.addRight, Lagrange via NovelBasisRank).
+  Integrated Bizook: M00.prob_bijective (sha 550e174d…), C00.c00dom / levelDom_injective /
+  auxDom_injective (sha 289acb38…), F04.rs_normalizers (sha 4be2e04d…).
+  Upstreaming (local snapshot of z-lean NovelBasis line, Mathlib-only):
+  NovelBasisPad.pad_eval_factor, basis_eval_affine_ne_zero (cff05153…);
+  NovelBasisRank.prefix_evaluation_surjective (da849187…). ArkLib: not needed.
+  evidence/G03_privacy/Audit.lean pointers (affine_domain_injective via C00) — reused indirectly.
+
+VALIDATION
+  lake build Bizook.Capstone.Work.C08                 -> Build completed successfully (3690 jobs)
+  lake env lean Bizook/Capstone/Work/C08.lean          -> no errors, no warnings
+  lake env lean evidence/C08/FrozenCheck.lean          -> rc 0, empty output (FrozenCheck.out)
+  lake env lean evidence/C08/Audit.lean                -> rc 0 (Audit.out)
+  grep sorry|admit|axiom|native_decide on C08 files   -> none
+
+AXIOMS (transitive, every delivered declaration): [propext, Classical.choice, Quot.sound]
+
+REMAINING ASSUMPTIONS: NONE. RS.C08's `Normalizers β e` is its own frozen premise; for every
+  RSParams it is discharged by F04.rs_normalizers (see rsParams_padHyps).
+
+DISCREPANCIES / NOTES
+  None against the frozen targets (statements true, not vacuous: FrozenCheck instantiates
+  rs_level_pad at shapeS2 over GF8). Non-blocking: building TargetsRev2 emits the linter warning
+  "Overlapping instance parameters in `C08`: 2 [CharP F 2]" at TargetsRev2.lean:2094 (section
+  variable + explicit binder in RS.C08); the elaborated signature has a single [CharP F 2].
+
+IMPORTERS / ENABLED
+  Suggested import: Bizook.Capstone.Work.C08. Enables M05 (C08.g + PADHyps via rsParams_padHyps)
+  and RS.discharge / H04 (PAD components). No aggregator, lakefile or manifest edited.

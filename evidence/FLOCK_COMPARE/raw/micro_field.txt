@@ -1,0 +1,5 @@
+threads=1
+F128 a[i]=a[i]*s+b[i], 2^25 cells (streaming)              median wall   0.0633 s  cpu   0.0633 s  (min 0.0630)
+   -> 1.887 ns per mul-add cell
+F128 dot(a,b) 2^25 cells (streaming)                       median wall   0.1155 s  cpu   0.1154 s  (min 0.1149)
+   -> 3.441 ns per mul-add cell

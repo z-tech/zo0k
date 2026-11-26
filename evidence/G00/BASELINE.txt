@@ -1,0 +1,47 @@
+G00 BASELINE LEDGER  (captured 2026-11-19)
+Lake root: /Users/zitek/Documents/GitHub/bizook  (README's "Bizook" path = Bizook/ subdir is the Lean lib; lakefile is one level up).
+NOT a git repo (no .git at or above it). Reproducibility is by sha256 only (source_hashes.sha256).
+NOTE: Scaffold README says Review/IOPContract.lean; it lives at <root>/Review/IOPContract.lean, not Bizook/Review/.
+
+Toolchain: leanprover/lean4:v4.35.0 ; Lean 4.35.0 arm64-apple-darwin24.6.0 commit eb6cafb7290e ; Lake 5.0.0 (toolchain.txt)
+Deps (dependency_pins.txt): mathlib v4.35.0 56a00585; sumcheck(z-lean) d6202f1f (checkout in .lake/packages/sumcheck HEAD matches pin);
+  CompPoly v4.35.0 06686e4c; credential_policy path ../anonymous_credentials/shared/credential-policy; plus plausible, aesop, batteries, Qq, etc.
+
+Baseline `lake build`: exit 0, "Build completed successfully (3229 jobs)", mostly cached replay (5.5s). 0 occurrences of "sorry" in log; 179 lines containing "warning" (not triaged).
+Full log lake_build_full.log; tail lake_build_tail.txt. (lake build only touches .lake/build, no source edits.)
+Default targets: Review, Upstreaming, Zook, Bizook, Bizook.ScheduleTests, Review.EIDPolicyTests, Review.EIDStructuredTests.
+
+Upstream siblings (read-only commands only; zlean_state.txt, arklib_state.txt):
+ z-lean /Users/zitek/Documents/GitHub/z-lean: branch bump/lean-v4.35.0, HEAD 3920a94eacdcd0e477a016b74ce9f53862c43036 (Lean v4.35.0).
+   Only dirt: untracked LinearCodes/NovelBasis.lean (82 lines, sha256 in zlean_state.txt; LCH14 novel-basis Wpoly recurrence, normalized/tensor bases,
+   novel-basis RS encode is F-linear; standing obligations: Wj degree/vanishing, encode = additive FFT, affine-subspace domain). Not imported anywhere in the tree
+   (grep of LinearCodes.lean and LinearCodes/*.lean finds no reference, so it is not in the aggregator). MUST BE PRESERVED AND RECONCILED, not overwritten.
+   DISCREPANCY: Bizook's pinned sumcheck rev d6202f1f is NOT an object in this local z-lean clone (git cat-file fails), and is not an ancestor of HEAD.
+   So the local checkout is not the pinned revision; generic upstream work based here would diverge from the pin until a new rev is pinned (coordinator).
+   AGENTS.md policy: no proof-term sorry / user axioms in LinearCodes, Upstream, SumcheckProtocol, InteractiveProtocol (CI); native_decide only in */Tests/;
+   maxHeartbeats>200000 smell, >=1M outside Tests needs root-cause comment; narrowed theorems need qualifier in FIRST docstring line;
+   use named placeholder hypothesis not sorry; one concern per PR; feature branches z-tech/<topic>, ai-prover-<ts>; no new features in subtree with open P0 in */doc/stability.md;
+   new CompPoly ext lemmas marked "-- TO UPSTREAM"; Type* universes; no @[simp] on instances/defs. AGENTS.md text says toolchain v4.29.1 (stale; actual 4.35.0).
+   SumcheckProtocol/doc/stability.md read (tiers: Stable/Recently landed). LinearCodes/README.md has a "Stability" section (line 125), not read in depth.
+ ArkLib /Users/zitek/Documents/GitHub/ArkLib: branch main, 55 commits behind origin, HEAD 263def1fb (2026-02-11, "Update to v4.26"), lean-toolchain v4.26.0.
+   Dirty: M ArkLib.lean, M ArkLib/ProofSystem/Sumcheck/Impl/Basic.lean, M lake-manifest.json, M lakefile.toml, ?? ArkLib/ProofSystem/Sumcheck/Impl/Bridge.lean. No stashes.
+   Not touched. Not a dependency of Bizook's lakefile.
+
+Worker write paths:
+  Default: Bizook/Capstone/Work/<TASK_ID>.lean (directory does not exist yet; coordinator to create/assign; one writer per file).
+  Evidence: evidence/<TASK_ID>/ . Stable module paths only if explicitly assigned.
+  Generic upstream: only in a coordinator-allocated writable z-lean checkout (see proposal).
+  Workers must not edit .lake/packages/*, the local z-lean, or the local ArkLib.
+Coordinator-only files (README): lakefile.toml, lake-manifest.json, lean-toolchain, root import aggregators (Bizook.lean, Review.lean, Upstreaming.lean, Zook.lean),
+  Review/IOPContract.lean, accepted Capstone targets (Bizook/Capstone/Targets.lean, Field.lean as accepted), frozen interface definitions (G06 shared interfaces module),
+  Bizook/Scaffold/tasks.json (and generated TASKS.txt), parameter profiles.
+
+PROPOSAL (not created): writable isolated z-lean checkout.
+  Path: /private/tmp/bizook-swarm/z-lean-work  (or /Users/zitek/Documents/GitHub/z-lean-work if sibling writes get authorized; /tmp is in the sandbox's allowed roots, a sibling is not).
+  Create with: git clone --no-hardlinks /Users/zitek/Documents/GitHub/z-lean <path>; then `git fetch origin` there and branch from the pinned rev
+  d6202f1f (obtainable from origin) as z-tech/bizook-<topic>; or from the bump/lean-v4.35.0 HEAD if Lean 4.35 is needed and the coordinator re-pins.
+  Copy NovelBasis.lean in as a separate commit only after the coordinator decides how to reconcile it (original stays untouched in the real checkout).
+  Bizook consumes it by a coordinator-made change of the sumcheck require (rev or path) -- workers do not edit lakefile.
+  Open question for coordinator: base pin vs bump branch (the pin is not in local clone).
+
+Non-decisions: nothing here touches the char-2 ZK construction or the extractor interface (G03/G04).

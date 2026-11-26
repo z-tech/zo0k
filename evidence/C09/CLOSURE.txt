@@ -1,0 +1,99 @@
+C09 CLOSURE — Deterministic code-check and evaluation identities
+=================================================================
+Date: 2026-11-20. Worker: C09 (Bizook Lean proof swarm). Target revision: TargetsRev2.lean rev 4.
+
+Task ID and status
+------------------
+C09: PROVED (frozen target G06R2.C09.Target b), integration pending coordinator.
+No premise beyond the frozen binders ({F} [Field F], b : CodeFam F) and the frozen
+statement-internal `StepAdm l l'` (pairNext, placeNextInv). Any field, any code family; no
+characteristic, MCA, sampling, code (U/INJ/CA/PAD) or security hypothesis.
+
+Files changed (only these)
+--------------------------
+Bizook/Capstone/Work/C09.lean   (new; namespace Bizook.Capstone.C09; eventual repo: Bizook)
+evidence/C09/CLOSURE.txt, Audit.lean(.out), FrozenCheck.lean(.out), Build.out, sha256.txt
+No edits to lakefile, manifest, aggregators, tasks.json, Interfaces*/Targets* or other Work files.
+Imports: Bizook.Capstone.TargetsRev2, Bizook.Capstone.Work.R07 (brings R01, M01, R00).
+No staged z-lean file.
+
+Frozen inputs (sha256, see sha256.txt)
+--------------------------------------
+TargetsRev2.lean    c2f507716d4589a785acaf4b46a5349d84edbf7087557429e82552bd222bafcc (= R07's)
+InterfacesRev2.lean 507838dd9d5c3faf597575fe291203e4b9abccd2d67fedc254a6bdb3dcd8c2f4 (= R07's)
+Work/R07.lean       654302ec62f0cf27b8701ec51db53438ea33ac1298c3a5c8f9a02a2f4cfbcbd1 (= R07's)
+`#check @G06R2.C09.Target` = {F : Type} → [Field F] → CodeFam F → Prop
+
+Exact delivered names and types (namespace Bizook.Capstone.C09)
+---------------------------------------------------------------
+CLOSURE:
+  target : ∀ {F} [Field F] (b : CodeFam F), G06R2.C09.Target b
+FROZEN CHILDREN:
+  pair0_holds        : ∀ {F} [Field F], G06R2.C09.pair0          (= R07.pair0_holds, reused)
+  pairNext_holds     : ∀ {F} [Field F], G06R2.C09.pairNext
+  placeNextInv_holds : ∀ {F} [Field F], G06R2.C09.placeNextInv
+  foldEnc_holds      : ∀ {F} [Field F] (b : CodeFam F), G06R2.C09.foldEnc b
+  eqwFold_holds      : ∀ {F} [Field F], G06R2.C09.eqwFold
+  blinderLin_holds   : ∀ {F} [Field F] (b : CodeFam F), G06R2.C09.blinderLin b
+REUSABLE LEMMAS (not frozen targets):
+  placeNext_eq (l l') (h : StepAdm l l') v pads :
+    placeNext l l' v pads = placeLevel0 l' (vecD v) pads
+    (the next-level placement IS the level-0 LAY-DP map applied to vecD v; uses StepAdm.1)
+  K_le_region (l l') (h : StepAdm l l') : l.K ≤ l'.m * (l'.body + l'.carried)
+  pair_switchKernel b l l' (h : StepAdm l l') V k' Q ζ :
+    Σ_c Σ_i V c i * switchKernel b l l' k' Q ζ c i
+      = Σ_{i : Fin l.K} msgCell l' V i * (k' i + Σ_u ζ u * Bas b l.n l.K (Q u) i)
+    (the switch-claim pairing <next-level matrix, kernel> for ARBITRARY V; C05 convenience)
+  foldAll_add, foldAll_smul, foldAllLin θs : (Fin (2^|θs|) → F) →ₗ[F] F  (foldAll is linear)
+
+Acceptance coverage (card: exact check-formula identities on the frozen layout, no MCA/sampling)
+-----------------------------------------------------------------------------------------------
+* pair0 / pairNext: pairing ANY level-s matrix V with the zero-pad placement of a kernel equals
+  the msgCell (one LAY-DP index map, O11) pairing with that kernel. pairNext reduces to pair0 via
+  placeNext_eq; the sum over the level-(s+1) message region range(m'(B'+C')) collapses to
+  Fin l.K because vecD k vanishes past l.K and l.K ≤ m'(B'+C') (StepAdm.2).
+* placeNextInv: exact reshape — msgCell reads back v from placeNext v pads for EVERY pads, via
+  placeNext_eq and R07.msgCell_placeLevel0' (no 0 < body premise needed).
+* foldEnc: Enc commutes with foldCols (linearity of the generator-row sum; pointwise unfolding).
+* eqwFold: for ALL θs (any length, zeros incl.), foldAll θs cols = Σ_c eqw θs c · cols c, by
+  linearity (foldAllLin, induction on θs) and Mathlib pi_eq_sum_univ + map_sum.
+* blinderLin: Enc(g + γv) = Enc g + γ Enc v.
+
+Reuse tier
+----------
+Mathlib: pi_eq_sum_univ, map_sum/map_smul (LinearMap), Finset.sum_subset,
+Fin.sum_univ_eq_sum_range, ring. Integrated Bizook R07: pair_placeLevel0, pair0_holds,
+msgCell_placeLevel0'. z-lean / ArkLib: nothing applicable at low cost — the statements are on
+frozen Bizook definitions (LAY-DP layoutCol/msgCell, the frozen foldOnce/foldAll/eqw recursion,
+CodeFam enc); the only generic content (linearity of a fold / of a generator-row encoding) is a
+few lines over Mathlib. No missing generic theory, nothing staged.
+
+Validation commands and results
+-------------------------------
+lake build Bizook.Capstone.Work.C09          -> Build completed successfully (3691 jobs); no
+                                                warning or error located in C09.lean (Build.out)
+lake env lean evidence/C09/FrozenCheck.lean  -> exit 0 (FrozenCheck.out: only the #check line)
+lake env lean evidence/C09/Audit.lean        -> exit 0 (Audit.out)
+grep sorry/admit/native_decide/axiom in C09.lean -> only the docstring sentence.
+
+Transitive #print axioms
+------------------------
+Every C09 declaration: [propext, Classical.choice, Quot.sound]
+(placeNext_eq, K_le_region: [propext, Quot.sound]). No sorryAx, no custom axiom.
+
+Remaining assumptions, with producer task IDs
+---------------------------------------------
+NONE. (StepAdm is a premise inside the frozen pairNext/placeNextInv statements; at H00 it is
+discharged per adjacent level pair by ShapeAdm / F04 — integrated.)
+
+Source/model discrepancy or counterexample
+------------------------------------------
+None. All six frozen C09 statements are true as stated over every field and every code family.
+Note: StepAdm.1 (m'·B' = B) is what makes placeNext coincide with placeLevel0; StepAdm.2 is only
+needed for the range collapse / read-back bound.
+
+Suggested imports / newly enabled cards
+---------------------------------------
+Coordinator: add `import Bizook.Capstone.Work.C09` to the Work aggregator. Consumers: C05
+(C09.pairNext premise of the SW reduction; also `pair_switchKernel`), P03/M05 (placeNextInv,
+blinderLin, foldEnc, eqwFold for completeness/privacy algebra).

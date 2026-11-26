@@ -1,0 +1,81 @@
+useful_bits_per_block=11264 m=32 threads=1
+##RUN warmup
+[gap] +    0.000 ms  @    0.000 ms  zc: round1 done (URM + C_s restore)
+[gap] +    0.104 ms  @    0.104 ms  zc: round1 observed + z sampled
+[gap] +    0.203 ms  @    0.307 ms  zc: fold_table built
+[gap] +  540.230 ms  @  540.537 ms  zc: round2 fused fold done
+[gap] +    0.149 ms  @  540.686 ms  zc: tail ping-pong buffers taken
+[gap] +  577.180 ms  @ 1117.866 ms  zc: rounds 3+4 composed fold done
+[gap] +   92.168 ms  @ 1210.034 ms  zc: tail rounds done
+[gap] +    0.105 ms  @ 1210.139 ms  zc: tail buffers recycled
+##RUN 0
+[gap] +  879.806 ms  @ 2089.945 ms  zc: round1 done (URM + C_s restore)
+[gap] +    0.105 ms  @ 2090.049 ms  zc: round1 observed + z sampled
+[gap] +    0.050 ms  @ 2090.099 ms  zc: fold_table built
+[gap] +  538.269 ms  @ 2628.368 ms  zc: round2 fused fold done
+[gap] +    0.111 ms  @ 2628.479 ms  zc: tail ping-pong buffers taken
+[gap] +  543.106 ms  @ 3171.585 ms  zc: rounds 3+4 composed fold done
+[gap] +   66.404 ms  @ 3237.990 ms  zc: tail rounds done
+[gap] +    0.111 ms  @ 3238.100 ms  zc: tail buffers recycled
+run 0: wall 2.0279 s cpu 2.0114 s
+##RUN 1
+[gap] +  857.378 ms  @ 4095.478 ms  zc: round1 done (URM + C_s restore)
+[gap] +    0.097 ms  @ 4095.575 ms  zc: round1 observed + z sampled
+[gap] +    0.056 ms  @ 4095.631 ms  zc: fold_table built
+[gap] +  538.439 ms  @ 4634.070 ms  zc: round2 fused fold done
+[gap] +    0.114 ms  @ 4634.184 ms  zc: tail ping-pong buffers taken
+[gap] +  540.482 ms  @ 5174.665 ms  zc: rounds 3+4 composed fold done
+[gap] +   65.528 ms  @ 5240.193 ms  zc: tail rounds done
+[gap] +    0.096 ms  @ 5240.290 ms  zc: tail buffers recycled
+run 1: wall 2.0022 s cpu 2.0010 s
+##RUN 2
+[gap] +  872.030 ms  @ 6112.320 ms  zc: round1 done (URM + C_s restore)
+[gap] +    0.106 ms  @ 6112.426 ms  zc: round1 observed + z sampled
+[gap] +    0.062 ms  @ 6112.488 ms  zc: fold_table built
+[gap] +  538.643 ms  @ 6651.131 ms  zc: round2 fused fold done
+[gap] +    0.108 ms  @ 6651.239 ms  zc: tail ping-pong buffers taken
+[gap] +  543.858 ms  @ 7195.096 ms  zc: rounds 3+4 composed fold done
+[gap] +   71.497 ms  @ 7266.593 ms  zc: tail rounds done
+[gap] +    0.094 ms  @ 7266.688 ms  zc: tail buffers recycled
+run 2: wall 2.0264 s cpu 2.0117 s
+##RUN 3
+[gap] +  855.540 ms  @ 8122.227 ms  zc: round1 done (URM + C_s restore)
+[gap] +    0.107 ms  @ 8122.334 ms  zc: round1 observed + z sampled
+[gap] +    0.052 ms  @ 8122.387 ms  zc: fold_table built
+[gap] +  538.933 ms  @ 8661.319 ms  zc: round2 fused fold done
+[gap] +    0.091 ms  @ 8661.411 ms  zc: tail ping-pong buffers taken
+[gap] +  544.864 ms  @ 9206.274 ms  zc: rounds 3+4 composed fold done
+[gap] +   65.402 ms  @ 9271.676 ms  zc: tail rounds done
+[gap] +    0.106 ms  @ 9271.782 ms  zc: tail buffers recycled
+run 3: wall 2.0051 s cpu 2.0033 s
+##RUN 4
+[gap] +  851.187 ms  @10122.969 ms  zc: round1 done (URM + C_s restore)
+[gap] +    0.100 ms  @10123.068 ms  zc: round1 observed + z sampled
+[gap] +    0.050 ms  @10123.119 ms  zc: fold_table built
+[gap] +  538.350 ms  @10661.469 ms  zc: round2 fused fold done
+[gap] +    0.095 ms  @10661.564 ms  zc: tail ping-pong buffers taken
+[gap] +  540.245 ms  @11201.809 ms  zc: rounds 3+4 composed fold done
+[gap] +   66.005 ms  @11267.814 ms  zc: tail rounds done
+[gap] +    0.105 ms  @11267.919 ms  zc: tail buffers recycled
+run 4: wall 1.9961 s cpu 1.9950 s
+##RUN 5
+[gap] +  851.065 ms  @12118.984 ms  zc: round1 done (URM + C_s restore)
+[gap] +    0.105 ms  @12119.089 ms  zc: round1 observed + z sampled
+[gap] +    0.053 ms  @12119.142 ms  zc: fold_table built
+[gap] +  539.510 ms  @12658.652 ms  zc: round2 fused fold done
+[gap] +    0.088 ms  @12658.740 ms  zc: tail ping-pong buffers taken
+[gap] +  539.581 ms  @13198.321 ms  zc: rounds 3+4 composed fold done
+[gap] +   65.477 ms  @13263.798 ms  zc: tail rounds done
+[gap] +    0.089 ms  @13263.888 ms  zc: tail buffers recycled
+run 5: wall 1.9960 s cpu 1.9950 s
+##RUN 6
+[gap] +  851.187 ms  @14115.074 ms  zc: round1 done (URM + C_s restore)
+[gap] +    0.104 ms  @14115.179 ms  zc: round1 observed + z sampled
+[gap] +    0.053 ms  @14115.232 ms  zc: fold_table built
+[gap] +  538.907 ms  @14654.138 ms  zc: round2 fused fold done
+[gap] +    0.095 ms  @14654.234 ms  zc: tail ping-pong buffers taken
+[gap] +  539.199 ms  @15193.432 ms  zc: rounds 3+4 composed fold done
+[gap] +   65.567 ms  @15259.000 ms  zc: tail rounds done
+[gap] +    0.087 ms  @15259.086 ms  zc: tail buffers recycled
+run 6: wall 1.9952 s cpu 1.9944 s
+MEDIAN zerocheck wall_s=2.0022 cpu_s=2.0010  min=1.9952

@@ -1,0 +1,97 @@
+C02 CLOSURE NOTE — Instantiate distance and regime-appropriate decoding facts (G06 rev 3)
+Date 2026-11-20. Status: proved EXACTLY against both frozen targets (pending coordinator integration).
+
+FILES
+  Bizook/Capstone/Work/C02.lean   module Bizook.Capstone.Work.C02, namespace Bizook.Capstone.C02
+                                  imports Bizook.Capstone.Work.C01 (hence C00, F04, TargetsRev2)
+                                  sha256 1bf9ee5df417fa2bcfe8da92d585db3a60eaccb8163b7868c6b887576dc7ca23
+  evidence/C02/FrozenCheck.lean (+ .out)  `example : <frozen target> := …` for C02.Target and RS.C02
+                                          (by name, in section contexts, and unfolded by hand) + UHyps per RSParams
+  evidence/C02/Audit.lean (+ .out)        #check / #print axioms of all 22 declarations
+  Intended eventual repository: generic part (§1–3) is protocol-neutral -> z-lean/ArkLib-style
+  coding-theory candidate (not staged; no z-lean edits made). RS part (§4) stays in Bizook.
+
+FROZEN INTERFACE (read-only; not edited)
+  Bizook/Capstone/TargetsRev2.lean     eeca6fd4b6a67994ac0ff8b1ce6d8ecc32af500a38b795b0818e0dd22bd2b32a (rev 3)
+  Bizook/Capstone/InterfacesRev2.lean  507838dd9d5c3faf597575fe291203e4b9abccd2d67fedc254a6bdb3dcd8c2f4
+  Bizook/Capstone/TargetsProfiles.lean a1fe95bb56d12962dde8ebb9e717978ab749079b1bce2a8484caf094b0d2c618
+  Prerequisite C01.lean 998ec85c…c9f8 (unchanged)
+  Elaborated frozen signatures:
+    @G06R2.C02.Target : {F : Type} → [Field F] → [DecidableEq F] → Prop
+    @G06R2.RS.C02     : {F : Type} → [Field F] → [DecidableEq F] → [CharP F 2] → (ℕ → F) → ℕ → Prop
+
+EXACT DELIVERED TARGETS
+  theorem Bizook.Capstone.C02.c02 {F : Type} [Field F] [DecidableEq F] : G06R2.C02.Target (F := F)
+    = ⟨closeBridge, unique, decSpecOfU, injOfU⟩ (each a theorem of the same name, typed by the
+      frozen G06R2.C02.<part> def)
+  theorem Bizook.Capstone.C02.rs_c02 {F : Type} [Field F] [DecidableEq F] [CharP F 2]
+      (β : ℕ → F) (e : ℕ) : G06R2.RS.C02 β e
+  theorem uHyps_rsParams [Field F] [Fintype F] [DecidableEq F] [CharP F 2] (P : RSParams F p q) :
+      G06R2.UHyps (rsFam P.field.β) P.shape        (O1 discharged by F04.rs_normalizers)
+  No Fintype F needed for c02 / rs_c02.
+
+OTHER DECLARATIONS (namespace Bizook.Capstone.C02)
+  §1 bridges to ArkLib/Mathlib Hamming notions (row alphabet Fin m → F):
+    disagreeRows_eq_hammingDist : disagreeRows y y' = hammingDist y y'
+    disagreeRows_comm, disagreeRows_triangle, hammingDist_col_le (one column ≤ row disagreement)
+    LevelCodeFacts.close_iff_hammingDist : L.Close w v y ↔ hammingDist (L.encI w v) y ≤ L.rad
+    LevelCodeFacts.jointlyClose_iff_hammingDist : JointlyClose ↔ ∃ v0 v1, Δ₀ of the stacked
+      pair (alphabet Fin w → F × F) ≤ rad
+    LevelCodeFacts.encI_col : column c of encI is L.enc (v c)
+  §2 U vs distance:
+    LevelCodeFacts.u_iff_row : L.U ↔ ∀ a ≠ b, 2·L.rad < hammingDist (L.enc a) (L.enc b)
+      (interleaved unique decoding at EVERY width ⇔ row-code pairwise distance; one differing
+       column suffices)
+    LevelCodeFacts.u_of_inj_dist : L.Inj → 2·L.rad < ‖Set.range L.enc‖₀ → L.U
+    LevelCodeFacts.dist_of_u : L.U → 0 < L.K → 2·L.rad < ‖Set.range L.enc‖₀
+  §4 RS:
+    u_of_rs (any L with injective enc and range = ReedSolomon.code α K, 2rad+K ≤ n, 0 < K) : L.U
+    level_dist : Normalizers β e → RSLevel e l → ‖range (levelCode (rsFam β) l).enc‖₀ = n − K + 1
+    aux_dist   : Normalizers β e → RSAux e sh  → ‖range (auxCode (rsFam β) sh).enc‖₀ = n2 − K2 + 1
+    level_u, aux_u : U at every RS level / at W2
+
+CARD ACCEPTANCE / REGIME
+  Distance: the actual MDS distance n − K + 1 of the identified ArkLib RS code (ReedSolomon.
+  dist_eq_of_le, K ≤ n, K ≥ 1 from κ ≥ 1 / K2 ≥ 4) at every RS level and at W2; interleaved
+  distance = row distance (u_iff_row). Regime: UNIQUE decoding only, endpoint 2·rad < n − K + 1,
+  i.e. 2·rad + K ≤ n (RSLevel/RSAux clause). No Johnson-range or list-decoding uniqueness is
+  asserted; no query-test soundness is inferred from distance. The CA/list/erasure premises for
+  C03/C07 are not part of the frozen C02 targets (C03: ArkLib rs_mcaError_le_of_le_relUDR, whose
+  relUDR premise follows from the same 2rad + K ≤ n; C07 is completeness-only per D-4).
+
+REUSE (tier/revisions)
+  ArkLib (pinned .lake/packages/Arklib, coding-theory DATA layer only): Code.dist (‖·‖₀),
+    Code.pairDist_ge_code_mindist_of_ne, ReedSolomon.dist_eq_of_le.
+  Mathlib v4.35.0: hammingDist, hammingDist_triangle/comm/self, hammingDist_le_card_fintype,
+    Nat.sInf_mem, Function.ne_iff.
+  Integrated: C01 (level_inj, aux_inj, range_levelCode, range_auxCode), C00 (levelDomEmb,
+    auxDomEmb), F04 (rs_normalizers). z-lean: nothing needed. Nothing rederived.
+
+PROOF OUTLINE
+  closeBridge is Iff.rfl (record Close and interface Close unfold to the same sum). unique: if
+  v ≠ v' are both within rad of y, U gives 2rad < disagreeRows(encI v, encI v') ≤ rad + rad by the
+  row triangle inequality (disagreeRows = hammingDist). decSpecOfU: the codeAt record's U gives
+  uniqueness, so a close v yields ∃!, decSpec returns its choice, which equals v; none ⇒ no close
+  v. injOfU: width 1 of U. RS: v ≠ v' differ at a column c; enc(v c) ≠ enc(v' c) (C01 INJ) are
+  both in ReedSolomon.code (C01 range), so their distance is ≥ ‖RS‖₀ = n − K + 1 > 2rad.
+
+VALIDATION
+  lake build Bizook.Capstone.Work.C02          -> Build completed successfully (3690 jobs)
+  lake env lean Bizook/Capstone/Work/C02.lean  -> no output (no warnings/errors)
+  lake env lean evidence/C02/FrozenCheck.lean  -> rc 0 (only the two #check lines)
+  lake env lean evidence/C02/Audit.lean        -> rc 0; 22/22 #print axioms
+  grep sorry/admit/axiom/native_decide in C02.lean -> none
+
+AXIOMS (transitive): all 22 declarations [propext, Classical.choice, Quot.sound].
+
+REMAINING ASSUMPTIONS
+  NONE beyond the frozen targets' own premises: generic part has U as stated premise (as frozen);
+  RS.C02 premise Normalizers β e (O1; discharged for every RSParams by F04.rs_normalizers in
+  uHyps_rsParams) and [CharP F 2] (frozen signature; used via C01 INJ).
+
+DISCREPANCIES: none. Targets are true and non-vacuous (RSLevel/RSAux carry 2rad + K ≤ n).
+
+SUGGESTED IMPORTS / NEWLY ENABLED
+  Bizook.Capstone.Work.C02 into the Work aggregator. Enables: RS.discharge (U clauses via
+  level_u / aux_u; INJ via C01), UHyps for P02/P03 (uHyps_rsParams), I04/I06/C05/C06 consumers of
+  generic U (unique, decSpecOfU), C03 (dist/relUDR facts: level_dist, aux_dist).

@@ -1,0 +1,83 @@
+Please reconcile the G03 construction with the agreed efficient-protocol target.
+
+A review of the working documents found a mismatch: SCOPE_UPDATE.txt requires
+an efficient characteristic-two R1CS construction, but evidence/G03/SPEC.md
+still describes B0 with a full-vector terminal and explicitly excludes succinct
+verification. Meanwhile, evidence/G03/checks/g03_rcs_check.py models a recursive
+code-switching family B[Sigma]. These do not yet identify one authoritative
+construction for the downstream proofs.
+
+First check whether newer work already resolves this mismatch. If so, identify
+the authoritative revision and update the stale references. Otherwise, make
+reconciliation the next milestone using the existing G03 owners. This is a
+continuation of the swarm, not a restart. Preserve active ownership, integrated
+tasks and evidence. Read SCOPE_UPDATE.txt and the current tasks.json; do not
+infer status from old prompts.
+
+TARGET
+One efficient general-R1CS HVZK IOP over admissible finite characteristic-two
+fields/codes, with a concrete GF128 corollary, knowledge soundness and explicit
+field-cell query/error bounds. The intended route includes ZK code switching.
+B0 is a base case/reference where justified, not a substitute for the efficient
+construction. Do not fix the theorem to accidental Rust implementation details.
+
+IMMEDIATE MILESTONE: ONE REVIEWED CONSTRUCTION AND STABLE PROOF TARGETS
+1. Finish E00: ratify explicit efficiency criteria and useful parameter profiles.
+   Distinguish oracle length, queried field cells, direct messages, verifier
+   work, prover work, and compiled proof bytes. Include public input/matrix
+   access and preprocessing. The illustrative 122x read ratio is not a proved
+   compiled proof-size or wall-clock speedup. Do not weaken targets merely to
+   accommodate a linear-size terminal.
+
+2. Reconcile G03: its existing SPEC.md describes B0 and excludes succinct
+   verification, while checks/g03_rcs_check.py already models a recursive
+   B[Sigma] family. Have the existing specification owner inspect both and
+   publish ONE authoritative construction. Preserve B0 as a clearly labeled
+   specialization/reference, record what is superseded, and pin revisions.
+   The scripts do not establish general security or a frozen specification.
+
+3. Resolve the recursive mathematics, not just the message schedule. Specify
+   each stage relation, retained oracle, encoding, fold, fresh randomness,
+   challenge order, opening set, pad budget and terminal test. Give explicit
+   extractor/simulator algorithms. Establish a coherent general proof argument
+   for completeness, extraction/soundness and JOINT honest-verifier privacy
+   through the entire recursive transcript. Account for accumulated openings
+   and their correlations; per-stage privacy alone is not composition.
+   Reuse exact source theorems where applicable and list their hypotheses.
+   Treat toy-field checks as regression evidence, not proof substitutes.
+
+4. Use independent review of the proposed construction: attack joint privacy,
+   malformed/adaptive prover behavior, decoding radii, extractor access and
+   terminal/read counts. Every unresolved mathematical claim needs a precise
+   statement and evidence-backed derivation or a named unresolved obstruction.
+   Do not label a missing construction argument as merely pending Lean work.
+   Work can continue on independent foundations while an obstruction is resolved.
+
+5. Finalize G04 against that construction, then G05/G06: publish stable data
+   interfaces and exact typed theorem obligations with producer tasks. Recheck
+   which existing proofs apply. No independent second specification and no
+   silent changes to Review.IOPContract. A stable target may have pending Lean
+   proofs; it may not conceal an undecided protocol or assumed security result.
+
+6. Include an initial implementation delta list: what the current Rust backend
+   shares with this construction and what must change before its numbers can
+   support the theorem. Final benchmark validation remains B02. Do not delay
+   construction freeze for full Rust refinement or machine-checked cost bounds.
+
+CONSTRUCTION-FREEZE EXIT REPORT
+The coordinator should integrate E00 and G03-G06 only on their actual acceptance
+evidence, then provide a short construction-freeze report pointing to:
+- the single authoritative protocol revision and B0's precise role;
+- reviewed general security arguments and explicit algorithms;
+- parameter/cost calculations against the accepted efficiency criteria;
+- exact Lean targets and remaining formalization tasks;
+- the implementation delta list and any remaining external assumptions.
+If protocol-defining mathematical questions remain unresolved, report them
+precisely and keep the construction gate open. Do not promise a successful
+construction before the arguments establish it.
+
+This milestone does not require finishing every downstream Lean proof.
+E01-E04 machine-checked operation counts remain OPTIONAL and never block it.
+B01 still requires paper-level complexity proofs for the final algorithms.
+Reuse z-lean where applicable/low effort, otherwise ArkLib; missing reusable
+theory belongs in z-lean and concrete Bizook work belongs here.

@@ -1,0 +1,63 @@
+I00 CLOSURE NOTE — Bridge uniform finite probability carriers
+2026-11-19. Status: proved (integration pending coordinator). Remaining assumptions: NONE.
+
+FILES
+  Bizook/Capstone/Work/I00.lean   (module Bizook.Capstone.Work.I00, namespace Bizook.Capstone.I00)
+      sha256 621abc8ade62af8d422de932efa0c3af226e53816e666481d62497bb34d9997e
+  /private/tmp/bizook-swarm/z-lean-work/Probability/I00UniformCarriers.lean  (staged z-lean, untracked;
+      clone of z-lean d6202f1f; copy + sha256 in this directory: ZLeanStaged_I00UniformCarriers.lean.copy,
+      ZLeanStaged.sha256). Not in any z-lean lean_lib yet; placement is a maintainer decision.
+  evidence/I00/: Audit.lean/.out, FrozenCheck.lean/.out, CoImportArkLib.lean/.out,
+      CoImportZLean.lean/.out, ZLeanStagedAudit.lean/.out, this note.
+
+IMPORTS OF THE WORK MODULE (deliberately minimal)
+  Review.IOPContract; LinearCodes.MCA.Definitions (z-lean d6202f1f);
+  VCVio.OracleComp.Constructions.SampleableType.Measure (VCVio fc54dd3d, ArkLib 51a35e41's pin).
+  It imports neither z-lean InteractiveProtocol nor ArkLib OracleReduction, so it can be imported
+  next to EITHER (CoImportArkLib.lean, CoImportZLean.lean both pass).
+
+REUSE TIER
+  Mathlib v4.35.0 (56a00585): Finset/Fintype counting, div lemmas, ENNReal.ofReal order lemmas.
+  z-lean d6202f1f: LinearCodes.seedProb (definition). probEvent/probOverChallenges bridged in the
+      staged file (z-lean has two ℚ-counting APIs with no lemma relating them: genuinely missing).
+  VCVio fc54dd3d (via ArkLib 51a35e41): SampleableType (uniformity is a CLASS FIELD:
+      evalDist_selectElem_eq_uniform), SampleableType.prEvent_uniformSample_eq_ofReal,
+      SampleableType.uniformSample_prod_eq_bind, OracleComp.prFail_eq_zero, SampleableType.ofFintype.
+  Local adapter in Bizook: only the contract-specific casts/conditional facts (IOPContract.prob and
+  condProb are Bizook definitions, so they cannot live in z-lean or VCVio).
+
+DELIVERED (Bizook.Capstone.I00.*; exact types in FrozenCheck.lean and Audit.out)
+  contract prob : prob_eq_card_div, prob_decide (any DecidablePred instance), prob_eq_sum,
+      prob_eq_sum_indicator, card_pos_rat [Nonempty], prob_nonneg, prob_le_one, prob_of_isEmpty [IsEmpty],
+      prob_eq_zero_iff, prob_eq_one_iff [Nonempty], prob_le_iff_card_le [Nonempty]
+  condProb      : condProb_eq_prob_div (no hypotheses; zero-mass gives 0 = 0),
+      condProb_eq_zero_of_prob_eq_zero, condProb_eq_zero_of_forall_false, condProb_nonneg,
+      condProb_le_one, condProb_true, condProb_le_iff_of_prob_pos (0 < prob c),
+      condProb_le_of_prob_and_le (0 ≤ q; covers the zero-mass case)
+  seedProb      : seedProb_eq_prob (any instance), prob_eq_seedProb, prob_le_of_seedProb_le
+  VCVio         : prFail_uniformSample, prEvent_uniformSample_eq_ofReal_prob,
+      prEvent_uniformSample_eq_ofReal_prob_decide, prEvent_uniformSample_eq_ofReal_seedProb (Prop event,
+      no decidability: ArkLib's RBR form), prob_cast_eq_toReal, prEvent_le_ofReal_iff_prob_le (0 ≤ q : ℚ),
+      prEvent_le_coe_iff_prob_le (ε : ℝ≥0), prEvent_le_coe_iff_seedProb_le (ε : ℝ≥0),
+      prEvent_uniformSample_pair_eq_ofReal_prob (independent draws = product coins),
+      prEvent_ofFintype_eq_ofReal_prob (every Fintype+Nonempty coin space has a sampler)
+  staged z-lean : LinearCodes.seedProb_eq_card_div, probEvent_eq_card_div, probEvent_eq_seedProb
+
+COMMANDS / RESULTS (repo root, Lean 4.35.0)
+  lake build Bizook.Capstone.Work.I00            -> Build completed successfully (2790 jobs); no warnings in I00.lean
+  lake env lean evidence/I00/Audit.lean          -> exit 0; 32/32 theorems [propext, Classical.choice, Quot.sound]
+  lake env lean evidence/I00/FrozenCheck.lean    -> exit 0
+  lake env lean evidence/I00/CoImportArkLib.lean -> exit 0 (with ArkLib Sumcheck.Spec.General + RoundByRound)
+  lake env lean evidence/I00/CoImportZLean.lean  -> exit 0 (with InteractiveProtocol + SumcheckProtocol prob)
+  lake env lean evidence/I00/ZLeanStagedAudit.lean -> exit 0; 3/3 [propext, Classical.choice, Quot.sound]
+  grep sorry/admit/native_decide/axiom over delivered files -> none
+
+SCOPE / CAVEATS
+  * Real-valued ArkLib errors (ε : ℝ≥0) transfer to ((prob e : ℚ) : ℝ) ≤ ε. Turning that into a
+    rational contract κ requires the consumer to exhibit κ : ℚ with (κ : ℝ) = ε (or ≤); no real-to-rational
+    coercion is performed here.
+  * Only single-draw and two-independent-draw VCVio programs are bridged. Whole ArkLib RBR games
+    (init/impl shared oracle, OptionT failure inside provers) are NOT bridged here; ArkLib's
+    rbrKnowledgeSoundness bound is itself a per-prefix single-draw Pr{let c ← $ᵗ C}[…], which IS covered.
+  * Lifting per-prefix fiber bounds to the contract's conditional probability is I01, not done here.
+  * Mathlib PMF.uniformOfFintype was not bridged (not required by the card or any consumer).

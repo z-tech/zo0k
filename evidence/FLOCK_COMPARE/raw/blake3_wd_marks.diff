@@ -1,0 +1,24 @@
+2415a2416,2418
+> pub static WD_BUILD_NS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+> pub static WD_PROJ_NS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+> pub static WD_COPY_NS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+2434a2438
+>     let wd_t0 = std::time::Instant::now();
+2526a2531
+>     let wd_setup = wd_t0.elapsed();
+2615a2621
+>                     let __t = std::time::Instant::now();
+2618a2625,2626
+>                     WD_BUILD_NS.fetch_add(__t.elapsed().as_nanos() as u64, std::sync::atomic::Ordering::Relaxed);
+>                     let __t = std::time::Instant::now();
+2647a2656,2657
+>                     WD_PROJ_NS.fetch_add(__t.elapsed().as_nanos() as u64, std::sync::atomic::Ordering::Relaxed);
+>                     let __t = std::time::Instant::now();
+2677a2688
+>                     WD_COPY_NS.fetch_add(__t.elapsed().as_nanos() as u64, std::sync::atomic::Ordering::Relaxed);
+2720a2732,2736
+>     if std::env::var_os("FLOCK_WIT_DECOMP").is_some() {
+>         use std::sync::atomic::Ordering::Relaxed;
+>         eprintln!("[wd] total {:.1} ms | setup(takes+ab_inner take) {:.1} | build {:.1} | round1-AB-projection {:.1} | NT copy z,a,b,ab {:.1}  (per-block Instant overhead included; use_nt={use_nt})",
+>             wd_t0.elapsed().as_secs_f64()*1e3, wd_setup.as_secs_f64()*1e3, WD_BUILD_NS.swap(0,Relaxed) as f64/1e6, WD_PROJ_NS.swap(0,Relaxed) as f64/1e6, WD_COPY_NS.swap(0,Relaxed) as f64/1e6);
+>     }

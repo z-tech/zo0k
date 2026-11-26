@@ -1,0 +1,32 @@
+G03_recursive_soundness — commands run (repo root /Users/zitek/Documents/GitHub/bizook; Lean 4.35.0 via the repo's
+lake env: mathlib 56a00585, ArkLib 51a35e41 (.lake/packages/Arklib HEAD 51a35e417c2ebbace76e4fff746d3f521bf1f812),
+z-lean d6202f1f; Python 3.13.2, stdlib only). Nothing outside evidence/G03_recursive_soundness/ was written.
+
+lake env lean evidence/G03_recursive_soundness/ChainLaw.lean    > ChainLaw.out     exit 0
+   'G03RS.terminalLaw_of_chain'        depends on axioms: [propext, Classical.choice, Quot.sound]
+   'G03RS.hbound_of_chain'             depends on axioms: [propext, Classical.choice, Quot.sound]
+   'G03RS.knowledgeSound_of_claimChain' depends on axioms: [propext, Classical.choice, Quot.sound]
+lake env lean evidence/G03_recursive_soundness/SourceAudit.lean > SourceAudit.out  exit 0 (#check/#print only; all
+   printed axiom lists are [propext, Classical.choice, Quot.sound])
+grep -c sorryAx evidence/G03_recursive_soundness/*.out              -> 0 in each file
+grep -n "sorry\|admit\|native_decide\|^axiom" evidence/G03_recursive_soundness/*.lean -> only doc-comment text
+
+python3 -I evidence/G03_recursive_soundness/scripts/rs_checks.py > scripts/rs_checks.out   exit 0, ~19 s
+   SUMMARY: ALL CHECKS PASSED (17 checks)   (COMPUTATIONAL regression only; not a proof)
+   run twice: identical sha256 19aab3d007ebd2c8771051f816e1d524e234c39dbe2e203eed962f6e11f37be2
+
+cp evidence/G03/SPEC.md evidence/G03_recursive_soundness/snapshots/SPEC.md.d3c0301d   (SPEC analysed; sha256 below)
+
+--- small-mask extension (coordinator request; DESIGN evidence/G03_smallmask/DESIGN.md sha256 4554fca1…cd21a) ---
+lake env lean evidence/G03_recursive_soundness/SmallMask.lean          > SmallMask.out          exit 0
+   sum_mask_eq_zero, sum_cube_prod_bit, stage_sum, sel_unfold, sum_mask_general_ne:
+   axioms [propext, Classical.choice, Quot.sound]
+lake env lean evidence/G03_recursive_soundness/SmallMaskSchedule.lean  > SmallMaskSchedule.out  exit 0
+   length_schedule, lam_index, blind_index: [propext, Classical.choice, Quot.sound];
+   fold_index_ge: [propext, Quot.sound]; fold_index_lt_blind: [propext]
+lake env lean evidence/G03_recursive_soundness/ChainLaw.lean (re-run, file unchanged) -> output sha256 identical to
+   ChainLaw.out (803f254c…): the chain lemmas are schedule-independent
+grep -c sorryAx evidence/G03_recursive_soundness/*.out  -> 0 in every file
+python3 -I evidence/G03_recursive_soundness/scripts/rs_smallmask.py > scripts/rs_smallmask.out   exit 0, ~13 s
+   SUMMARY: ALL CHECKS PASSED (8 checks)   (COMPUTATIONAL regression only; not a proof)
+   run twice: identical sha256 cad3e78dbdd1b379c2d592712a39a3266cd1312a9d29beb7643106913b3f7ceb

@@ -1,0 +1,27 @@
+[package]
+name = "zlock"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Experimental masked binary-circuit prover with Flock arithmetic kernels"
+license = "MIT OR Apache-2.0"
+
+[lib]
+path = "src/lib.rs"
+
+[features]
+default = []
+parallel = ["bizook3/parallel"]
+
+[dependencies]
+bizook3 = { path = "../../bizook" }
+serde = { version = "1", features = ["derive"] }
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+debug = "line-tables-only"
+
+[dev-dependencies]
+keccak = "=0.1.6"

@@ -1,0 +1,21 @@
+params design_q_32lanes_rate0.6_pow16x4_v0.3 (S = 4, t = [271, 116, 118, 115], K = [786709, 49286, 3199, 371], K2 = 274, n_aux = 129, pow bits [16, 16, 16, 16])
+seed 0: serialised length 469872 bytes (Proof::to_bytes)
+
+category                           author analytic,dst analytic,rep    synthetic   (bytes)
+L0 opened cells                    138752     138752.0     138737.7     138736.6
+L0 salts                             4336       4336.0       4335.6       4335.5
+L0 siblings                         98573      98459.5      98450.6      98426.9
+later levels+W2+G2+G_a cells        94608      94608.0      93552.0      93520.7
+later salts                         10848      10848.0      10653.2      10659.5
+later siblings                     110886     110847.3     109975.4     109849.8
+roots                                 224        256.0        256.0        256.0
+front msgs cells                     2608       2608.0       2608.0       2608.0
+fold msgs                             544        544.0        544.0        544.0
+1 cell (mu')                           16         16.0         16.0         16.0
+terminal N_S cells (u_a)             5936       5936.0       5936.0       5936.0
+W2 explicit K2 cells (u2)            4384       4384.0       4384.0       4384.0
+proof-of-work nonces                   32         32.0         32.0         32.0
+TOTAL                              471747     471626.8     469480.5     469305.0
+
+synthetic over 200 transcripts: min 462384 mean 469305.0 max 473408; bar 500000 -> UNDER in every run; margin at the largest run 26592 B
+Flock fast reference proof 436559 bytes.

@@ -1,0 +1,141 @@
+P01 CLOSURE — Construct total explicit Query verifier
+=====================================================
+Date: 2026-11-20. Worker: P01 (Bizook Lean proof swarm). Target: TargetsRev2.lean rev 4
+(G06R2.P01 namespace byte-identical in rev 4 `c2f50771…` and the current rev 5 `3b2ba8f0…`;
+rev 5 landed mid-task and only adds `Adm` premises to P02/P03/P04/M05.unif — re-validated).
+
+Task ID and status
+------------------
+P01: PROVED (definition card + its frozen target), integrated pending coordinator.
+G06R2.P01.Target holds for the delivered slots, for EVERY field, shape, code family and
+constraint system, with NO premise.
+
+Files changed (only these)
+--------------------------
+Bizook/Capstone/Work/P01.lean   (new, 926 lines; namespace Bizook.Capstone.P01; eventual repo: Bizook)
+evidence/P01/CLOSURE.txt, Audit.lean(.out), FrozenCheck.lean(.out), Build.out, sha256.txt
+No edits to lakefile, manifest, aggregators, tasks.json, Interfaces*/Targets* or other Work files.
+Imports: Work.R00, Work.M02, Work.V00, Work.I02 (all integrated). No z-lean/ArkLib protocol layer
+beyond what TargetsRev2 already imports.
+
+`#check @G06R2.P01.Target` = {F} {p q} {sh} (verifier : QueryFn F p q sh) (readList : ReadList F p q sh)
+  (decisionCore : (Fin p → F) → Proofs F p q sh → Chals F p q sh → Bool) : Prop
+  (= reads verifier readList ∧ hypRP verifier decisionCore; QueryFn/ReadList take no instances)
+
+Exact delivered names and types (Bizook.Capstone.P01)
+----------------------------------------------------
+SLOTS
+  verifier : {F} [Field F] [DecidableEq F] {p q} {sh} → CodeFam F → ConstraintSystem F p q → QueryFn F p q sh
+    verifier b cs x ρ = readThenDecide (M02.readList ρ) (fun A => decisionCore b cs x A ρ)
+  readList : ReadList F p q sh := M02.readList           (SPEC §7.2 read list, function of ρ only)
+  decisionCore : {F} [Field F] [DecidableEq F] {p q} {sh} → CodeFam F → ConstraintSystem F p q →
+      (Fin p → F) → Proofs F p q sh → Chals F p q sh → Bool
+    decisionCore b cs x pf ρ = decide (termOK b cs x (R00.viewOf pf ρ) (termQ ρ) (M02.s2Of ρ))
+  termOK = the frozen leaf TermChecks b sh.last n2 K2 on EXACTLY R00.gammaClaim's arguments
+    (G_a = blinder cells, F_{S−1} = R00.FEnd, G2, W2 = R00.W2w, k' = R00.kEnd, σ2 = R00.σ2End,
+     µ', γ, run = R00.runEnd, all on R00.stageIn (viewOf pf ρ) cs b x (S−1)), u_a ‖ u2 = terminal
+    cells, (Q_{S−1}, S2) = (termQ ρ, M02.s2Of ρ) of the terminal challenge:
+      ⟨u_a,k'⟩ + ⟨u2,σ2⟩ = µ' + γ·run ∧ ∀i enc(u_a)[Q_i] = G_a[Q_i] + γ·F[Q_i]
+                                      ∧ ∀i enc_2(u2)[S2_i] = G2[S2_i] + γ·W2[S2_i]   (SPEC §7.2)
+  H00 instantiation: verifier P.code idx.denote (FrozenCheck plugs it into mkModel and H00.Target
+  with P00.prover, R00.chain, M02.psi/canon). The verifier is computable (no `noncomputable`).
+
+FROZEN TARGET
+  target : ∀ {F} [Field F] [Fintype F] [DecidableEq F] {p q} {sh} (b : CodeFam F)
+      (cs : ConstraintSystem F p q), G06R2.P01.Target (verifier b cs) M02.readList (decisionCore b cs)
+  reads_holds : G06R2.P01.reads (verifier b cs) M02.readList        (∀ x ρ, every path)
+  hypRP_holds : G06R2.P01.hypRP (verifier b cs) (decisionCore b cs) (∀ x, ARBITRARY pf, ∀ ρ)
+
+COROLLARIES (beyond the frozen P01 target)
+  readSet_verifier : V00.readSet pf (verifier b cs x ρ) j = M02.readList ρ j
+      (distinct cells read on EVERY path — accept or reject, any pf, any x — are exactly the
+       SPEC §7.2 list: non-adaptive, nothing else read, rejection paths read the same set)
+  run_verifier_snd : ((verifier b cs x ρ).run pf).2 = M02.histAnswers ρ pf (true cells, once each)
+  perRound_holds : G06R2.V01.perRound M02.readList            (card ≤ queriesOf per round)
+  queryComplexity_verifier : (mkIOP prover (verifier b cs)).QueryComplexity (queries p q sh)
+  queriesFor_verifier [CharP F 2] P idx prover κ : G06R2.V01.Target P idx prover (verifier P.code idx.denote) κ
+  decisionCore_congr : AgreeOn (M02.readList ρ) pf pf' → decisionCore b cs x pf ρ = decisionCore b cs x pf' ρ
+  decisionCore_iff_termChecks (TermChecks on R00 γ-claim objects), gammaClaim_iff (Iff.rfl: same
+      nine arguments as R00.gammaClaim/CGamma), chain_last_eq_decisionCore [CharP F 2]:
+      R00.chain cs b (verifier b cs) k x pf ρ = decisionCore b cs x pf ρ (any prover),
+      decision_eq_decisionCore (P04's decision conjunct, every pf).
+  decisionCore_nonconst / verifier_nonconst : ∀ x ρ, ∃ pf pf', accepted ∧ rejected
+      (decisionCore_muOnly: on "zero except µ'" the decision is exactly 0 = µ' + γ·run₀).
+  Generic reusable read program (any len, k): readThenDecide, readsWithin_readThenDecide,
+      readSet_readThenDecide, run_readThenDecide_snd, run_readThenDecide_fst.
+
+Reuse
+-----
+Integrated R00 (TView/viewOf, stageIn, kEnd/σ2End/runEnd/FEnd, gammaClaim, chain_last,
+switchIdx_lt_blindIdx, levelAt_zero), M02 (readList/revealed/readsOfKind/qSet/s2Of/chalAt/qOfChal,
+mem_rowsCells, histAnswers, view_eq_projectView consumer), V00 (readSet, run_snd_eq,
+readSet_read_self/of_ne, queryComplexity_of_readsWithin), I02 (roundKind_* , order_all,
+blindIdx_eq/termIdx_eq), I03 (len_blind). Mathlib only otherwise. z-lean/ArkLib: no result about
+the contract's IOPContract.Query (V00 already recorded this); nothing ported, nothing staged.
+Candidate for z-lean: none (everything is about IOPContract.Query / Bizook stage objects).
+
+Proof outline
+-------------
+The verifier reads the cells of M02.readList ρ in a fixed order (posList: round by round,
+increasing position; read set independent of answers and of x), records them into an all-zero
+sequence (setCell/overlay, index comparison by value, no casts) and outputs decisionCore on that
+record. run_readThenDecide_fst: the bit is dec(record) and record = pf on the list, 0 off it, so
+hypRP reduces to LOCALITY of decisionCore (decisionCore_congr). Locality: proof sequences agreeing
+on the read list give views agreeing on all challenges and read cells (viewOf_cell_congr); the
+stage machine then agrees stage by stage (stageIn_agree: kernel, σ2, running claim, and the oracle
+word on the rows set Q_s, columns < m_s), using fold locality foldsN_congr (a μ-fold reads only
+the first 2^μ columns), that every switch tuple of R00.swChal and the terminal tuple termQ lie in
+M02.qSet (fitSwitch_fst_val / qOfChal_val_congr transport between the two fitted readers), and the
+round-kind facts that every cell used (µ̃, front, (T,U), W2[S2], folds, rows of W1 and O_s,
+G_a[Q], G2[S2], µ', u_a‖u2) is revealed; termChecks_congr finishes. Non-vacuity: R00's stage
+machine never reads the blinder round (all its rounds < blindIdx), so on "zero except µ'" every
+check but the first is 0 = 0 and the first is 0 = µ' + γ·run₀.
+
+Validation commands and results
+-------------------------------
+lake build Bizook.Capstone.Work.P01          → Build completed successfully (3693 jobs); 0 warnings
+                                                in P01.lean (Build.out)
+lake env lean evidence/P01/FrozenCheck.lean  → exit 0, empty output (FrozenCheck.out)
+lake env lean evidence/P01/Audit.lean        → exit 0 (Audit.out)
+Re-run after rev 5 of TargetsRev2 appeared on disk: all three again exit 0.
+grep sorry/admit/native_decide/axiom in P01.lean: only the docstring sentence "No `sorry`, …".
+
+Transitive #print axioms (103 declarations)
+--------------------------------------------
+87 [propext, Classical.choice, Quot.sound]; 6 [propext, Quot.sound]; 3 [propext]; 7 none.
+target, reads_holds, hypRP_holds, decisionCore_congr, queriesFor_verifier, verifier_nonconst:
+[propext, Classical.choice, Quot.sound]. No sorryAx, no custom axiom, no native_decide.
+
+Remaining assumptions, with producer task IDs
+---------------------------------------------
+NONE for G06R2.P01.Target, V01.perRound, V01.Target (for this verifier) and the corollaries.
+NOT claimed here (owned elsewhere):
+  * verifier work / efficiency: B01 (paper). The decision recomputes R00's stage machine on the
+    answer record; no witness search, no witness in any type.
+  * P04's VIEW conjunct (honest view = view of Ψ(obs)): P04 (rev 5: needs Adm; µ' agreement is
+    P03's running-claim fact). The DECISION conjunct of P04 follows from hypRP_holds
+    (decision_eq_decisionCore).
+  * the I06 terminal RoundStep (TERM bound): I06/C06.term. It needs the PREFIX-invariance fact
+    that the γ-claim objects of viewOf pf (ρ.snoc r) equal those of the (k−1)-prefix view
+    (R00.viewOf_take_snoc gives the view form); P01 supplies the identity of the decision with
+    TermChecks on exactly R00.gammaClaim's arguments (decisionCore_iff_termChecks, gammaClaim_iff).
+
+Source/model discrepancy or counterexample
+------------------------------------------
+None against the frozen target. Observations:
+  * G06R2.P01.Target is weak alone (e.g. `fun _ _ => .done true` with an empty read list and a
+    constant core satisfies it — G06 Sanity `verifier0`); the delivered verifier is pinned by
+    readSet_verifier (reads exactly the §7.2 list), decisionCore_iff_termChecks (§7.2 decision on
+    R00's objects) and verifier_nonconst (accepts and rejects for every x, ρ).
+  * Repeated query positions: each distinct cell is read ONCE (M02.readList is a Finset); every
+    query slot evaluates its check on that same cell value.
+  * Out-of-range/inadmissible shapes (e.g. levels = []) are total: termQ has 0 slots there.
+
+Suggested imports for coordinator and newly enabled cards
+---------------------------------------------------------
+Bizook.Capstone.Work.P01 (imports R00, M02, V00, I02). Enables/feeds: P04 (decision conjunct;
+P01.reads discharges M02.view_eq_projectView/simOf_eq_projectView premises), P05 (slot
+verifier P.code idx.denote), V01 (queriesFor_verifier closes V01.Target for this verifier),
+S05/I06 (terminal step via decisionCore_iff_termChecks + chain_last_eq_decisionCore), M07/M08
+(M03.simOf verifier …), H00 (slot). Instantiate: verifier P.code idx.denote,
+readList := M02.readList, decisionCore P.code idx.denote.

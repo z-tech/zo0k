@@ -1,0 +1,18 @@
+Mon Nov 23 16:40:39 CET 2026
+16:40  up 2 days,  2:30, 4 users, load averages: 4.51 5.18 6.20
+total = 11264.00M  used = 10366.00M  free = 898.00M  (encrypted)
+setup_s=0.832 m=32 profile=Fast log_inv_rate=1 merkle=blake3 fs=blake3 threads=1
+prove_fast run 0: wall 4.2097 s  process-cpu 3.5556 s  ratio 0.84
+prove_fast run 1: wall 2.7397 s  process-cpu 2.7129 s  ratio 0.99
+prove_fast run 2: wall 2.4252 s  process-cpu 2.4256 s  ratio 1.00
+prove_fast run 3: wall 2.2073 s  process-cpu 2.2082 s  ratio 1.00
+prove_fast run 4: wall 2.3126 s  process-cpu 2.3124 s  ratio 1.00
+prove_fast run 5: wall 2.1817 s  process-cpu 2.1805 s  ratio 1.00
+prove_fast run 6: wall 2.4244 s  process-cpu 2.4045 s  ratio 0.99
+prove_fast run 7: wall 2.2624 s  process-cpu 2.2644 s  ratio 1.00
+prove_fast run 8: wall 2.3797 s  process-cpu 2.3693 s  ratio 1.00
+MEDIAN prove_fast_s=2.3797 cpu_s=2.3693
+MEDIAN verify_s=0.0021
+MEDIAN serialize_s=0.00001 proof_bytes=436559
+TIMED-PATH MEDIANS total=2.8103 witness=0.2664 commit=1.2248 zerocheck=0.7892 lincheck=0.1135 open=0.4397
+16:41  up 2 days,  2:31, 4 users, load averages: 3.66 4.87 6.04

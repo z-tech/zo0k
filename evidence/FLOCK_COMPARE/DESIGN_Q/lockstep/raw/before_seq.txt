@@ -1,0 +1,8 @@
+m=30 threads=1 mode=seq
+run 1: front x3 0.948 s  cpu 0.938 ratio 0.99  minor faults 21983 peak rss 2468 MiB  
+run 2: front x3 0.868 s  cpu 0.858 ratio 0.99  minor faults 484 peak rss 2468 MiB  
+run 3: front x3 0.876 s  cpu 0.868 ratio 0.99  minor faults 5470 peak rss 2468 MiB  
+run 4: front x3 0.874 s  cpu 0.862 ratio 0.99  minor faults 388 peak rss 2468 MiB  
+run 5: front x3 0.869 s  cpu 0.858 ratio 0.99  minor faults 0 peak rss 2468 MiB  
+run 6: front x3 0.857 s  cpu 0.846 ratio 0.99  minor faults 1 peak rss 2468 MiB  
+MEDIAN seq front x3 0.874 s (cpu 0.862)  MIN 0.857

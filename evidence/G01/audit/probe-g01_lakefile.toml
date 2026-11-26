@@ -1,0 +1,25 @@
+name = "probe_g01"
+
+[leanOptions]
+autoImplicit = false
+relaxedAutoImplicit = false
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.35.0"
+
+[[require]]
+name = "CompPoly"
+git = "https://github.com/Verified-zkEVM/CompPoly"
+rev = "a1ac8925bde72472724e978d7aa9b94bef3149d9"
+
+[[require]]
+name = "sumcheck"
+git = "https://github.com/z-tech/z-lean"
+rev = "d6202f1fd5d51d001158313e20a66bc26a0be414"
+
+[[require]]
+name = "Arklib"
+git = "https://github.com/Verified-zkEVM/ArkLib"
+rev = "51a35e417c2ebbace76e4fff746d3f521bf1f812"

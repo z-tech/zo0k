@@ -1,0 +1,100 @@
+[scratch-miss] f128 n=16777216 (262144 KiB) arena=0 thread=Some("main")
+[scratch-miss] f128 n=16777216 (262144 KiB) arena=0 thread=Some("main")
+[scratch-miss] f128 n=8388608 (131072 KiB) arena=0 thread=Some("main")
+[scratch-miss] f128 n=8388608 (131072 KiB) arena=0 thread=Some("main")
+[scratch-miss] f128 n=8388608 (131072 KiB) arena=0 thread=Some("main")
+[scratch-miss] f128 n=8388608 (131072 KiB) arena=0 thread=Some("main")
+[scratch-miss] f128 n=8388608 (131072 KiB) arena=0 thread=Some("main")
+[scratch-miss] f128 n=8388608 (131072 KiB) arena=0 thread=Some("main")
+[scratch-miss] f128 n=4194304 (65536 KiB) arena=0 thread=Some("main")
+[scratch-miss] f128 n=4194304 (65536 KiB) arena=0 thread=Some("main")
+[scratch-miss] u8 n=134217728 (131072 KiB) arena=0 thread=Some("main")
+[scratch-miss] lincheck-acc n=16384 (256 KiB) arena=0 thread=Some("main")
+[scratch-miss] lincheck-eq n=16384 (256 KiB) arena=0 thread=Some("main")
+[scratch-miss] lincheck-z n=16384 (256 KiB) arena=0 thread=Some("main")
+[scratch-miss] sparse-ntt n=262144 (4096 KiB) arena=0 thread=Some("main")
+m=30 threads=1 mode=lock
+[scratch-miss] f128 n=8388608 (131072 KiB) arena=1 thread=Some("main")
+[scratch-miss] f128 n=8388608 (131072 KiB) arena=1 thread=Some("main")
+[scratch-miss] f128 n=8388608 (131072 KiB) arena=1 thread=Some("main")
+[scratch-miss] u8 n=134217728 (131072 KiB) arena=1 thread=Some("main")
+[scratch-miss] f128 n=8388608 (131072 KiB) arena=2 thread=Some("main")
+[scratch-miss] f128 n=8388608 (131072 KiB) arena=2 thread=Some("main")
+[scratch-miss] f128 n=8388608 (131072 KiB) arena=2 thread=Some("main")
+[scratch-miss] u8 n=134217728 (131072 KiB) arena=2 thread=Some("main")
+[scratch-miss] f128 n=8388608 (131072 KiB) arena=3 thread=Some("main")
+[scratch-miss] f128 n=8388608 (131072 KiB) arena=3 thread=Some("main")
+[scratch-miss] f128 n=8388608 (131072 KiB) arena=3 thread=Some("main")
+[scratch-miss] u8 n=134217728 (131072 KiB) arena=3 thread=Some("main")
+[scratch-miss] f128 n=8388608 (131072 KiB) arena=1 thread=None
+[scratch-miss] f128 n=8388608 (131072 KiB) arena=2 thread=None
+[scratch-miss] f128 n=8388608 (131072 KiB) arena=3 thread=None
+[scratch-miss] f128 n=131072 (2048 KiB) arena=1 thread=None
+[scratch-miss] f128 n=49152 (768 KiB) arena=1 thread=None
+[scratch-miss] lincheck-z n=16384 (256 KiB) arena=1 thread=None
+[scratch-miss] f128 n=131072 (2048 KiB) arena=2 thread=None
+[scratch-miss] f128 n=49152 (768 KiB) arena=2 thread=None
+[scratch-miss] lincheck-z n=16384 (256 KiB) arena=2 thread=None
+[scratch-miss] f128 n=131072 (2048 KiB) arena=3 thread=None
+[scratch-miss] f128 n=49152 (768 KiB) arena=3 thread=None
+[scratch-miss] lincheck-z n=16384 (256 KiB) arena=3 thread=None
+[scratch-miss] f128 n=16777216 (262144 KiB) arena=1 thread=None
+[scratch-miss] f128 n=16777216 (262144 KiB) arena=2 thread=None
+[scratch-miss] f128 n=16777216 (262144 KiB) arena=3 thread=None
+[scratch-miss] f128-unpinned n=4194304 (65536 KiB) arena=1 thread=None
+[scratch-miss] f128-unpinned n=4194304 (65536 KiB) arena=1 thread=None
+[scratch-miss] f128-unpinned n=4194304 (65536 KiB) arena=2 thread=None
+[scratch-miss] f128-unpinned n=4194304 (65536 KiB) arena=2 thread=None
+[scratch-miss] f128-unpinned n=4194304 (65536 KiB) arena=3 thread=None
+[scratch-miss] f128-unpinned n=4194304 (65536 KiB) arena=3 thread=None
+[scratch-miss] f128-unpinned n=1048576 (16384 KiB) arena=1 thread=None
+[scratch-miss] f128-unpinned n=1048576 (16384 KiB) arena=2 thread=None
+[scratch-miss] f128-unpinned n=1048576 (16384 KiB) arena=3 thread=None
+[scratch-miss] lincheck-eq n=16384 (256 KiB) arena=1 thread=None
+[scratch-miss] lincheck-z n=16384 (256 KiB) arena=1 thread=None
+[scratch-miss] lincheck-eq n=16384 (256 KiB) arena=2 thread=None
+[scratch-miss] lincheck-z n=16384 (256 KiB) arena=2 thread=None
+[scratch-miss] lincheck-eq n=16384 (256 KiB) arena=3 thread=None
+[scratch-miss] lincheck-z n=16384 (256 KiB) arena=3 thread=None
+   sys allocs >=64K: 75 (1605 MiB)
+[scratch-miss] f128 n=16777216 (262144 KiB) arena=1 thread=None
+[scratch-miss] f128 n=16777216 (262144 KiB) arena=2 thread=None
+[scratch-miss] f128 n=16777216 (262144 KiB) arena=3 thread=None
+[scratch-miss] lincheck-z n=16384 (256 KiB) arena=1 thread=None
+[scratch-miss] lincheck-z n=16384 (256 KiB) arena=2 thread=None
+[scratch-miss] lincheck-z n=16384 (256 KiB) arena=3 thread=None
+   sys allocs >=64K: 48 (779 MiB)
+run 1: front x3 1.894 s  cpu 1.492 ratio 0.79  minor faults 142421 peak rss 2759 MiB  resolves 38 mismatches 0
+[scratch-miss] f128 n=16777216 (262144 KiB) arena=1 thread=None
+[scratch-miss] f128 n=16777216 (262144 KiB) arena=2 thread=None
+[scratch-miss] f128 n=16777216 (262144 KiB) arena=3 thread=None
+[scratch-miss] lincheck-z n=16384 (256 KiB) arena=1 thread=None
+[scratch-miss] lincheck-z n=16384 (256 KiB) arena=2 thread=None
+[scratch-miss] lincheck-z n=16384 (256 KiB) arena=3 thread=None
+   sys allocs >=64K: 48 (779 MiB)
+run 2: front x3 1.583 s  cpu 1.419 ratio 0.90  minor faults 115849 peak rss 2815 MiB  resolves 38 mismatches 0
+[scratch-miss] f128 n=16777216 (262144 KiB) arena=1 thread=None
+[scratch-miss] f128 n=16777216 (262144 KiB) arena=2 thread=None
+[scratch-miss] f128 n=16777216 (262144 KiB) arena=3 thread=None
+[scratch-miss] lincheck-z n=16384 (256 KiB) arena=1 thread=None
+[scratch-miss] lincheck-z n=16384 (256 KiB) arena=2 thread=None
+[scratch-miss] lincheck-z n=16384 (256 KiB) arena=3 thread=None
+   sys allocs >=64K: 48 (779 MiB)
+run 3: front x3 1.586 s  cpu 1.335 ratio 0.84  minor faults 103008 peak rss 3078 MiB  resolves 38 mismatches 0
+[scratch-miss] f128 n=16777216 (262144 KiB) arena=1 thread=None
+[scratch-miss] f128 n=16777216 (262144 KiB) arena=2 thread=None
+[scratch-miss] f128 n=16777216 (262144 KiB) arena=3 thread=None
+[scratch-miss] lincheck-z n=16384 (256 KiB) arena=1 thread=None
+[scratch-miss] lincheck-z n=16384 (256 KiB) arena=2 thread=None
+[scratch-miss] lincheck-z n=16384 (256 KiB) arena=3 thread=None
+   sys allocs >=64K: 48 (779 MiB)
+      12 x 64 KiB
+      3 x 104 KiB
+      9 x 128 KiB
+      3 x 192 KiB
+      3 x 208 KiB
+      9 x 256 KiB
+      6 x 1024 KiB
+      3 x 262144 KiB
+run 4: front x3 1.048 s  cpu 1.022 ratio 0.98  minor faults 35316 peak rss 3434 MiB  resolves 38 mismatches 0
+MEDIAN lock front x3 1.586 s (cpu 1.419)  MIN 1.048

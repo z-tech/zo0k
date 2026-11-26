@@ -1,0 +1,4 @@
+CROSSCHECK vs Flock witness (8 blocks, 89992 bits incl. inputs + 10,416 carries/block): MATCH
+FLOCK standalone generator (z,a,b packed 2^25 cells each + lincheck stripe), 2^18 blocks: median wall 0.1949 s cpu 0.1912 s
+TIGHT scalar generator (11,249 slots -> 88 cells/block; z,a,b rows), 2^18 blocks: median wall 0.2610 s cpu 0.2593 s  (includes zeroing the 3 output buffers)
+OUTPUT BYTES z,a,b: Flock 1536 MiB ; tight 1056 MiB ; ratio 0.688

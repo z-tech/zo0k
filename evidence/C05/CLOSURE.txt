@@ -1,0 +1,146 @@
+C05 CLOSURE — Code-response bad-event inclusions (deterministic, any code)
+=========================================================================
+Date: 2026-11-20. Worker: C05 (Bizook Lean proof swarm). Target revision: TargetsRev2.lean rev 4
+(explicit [CharP F 2] on switchIff / Target, rev 3 D5).
+
+Task ID and status
+------------------
+C05: PROVED (frozen target G06R2.C05.Target b), integration pending coordinator.
+No premise beyond the frozen binders ({F} [Field F] [Fintype F] [DecidableEq F] [CharP F 2],
+b : CodeFam F) and the frozen statement-internal hypotheses (StepAdm, U of the next level / of the
+two gamma codes, decSpec = some/none, JointlyClose, not-GammaPre, not-CGamma, TermStmt.Check).
+No probability anywhere: every child is a deterministic inclusion for ARBITRARY (malformed)
+words, oracles, claimed messages, kernels, queries and challenges (zeros included).
+
+Files changed (only these)
+--------------------------
+Bizook/Capstone/Work/C05.lean   (new; namespace Bizook.Capstone.C05; eventual repo: Bizook)
+evidence/C05/CLOSURE.txt, Audit.lean(.out), FrozenCheck.lean(.out), Build.out, sha256.txt
+No edits to lakefile, manifest, aggregators, tasks.json, Interfaces*/Targets* or other Work files.
+Imports: Bizook.Capstone.Work.C09 (brings TargetsRev2, R07, R01, M01, R00),
+         Bizook.Capstone.Work.C02 (brings C01, C00, F04; ArkLib DATA layer only).
+Neither protocol layer (z-lean InteractiveProtocol / ArkLib OracleReduction) is imported.
+No staged z-lean file.
+
+Frozen inputs (sha256, see sha256.txt)
+--------------------------------------
+TargetsRev2.lean    c2f507716d4589a785acaf4b46a5349d84edbf7087557429e82552bd222bafcc
+InterfacesRev2.lean 507838dd9d5c3faf597575fe291203e4b9abccd2d67fedc254a6bdb3dcd8c2f4
+Work/C09.lean       bcf6e66a1ab50d40ee227c7c62217f60bc9e32f28bf0c0417f7c9cf40e885fdd (integrated)
+Work/C02.lean       1bf9ee5df417fa2bcfe8da92d585db3a60eaccb8163b7868c6b887576dc7ca23 (integrated)
+Work/C05.lean       f5f162366d98adac00bd0ea91ac66177520727e70d46a4d893bbf86148e68edc
+`#check @G06R2.C05.Target` =
+  {F : Type} → [inst : Field F] → [Fintype F] → [DecidableEq F] → [CharP F 2] → CodeFam F → Prop
+`#check @G06R2.C05.switchIff` =
+  {F : Type} → [inst : Field F] → [DecidableEq F] → [CharP F 2] → CodeFam F → Prop
+
+Exact delivered names and types (namespace Bizook.Capstone.C05)
+---------------------------------------------------------------
+CLOSURE:
+  target : ∀ {F} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] (b : CodeFam F),
+             G06R2.C05.Target b
+FROZEN CHILDREN (note the minimal instance sets — no CharP except switchIff):
+  foldFar_holds    : ∀ {F} [Field F] [DecidableEq F] b, G06R2.C05.foldFar b
+  foldClose_holds  : ∀ {F} [Field F] [DecidableEq F] b, G06R2.C05.foldClose b
+  switchIff_holds  : ∀ {F} [Field F] [DecidableEq F] [CharP F 2] b, G06R2.C05.switchIff b
+  switchNone_holds : ∀ {F} [Field F] [DecidableEq F] b, G06R2.C05.switchNone b
+  gammaRoot_holds  : ∀ {F} [Field F] [DecidableEq F] [Fintype F] b, G06R2.C05.gammaRoot b
+  termIncl_holds   : ∀ {F} [Field F] [DecidableEq F] b, G06R2.C05.termIncl b
+REUSABLE LEMMAS (not frozen targets; for C06 and others):
+  close_of_rows S (hS : S.card ≤ rad) (hout : ∀ x ∉ S, ∀ c, encInter cf n K w v x c = y x c) :
+    Close cf n K w rad v y
+  decSpec_some (h : decSpec cf n K m rad y = some V) :
+    Close cf n K m rad V y ∧ ∀ v, Close cf n K m rad v y → v = V          (NO code hypothesis)
+  switchAfter_iff_pair b l l' (StepAdm l l') Onext V (decSpec … Onext = some V) k' c run Fs Q ζ :
+    SwitchAfter b l l' Onext k' c run Fs Q ζ ↔
+      Σ_i msgCell l' V i * (k' i + Σ_u ζ u * Bas b l.n l.K (Q u) i) + c = run + Σ_u ζ u * Fs (Q u)
+    (ANY characteristic)
+  pair_kernel_split b l mv k' Q ζ :
+    Σ_i mv i * (k' i + Σ_u ζ u * Bas b l.n l.K (Q u) i) = Σ_i mv i * k' i + Σ_u ζ u * enc b l.n l.K mv (Q u)
+  close_of_jointly1 (width-1 joint closeness of (G,W) via (g,w) with shared exceptional set) :
+    Close (fun _ => w 0) W ∧ ∀ γ, Close (fun _ i => g 0 i + γ * w 0 i) (G + γ W)
+  enc_sub, encInter_lin (linearity), pair_lin (Σ (a+γb)k = Σ ak + γ Σ bk),
+  levelCode_encI / codeAt_encI (record encoder = interface encInter, rfl), two_pow_succ_eq.
+
+Proof outline (per frozen child; paper: SOUNDNESS_SMALLMASK.md §4, SOUNDNESS.md §5.1)
+-------------------------------------------------------------------------------------
+* foldFar (F^sm far case): contrapositive. Jointly-close witnesses (v0, v1) for (lo O, lo O + hi O)
+  give V = (v0 ‖ v1 − v0) on 2^(r+1) = 2^r + 2^r columns; outside the joint exceptional set
+  (≤ rad rows) Enc(V) = O column-by-column (linearity of enc), so O is close.
+* foldClose (F1): C09.foldEnc (Enc commutes with foldCols); every row where the folded codeword
+  differs from the folded word already differs before folding.
+* switchIff (SW): decSpec = some V gives V close and unique (decSpec_some), so the existential in
+  SwitchAfter is pinned to V; C09.pair_switchKernel (StepAdm) rewrites the kernel pairing to
+  Σ_i msgCell V i (k' i + Σ_u ζ_u Bas(Q_u) i) = ⟨msgCell V, k'⟩ + Σ_u ζ_u Enc(msgCell V)(Q_u);
+  in characteristic two `a = b ↔ a + b = 0` (CharTwo.two_eq_zero, linear_combination).
+* switchNone: SwitchAfter asserts a close message; with U that makes decSpec = some (C02
+  decSpecOfU), contradicting decSpec = none.
+* gammaRoot (N6′): from the two width-1 jointly-close premises, (wa, w2) are close to (Fw, W2) and
+  ga + γ wa, g2 + γ w2 are close to Ga + γ Fw, G2 + γ W2 for EVERY γ (close_of_jointly1). ¬GammaPre
+  forces d := ⟨wa,k'⟩ + ⟨w2,σ2⟩ − run ≠ 0. Any γ with C_γ: U of both codes (C02.unique) pins
+  va = ga + γ wa, v2 = g2 + γ w2, giving e + γ d = 0 with e prefix-fixed; two such γ differ by a
+  root of (γ1 − γ2) d = 0, so the filter has card ≤ 1 (Finset.card_le_one). Any characteristic.
+* termIncl: if both agreement counts are ≥ n − rad (resp. n2 − rad2) then close_iff_agree gives
+  Close ua / Close u2, and TermStmt.Check is (definitionally) the CGamma pairing equation, so
+  CGamma holds — contradiction.
+
+Acceptance coverage
+-------------------
+Card: "Event inclusion for arbitrary oracle arrays and adaptive responses, including all code
+stages and links to R07 claims." Covered: fold far/close at every width 2^(r+1) and every level
+shape (padded K = B + κ + C), switch with LAY-DP placement (StepAdm) and zero fresh pads in the
+kernel (INV-4) for arbitrary next-level oracles (decodable: iff-characterisation; undecodable:
+claim false), γ round both-close root count, terminal inclusion for arbitrary transmitted
+(ua, u2). The response/challenge timing is respected by the statements: in gammaRoot the root
+polynomial's coefficients (e, d) depend only on the prefix-fixed words and decoded messages, not
+on γ; the U-uniqueness step is what prevents an adaptive response from changing the decoded
+messages after γ. Inclusions are deterministic, so C06 composes them with C04 (query law,
+zetaLaw/termCoord) and CA (CodeHyps) to obtain the probability bounds.
+
+Reuse tier
+----------
+Mathlib: Finset.card_le_card, Finset.card_le_one, Finset.sum_comm/sum_add_distrib/mul_sum,
+CharTwo.two_eq_zero, linear_combination, mul_eq_zero. Integrated Bizook: C09
+(foldEnc_holds, pair_switchKernel = pairNext under StepAdm), C02 (unique, decSpecOfU),
+InterfacesRev2.close_iff_agree. z-lean / ArkLib: nothing applicable at low cost — every statement
+is on frozen Bizook definitions (Close / JointlyClose row counts, decSpec, SwitchAfter / CGamma /
+TermStmt, LAY-DP msgCell); the only generic content (linearity of a generator-row encoding,
+uniqueness from U) is already in C09/C02 or a few lines over Mathlib. Nothing staged.
+
+Validation commands and results
+-------------------------------
+lake env lean Bizook/Capstone/Work/C05.lean  -> exit 0, no warnings/errors
+lake build Bizook.Capstone.Work.C05          -> Build completed successfully (3696 jobs);
+                                                no warning or error located in C05.lean (Build.out;
+                                                the replayed warnings are R00's deprecations)
+lake env lean evidence/C05/FrozenCheck.lean  -> exit 0 (FrozenCheck.out: only the two #check lines)
+lake env lean evidence/C05/Audit.lean        -> exit 0 (Audit.out)
+grep sorry/admit/native_decide/axiom in C05.lean -> only the docstring sentence.
+
+Transitive #print axioms
+------------------------
+Every C05 declaration: [propext, Classical.choice, Quot.sound]
+(two_pow_succ_eq: [propext, Quot.sound]). No sorryAx, no custom axiom.
+
+Remaining assumptions, with producer task IDs
+---------------------------------------------
+NONE for the frozen target. The statement-internal premises are discharged downstream:
+StepAdm per adjacent level pair (ShapeAdm / F04, integrated); U of the level and aux codes
+(CodeHyps / UHyps; RS producer C02, integrated); C09.pairNext (integrated, used via
+pair_switchKernel).
+
+Source/model discrepancy or counterexample
+------------------------------------------
+None: all six frozen C05 statements are true as stated. Observations for the coordinator/C06:
+* switchIff's premise `(levelCode b l').U` is SUPERFLUOUS: decSpec = some V already carries
+  existence and uniqueness of the close message (decSpec_some). Harmless (premise, not conclusion).
+* Only switchIff needs characteristic two; gammaRoot needs only [Fintype F] (for the filter);
+  foldFar, foldClose, switchNone, termIncl hold over every field with decidable equality.
+* switchAfter_iff_pair is the characteristic-free form of the SW reduction.
+
+Suggested imports / newly enabled cards
+---------------------------------------
+Coordinator: add `import Bizook.Capstone.Work.C05` to the Work aggregator. Consumers: C06
+(C06.fold uses foldFar/foldClose; C06.switch uses switchIff/switchNone with C04.zetaLaw;
+C06.gamma uses gammaRoot with CA at width 1; C06.term uses termIncl with C04.termCoord).
+C06's remaining code-response dependency on C05 is closed.

@@ -1,0 +1,60 @@
+--- Review/IOPContract.lean
++++ Review/IOPContract.lean
+@@ -21,6 +21,10 @@
+ 
+ A probabilistic algorithm is a function with an extra argument drawn uniformly from a finite type
+ (its random bits). Everything here is computable; probabilities are exact rationals.
++
++Randomness spaces used by the security predicates are finite AND nonempty.
++In particular an extractor/simulator cannot use Empty as its coin space.
++Conditional probability for a zero-probability conditioning event remains zero.
+ 
+ Where this file cannot follow the book:
+ 
+@@ -135,7 +139,7 @@
+ 
+ /-- **Perfect completeness (Def. 23.1.1).** For every `(x, w) ∈ R`,
+ `Pr[⟨P(x, w), V(x)⟩ = 1] = 1`. -/
+-def Complete [Fintype Coins] [∀ j, Fintype (Rand j)] (R : Stmt → Wit → Prop) : Prop :=
++def Complete [Fintype Coins] [Nonempty Coins] [∀ j, Fintype (Rand j)] [∀ j, Nonempty (Rand j)] (R : Stmt → Wit → Prop) : Prop :=
+   ∀ x w, R x w →
+     prob (fun cρ : Coins × Seq Rand π.rounds => π.decision x (π.honest x w cρ.1 cρ.2) cρ.2) = 1
+ 
+@@ -169,13 +173,13 @@
+ and then
+ 
+ `Pr[(x, w) ∉ R ∧ RBRState(x, (Π₁, ρ₁, …, Πᵢ, ρᵢ)) = 1 | RBRState(x, (Π₁, ρ₁, …, Πᵢ)) = 0] ≤ κᵢ(x)`. -/
+-def KnowledgeSound [∀ j, Fintype (Rand j)] (R : Stmt → Wit → Prop) [∀ x w, Decidable (R x w)]
++def KnowledgeSound [∀ j, Fintype (Rand j)] [∀ j, Nonempty (Rand j)] (R : Stmt → Wit → Prop) [∀ x w, Decidable (R x w)]
+     (κ : ℕ → Stmt → ℚ) : Prop :=
+-  ∃ (C : Type) (_ : Fintype C)
++  ∃ (C : Type) (_ : Fintype C) (_ : Nonempty C)
+     (E : Stmt → Seq (ProofString Sym len) π.rounds → C → Wit)
+     (RBRState : StateFunction π),
+     ∀ (x : Stmt) (n : ℕ), n < π.rounds →
+-    ∀ (T : Type) [Fintype T] (Aux : Type)
++    ∀ (T : Type) [Fintype T] [Nonempty T] (Aux : Type)
+       (P₁ : T → Seq (ProofString Sym len) (n + 1) × Seq Rand n × Aux)
+       (P₂ : Aux → Rand (n + 1) → (j : Fin π.rounds) → n + 1 ≤ j.val →
+         ProofString Sym len (j.val + 1)),
+@@ -193,9 +197,9 @@
+ There exists a probabilistic simulator `S` (with random bits `C`) such that for every
+ `(x, w) ∈ R` the random variables `View(P, V, x, w)` and `S(x)` are `ζ(x)`-close in statistical
+ distance: for every test, the probabilities of passing it differ by at most `ζ(x)`. -/
+-def ZeroKnowledge [Fintype Coins] [∀ j, Fintype (Rand j)] (R : Stmt → Wit → Prop)
++def ZeroKnowledge [Fintype Coins] [Nonempty Coins] [∀ j, Fintype (Rand j)] [∀ j, Nonempty (Rand j)] (R : Stmt → Wit → Prop)
+     (ζ : Stmt → ℚ) : Prop :=
+-  ∃ (C : Type) (_ : Fintype C) (S : Stmt → C → View Stmt Sym len Rand π.rounds),
++  ∃ (C : Type) (_ : Fintype C) (_ : Nonempty C) (S : Stmt → C → View Stmt Sym len Rand π.rounds),
+     ∀ x w, R x w → ∀ test : View Stmt Sym len Rand π.rounds → Bool,
+       |prob (fun cρ : Coins × Seq Rand π.rounds => test (π.view x w cρ.1 cρ.2)) -
+         prob (fun c : C => test (S x c))| ≤ ζ x
+@@ -214,7 +218,7 @@
+ /-- **The contract.** `π` is a public-coin IOP for `R` with perfect completeness, round-by-round
+ knowledge soundness errors `κ`, honest-verifier zero-knowledge error `ζ`, and query
+ complexities `q`. -/
+-structure Fulfils [Fintype Coins] [∀ j, Fintype (Rand j)]
++structure Fulfils [Fintype Coins] [Nonempty Coins] [∀ j, Fintype (Rand j)] [∀ j, Nonempty (Rand j)]
+     (R : Stmt → Wit → Prop) [∀ x w, Decidable (R x w)]
+     (κ : ℕ → Stmt → ℚ) (ζ : Stmt → ℚ) (q : ℕ → Stmt → ℕ) : Prop where
+   complete : π.Complete R

@@ -1,0 +1,144 @@
+M03 — Define finite witness-free simulator                          CLOSURE NOTE
+==============================================================================
+
+Task ID and status: M03 — proved (definition card), integrated pending coordinator.
+The frozen rev-3 target `G06R2.M03.Target` is proved (by rfl) for the delivered simulator at the
+integrated M02 slots `Psi := M02.psi b cs`, `canon := M02.canon`, for EVERY verifier slot.
+
+Files (only these were written)
+  Bizook/Capstone/Work/M03.lean          (224 lines; sha256 63dee42e…91c68c1)
+  evidence/M03/CLOSURE.txt               (this file)
+  evidence/M03/FrozenCheck.lean / .out   (frozen slot/target examples; exit 0, empty output
+                                          apart from the two #check lines of the frozen names)
+  evidence/M03/Audit.lean / .out         (#check + #print axioms of all 27 declarations, plus a
+                                          syntactic no-search check of sim's code; exit 0)
+Intended repository: Bizook (protocol-specific). Nothing generic was needed: Mathlib only.
+
+Frozen inputs (read-only, unchanged; sha256 at use)
+  Bizook/Capstone/TargetsRev2.lean     eeca6fd4…bd2b32a   (rev 3)
+  Bizook/Capstone/InterfacesRev2.lean  507838dd…d8c2f4
+  integrated: Work/M02.lean 79f4a856…b3da7f4 (imports I03, F04)
+Imports: Bizook.Capstone.Work.M02 only. M01 (card dependency) is not needed by the definition:
+M01's bijections are consumed by M04/M05 (joint law), not by the simulator's form.
+`#check @G06R2.M03.Target` (FrozenCheck.out) shows the rev-3 type with explicit [CharP F 2]:
+  {F} [Field F] [Fintype F] [DecidableEq F] {p q} [CharP F 2] {sh} →
+  ((Fin p → F) → Chals F p q sh × SimCoins F (ell p q) sh → View …) →
+  QueryFn F p q sh → M02.PsiFn F p q sh → M02.CanonFn F p q sh → Prop
+
+------------------------------------------------------------------------------
+1. DELIVERED DEFINITIONS (namespace Bizook.Capstone.M03)
+------------------------------------------------------------------------------
+  SimRand F p q sh := Chals F p q sh × SimCoins F (ell p q) sh          (abbrev; coins)
+  SimView F p q sh := View (Fin p → F) (fun _ => F) (len p q sh) (Rand F p q sh) (roundsOf p q sh)
+  instances: instFintypeSimRand, instNonemptySimCoins (explicit all-zero vector),
+             instNonemptyChals (RoundKind.instNonemptyChal), instNonemptySimRand
+  simSteps b cs verifier x ρy  — SPEC v3.3 §7.4 S^sm written step by step:
+        ρ := ρy.1; Y := canon ρ ρy.2; pf := psi b cs x ρ Y; ans := ((verifier x ρ).run pf).2;
+        return (x, ρ, ans)
+  sim (b : CodeFam F) (cs : Generic.ConstraintSystem F p q) (verifier : QueryFn F p q sh) :
+      (Fin p → F) → SimRand F p q sh → SimView F p q sh
+    := G06R2.M03.simOf verifier (M02.psi b cs) M02.canon
+  support x := Set.range (sim b cs verifier x)
+  chalPrefix v i h := Seq.take v.2.1 i h
+  reachablePrefix x i h := {π | ∃ v ∈ support … x, chalPrefix v i h = π}
+
+------------------------------------------------------------------------------
+2. THEOREMS (exact statements; all in namespace Bizook.Capstone.M03)
+------------------------------------------------------------------------------
+  target [CharP F 2] (b) (cs) (verifier) :
+      G06R2.M03.Target (sim b cs verifier) verifier (M02.psi b cs) M02.canon      := rfl
+  sim_eq_steps : sim b cs verifier = simSteps b cs verifier                        := rfl
+  card_simRand_pos : 0 < Fintype.card (SimRand F p q sh)
+  card_simRand : Fintype.card (SimRand F p q sh) =
+                   Fintype.card (Chals F p q sh) * Fintype.card F ^ M02.simDim (ell p q) sh
+  prob_chals (ev : Chals → Bool) : prob (fun ρy : SimRand => ev ρy.1) = prob ev
+        (the simulator's challenges have exactly the verifier's uniform challenge law)
+  sim_total x ρy : ∃ v, sim b cs verifier x ρy = v       (every statement, sat or not; no reject)
+  sim_stmt : (sim … x ρy).1 = x ;  sim_chals : (sim … x ρy).2.1 = ρy.1
+  sim_answers : (sim … x (ρ, y)).2.2 = ((verifier x ρ).run (psi b cs x ρ y)).2
+  sim_canon   : sim … x (ρ, canon ρ y) = sim … x (ρ, y)
+  coreOf_virtual : M02.coreOf ρ (psi b cs x ρ (canon ρ y)) = canon ρ y
+        (the virtual proof carries exactly the canonical uniform core vector Y in its core cells)
+  virtual_hidden (hne : sh.levels ≠ []) … (hpos : pos.val ∈ M02.hidden ρ (j+1)) :
+        psi b cs x ρ (canon ρ y) j pos = 0          (unread cells are not simulated)
+  sim_eq_projectView [CharP F 2] (hreads : ∀ x ρ, ReadsWithin (M02.readList ρ) (verifier x ρ)) :
+        sim … x (ρ, y) = M02.projectView verifier x ρ
+                           (M02.answersOfHistory (M02.history ρ (psi b cs x ρ (canon ρ y))))
+  support_stmt : v ∈ support … x → v.1 = x
+  sim_chals_surjective x : Surjective (fun ρy => (sim … x ρy).2.1)
+  reachablePrefix_eq_univ x i h : reachablePrefix … x i h = Set.univ
+        (every challenge prefix is reachable at every statement: fresh, unconditioned challenges)
+
+------------------------------------------------------------------------------
+3. CARD ACCEPTANCE
+------------------------------------------------------------------------------
+  * No witness parameter / relation oracle: `sim`'s type is
+    CodeFam F → ConstraintSystem F p q → QueryFn F p q sh → (Fin p → F) → SimRand → SimView;
+    no `Fin q → F` argument and no `Sat` argument (FrozenCheck line 1 example).
+  * Finite nonempty coins: Fintype + Nonempty instances (generic and concrete GF8/shapeS2), card
+    formula |Chals|·|F|^simDim. Uniform via the contract's `prob`; no rejection sampling.
+  * Exact output type: the frozen `View` of the frozen IOP shape (FrozenCheck).
+  * Reachable-prefix support definitions: support/chalPrefix/reachablePrefix + reachablePrefix_eq_univ.
+  * Agreement with SPEC §7.4: sim = simSteps by rfl; Ψ is M02.psi (uniform core coordinates via
+    readY; verifier recomputation run/k'/σ2/z_q via frontRun/sigma1/muBatch/foldStep/switchKernel/
+    sigma2Next; G_a = enc(u_a)[q] − γz_q, G2 = enc2(u2)[x] − γW2[x], µ' = ⟨u_a,k'⟩+⟨u2,σ2⟩−γ·run,
+    equal to SPEC's `+` in characteristic 2); canonicalization = M02.canon (first occurrence wins).
+
+WITNESS-FREENESS: what is and is not claimed (G06 review M03 CONCERN).
+  By type, `sim` takes only public data (x, b, cs, verifier slot). The type alone does NOT exclude a
+  Psi computing a witness by search (the contract has no efficiency clause). Psi is NOT free here:
+  it is M02.psi, the explicit SPEC §7.4/§9 algebra. Audit.lean's syntactic check expands the values
+  of all 218 project definitions reachable from `sim` (528 constants reached) and reports:
+    (a) satisfiability predicate / decision procedure (`Sat`, `satDecidable`): NONE
+    (b) choice operators (Classical.choice/choose/epsilon/indefiniteDescription/arbitrary,
+        Exists.choose, Fintype.choose, Finset.choose) in code: NONE
+    (d) every enumeration (Finset.univ / Pi.instFintype) is over an index type `Fin n` or the PUBLIC
+        Boolean cube `Fin ℓ → Fin 2` (G06R2.mleEval / G06R2.rW: multilinear evaluation of public
+        matrices); none is over an F-valued function space (a witness space).
+  `sim` is a computable `def` (compiled). This is evidence of "no search", NOT a complexity proof:
+  the cost of the 2^ℓ-term public MLE sums and of the verifier slot is the B01/H02 audit item.
+  The check does not cover the free `verifier` slot (producer P01) nor Mathlib internals (generic
+  sums/matrix ops, not expanded).
+
+------------------------------------------------------------------------------
+Proof outline
+------------------------------------------------------------------------------
+target and sim_eq_steps are definitional. prob_chals: the event filter on Chals × SimCoins is
+(filter ev) ×ˢ univ, so the count is c·|SimCoins| over |Chals|·|SimCoins| with |SimCoins| > 0.
+sim_answers/sim_canon/coreOf_virtual/virtual_hidden/sim_eq_projectView are M02's psi_canon,
+canon_idem, coreOf_psi, psi_hidden (+ mem_hidden), simOf_eq_projectView. reachablePrefix_eq_univ
+extends a prefix with Seq.glue and arbitrary tails (nonempty challenge sets).
+
+------------------------------------------------------------------------------
+Validation
+------------------------------------------------------------------------------
+  lake build Bizook.Capstone.Work.M03          → Build completed successfully (3691 jobs);
+                                                 no warnings from M03.lean
+  lake env lean evidence/M03/FrozenCheck.lean  → exit 0; output = the two #check lines only
+  lake env lean evidence/M03/Audit.lean        → exit 0; 27 declarations:
+      26 [propext, Classical.choice, Quot.sound], 1 [propext, Quot.sound] (instNonemptySimCoins).
+      No sorryAx, no custom axiom, no native_decide. (Classical.choice enters through Mathlib
+      field/Fintype proofs and the Prop-valued Nonempty instances, not through sim's code: (b).)
+
+------------------------------------------------------------------------------
+Remaining assumptions (with producers)
+------------------------------------------------------------------------------
+  NONE for `target` (frozen M03.Target) and the structural lemmas.
+  Explicit premises (not assumptions of M03):
+   * sim_eq_projectView: ∀ x ρ, ReadsWithin (M02.readList ρ) (verifier x ρ) — producer P01 (reads).
+   * virtual_hidden: sh.levels ≠ [] — F04.levels_ne_nil for any Params.
+  Slots left free by design: `verifier` (P01), `b`/`cs` (instantiated as P.code / idx.denote in
+  M08/H00). Equality of the simulated and real views (the ZK theorem) is M07/M08, using M04/M05
+  (joint uniformity, PADHyps) and P04 (★).
+
+Source/model discrepancies: none. Notes:
+  * Frozen SimCoins lacks ρ; simulator coins are Chals × SimCoins (G05 X7), as frozen.
+  * SPEC §7.4 writes G_a = ⟨u_a,Bas⟩ + γz_q; M02.psi uses − (identical in characteristic 2; the
+    frozen target carries [CharP F 2]).
+
+Suggested imports for coordinator and newly enabled cards
+  Add Bizook.Capstone.Work.M03 to the Work aggregator after review.
+  Enabled: M04/M05 (dep M03) and M07/M08/H00 can name `Bizook.Capstone.M03.sim P.code idx.denote
+  verifier`, which is definitionally `G06R2.M03.simOf verifier (M02.psi P.code idx.denote) M02.canon`
+  (FrozenCheck shows M07.Target/M08.Target unfold to the statements about `sim` by rfl).
+  B01 maps §7.4 pseudocode to simSteps (one line per step).

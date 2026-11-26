@@ -1,0 +1,10 @@
+setup_s=0.986 m=32 profile=Secure log_inv_rate=1 merkle=blake3 fs=blake3 threads=1
+prove_fast run 0: wall 3.1391 s  process-cpu 3.0470 s  ratio 0.97
+prove_fast run 1: wall 2.1972 s  process-cpu 2.1912 s  ratio 1.00
+prove_fast run 2: wall 2.1602 s  process-cpu 2.1584 s  ratio 1.00
+prove_fast run 3: wall 2.1325 s  process-cpu 2.1272 s  ratio 1.00
+prove_fast run 4: wall 2.2065 s  process-cpu 2.1899 s  ratio 0.99
+MEDIAN prove_fast_s=2.1972 cpu_s=2.1899
+MEDIAN verify_s=0.0156
+MEDIAN serialize_s=0.00003 proof_bytes=650247
+TIMED-PATH MEDIANS total=6.2920 witness=0.5585 commit=2.9074 zerocheck=1.8553 lincheck=0.2751 open=0.7036

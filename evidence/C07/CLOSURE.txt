@@ -1,0 +1,164 @@
+C07 CLOSURE NOTE — Recover committed claims from arbitrary oracle words (explicit column decoder)
+Date 2026-11-20. Status: PROVED exactly against the frozen targets (pending coordinator integration).
+
+TASK / TARGET
+  C07.DC / C07.Target and RS.C07 P decCol (TargetsRev2.lean; card says rev 4; the file is now rev 5,
+  sha 3b2ba8f0…456c. Rev 5 only adds `Adm` premises to P02/P03/P04/M05/M07-adjacent targets;
+  C07.DC, C07.Target, RS.C07, ColDecoder, colDist, decAll, decSpec, rsFam, RSParams are byte-identical
+  to rev 4, checked by `diff evidence/G06/TargetsRev2.rev4.lean Bizook/Capstone/TargetsRev2.lean`).
+  Elaborated frozen signatures (FrozenCheck.out):
+    @G06R2.C07.DC : {F} → [Field F] → [DecidableEq F] → CodeFam F → (n : ℕ+) → (K : ℕ) → ℕ →
+                    ColDecoder F n K → Prop
+      := ∀ v z, colDist (enc b n K) v z ≤ e → decCol z = some v
+    @G06R2.C07.Target : {F} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q}
+                        (P : Params F p q) → ColDecoder F P.shape.level0.n P.shape.level0.K → Prop
+    @G06R2.RS.C07 : same binders, (P : RSParams F p q) → ColDecoder … → Prop
+    G06R2.ColDecoder : Type → ℕ+ → ℕ → Type
+
+FILES (only these written)
+  Bizook/Capstone/Work/C07.lean      module Bizook.Capstone.Work.C07, namespace Bizook.Capstone.C07
+                                     sha256 5fc1ead835ec8a44f12771f4c61cef720611989d64a539f72a8f6f913f212a76
+                                     imports Bizook.Capstone.Work.C02 (hence C01, C00, F04, TargetsRev2)
+                                     and ArkLib.Data.CodingTheory.BerlekampWelch.BerlekampWelch (DATA layer;
+                                     no OracleReduction, no z-lean InteractiveProtocol).
+  evidence/C07/FrozenCheck.lean(.out)  `example : <frozen target> := <theorem>` (by name, unfolded, H04 slot
+                                       family over Field128, slot pinned by rfl, FAIL/decSpec agreement)
+  evidence/C07/Audit.lean(.out)        #check + #print axioms of all 48 declarations (+ ArkLib decoder)
+  evidence/C07/Build.out, sha256.txt, CLOSURE.txt
+  No staged z-lean file. No edits to lakefile, manifest, aggregators, tasks.json, Interfaces*/Targets*,
+  other Work modules, .lake/packages or sibling z-lean.
+  Intended eventual repository: §1–2 (triCoeffs, novelCoeffs and both inverse lemmas) and §6
+  (solver-parametric BW) are protocol-neutral -> z-lean LinearCodes/NovelBasis resp. ArkLib-style
+  coding-theory candidates (not staged). §3–5 stay in Bizook.
+
+WHAT THE DECODER ACTUALLY IS (REVIEW C07 concern: "explicit" is not enforced by the slot type)
+  noncomputable def decColRS (P : RSParams F p q) : ColDecoder F P.shape.level0.n P.shape.level0.K :=
+    bwDecCol P.field.β P.shape.level0.n P.shape.level0.K P.shape.level0.rad
+  and, pinned by rfl (theorem decColRS_def, repeated in FrozenCheck):
+    decColRS P = fun z =>
+      match BerlekampWelch.decoder rad0 K0 (fun x : Fin n0 => domN β (log₂ n0) x) z with
+      | some f => if f.degree < K0 then some (triCoeffs (basis β (log₂ n0)) K0 f) else none
+      | none   => none
+  i.e. ArkLib Berlekamp–Welch at radius rad0, degree bound K0, on the frozen affine level-0 domain;
+  then the EXPLICIT degree check deg f < K0; then NovelCoefficients = triCoeffs: top-down
+  coefficient recovery in the degree-triangular novel basis (a_{K-1} := coeff_{K-1}(f) /
+  lc(basis_{K-1}); subtract; recurse) — structural recursion, no search, no Classical.choose.
+  It reads only the column word z (no relation, witness, challenge, coin). Matches SPEC v3.3 §7.3 /
+  G04_FINAL §3.3 table row `decCol z`. As a family `fun P => decColRS P` it has exactly H04's slot type
+  (FrozenCheck, with H04's classical DecidableEq Field128).
+
+NONCOMPUTABILITY — precise
+  (1) BerlekampWelch.decoder calls ArkLib `linsolve A b := if h : ∃ x, A *ᵥ x = b then
+      some (Classical.choose h) else none` (Sorries.lean; no sorry in it): a classical decision of
+      solvability of the BW linear system and a choice of ONE solution. This is not a search over the
+      relation or the witness.
+  (2) Mathlib `Polynomial` arithmetic (BW: solutionToE/Q, %, /, eval; ours: coeff, leadingCoeff, -, *,
+      degree) is noncomputable in Lean. Hence `bwDecCol`, `decColRS`, `novelCoeffs`, `triCoeffs` are
+      `noncomputable def`s even though they are explicit algorithms.
+  The VALUE is choice-independent: bwDecCol_eq_some_iff / bwDecCol_eq_none_iff characterize it
+  extensionally (some v ⇔ colDist(enc v, z) ≤ e; none ⇔ every v is farther than e).
+  Solver swap (PROVED small adapter, §6): `decoderWith solve` = ArkLib's decoder with the solver as a
+  parameter (`decoderWith (linsolve) = decoder` by rfl). For ANY `solve` meeting linsolve's two-sided
+  spec (`SolverSpec`: some x → A x = b; none → no solution), `decoderWith_eq_some` (completeness, from
+  ArkLib's public BerlekampWelchCondition_iff_Solution, Q'_div_E'_eq_p,
+  linsolve_always_some_berlekamp_welch) and `hammingDist_le_of_decoderWith_eq_some` (soundness, any
+  solver) hold, and at column level `bwDecColWith_dc` (C07.DC) / `bwDecColWith_sound`, with
+  `bwDecColWith (linsolve) = bwDecCol` by rfl. NOT claimed: a Lean-computable (#eval) decoder. That
+  needs, beyond a computable Gaussian-elimination solver with SolverSpec, computable polynomial
+  arithmetic (e.g. CompPoly) bridged to Mathlib Polynomial — not a small adapter, not done (D-4 OUT).
+  No runtime/complexity is asserted (B01 owns the paper cost; Gao O(n0²) per column there).
+
+EXACT DELIVERED TARGETS
+  theorem rs_c07 {F} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q} (P : RSParams F p q) :
+      G06R2.RS.C07 P (decColRS P)
+  theorem c07_target (same binders) (P : RSParams F p q) : G06R2.C07.Target P.toParams (decColRS P)
+  theorem bwDecCol_dc {F} [Field F] [DecidableEq F] [CharP F 2] (β : ℕ → F) (n : ℕ+) (K e : ℕ)
+      (hn : (n : ℕ) = 2 ^ Nat.log 2 n) (hO1 : ∀ j < Nat.log 2 n, (Wpoly β j).eval (β j) ≠ 0)
+      (hrad : 2 * e + K ≤ n) : G06R2.C07.DC (rsFam β) n K e (bwDecCol β n K e)
+    (generic RS form: any length 2^d, any K including 0, any radius in the BW regime; the RSParams
+    hypotheses discharge hn / hO1 / hrad: RSLevel e level0 (level0 ∈ levels from F04.level0_mem),
+    O1 from F04.rs_normalizers + C01.normalizers_below, 2·rad0 + K0 ≤ n0 from RSLevel.)
+  No hypothesis beyond the frozen binders on rs_c07 / c07_target.
+
+OTHER DECLARATIONS (namespace Bizook.Capstone.C07; full types in Audit.out)
+  §1 any field: triCoeffs, triCoeffs_succ (rfl unfolding), sum_mem_degreeLT,
+     triCoeffs_sum  : (∀ i < K, natDegree (b i) = i ∧ b i ≠ 0) → triCoeffs b K (Σ C(v i)·b i) = v
+     sum_triCoeffs  : same family, f.degree < K → Σ C(triCoeffs b K f i)·b i = f
+  §2 novelCoeffs β d K := triCoeffs (basis β d) K; basis_triangular (K ≤ 2^d, O1 below d);
+     novelCoeffs_msgPoly : novelCoeffs β d K (C01.msgPoly β d K v) = v      (G04 "new left inverse")
+     msgPoly_novelCoeffs : f.degree < K → C01.msgPoly β d K (novelCoeffs β d K f) = f
+  §3 generic, ANY code / ANY decoder: colDist_eq_hammingDist; dc_unique (DC ⇒ unique decoding at e, so
+     C07.Target is only satisfiable for codes uniquely decodable at rad0 — consistent with H00 taking
+     DC as a premise); colDist_le_of_close; decAll_of_close and decAll_of_decSpec_some (interleaved AGR
+     direction: decSpec y = some V ⇒ decAll decCol y = some V, for any DC decoder); close_of_decSpec_some;
+     close_one_iff; eq_decSpec_of_dc (DC + sound ⇒ decCol z = (decSpec b n K 1 e (fun x _ => z x)).map (·0)).
+  §4 colDom, bwDecCol, bwDecCol_eq_some_iff_decoder, enc_eq_eval_comp, colDom_injective (char 2),
+     bwDecCol_dc, bwDecCol_sound (needs only K ≤ 2^log n and O1), bwDecCol_eq_some_iff,
+     bwDecCol_eq_none_iff (FAIL ⇔ no message within e, arbitrary received word), bwDecCol_eq_decSpec.
+  §5 decColRS, decColRS_def (rfl), level0_rsLevel, level0_O1, rs_c07, c07_target, decColRS_eq_some_iff,
+     decColRS_eq_none_iff, decColRS_eq_decSpec (frozen analysis decoder, width 1, radius rad0),
+     decAll_decColRS_of_decSpec (interleaved, width m0).
+  §6 SolverSpec, decoderWith, decoderWith_linsolve (rfl), linsolve_spec,
+     hammingDist_le_of_decoderWith_eq_some, decoderWith_eq_some, bwDecColWith,
+     bwDecColWith_linsolve (rfl), bwDecColWith_eq_some_iff_decoder, bwDecColWith_dc, bwDecColWith_sound.
+
+REUSE (tier/revisions; nothing rederived)
+  ArkLib (pinned .lake/packages/Arklib rev 51a35e41…f812, DATA layer): BerlekampWelch.decoder,
+    decoder_eq_some (hyps 2e < n−k+1, k ≤ n, Injective ωs, natDegree p < k, Δ₀ ≤ e, NeZero n),
+    hammingDist_le_of_decoder_eq_some, linsolve/linsolve_some/linsolve_none, BerlekampWelchMatrix, Rhs,
+    solutionToE/Q, BerlekampWelchCondition_iff_Solution, Q'_div_E'_eq_p,
+    linsolve_always_some_berlekamp_welch. (G04_final/SourceAudit audited decoder_eq_some; here its
+    #print axioms = [propext, Classical.choice, Quot.sound], no sorryAx.)
+  Mathlib v4.35.0 (rev 56a00585…): hammingDist(_comm, _zero_right), degreeLT/mem_degreeLT,
+    degree_lt_iff_coeff_zero, natDegree_lt_iff_degree_lt, coeff_eq_zero_of_degree_lt/_natDegree_lt,
+    leadingCoeff_ne_zero, Fin.sum_univ_castSucc.
+  Local unmerged z-lean NovelBasis snapshot (Upstreaming/): basis_natDegree, basis_nonzero (degree
+    triangularity). Integrated: C01 (msgPoly, enc_rsFam_eq_eval, msgPoly_mem_degreeLT,
+    normalizers_below), C00 (domN_injOn), F04 (rs_normalizers, level0_mem), C02 (import base).
+  z-lean: nothing applicable (no RS decoder there). Reuse order respected: Mathlib → ArkLib → local.
+  Note: G04_FINAL suggested proving the left inverse from FFT.message_polynomial_injective +
+  prefix_span_degreeLT; the explicit triangular recursion needs only basis_natDegree/basis_nonzero and
+  also gives the right inverse.
+
+PROOF OUTLINE
+  For v, z with colDist(enc v, z) ≤ e: enc v = eval(msgPoly v) ∘ colDom (C01), so Δ₀(z, msgPoly v ∘
+  colDom) ≤ e; msgPoly v has degree < K (C01); colDom is injective (C00, char 2, O1, n = 2^log n);
+  2e + K ≤ n gives 2e < n−K+1 and K ≤ n. K > 0: ArkLib decoder_eq_some returns msgPoly v. K = 0: the
+  decoder's first branch (‖z‖₀ ≤ e) returns 0 = msgPoly v. The degree check passes and
+  novelCoeffs(msgPoly v) = v by the triangular left inverse. Soundness: BW's own distance check plus the
+  right inverse msgPoly(novelCoeffs f) = f for deg f < K. Left/right inverses: induction on K, peeling
+  the top coefficient (coeff_K of a degree-<K combination is 0; coeff_K(b_K) = lc ≠ 0).
+
+VALIDATION (run 2026-11-20 after the concurrent coordinator rebuild of rev-5 TargetsRev2/F04/C00–C02)
+  lake env lean Bizook/Capstone/Work/C07.lean     -> no output (no warnings/errors)
+  lake build Bizook.Capstone.Work.C07             -> "Build completed successfully (3696 jobs)" (Build.out);
+      only warning: Lake's generic notice that the file imports an ArkLib `module`-system file without
+      itself being a `module` (same situation as C01/C02's ArkLib ReedSolomon import).
+  lake env lean evidence/C07/FrozenCheck.lean     -> rc 0; only the four #check lines
+  lake env lean evidence/C07/Audit.lean           -> rc 0; 50/50 #print axioms
+  grep sorry/admit/axiom/native_decide in C07.lean -> none (Classical.choose appears only in comments)
+
+AXIOMS (transitive): all 48 C07 declarations and ArkLib decoder / decoder_eq_some:
+  [propext, Classical.choice, Quot.sound]. No sorryAx, no custom axiom.
+
+REMAINING ASSUMPTIONS: NONE for RS.C07 and C07.Target at P.toParams (only the frozen binders
+  {F} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q} (P : RSParams F p q)).
+  bwDecCol_dc's explicit hypotheses (n = 2^log n, O1, 2e+K ≤ n) are discharged for every RSParams.
+
+SOURCE/MODEL DISCREPANCIES / OBSTRUCTIONS
+  * None for the frozen targets: true and non-vacuous; the decoder is total on arbitrary words.
+  * C07.Target for an ARBITRARY `P : Params` is not universally producible (dc_unique: DC forces unique
+    decoding; e.g. the zero code of `paramsGeneric` is not U). This is by design: H00/S06/I04/I06 take
+    C07.DC as a premise, discharged at the RS instance by RS.C07 (this card). No generic explicit decoder
+    exists for an abstract CodeFam, and Classical.choose search was not used.
+  * The card's broader goal text (source linkage / wpart, common-agreement check) is outside the frozen
+    C07.DC statement: wpart is G04 WpartDP/O11, the agreement check and E_B = decSpec.elim are I04.agree.
+    This file supplies I04's decoder-side inputs (decAll_of_decSpec_some, decAll_decColRS_of_decSpec,
+    eq_decSpec_of_dc) but does not prove I04.
+  * D-4 (computable adapter) remains a user/policy item; see NONCOMPUTABILITY.
+
+SUGGESTED IMPORTS / NEWLY ENABLED
+  Add Bizook.Capstone.Work.C07 to the Work aggregator (coordinator). Slot `decCol` := decColRS (H04 family
+  `fun P => decColRS P`); DC premise of H00/S06/I04/I06 at the RS instance := rs_c07 / c07_target.
+  Enables I04 (deps G06, I02, C07) — use decAll_of_decSpec_some + G04 extractCore_eq_anaDec route;
+  H04's internal DC discharge; B01/H02 audit of "explicit" via decColRS_def.

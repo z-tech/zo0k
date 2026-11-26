@@ -1,0 +1,130 @@
+bizook3 full-size benchmark, Apple M1 Pro, one thread, 2026-11-18 01:01, rustc 1.100.0-nightly, load: 6.48 5.72 5.71
+command: cargo run --offline --release --example bench -- 5   (three consecutive runs)
+--- run 1
+backend: aarch64 PMULL + SHA-2 instructions
+statement: n=80724 triples=138 (squarings 120, general 18) members=64 target_bits=110
+stage 0: columns=16 (8 witness + 8 mask) L0=10240 P0=150 coefficients/column=10390 D0=2^16=65536 rate=0.15854 queries t0=141
+stage 1: columns=16 L1=650 D1=2^13=8192 rate=0.07935 queries t1=125
+trial=0 (warmup) commit_ms=23.749 prove_ms=4.919 verify_ms=1.911 bytes=151876
+trial=1 commit_ms=20.548 prove_ms=4.369 verify_ms=1.827 bytes=151876
+trial=2 commit_ms=20.021 prove_ms=4.203 verify_ms=1.841 bytes=151876
+trial=3 commit_ms=20.667 prove_ms=4.245 verify_ms=1.852 bytes=151876
+trial=4 commit_ms=20.298 prove_ms=4.152 verify_ms=1.831 bytes=151876
+trial=5 commit_ms=20.227 prove_ms=4.056 verify_ms=1.837 bytes=151876
+MEDIAN trials=5 commit_ms=20.298 prove_ms=4.203 commit_prove_ms=24.501 verify_ms=1.837 proof_bytes=151876
+proof sections:
+  magic                         4
+  product responses           304
+  mask inner product           16
+  stage-0 sumcheck             96
+  stage-1 root                 32
+  stage-0 cap                4096
+  stage-0 queries           76704
+  stage-1 sumcheck            128
+  final vector              10400
+  stage-1 cap                4096
+  stage-1 queries           56000
+--- run 2
+backend: aarch64 PMULL + SHA-2 instructions
+statement: n=80724 triples=138 (squarings 120, general 18) members=64 target_bits=110
+stage 0: columns=16 (8 witness + 8 mask) L0=10240 P0=150 coefficients/column=10390 D0=2^16=65536 rate=0.15854 queries t0=141
+stage 1: columns=16 L1=650 D1=2^13=8192 rate=0.07935 queries t1=125
+trial=0 (warmup) commit_ms=22.715 prove_ms=4.846 verify_ms=1.846 bytes=151876
+trial=1 commit_ms=21.005 prove_ms=4.244 verify_ms=1.864 bytes=151876
+trial=2 commit_ms=20.859 prove_ms=4.141 verify_ms=1.843 bytes=151876
+trial=3 commit_ms=20.490 prove_ms=4.105 verify_ms=1.845 bytes=151876
+trial=4 commit_ms=21.155 prove_ms=4.169 verify_ms=1.818 bytes=151876
+trial=5 commit_ms=20.842 prove_ms=4.072 verify_ms=1.883 bytes=151876
+MEDIAN trials=5 commit_ms=20.859 prove_ms=4.141 commit_prove_ms=25.001 verify_ms=1.845 proof_bytes=151876
+proof sections:
+  magic                         4
+  product responses           304
+  mask inner product           16
+  stage-0 sumcheck             96
+  stage-1 root                 32
+  stage-0 cap                4096
+  stage-0 queries           76704
+  stage-1 sumcheck            128
+  final vector              10400
+  stage-1 cap                4096
+  stage-1 queries           56000
+--- run 3
+backend: aarch64 PMULL + SHA-2 instructions
+statement: n=80724 triples=138 (squarings 120, general 18) members=64 target_bits=110
+stage 0: columns=16 (8 witness + 8 mask) L0=10240 P0=150 coefficients/column=10390 D0=2^16=65536 rate=0.15854 queries t0=141
+stage 1: columns=16 L1=650 D1=2^13=8192 rate=0.07935 queries t1=125
+trial=0 (warmup) commit_ms=22.931 prove_ms=4.785 verify_ms=1.886 bytes=151876
+trial=1 commit_ms=20.998 prove_ms=4.246 verify_ms=1.778 bytes=151876
+trial=2 commit_ms=20.877 prove_ms=4.100 verify_ms=1.843 bytes=151876
+trial=3 commit_ms=20.910 prove_ms=4.089 verify_ms=1.829 bytes=151876
+trial=4 commit_ms=20.869 prove_ms=4.089 verify_ms=1.839 bytes=151876
+trial=5 commit_ms=20.808 prove_ms=4.111 verify_ms=1.842 bytes=151876
+MEDIAN trials=5 commit_ms=20.877 prove_ms=4.100 commit_prove_ms=24.976 verify_ms=1.839 proof_bytes=151876
+proof sections:
+  magic                         4
+  product responses           304
+  mask inner product           16
+  stage-0 sumcheck             96
+  stage-1 root                 32
+  stage-0 cap                4096
+  stage-0 queries           76704
+  stage-1 sumcheck            128
+  final vector              10400
+  stage-1 cap                4096
+  stage-1 queries           56000
+
+--- stage timings: cargo run --offline --release --example stages
+randomness: 8*(m0+p0)+19 field elements         1.041 ms (best of 7)
+allocate + zero 16 x 2^16 matrix                0.271 ms (best of 7)
+encode 16 columns (10,390 -> 65,536)            8.306 ms (best of 7)
+hash 65,536 rows of 16 values                   8.071 ms (best of 7)
+Merkle tree above the leaves                    2.738 ms (best of 7)
+hash the public form (1.29 MB)                  0.599 ms (best of 7)
+basis values point by point, 141 x 10,390       1.973 ms (best of 7)
+same sum by the transposed transform            0.356 ms (best of 7)
+dot product, 83,120 terms                       0.053 ms (best of 7)
+stage-1 encode 16 columns (650 -> 8,192)        0.756 ms (best of 7)
+stage-1 rows + tree                             1.250 ms (best of 7)
+
+--- 128-bit round target for reference: BZ3_SEC=128 bench 5
+stage 0: columns=16 (8 witness + 8 mask) L0=10240 P0=172 coefficients/column=10412 D0=2^16=65536 rate=0.15887 queries t0=164
+stage 1: columns=16 L1=651 D1=2^13=8192 rate=0.07947 queries t1=145
+MEDIAN trials=5 commit_ms=20.956 prove_ms=4.105 commit_prove_ms=25.062 verify_ms=1.914 proof_bytes=173364
+  stage-0 sumcheck             96
+  stage-1 root                 32
+  stage-0 cap                4096
+  stage-0 queries           89216
+  stage-1 sumcheck            128
+  stage-1 cap                4096
+  stage-1 queries           64960
+
+--- tests: cargo test --offline --release
+test field::tests::dot_products_and_subfield ... ok
+test sha::tests::batched_hash_equals_plain_sha256 ... ok
+test code::tests::transform_matches_direct_evaluation ... ok
+test code::tests::basis_structure_used_by_the_padding_argument ... ok
+test field::tests::multiplication_matches_reference_and_field_laws ... ok
+test sha::tests::generator_is_a_forward_stream ... ok
+test merkle::tests::open_and_verify_every_shape ... ok
+test code::tests::transposed_accumulation_matches_point_by_point ... ok
+test tests::honest_prover_refuses_invalid_witnesses ... ok
+test tests::layout_rules_and_full_size_parameters ... ok
+test tests::c_interface_roundtrip_and_misuse ... ok
+test tests::rejects_changed_public_statement ... ok
+test tests::rejects_false_general_product ... ok
+test tests::rejects_false_linear_claim ... ok
+test tests::rejects_false_squaring ... ok
+test tests::commitments_and_proofs_use_fresh_randomness ... ok
+test code::tests::pad_coefficients_mask_any_set_of_queried_symbols ... ok
+test tests::rejects_spliced_sections_from_another_valid_proof ... ok
+test tests::rejects_member_outside_subfield ... ok
+test tests::rejects_commitment_far_from_the_code ... ok
+test tests::accepts_valid_openings_of_several_shapes ... ok
+test tests::accepts_many_random_shapes ... ok
+test tests::rejects_modified_truncated_and_extended_proofs ... ok
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+--- C interface: examples/smoke.c linked against libbizook3.a
+security_bits=110 proof_bytes=105124 accept=1 wrong_context=0 wrong_target=0 reuse=-1 (commitment already opened)
+libbizook3.a sha256 66054854ccff499b747172ed3a80324cf1bea4038bcac9358c16686a9c04ed86

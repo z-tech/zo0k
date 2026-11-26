@@ -1,0 +1,124 @@
+P05 CLOSURE — Construct named data-only Bizook model
+=====================================================
+Date: 2026-11-20. Worker: P05 (Bizook Lean proof swarm). Target revision: TargetsRev2.lean rev 6
+(sha256 2c5ab69d…, see sha256.txt).
+
+Task ID and status
+------------------
+P05: PROVED (definition card + its frozen target), integrated pending coordinator.
+The frozen `G06R2.P05.Target P idx prover verifier κ model := model = mkModel P idx prover verifier κ`
+holds by `rfl` for the named model at prover := P00, verifier := P01, κ := V02a declared ledger.
+No security conclusion is assumed, stated as a field, or proved here.
+
+Files changed (only these)
+--------------------------
+Bizook/Capstone/Work/P05.lean   (new; namespace Bizook.Capstone.P05; eventual repo: Bizook)
+evidence/P05/CLOSURE.txt, Audit.lean(.out), FrozenCheck.lean(.out), Build.out, sha256.txt
+No edits to lakefile, manifest, aggregators, tasks.json, Interfaces*/Targets* or other Work files.
+Imports: Bizook.Capstone.Work.P04 (brings P03/P02/P01/P00/M02/R00/V00/I02/I03/F04 and TargetsRev2),
+Bizook.Capstone.Work.M03 (named simulator `sim`), Bizook.Capstone.Work.V02a (declared ledger).
+
+Exact delivered names and types (F : Type, [Field F] [Fintype F] [DecidableEq F] [CharP F 2], {p q})
+------------------------------------------------------------------------------------------------
+Named slots (abbrevs):
+  bizookProver   P idx      : ProverFn F p q P.shape := P00.prover P.code idx.denote
+  bizookVerifier P idx      : QueryFn  F p q P.shape := P01.verifier P.code idx.denote
+  bizookLedgerCA P ca ca2   : Ledger F p := V02a.declaredLedger ca ca2 q P.shape
+  bizookLedger   P mode     : Ledger F p := bizookLedgerCA P (caOf mode) P.shape.aux.n2   (H04's κ)
+  bizookIOP      P idx      : IOPType F p q P.shape := mkIOP (bizookProver P idx) (bizookVerifier P idx)
+  bizookSim      P idx      := M03.sim P.code idx.denote (bizookVerifier P idx)   (= simOf V (M02.psi) M02.canon)
+  bizookChain    P idx      : ClaimFamily F p q P.shape := R00.chain idx.denote P.code (bizookVerifier P idx)
+THE NAMED MODEL (defs, data only):
+  bizookModelCA (P : Params F p q) (idx : SparseIndex F p q) (ca : CACounts) (ca2 : ℕ) :
+      Bizook.Capstone.Generic.Candidate F idx.denote
+    := mkModel P idx (bizookProver P idx) (bizookVerifier P idx) (bizookLedgerCA P ca ca2)
+  bizookModel (P : Params F p q) (idx : SparseIndex F p q) (mode : G4Mode) :
+      Bizook.Capstone.Generic.Candidate F idx.denote
+    := bizookModelCA P idx (caOf mode) P.shape.aux.n2
+  bizookModel128 (P : RSParams Field128 p q) idx mode := bizookModel P.toParams idx mode   (GF128 instance)
+
+Frozen target and model equations (all `rfl`):
+  target    P idx mode : G06R2.P05.Target P idx (P00.prover P.code idx.denote) (P01.verifier P.code idx.denote)
+                           (V02a.declaredLedger (caOf mode) P.shape.aux.n2 q P.shape) (bizookModel P idx mode)
+  targetCA  P idx ca ca2 : same with ledger V02a.declaredLedger ca ca2 q P.shape, model bizookModelCA
+  target128 P idx mode : same for the GF(2^128) instance (RSParams.toParams)
+  bizookModel_eq / bizookModelCA_eq / bizookModel128_eq : = mkModel … (G06R2.declaredLedger …)
+  bizookModel_eq_CA : bizookModel P idx mode = bizookModelCA P idx (caOf mode) n2
+Structural facts:
+  protocol_eq (protocol = mkIOP P00.prover P01.verifier), rounds_eq (= roundsOf p q P.shape), rounds_pos,
+  prover_eq, verifier_eq, len_eq, Rand_eq, Coins_eq (interface types),
+  coinsFinite_eq (= P00.coinsFinite F p q P.shape), coinsNonempty (P00), card_coins
+  (|Coins| = |F|^P00.coinDim p q P.shape), card_coins_pos, randomFinite_eq, randomNonempty,
+  relationDecidable_eq (= satDecidable idx.denote),
+  knowledgeError_eq (= V02a.declaredLedger), decl (V02.decl holds), privacyError_eq (= fun _ => 0),
+  queries_eq (= Interfaces.queries), bounds_eq (= V02a.declaredBounds), knowledgeBudget_eq,
+  privacyBudget_eq (= 0), budgets_eq.
+Dependence: protocol_indep_ledger, protocol_indep_mode (protocol depends on (P, idx) only),
+  bounds_indep_idx, budgets_indep_idx (ledger/budgets independent of idx), knowledgeError_stmt_indep.
+Re-exported PROVED non-security facts at the named model:
+  queriesFor P idx ca ca2 : Generic.Targets.queriesFor (bizookModelCA P idx ca ca2)   (P01.queriesFor_verifier; V00)
+  v01 P idx mode          : G06R2.V01.Target P idx (bizookProver P idx) (bizookVerifier P idx) (bizookLedger P mode)
+  p04 P idx               : G06R2.P04.Target idx.denote (bizookProver…) (bizookVerifier…) (P01.decisionCore…)
+                             (M02.obsOf …) (M02.psi …)    (P04.target_params; Adm discharged by P.adm)
+  verifier_nonconst       : the model's verifier accepts some and rejects some proof sequence, every x, ρ (P01)
+Slot ties (Iff.rfl; downstream targets at the named slots are statements about ONE object):
+  s01_iff, v03_iff, s06_iff (with bizookChain), m08_iff (with M02.psi/M02.canon, bizookSim),
+  h00_iff : H00.Target P idx decCol bizookProver bizookVerifier bizookChain (M02.psi …) M02.canon ca ca2 ↔
+            (CodeHyps → C07.DC … decCol → V03.budgetHyp ca ca2 P →
+              capstoneFor (bizookModelCA P idx ca ca2) ∧ S06.Target … ∧ privacyWithFor (bizookModelCA …) _ (bizookSim P idx))
+  h00_capstone_mode : at (caOf mode, n2), H00 + premises ⇒ capstoneFor (bizookModel P idx mode).
+  The decoder `decCol` stays a C07 slot argument (not fixed here).
+
+Reuse
+-----
+No new mathematics; reuses integrated P00 (prover, coins), P01 (verifier, query bound, non-vacuity),
+P04 (conformance), M02/M03 (Psi, canon, sim), R00 (chain), V02a (declared ledger/bounds). No Mathlib
+or z-lean/ArkLib theorem needed beyond what those import.
+
+Validation commands and results
+-------------------------------
+lake build Bizook.Capstone.Work.P05           -> Build completed successfully (3708 jobs); P05 9.0s
+                                                 (only upstream deprecation warnings in P03; Build.out)
+lake env lean evidence/P05/Audit.lean         -> exit 0 (Audit.out)
+lake env lean evidence/P05/FrozenCheck.lean   -> exit 0 (FrozenCheck.out): `#check @G06R2.mkModel`,
+   `#check @G06R2.P05.Target`, examples: P05.Target at P00/P01/V02a slots; rfl against frozen mkModel and
+   frozen declaredLedger; generic CA form; protocol/rounds/privacy 0/queries/ledger/budget equations;
+   coinsFinite = P00 instance; coins nonempty; H00 slot tie; V01 query bound at the named model.
+Note: a first version proved bounds/budgets idx-independence by a direct cross-idx `rfl`; the kernel
+timed out (deterministic timeout); replaced by transitivity through the per-idx `rfl` equations.
+
+Transitive #print axioms
+------------------------
+All 31 audited declarations (Audit.out): [propext, Classical.choice, Quot.sound]. No sorryAx, no custom
+axiom, no native_decide (Lean.ofReduceBool absent).
+
+Remaining assumptions
+---------------------
+NONE for P05 (the target is an equation, proved by rfl). The model carries NO security content; its
+security is H00 (S01 completeness, S06 KS, M08 HVZK, V03 budgets) under CodeHyps (C03/C06/RS.discharge),
+C07.DC (C07) and V03.budgetHyp (V04). Ledger nonnegativity / justification remain V02/V03.
+
+Source/model discrepancy (outside P05's target; for the coordinator) — H04 slot families
+------------------------------------------------------------------------------------------
+G06R2.RS.H04.Target takes slot families `prover : ∀ {p q} (P : RSParams Field128 p q), ProverFn …`
+and `verifier : ∀ {p q} (P : RSParams …), QueryFn …` that are NOT indexed by `idx`, then quantifies
+`∀ idx`. The integrated honest prover/verifier (P00.prover b cs, P01.verifier b cs) depend on
+cs = idx.denote, so the named GF128 model `bizookModel128 P idx mode` (= mkModel P.toParams idx
+(P00.prover … idx.denote) (P01.verifier … idx.denote) κ) CANNOT be supplied to H04's slots.
+Lean witness: `h04_protocol_indep_idx` — at any H04 slots the model's protocol is identical for all idx.
+Paper argument that H04 is then FALSE for every slot choice once its premises are inhabited at some
+p ≥ 1 (e.g. rsParams20 at p = 64 once RS.V04profile discharges V03.budgetHyp): take idx_triv = no
+constraints (Sat for all x, w) and idx_bad with one row A = B = e(row 0, public 0, 1), C = 0, so
+Sat ⇔ x_0^2 = 0; at x with x_0 = 1 it is unsatisfiable. Both models share ONE IOP. Completeness for
+idx_triv makes the honest prover accept x with probability 1. RBR knowledge soundness for idx_bad (the
+contract's `full` field: state 0 at round k ⇒ reject) with that prover as malicious strategy gives
+Pr[accept] ≤ Σ_r κ_r(x) ≤ knowledgeBudget = 2^-100 < 1 (BoundsValid). Contradiction.
+Suggested fix (coordinator): index H04's slot families by `idx` (e.g. `prover : ∀ {p q} (P) (idx :
+SparseIndex Field128 p q), ProverFn …`) or fix them to the P00/P01 slots, i.e. conclude about
+`P05.bizookModel128 P idx mode`. Not a Lean refutation; no frozen file was edited.
+
+Suggested imports / newly enabled
+---------------------------------
+Import Bizook.Capstone.Work.P05 in S01, S06, M08, V01, V03, H00 (and H04 after the slot fix); use
+`P05.bizookModel P idx mode` / `bizookModelCA P idx ca ca2` and the `*_iff` lemmas to bind their slot
+arguments to the one named model. V01 is already discharged at the named model (`P05.v01`).

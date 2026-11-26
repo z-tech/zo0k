@@ -1,0 +1,6 @@
+'CodingTheory.rs_mcaError_le_in_johnson_range' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CodingTheory.rs_mcaError_le_johnsonExceptionCount' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ProximityGap.mcaError_interleaved_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ProximityGap.RS_correlatedAgreement_affineLines' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CodingTheory.lambda_interleaved_le_of_le_johnson' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CodingTheory.johnson_bound_lambda_le_ell' depends on axioms: [propext, Classical.choice, Quot.sound]

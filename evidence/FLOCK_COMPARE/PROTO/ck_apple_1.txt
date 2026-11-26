@@ -1,0 +1,8 @@
+CK1 tight witness generation, 262144 blocks, threads=1: median 0.2319 s (min 0.2277), 352 MiB z, a/b/c live 326 MiB each
+        2.26 real         1.85 user         0.19 sys
+CK2 zero-check, 262144 blocks (m=32), useful_bits 10432, threads=1: median 0.9906 s (min 0.9458); verifier ACCEPTS; claim eq true
+        9.41 real         8.01 user         1.00 sys
+CK3 level-0 commit, n0=2^20 (44 lanes, 1048576 leaves of 768 B), zk=true, threads=1: gather 0.0376 | NTT(32+8+4) 0.3294 | leaf assembly 0.0346 | salts 0.0237 | Merkle tree 0.4414 | TOTAL 0.8820 s (median of 7)
+        7.40 real         6.90 user         0.16 sys
+CK3 level-0 commit, n0=2^20 (44 lanes, 1048576 leaves of 704 B), zk=false, threads=1: gather 0.0468 | NTT(32+8+4) 0.3856 | leaf assembly 0.0327 | salts 0.0000 | Merkle tree 0.4037 | TOTAL 0.8667 s (median of 7)
+        7.14 real         6.89 user         0.21 sys

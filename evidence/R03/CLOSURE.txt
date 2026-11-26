@@ -1,0 +1,107 @@
+R03 CLOSURE — Identify chosen sumcheck polynomials and degree
+=============================================================
+Date: 2026-11-20. Worker: R03 (Bizook Lean proof swarm).
+
+Task ID and status
+------------------
+R03: PROVED (frozen target G06R2.R03.Target, rev 3), integration pending coordinator.
+No premise beyond the frozen target's own binders ([Field F] [CharP F 2]; sumQ's `1 ≤ ℓ`).
+
+Files changed (only these)
+--------------------------
+Bizook/Capstone/Work/R03.lean          (new; namespace Bizook.Capstone.R03)
+evidence/R03/CLOSURE.txt, Audit.lean(.out), FrozenCheck.lean(.out), Build.out, sha256.txt
+No staged z-lean file. No edits to lakefile, manifest, aggregators, tasks.json,
+Interfaces*/Targets* files or other Work modules.
+
+Frozen inputs (sha256 in sha256.txt)
+------------------------------------
+Bizook/Capstone/TargetsRev2.lean    eeca6fd4b6a67994ac0ff8b1ce6d8ecc32af500a38b795b0818e0dd22bd2b32a
+Bizook/Capstone/InterfacesRev2.lean 507838dd9d5c3faf597575fe291203e4b9abccd2d67fedc254a6bdb3dcd8c2f4
+Bizook/Capstone/Work/M01.lean       902586003db2fc0a211a27d420e92d3223b19ceddf36b0c04bc828a4a37db4b6 (integrated, imported)
+(Note: R00's CLOSURE recorded TargetsRev2 = 20d54df2…; the current file differs. R03's section
+`namespace R03` (sumQ/degree3/partialSum/Target) is the rev-3 text checked here.)
+
+Frozen target (exact)
+---------------------
+G06R2.R03.Target : {F : Type} → [Field F] → [CharP F 2] → Prop  :=  sumQ ∧ degree3 ∧ partialSum
+  sumQ      [CharP F 2]: ∀ ℓ ≥ 1, ε τ α az bz cz M,
+              frontSumAfter (Qfront ℓ ε τ az bz cz M) α 0 = ε·mleEval (az·bz + cz) τ + frontObsMu ℓ M
+  degree3   (any field): ∀ ℓ ε τ az bz cz M α j, ∃ c : Fin 4 → F, ∀ Y,
+              frontSumAfter (Qfront …) (α[j ↦ Y]) (j+1) = Σ_{e<4} c_e Y^e
+  partialSum (any field, any G): h_j(0) + h_j(1) = frontSumAfter G α j
+
+Delivered names and types (Bizook.Capstone.R03; full output in Audit.out)
+------------------------------------------------------------------------
+target       : ∀ {F} [Field F] [CharP F 2], G06R2.R03.Target
+sumQ         : ∀ {F} [Field F] [CharP F 2], G06R2.R03.sumQ
+degree3      : ∀ {F} [Field F], G06R2.R03.degree3            (no characteristic premise)
+partialSum   : ∀ {F} [Field F], G06R2.R03.partialSum         (no characteristic premise)
+round_poly   : ∀ ℓ ε τ az bz cz M α j, ∃ p : Polynomial F, p.natDegree ≤ 3 ∧
+                 ∀ Y, frontSumAfter (Qfront ℓ ε τ az bz cz M) (α[j↦Y]) (j+1) = p.eval Y
+               (explicit Mathlib polynomial; Schwartz–Zippel-ready input for R06)
+qfront_deg3  : for any line P : F → Fin ℓ → F whose coordinate i has degree [i = j],
+               Deg 3 (Y ↦ Qfront ℓ ε τ az bz cz M (P Y))
+sum_frontMask [CharP F 2] (ℓ ≥ 1): frontSumAfter (frontMask ℓ M) α 0 = frontObsMu ℓ M
+helpers      : frontSumAfter_add, frontSumAfter_zero, bit_eq_bit, eqPoly_bits, mleEval_bits,
+               eqPoly_comm, sum_eq_mleEval_comm, Deg (+ const/id/mono/add/sub/mul/const_mul/pow/
+               sum/prod/ite/coeffs3), lineDeg, sum_lineDeg, eqPoly_deg1, mleEval_deg1,
+               frontMask_deg3, line_deg, sum_split_bit.
+
+Coverage of the acceptance criteria
+-----------------------------------
+* ACTUAL polynomial: all statements are about the frozen `Qfront` / `frontMask` / `mleEval` /
+  `eqPoly` / `frontSumAfter`, not an abstract polynomial.
+* Any decoded data: az bz cz and the coin vector M are universally quantified (honest or not).
+* Every prefix including zero: α is arbitrary; `partialSum`/`degree3` hold for every j and α.
+* Characteristic two: explicit `[CharP F 2]` on sumQ/target. It is necessary for sumQ (tail coin
+  appears 2^ℓ times; REVIEW.md §D5 counterexample ℓ = 1 over ZMod 3). degree3/partialSum are
+  proved over every field.
+* Degree ledger: eq(τ,·) degree 1 in X_j, each MLE degree 1, Ãz·B̃z + C̃z degree 2, product 3;
+  frontMask: own summand cubic s_j(X_j) (suffix product free of X_j), earlier summands linear
+  (X_j occurs once in their suffix product), later summands constant.
+* Fold stage degree ≤ 2 is NOT part of the frozen R03.Target (it has no fold clause); the fold
+  round identities are R04.fold / R05.fold / R06.foldRoot. Not addressed here.
+
+Reuse tier and choice
+---------------------
+Tier 1 Mathlib: Polynomial (natDegree_add_le_of_degree_le, natDegree_sub_le_of_le,
+  natDegree_mul_le, natDegree_C_mul_le, natDegree_pow_le, natDegree_sum_le_of_forall_le,
+  natDegree_prod_le, eval_eq_sum_range', eval_finsetSum, eval_prod), Finset.prod_boole,
+  Finset.sum_nbij', Finset.sum_ite_eq'.
+Integrated Bizook M01 (itself a verbatim copy of staged z-lean LinearCodes/Algebraic/
+  SuffixMaskCube.lean): Generic.cube_sufMask (prefix length 0), sum_bitFin2, frontS, frontS_zero.
+z-lean sumcheck degree lemmas (SumcheckProtocol/Properties/Lemmas/Degree.lean etc.) are over
+  CompPoly CMvPolynomial; the frozen definitions are function-level, so a bridge would cost more
+  than the ~60-line Mathlib Polynomial ledger. Not imported (no InteractiveProtocol, no ArkLib
+  protocol layer). ArkLib not needed.
+
+Commands and results
+--------------------
+lake env lean Bizook/Capstone/Work/R03.lean          -> no errors, no warnings
+lake build Bizook.Capstone.Work.R03                  -> Build completed successfully (3688 jobs) [Build.out]
+lake env lean evidence/R03/FrozenCheck.lean          -> exit 0, empty output [FrozenCheck.out]
+lake env lean evidence/R03/Audit.lean                -> exit 0 [Audit.out]
+grep sorry|admit|axiom|native_decide Work/R03.lean   -> only the docstring sentence "No `sorry`, …"
+
+Axioms
+------
+All 32 audited declarations (incl. target, sumQ, degree3, partialSum, round_poly):
+[propext, Classical.choice, Quot.sound]. No sorryAx, no custom axioms.
+
+FrozenCheck contents
+--------------------
+`example : G06R2.R03.Target (F := F) := Bizook.Capstone.R03.target` under [Field F] [CharP F 2];
+each of sumQ/degree3/partialSum both by name and with the frozen body restated by hand; the
+elaborated form `∀ {F} [Field F] [CharP F 2], R03.Target`; GF(2^128) instance
+(`Bizook.Capstone.Field128`); an instantiated ℓ = 1 ZMod 2 sum identity (non-vacuity).
+
+Remaining assumptions / producers
+---------------------------------
+None. (Consumers: R06 needs `degree3` — `round_poly` gives the Polynomial form directly — and
+R04/R07 use `partialSum`/`sumQ`.)
+
+Importers
+---------
+None yet (no module imports Bizook.Capstone.Work.R03). Imports: Bizook.Capstone.TargetsRev2,
+Bizook.Capstone.Work.M01.

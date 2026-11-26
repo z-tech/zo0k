@@ -1,0 +1,202 @@
+R06 CLOSURE — Actual sumcheck round certificates (ε, α_j, fold close case)
+==========================================================================
+Date: 2026-11-20. Worker: R06 (Bizook Lean proof swarm).
+
+Task ID and status
+------------------
+R06: PROVED against the FROZEN target G06R2.R06.Target, TargetsRev2 REV 4; integration pending
+coordinator. No premise beyond the frozen binders. Frozen target unchanged.
+Target review (REVIEW.md D5 refuted rev-2 R06 over ZMod 5): rev 4 carries [CharP F 2] on
+alpha/foldRoot/Target; with it the target is TRUE (proved here for every finite char-2 field).
+Not vacuous: premises are satisfiable (FrozenCheck: res̃(bits b₀) = 1 for cz ≡ 1) and the ε bound
+is attained exactly (prob_eps_eq: probability = 1/|F|, zero challenge counted).
+
+Files changed (only these)
+--------------------------
+Bizook/Capstone/Work/R06.lean   (new; namespaces Bizook.Capstone.R06{,.RoundAgreement}; repo: Bizook)
+evidence/R06/CLOSURE.txt, Audit.lean(.out), FrozenCheck.lean(.out, empty = success), Build.out
+Staged z-lean (UNCOMMITTED, distinct new path, no other edits):
+  /private/tmp/bizook-swarm/z-lean-work/Upstream/Probability/RoundAgreement.lean
+  branch z-tech/generic-probability @ ca82f9e; namespace RoundAgreement; imports
+  Upstream.Probability.FiberConditioning only (+ Mathlib through it). `lake env lean` exit 0.
+  VERBATIM equal to the R06.lean `RoundAgreement` section after the namespace substitution
+  (Bizook.Capstone.R06.RoundAgreement → RoundAgreement, Bizook.Capstone.I01.FiberConditioning →
+  FiberConditioning), checked by script. Umbrella `Upstream.lean` NOT edited (coordinator: add
+  `import Upstream.Probability.RoundAgreement`). The untracked SuffixMaskCube.lean and
+  SchwartzZippelFiber.lean there belong to other workers (untouched).
+No edits to lakefile, manifest, aggregators, tasks.json, Interfaces*/Targets*, or other Work modules.
+
+Inputs / outputs (sha256)
+-------------------------
+Bizook/Capstone/TargetsRev2.lean (rev 4)  c2f507716d4589a785acaf4b46a5349d84edbf7087557429e82552bd222bafcc
+Bizook/Capstone/InterfacesRev2.lean       507838dd9d5c3faf597575fe291203e4b9abccd2d67fedc254a6bdb3dcd8c2f4
+Bizook/Capstone/Work/R03.lean (unchanged) 6e6cd0f52db3e20acabf0159ee40bf39896e9cab2a0a12f9e356b7012d07dd9a
+Bizook/Capstone/Work/R04.lean (unchanged) c884f8a6b7282abf14469930322df283688f8c8156e6056201d2df11036e6d19
+Bizook/Capstone/Work/R05.lean (unchanged) efcefa45ff1040c67a18ba9dbee2efed6ae1597151c7f4423ad2b3cb8a71feb0
+Bizook/Capstone/Work/I01.lean (unchanged) afff69c57dc5b6fbc67edaa61bac9286ee9bf0a079b114916cc18880211d05ea
+Delivered:
+Bizook/Capstone/Work/R06.lean             289a6c6915f17629a28630d5da5bcefd6a8ddd80b1fb1b38ee9d3635baaa15de
+staged RoundAgreement.lean                420fcf487fdb904e469da0b0bcb648e298aa102bc3fba5c407e3c44d18d3ec39
+evidence/R06/FrozenCheck.lean             78b50d027398b47dfc232013907e98c5c1bc7866928d57f969ba32bc8f986276
+evidence/R06/Audit.lean                   587b88c8a8ae149482bfec5394348b6dbfe959ccff9e6b0a7a04e2a22939c8ce
+Imports of R06.lean: Bizook.Capstone.Work.R05 (→ R04 → R03, P00, M01, TargetsRev2),
+Bizook.Capstone.Work.I01. No z-lean InteractiveProtocol / SumcheckProtocol, no ArkLib OracleReduction
+beyond what these already import. I00 (a card dependency) is NOT needed: the contract `prob`/
+`condProb` are handled by I01's adapters (`prob_fiber_eq`, `condProb_triple_*`).
+
+Elaborated frozen targets (rev 4)
+---------------------------------
+@G06R2.R06.Target   : {F : Type} → [Field F] → [Fintype F] → [DecidableEq F] → [CharP F 2] → Prop
+                      := eps ∧ (∀ ℓ j, alpha ℓ j) ∧ (∀ μ j r K, foldRoot μ j r K)
+@G06R2.R06.eps      : {F : Type} → [Field F] → [Fintype F] → [DecidableEq F] → Prop   (char-independent)
+   ∀ ℓ, 1 ≤ ℓ → ∀ τ α az bz cz M μt, mleEval (az·bz + cz) τ ≠ 0 →
+     prob (fun ε => decide (frontSumAfter (Qfront ℓ ε τ az bz cz M) α 0 = μt)) ≤ 1 / |F|
+@G06R2.R06.alpha    : {F} → [Field F] → [Fintype F] → [DecidableEq F] → [CharP F 2] → (ℓ : ℕ) → Fin ℓ → Prop
+   ∀ ε τ az bz cz M α run msg, frontSumAfter Q α j ≠ run →
+     prob (fun Y => decide (frontSumAfter Q (α[j ↦ Y]) (j+1) = frontStep run msg Y)) ≤ 3 / |F|
+@G06R2.R06.foldRoot : {F} → [Field F] → [Fintype F] → [DecidableEq F] → [CharP F 2] → ℕ → ℕ → ℕ → ℕ → Prop
+   j+1+r = μ → ∀ v k M θs c' run msg, θs.length = j → PS μ j (r+1) K v k M θs c' ≠ run →
+     #{θ | PS μ (j+1) r K (foldCols θ v) (foldCols θ k) M (θs ++ [θ]) c' = foldStep run msg θ} ≤ 2
+
+Exact delivered names and types
+-------------------------------
+Generic core, namespace Bizook.Capstone.R06.RoundAgreement ({F : Type*} [Field F]; staged verbatim):
+  card_agree_le [Fintype F] (p q : F[X]) (d) (hp : p.natDegree ≤ d) (hq : q.natDegree ≤ d)
+      (hne : p ≠ q) (event : F → Prop) [DecidablePred event]
+      (hagree : ∀ Y, event Y → p.eval Y = q.eval Y) : #(univ.filter event) ≤ d
+  diff_poly (h g : F → F) (d) (hh : ∃ p, p.natDegree ≤ d ∧ ∀ Y, h Y = p.eval Y) (hg : ∃ q, …) :
+      ∃ D : F[X], D.natDegree ≤ d ∧ (∀ Y, D.eval Y = h Y - g Y) ∧ (h 0 + h 1 ≠ g 0 + g 1 → D ≠ 0)
+  card_agree_le_of_endpoints [Fintype F] h g d hh hg (hsum : h 0 + h 1 ≠ g 0 + g 1)
+      event [DecidablePred event] (hagree : ∀ Y, event Y → h Y = g Y) : #(univ.filter event) ≤ d
+  ratio_agree_le_of_endpoints (same) : #(filter event) / |F| ≤ d / |F|          (in ℚ)
+  condRatio_agree_le_of_endpoints [Fintype F] {P} [Fintype P] (h g : P → F → F) d cond bad
+      (hh hg : ∀ p, cond p → ∃ q, …) (hsum : ∀ p, cond p → h p 0 + h p 1 ≠ g p 0 + g p 1)
+      (hagree : ∀ p Y, cond p → bad p Y → h p Y = g p Y) :
+      #{(p,Y) | bad p Y ∧ cond p} / #{(p,Y) | cond p} ≤ d / |F|
+  card_affine_eq_le_one [Fintype F] (a b c : F) (ha : a ≠ 0) event [DecidablePred event]
+      (hroot : ∀ ε, event ε → ε * a + b = c) : #(univ.filter event) ≤ 1
+Bizook instances, namespace Bizook.Capstone.R06 ({F : Type} [Field F]):
+  prob_le_of_card [Fintype F] (event : F → Bool) d (h : #{Y | event Y = true} ≤ d) : prob event ≤ d / |F|
+  ε round (every field):
+  frontSum0_affine ℓ ε τ α az bz cz M :
+      frontSumAfter (Qfront ℓ ε τ az bz cz M) α 0 = ε * mleEval (az·bz+cz) τ + frontSumAfter (frontMask ℓ M) α 0
+  epsPoly ℓ τ α az bz cz M μt : F[X] := C (mleEval (az·bz+cz) τ) * X + C (frontSumAfter (frontMask ℓ M) α 0 - μt)
+      (noncomputable def; NO ε argument)
+  epsPoly_eval … ε : (epsPoly …).eval ε = frontSumAfter (Qfront ℓ ε …) α 0 - μt
+  epsPoly_natDegree_le : natDegree ≤ 1;  epsPoly_ne_zero (hres : mleEval … τ ≠ 0) : epsPoly … ≠ 0
+  card_eps_le [Fintype F] … hres event (hroot : ∀ ε, event ε → frontSumAfter (Qfront ℓ ε …) α 0 = μt) : ≤ 1
+  eps_holds [Fintype F] [DecidableEq F] : G06R2.R06.eps (F := F)                           ← FROZEN
+  prob_eps_eq [Fintype F] [DecidableEq F] … hres : prob (…) = 1 / |F|      (sharpness)
+  α_j rounds ([CharP F 2]):
+  alpha_diff_poly ℓ j ε τ az bz cz M α run msg : ∃ D, D.natDegree ≤ 3 ∧ (∀ Y, D.eval Y =
+      frontSumAfter Q (α[j ↦ Y]) (j+1) - frontStep run msg Y) ∧ (frontSumAfter Q α j ≠ run → D ≠ 0)
+  alphaPoly ℓ j ε τ az bz cz M α run msg : F[X]   (noncomputable def; NO challenge argument)
+  alphaPoly_natDegree_le : ≤ 3;  alphaPoly_eval … Y;  alphaPoly_ne_zero (hne : frontSumAfter Q α j ≠ run)
+  card_alpha_le [Fintype F] … hne event (hagree : ∀ Y, event Y → frontSumAfter Q (α[j ↦ Y]) (j+1) = frontStep run msg Y) : ≤ 3
+  alpha_holds [Fintype F] [DecidableEq F] (ℓ) (j : Fin ℓ) : G06R2.R06.alpha (F := F) ℓ j     ← FROZEN
+  fold close case ([CharP F 2]):
+  foldRound_poly μ j r K hμ v k M θs hlen c' : ∃ p, p.natDegree ≤ 2 ∧ ∀ θ, PS μ (j+1) r K (foldCols θ v) (foldCols θ k) M (θs ++ [θ]) c' = p.eval θ
+  fold_diff_poly … run msg : ∃ D, natDegree ≤ 2 ∧ (eval = PS_{j+1}(θ) − foldStep run msg θ) ∧ (PS_j ≠ run → D ≠ 0)
+  foldPoly μ j r K hμ v k M θs hlen c' run msg : F[X]   (noncomputable def; NO challenge argument)
+  foldPoly_natDegree_le : ≤ 2;  foldPoly_eval … θ;  foldPoly_ne_zero (hne : PS μ j (r+1) K v k M θs c' ≠ run)
+  card_fold_le [Fintype F] … hne event hagree : ≤ 2
+  foldRoot_holds [Fintype F] [DecidableEq F] (μ j r K) : G06R2.R06.foldRoot (F := F) μ j r K ← FROZEN
+  prob_foldRoot_le [Fintype F] [DecidableEq F] … hne : prob (fun θ => decide (… = foldStep run msg θ)) ≤ 2 / |F|
+  closure:
+  target {F} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] : G06R2.R06.Target (F := F)  ← FROZEN
+  target_field128 [DecidableEq Field128] : G06R2.R06.Target (F := Bizook.Capstone.Field128)
+  Conditional fixed-prefix forms (I01 contract coin space T × F × E; {T E Prefix : Type} [Fintype T] [Fintype E]):
+  condProb_eps_le ℓ (history : T → Prefix) (τOf αOf : Prefix → E → Fin ℓ → F)
+      (azOf bzOf czOf : Prefix → E → (Fin ℓ → Fin 2) → F) (MOf : Prefix → E → Fin (3ℓ+1) → F)
+      (μtOf : Prefix → E → F) (cond : T → E → Bool) (event : T → F → E → Bool)
+      (hres : ∀ t e, cond t e → mleEval (…(history t) e…) (τOf (history t) e) ≠ 0)
+      (hroot : ∀ t ε e, cond t e → event t ε e → frontSumAfter (Qfront ℓ ε (…(history t) e…)) (αOf ..) 0 = μtOf ..) :
+      condProb (Ω := T × F × E) (fun ω => event ω.1 ω.2.1 ω.2.2) (fun ω => cond ω.1 ω.2.2) ≤ 1 / |F|
+  condProb_alpha_le [CharP F 2] ℓ j history εOf τOf αOf azOf bzOf czOf MOf runOf (msgOf : Prefix → E → FrontMsg F)
+      cond event (hne : … frontSumAfter Q.. (αOf ..) j ≠ runOf ..)
+      (hagree : … event t Y e → frontSumAfter Q.. ((αOf ..)[j ↦ Y]) (j+1) = frontStep (runOf ..) (msgOf ..) Y) : … ≤ 3 / |F|
+  condProb_foldRoot_le [CharP F 2] μ j r K hμ history vOf kOf MOf θsOf (hlen : ∀ pre e, (θsOf pre e).length = j)
+      c'Of runOf (msgOf : Prefix → E → FoldMsg F) cond event (hne : … PS_j ≠ run)
+      (hagree : … event t θ e → PS_{j+1}(foldCols θ ..) = foldStep (runOf ..) (msgOf ..) θ) : … ≤ 2 / |F|
+
+Fresh-polynomial / coin-space discipline
+----------------------------------------
+* Every challenge (ε, α_j, θ) ranges over ALL of F: zero counted, denominator |F| (never |F|−1).
+* epsPoly / alphaPoly / foldPoly take NO challenge argument: their arguments are exactly the data fixed
+  before the challenge (tables az bz cz, masks M, τ, earlier challenges α (coordinate j overwritten by the
+  fresh Y) / θs, claim run/μt, the compressed message msg, columns v k, hidden constant c'). Messages
+  and tables are ARBITRARY (malicious), not only honest.
+* The event may adapt to the challenge but must force agreement (= a root of the exposed polynomial).
+* Conditional forms: every datum is `xOf (history t) e`, a function of the prior coins through the prefix
+  and of the independent extractor coins only; the fresh challenge is a separate product factor
+  (I01 `condProb_triple_fresh_field_polynomial_le`, which receives the explicit polynomial
+  `fun pre e => epsPoly/alphaPoly/foldPoly (… pre e …)`). Zero conditioning mass: bound ≥ 0, covered by I01.
+* The frozen `R06.eps` premise `1 ≤ ℓ` is not used (the affine identity holds for every ℓ and field).
+
+Reuse (tiers)
+-------------
+Tier 1 Mathlib: Polynomial (card_roots' via I01, natDegree_sub_le, natDegree_linear_le,
+  natDegree_C_mul_le, natDegree_C_mul_X_pow_le, eval_*), Finset.card_le_one / card_eq_one,
+  mul_right_cancel₀, eq_div_iff.
+Tier 2 z-lean: SumcheckProtocol.soundness_per_round / agreement_set_card_le (pinned d6202f1) are stated for
+  z-lean's CMvPolynomial transcript/prover types (uncompressed round polys, no masks, maxIndDegree bound);
+  the frozen targets are function-level and char-2-compressed, so the bridge (CMvPolynomial ↔ F → F, transcript
+  encoding) would exceed the direct Mathlib root count. Not imported. Missing generic piece (endpoint-sum
+  round agreement + difference polynomial + conditional form) staged as Upstream/Probability/RoundAgreement.lean,
+  built on the staged FiberConditioning (= I01 local copy).
+Tier 3 ArkLib: SingleRound/General RBR not needed for these per-round bad-event certificates (they are pure
+  root counts at a fixed prefix); no ArkLib protocol layer imported.
+Integrated Bizook (no re-proof): I01 (FiberConditioning.card_fiber_le_natDegree, condRatio_le_of_fiber_card,
+  prob_fiber_eq, condProb_triple_fresh_field_polynomial_le), R03 (round_poly, partialSum, frontSumAfter_add,
+  frontSumAfter_zero, mleEval_bits, sum_eq_mleEval_comm), R04 (fold_rep, fold_partial), R05 (frontStep_poly,
+  foldStep_poly, frontStep_endpoints, foldStep_endpoints).
+
+Proof outline
+-------------
+ε: Σ_b Q_ε(b) = ε·res̃(τ) + Σ_b mask(b) (R03 additivity + MLE interpolation on the cube; every field), a
+line with slope res̃(τ) ≠ 0, so at most one ε hits μt (exactly one: sharpness). α_j: the true round function
+(R03 round_poly, deg ≤ 3) and the verifier's reconstruction frontStep run msg (R05, deg ≤ 3) have endpoint
+sums frontSumAfter Q α j (R03 partialSum) and run (R05, char 2); a false claim makes the endpoint sums differ,
+hence their difference is one nonzero polynomial of natDegree ≤ 3 with ≤ 3 roots in F. Fold: identical with
+R04 fold_rep (deg ≤ 2), R04 fold_partial (PS_j = h(0)+h(1), char 2) and R05 foldStep (deg ≤ 2, endpoints run).
+Probability forms divide the fiber count by |F|; conditional forms feed the exposed polynomial to I01.
+
+Validation commands and results
+-------------------------------
+lake build Bizook.Capstone.Work.R06            → Build completed successfully (Build.out); no R06 messages
+lake env lean Bizook/Capstone/Work/R06.lean    → exit 0, no output
+lake env lean evidence/R06/FrozenCheck.lean    → exit 0, empty output (FrozenCheck.out)
+lake env lean evidence/R06/Audit.lean          → exit 0 (Audit.out)
+(cd /private/tmp/bizook-swarm/z-lean-work && lake env lean Upstream/Probability/RoundAgreement.lean) → exit 0
+grep sorry/admit/native_decide/axiom in R06.lean → none (only the docstring sentence)
+
+Transitive #print axioms
+------------------------
+All 36 R06 declarations (6 generic + 30 Bizook, incl. target, target_field128, eps_holds, alpha_holds,
+foldRoot_holds, the three conditional forms): [propext, Classical.choice, Quot.sound]. No sorryAx, no custom axiom.
+
+Remaining assumptions
+---------------------
+NONE for G06R2.R06.Target. The conditional corollaries carry hres/hne (false claim / nonzero residual at the
+prefix) and hroot/hagree (the round's bad event forces agreement) as hypotheses: these are the CONSUMER's
+(S02 sumcheck stages, C06 fold, I-series RBR assembly) obligations, linking the state function to the round
+claim; they are not assumed results of R06. Scope note: R06 delivers per-round bad-event certificates
+(fiber / prob / condProb bounds); it does NOT by itself construct the RBR state function, extractor or
+KnowledgeSound (S02/S03/S04/I04–I07); no ordinary soundness is relabelled knowledge soundness.
+
+Source/model discrepancy or counterexample
+------------------------------------------
+None against rev 4. (Rev 2 without [CharP F 2] was false: REVIEW.md `R06_target_false_char5`. Here the
+char-2 binder is used by R05.frontStep_endpoints / foldStep_endpoints (compressed reconstruction has endpoint
+sum run) and R04.fold_rep / fold_partial; R03.round_poly / partialSum and the ε round need no characteristic.)
+Edge cases: ℓ irrelevant for eps (1 ≤ ℓ unused); GF(2): bounds 3/2, 2 ≥ |F| hold trivially but are proved
+uniformly; θs/α zero entries and zero challenges included.
+
+Suggested imports / newly enabled
+---------------------------------
+Coordinator: import Bizook.Capstone.Work.R06 in the Work aggregator; add the staged
+Upstream.Probability.RoundAgreement to z-lean's Upstream umbrella when merging, then delete the local
+RoundAgreement section here and import it.
+Enables S02 (ε, α_j sumcheck stages: eps_holds / alpha_holds or condProb_eps_le / condProb_alpha_le with the
+exposed epsPoly / alphaPoly for I01.rbr_round_condProb_le_of_fresh_polynomial), C06 (fold close case:
+foldRoot_holds / card_fold_le / condProb_foldRoot_le), and the I-series RBR assembly.

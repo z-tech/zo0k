@@ -1,0 +1,8 @@
+12:25  up 1 day, 22:14, 4 users, load averages: 8.51 4.84 4.65
+zk=true threads=1 log_c=18
+R2 commit0 rate 1/2 SUBSPACE     gather 0.0940 | NTT 0.3721 | assembly 0.1019 | salts 0.0327 | Merkle 0.4885 | WALL 1.2434 | CPU 1.0626 (median of 9)
+F4 subspace 4 cosets rate 1/2    gather 0.1149 | NTT 0.3119 | assembly 0.0272 | salts 0.0236 | Merkle 0.4520 | WALL 0.9453 | CPU 0.9187 (median of 9)
+F3 subspace 3 cosets rate 2/3    gather 0.0978 | NTT 0.2250 | assembly 0.0186 | salts 0.0170 | Merkle 0.3364 | WALL 0.7201 | CPU 0.6967 (median of 9)
+A4 AFFINE rate 1/2 (n0=2^20)     gather 0.2940 | NTT 0.3396 | assembly 0.0265 | salts 0.0234 | Merkle 0.4526 | WALL 1.1691 | CPU 1.0902 (median of 9)
+A3 AFFINE rate 2/3 (3*2^18)      gather 0.1878 | NTT 0.2530 | assembly 0.0220 | salts 0.0199 | Merkle 0.3602 | WALL 0.9078 | CPU 0.8099 (median of 9)
+vs commit0 (wall): subspace F3 -0.5233; AFFINE A4 (rate 1/2, privacy-correct) -0.0743 s (-6.0%); AFFINE A3 (rate 2/3) saves 0.3356 s (27.0%) vs commit0 and 0.2613 s (22.4%) vs A4

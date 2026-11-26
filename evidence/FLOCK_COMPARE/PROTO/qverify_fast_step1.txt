@@ -1,0 +1,20 @@
+proof 468832 B; uptime 17:09  up 2 days,  2:59, 4 users, load averages: 11.88 9.03 7.19
+verify_factored (opening): median 3.100 ms, min 3.050 ms, max 3.350 ms over 50 runs
+section (mean per verification)            ms    calls
+engine switch                           1.217      3.0
+factored: switch                        1.217      3.0
+merkle level rows                       0.759      3.0
+engine terminal                         0.274      1.0
+factored: terminal expand               0.274      1.0
+engine fold_level                       0.238      4.0
+factored: fold_level                    0.237      4.0
+terminal: merkle (level, G_a)           0.150      1.0
+terminal: G_a encode checks             0.124      1.0
+terminal: merkle (W2, G2)               0.104      1.0
+terminal: W2 encode checks              0.094      1.0
+draw queries+zetas                      0.043      3.0
+fold rounds (transcript)                0.005     17.0
+sigma2 update                           0.002      4.0
+pow check                               0.001      4.0
+terminal: identity                      0.001      1.0
+sum of listed                           4.741   (sections overlap only where nested: factored spans sit inside engine spans)

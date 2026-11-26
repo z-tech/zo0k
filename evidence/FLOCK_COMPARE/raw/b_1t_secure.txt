@@ -1,0 +1,171 @@
+setup_s=0.795 m=32 profile=Secure log_inv_rate=1 merkle=blake3 fs=blake3 threads=1
+##RUN 0
+[tmark] 102231292905708 commit join start
+[tmark] 102231292929750 commit arm start
+[tmark] 102232135376666 commit arm root
+[tmark] 102232135389250 commit arm end
+[tmark] 102232135389875 ab arm start
+[tmark] 102232493316416 ab arm end
+[tmark] 102232493348583 commit join end
+[tmark] 102232493351875 zc start
+[tmark] 102232493354000 zc body start
+[tmark] 102233033611583 lc wake fired
+[tmark] 102233041490375 lc wake2 fired
+[tmark] 102233041556125 zc end
+[tmark] 102233041556833 lc call
+[tmark] 102233041557000 lc body start
+[tmark] 102233159948958 lc returned
+[tmark] 102233159949041 open ping
+[tmark] 102233159956166 open start
+[tmark] 102233257370666 open body end
+[tmark] 102233257371750 open returned
+prove_fast run 0: wall 2.0975 s  process-cpu 2.0973 s  ratio 1.00
+##RUN 1
+[tmark] 102233382967333 commit join start
+[tmark] 102233382992416 commit arm start
+[tmark] 102234223517958 commit arm root
+[tmark] 102234223529208 commit arm end
+[tmark] 102234223529541 ab arm start
+[tmark] 102234610969375 ab arm end
+[tmark] 102234611000333 commit join end
+[tmark] 102234611003416 zc start
+[tmark] 102234611005708 zc body start
+[tmark] 102235263453541 lc wake fired
+[tmark] 102235270812666 lc wake2 fired
+[tmark] 102235270901625 zc end
+[tmark] 102235270902250 lc call
+[tmark] 102235270902333 lc body start
+[tmark] 102235391393416 lc returned
+[tmark] 102235391393625 open ping
+[tmark] 102235391400875 open start
+[tmark] 102235534229125 open body end
+[tmark] 102235534230250 open returned
+prove_fast run 1: wall 2.2765 s  process-cpu 2.2737 s  ratio 1.00
+##RUN 2
+[tmark] 102235718933916 commit join start
+[tmark] 102235718962333 commit arm start
+[tmark] 102236650819125 commit arm root
+[tmark] 102236650871083 commit arm end
+[tmark] 102236650872750 ab arm start
+[tmark] 102237028448875 ab arm end
+[tmark] 102237028484375 commit join end
+[tmark] 102237028492041 zc start
+[tmark] 102237028494166 zc body start
+[tmark] 102237604726458 lc wake fired
+[tmark] 102237612051125 lc wake2 fired
+[tmark] 102237612110958 zc end
+[tmark] 102237612111583 lc call
+[tmark] 102237612111791 lc body start
+[tmark] 102237731603083 lc returned
+[tmark] 102237731603166 open ping
+[tmark] 102237731620125 open start
+[tmark] 102237834656416 open body end
+[tmark] 102237834658000 open returned
+prove_fast run 2: wall 2.3001 s  process-cpu 2.2998 s  ratio 1.00
+##RUN 3
+[tmark] 102237966402375 commit join start
+[tmark] 102237966434541 commit arm start
+[tmark] 102238826614250 commit arm root
+[tmark] 102238826629083 commit arm end
+[tmark] 102238826629416 ab arm start
+[tmark] 102239184050250 ab arm end
+[tmark] 102239184080166 commit join end
+[tmark] 102239184083541 zc start
+[tmark] 102239184085958 zc body start
+[tmark] 102239729986125 lc wake fired
+[tmark] 102239737284916 lc wake2 fired
+[tmark] 102239737335958 zc end
+[tmark] 102239737336416 lc call
+[tmark] 102239737336583 lc body start
+[tmark] 102239855277875 lc returned
+[tmark] 102239855277958 open ping
+[tmark] 102239855288958 open start
+[tmark] 102239948745916 open body end
+[tmark] 102239948746791 open returned
+prove_fast run 3: wall 2.1137 s  process-cpu 2.1135 s  ratio 1.00
+##RUN 4
+[tmark] 102240079924916 commit join start
+[tmark] 102240079944291 commit arm start
+[tmark] 102241100660083 commit arm root
+[tmark] 102241100682875 commit arm end
+[tmark] 102241100685750 ab arm start
+[tmark] 102241457483541 ab arm end
+[tmark] 102241457533875 commit join end
+[tmark] 102241457542000 zc start
+[tmark] 102241457544208 zc body start
+[tmark] 102242007699416 lc wake fired
+[tmark] 102242015065708 lc wake2 fired
+[tmark] 102242015114375 zc end
+[tmark] 102242015115000 lc call
+[tmark] 102242015115125 lc body start
+[tmark] 102242138160833 lc returned
+[tmark] 102242138160916 open ping
+[tmark] 102242138167875 open start
+[tmark] 102242237439083 open body end
+[tmark] 102242237440000 open returned
+prove_fast run 4: wall 2.2883 s  process-cpu 2.2535 s  ratio 0.98
+##RUN 5
+[tmark] 102242370958083 commit join start
+[tmark] 102242370979250 commit arm start
+[tmark] 102243232151250 commit arm root
+[tmark] 102243232165583 commit arm end
+[tmark] 102243232165916 ab arm start
+[tmark] 102243588690791 ab arm end
+[tmark] 102243588717000 commit join end
+[tmark] 102243588720375 zc start
+[tmark] 102243588722250 zc body start
+[tmark] 102244126994250 lc wake fired
+[tmark] 102244134290916 lc wake2 fired
+[tmark] 102244134345083 zc end
+[tmark] 102244134345916 lc call
+[tmark] 102244134346083 lc body start
+[tmark] 102244253839833 lc returned
+[tmark] 102244253840041 open ping
+[tmark] 102244253848041 open start
+[tmark] 102244344643791 open body end
+[tmark] 102244344646541 open returned
+prove_fast run 5: wall 2.1068 s  process-cpu 2.0724 s  ratio 0.98
+##RUN 6
+[tmark] 102244475898500 commit join start
+[tmark] 102244475928666 commit arm start
+[tmark] 102245297483041 commit arm root
+[tmark] 102245297494333 commit arm end
+[tmark] 102245297494750 ab arm start
+[tmark] 102245674807000 ab arm end
+[tmark] 102245674830500 commit join end
+[tmark] 102245674833416 zc start
+[tmark] 102245674835166 zc body start
+[tmark] 102246213987708 lc wake fired
+[tmark] 102246221262666 lc wake2 fired
+[tmark] 102246221308625 zc end
+[tmark] 102246221309166 lc call
+[tmark] 102246221309416 lc body start
+[tmark] 102246339410583 lc returned
+[tmark] 102246339410708 open ping
+[tmark] 102246339417500 open start
+[tmark] 102246432151625 open body end
+[tmark] 102246432152458 open returned
+prove_fast run 6: wall 2.0872 s  process-cpu 2.0674 s  ratio 0.99
+MEDIAN prove_fast_s=2.1137 cpu_s=2.1135
+##END
+MEDIAN verify_s=0.0155
+MEDIAN serialize_s=0.00002 proof_bytes=650247
+TIMED-PATH MEDIANS total=3.1824 witness=0.2683 commit=1.3418 zerocheck=0.9181 lincheck=0.1524 open=0.5017
+       35.57 real        29.91 user         4.30 sys
+          6726336512  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+             1381291  page reclaims
+                  16  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                   2  voluntary context switches
+               10912  involuntary context switches
+        534459246399  instructions retired
+        107959139759  cycles elapsed
+          7390156392  peak memory footprint

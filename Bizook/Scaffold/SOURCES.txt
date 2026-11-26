@@ -1,0 +1,102 @@
+SOURCE INDEX — READ EXACT TYPES, NOT THIS SUMMARY ALONE
+======================================================
+MATHLIB: .lake/packages/mathlib/Mathlib/FieldTheory/Finite/GaloisField.lean;
+GaloisField.card, finrank, derived Field/CharP/Finite. Already specialized in
+Bizook/Capstone/Field.lean. No Rust modulus proof is required.
+
+CONTRACT: Review/IOPContract.lean (prob, condProb, Query, View, StateFunction,
+KnowledgeSound, ZeroKnowledge, QueryComplexity). Review/ProofTargets.lean
+Model.Capstone = Contract AND BoundsValid. Review/R1CS.lean gives square
+matrices indexed by public+private variables. ArkLib's rectangular relation
+needs a proved bridge, not a definitional equality claim.
+
+ZLEAN: pinned d6202f1fd5d51d001158313e20a66bc26a0be414.
+SumcheckProtocol/Properties/Theorems/{Completeness,Soundness}.lean:
+perfect_completeness, soundness_per_round and ordinary full soundness.
+Check optimized prover stability: a round-0 bridge is not all-round correctness.
+LinearCodes/MCA/Case2Capstone.lean: MCA_unique_decoding_bound.
+LinearCodes/MCA/RS/MCABound.lean: rs_MCA_list_decoding_bound, rs_MCA_caseA.
+LinearCodes/doc/paper-to-lean-map.md supplies literature mapping.
+Its conservative radius/arity restrictions may not cover Flock parameters.
+
+ARK-R1CS: inspected source pin608f550b89b881cc1c9c6c32825fcc61b53c96ab.
+ArkLib/ProofSystem/ConstraintSystem/R1CS.lean: relation_embed_iff,
+pullbackWitness_embedWitness, embed_preserves_relation.
+ArkLib/ProofSystem/Spartan/Security.lean: rbrKnowledgeSoundnessWith,
+knowledgeSoundnessWith_straightlineExtractor, sum_challengeError and
+knowledgeSoundness. Basic.lean exports the complete non-ZK reduction.
+https://github.com/Verified-zkEVM/ArkLib/tree/608f550b89b881cc1c9c6c32825fcc61b53c96ab/ArkLib/ProofSystem/Spartan
+Arbitrary finite field, including characteristic two. Do not transfer its
+security unchanged after changing witness oracles/messages for ZK.
+
+ARK-SUMCHECK: same608f550 pin, ProofSystem/Sumcheck/Spec/{SingleRound,General}.
+oracleReduction_perfectCompleteness, oracleVerifier_rbrKnowledgeSoundness,
+oracleVerifier_knowledgeSoundness, sumcheck_verifier_no_inputPolynomial_queries.
+This is an existing RBR proof, not just an ordinary soundness theorem.
+
+ARK-COMPOSE: inspected pina17d4deeb416624d567aea5f7212935f5a111a0d.
+OracleReduction/Composition/Sequential/GuardedRoundByRound.lean:
+Verifier.seqCompose_rbrKnowledgeSoundnessWith_of_guarded (+ oracle wrappers).
+Append/GuardedRoundByRound.lean: append_rbrKnowledgeSoundnessWith_of_guarded_first.
+GuardedNary/OracleCompleteness: guarded perfect-completeness composition.
+General: seqCompose_knowledgeSoundnessWith.
+https://github.com/Verified-zkEVM/ArkLib/tree/a17d4deeb416624d567aea5f7212935f5a111a0d/ArkLib/OracleReduction
+Requires exact guards/state/extractor/shared-oracle conditions. Its RBR access
+model differs from CONTRACT; G04/I04-I06 must account for this explicitly.
+Security/Basic.lean in this inspected version leaves HVZK unformalized.
+
+ARK-CODES: generated docs source pin51a35e417c2ebbace76e4fff746d3f521bf1f812.
+CodingTheory.rs_mcaError_le_in_johnson_range; ProximityGap.mcaError_interleaved_eq.
+ToyProblem.Spec.oracleVerifier_rbrKnowledgeSoundness, gamma_round_game_bound,
+spotcheck_round_game_bound; Impl/IRS concrete erasure/transition extractor.
+https://verified-zkevm.github.io/ArkLib/docs/ArkLib/Data/CodingTheory/ProximityGap/CapacityBounds.html
+https://verified-zkevm.github.io/ArkLib/docs/ArkLib/ProofSystem/ToyProblem/Impl/IRS.html
+These were documentation-inspected; build/transitive audit still needed. The
+catalogue includes conditional/unsupported entries: pick a verified theorem,
+not an attractive formula with an unproved hypothesis. See ARKLIB_REUSE.txt.
+
+LOCAL-PROB: Bizook/Model/ChallengeSoundness.lean: fresh_polynomial_conditional_bound,
+fresh_nonzero_polynomial_conditional_bound and counting lemmas. Generic cores
+belong upstream; named Bizook product/square corollaries remain downstream.
+
+LOCAL-MASK: Bizook/Model/PadPrivacy.lean: prob_bijective,
+prob_surjective_addHom, prob_joint_mask, prob_adaptive_joint_mask.
+Bizook/Proofs/Mask*.lean: compressed-mask inverse and rank.
+Model/NovelPadPrivacy and NovelPadQueries: full fixed-query answer-vector
+distribution, correctly retaining repeated-position correlations. No whole
+adaptive transcript simulator follows just from these statements.
+
+LOCAL-CODES: Upstreaming/NovelBasis{Degree,FFT,Rank,Pad}.lean;
+InterleavedDistance.lean. Actual basis/RS degree/encoding and pad facts.
+Normalizer nonvanishing and dimension assumptions need producer lemmas.
+
+LOCAL-LIFT: Upstreaming/Lift.lean: Encoding.comp, Complete.pullback,
+KnowledgeSound.pullback, ZeroKnowledge.pullback, Fulfils.pullback.
+Applies to deterministic encodings only; random batching is not one.
+
+ZOOK-PAPER: https://eprint.iacr.org/2026/391
+Inspected Feb25,2026 text: Def11.2 R1CS; Thm11.3/Construction11.4 reduction;
+Defs4.1-4.2/Thm4.5 HVZK IOR composition; Thm6.2/Construction6.3/Lemma6.4
+ZK sumcheck. HVZK clauses inspected require characteristic !=2. Latest ePrint
+metadata says revised Nov16; current PDF was inaccessible during audit. G01
+must pin available full text and distinguish versions; never assume the
+old restriction disappeared. Temporary extract path is not durable provenance.
+
+ZK-ALTERNATIVE: Bootle--Chiesa--Liu, EUROCRYPT2022, eprint2020/1527.
+https://research.ibm.com/publications/zero-knowledge-iops-with-linear-time-prover-and-polylogarithmic-time-verifier
+Known arithmetic-circuit ZK IOP over any sufficiently large field; holographic
+verification. Full hypotheses/RBR/efficiency match still need inspection.
+This is a research lead, not a ready imported theorem or selected protocol.
+
+FLOCK: https://arxiv.org/html/2607.27491v1
+Section3 non-ZK R1CS; section4 Boolean batch optimizations; AppendixC.3 MCA
+and opening analysis. Not a ZK theorem or arbitrary-field-witness ring switch.
+BCGM25 https://eprint.iacr.org/2025/2051 and BCH+25 https://eprint.iacr.org/2025/2055
+underlie code bounds already formalized in libraries. Search libraries before
+formalizing them again. Ring switching is optional for Boolean/small-field
+specializations; do not make it mandatory for arbitrary GF128 witnesses.
+
+VERSION GATE: the ArkLib pins above are evidence revisions, not one tested
+dependency combination. Select one compatible revision, verify declarations,
+build and audit its exact transitive proof cone. Do not silently mix source
+from different commits or mutate the old dirty sibling checkout.

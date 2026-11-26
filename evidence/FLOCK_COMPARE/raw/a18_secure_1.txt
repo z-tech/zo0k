@@ -1,0 +1,38 @@
+setup_s=1.095 m=32 profile=Secure log_inv_rate=1 merkle=blake3 fs=blake3 threads=1
+##RUN 0
+prove_fast run 0: wall 5.6564 s  process-cpu 4.7451 s  ratio 0.84
+##RUN 1
+prove_fast run 1: wall 3.4327 s  process-cpu 3.2760 s  ratio 0.95
+##RUN 2
+prove_fast run 2: wall 3.8267 s  process-cpu 3.6137 s  ratio 0.94
+##RUN 3
+prove_fast run 3: wall 3.6657 s  process-cpu 3.5545 s  ratio 0.97
+##RUN 4
+prove_fast run 4: wall 2.9250 s  process-cpu 2.8676 s  ratio 0.98
+##RUN 5
+prove_fast run 5: wall 2.6295 s  process-cpu 2.5993 s  ratio 0.99
+##RUN 6
+prove_fast run 6: wall 3.2494 s  process-cpu 3.1177 s  ratio 0.96
+MEDIAN prove_fast_s=3.4327 cpu_s=3.2760
+##END
+MEDIAN verify_s=0.0153
+MEDIAN serialize_s=0.00003 proof_bytes=650247
+TIMED-PATH MEDIANS total=5.5057 witness=0.5170 commit=2.6606 zerocheck=1.5817 lincheck=0.2444 open=0.7586
+       58.13 real        31.64 user        20.84 sys
+          6345228288  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+             5081345  page reclaims
+                   2  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+               17862  voluntary context switches
+               97861  involuntary context switches
+        587450614303  instructions retired
+        164092403836  cycles elapsed
+          7383717480  peak memory footprint

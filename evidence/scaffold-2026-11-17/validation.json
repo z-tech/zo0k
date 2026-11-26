@@ -1,0 +1,50 @@
+{
+  "recorded_utc": "2026-11-17T22:19:06.057376+00:00",
+  "project_root": "/Users/zitek/Documents/GitHub/bizook",
+  "layout": {
+    "implementations": [
+      "Zook",
+      "Bizook"
+    ],
+    "shared_interface": "Review/IOPContract.lean",
+    "shared_target_scaffold": "Review/ProofTargets.lean",
+    "old_path_alias": "/Users/zitek/Documents/GitHub/greenfield_zook -> bizook"
+  },
+  "checks": [
+    {
+      "command": "lake --no-cache build",
+      "exit_code": 0,
+      "log": "build.log"
+    },
+    {
+      "command": "lake env lean evidence/scaffold-2026-11-17/Audit.lean",
+      "exit_code": 0,
+      "log": "axiom-and-type-audit.log"
+    },
+    {
+      "command": "lake build AnonymousCredentials",
+      "cwd": "/Users/zitek/Documents/GitHub/anonymous_credentials",
+      "exit_code": 0,
+      "log": "credential-root-build.log"
+    }
+  ],
+  "named_targets": {
+    "Zook": 22,
+    "Bizook": 47,
+    "total": 69,
+    "status": "unproved"
+  },
+  "production_models_constructed": false,
+  "production_capstones_proved": false,
+  "kernel_audit_axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ],
+  "new_custom_axioms": false,
+  "placeholders": false,
+  "active_lean_source_files": 39,
+  "warnings": "Existing Mathlib module-system import notices and letI style suggestions; no build errors.",
+  "implementation_changes": "Lean project organization, focused imports, typed proof scaffolding and documentation. No Rust implementation changes.",
+  "cache": "Existing .lake cache moved with project; no second Mathlib checkout."
+}

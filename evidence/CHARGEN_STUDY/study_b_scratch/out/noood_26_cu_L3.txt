@@ -1,0 +1,4 @@
+U []
+L3 feasible points 39
+BEST PROOF: [L3|F128|s128|Us9U|2,8,8|o1] beta=107 lam=105 err=2^-100.104 reads=11367 bytes=697136 | t=[254, 116, 116, 117, 60] n=2^[23, 22, 18, 14, 11] reg=UUUUL L=[1, 1, 1, 1, 9] W2(2^11,t121,L1) zk=16
+BEST READS: [L3|F128|s128|Us9U|2,8,8|o1] beta=108 lam=104 err=2^-100.011 reads=11030 bytes=699072 | t=[251, 114, 115, 116, 80] n=2^[23, 22, 18, 14, 11] reg=UUUUL L=[1, 1, 1, 1, 6] W2(2^11,t118,L1) zk=8

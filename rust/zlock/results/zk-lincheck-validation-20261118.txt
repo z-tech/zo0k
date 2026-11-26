@@ -1,0 +1,23 @@
+Host: aarch64 macOS, release build, offline dependencies.
+Target directory: /private/tmp/zlock-independent-target
+
+Command:
+CARGO_TARGET_DIR=/private/tmp/zlock-independent-target cargo test --offline --release --manifest-path rust/zlock/Cargo.toml -p flock-core --test zk_lincheck -- --nocapture
+
+Result: 3 passed, 0 failed.
+- masked_native_lincheck_real_fiat_shamir
+- tensor_pad_linear_forms_match_both_native_orientations
+- malformed_shapes_fail_without_dimension_panics
+
+Coverage: real FsChallenger transcript replay; k_skip=0,2,4,6; zero-round
+case; constant-wire pin; striped versus block-major native proof/capture
+equality; terminal mask obligations; mutated round/partial-vector rejection;
+native tensor bit transpose; malformed dimensions. These tests check reduction
+algebra, not a standalone cryptographic zero-knowledge proof.
+
+The block-major wrapper rejects k_log<7 before the native kernel's k>=128
+assertion. The current masking polynomial is carry*X+a+b*(X^2+X), including
+carry in the public q(1) message. Its linear carry kernels use products of r.
+
+These tests are integration tests so the pinned source's unrelated stale
+gpu.rs unit-test call signatures do not block this validation.

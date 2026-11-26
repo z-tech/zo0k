@@ -1,0 +1,152 @@
+F03 CLOSURE NOTE — Index, padding and constant-coordinate laws
+Date 2026-11-19. Status: proved (pending coordinator integration). No needs-resolution item.
+
+FILES
+  Bizook/Capstone/Work/F03.lean      module Bizook.Capstone.Work.F03, namespace Bizook.Capstone.R1CSIndex
+                                     (imports Bizook.Capstone.Work.F02, ArkLib.ProofSystem.Spartan.Algebra.Layout,
+                                      ArkLib.Data.MvPolynomial.Multilinear)
+  evidence/F03/Audit.lean (+ .out)   #check / #print axioms of all 113 delivered declarations
+  evidence/F03/FrozenCheck.lean (+ .out, empty = success)   hand-written exact types closed by the theorems
+No edits to lakefile, manifest, aggregators, tasks.json, Review/, Capstone/Targets.lean, F02, .lake/packages,
+or any z-lean checkout. Not imported by the Bizook root; the coordinator decides placement.
+Intended eventual repository: Bizook (protocol layout). Optional upstream candidates listed under REUSE.
+
+SOURCES (sha256)
+  Bizook/Capstone/Work/F03.lean  74cf96cbf410610007313a2fb3f890f2d80a2fb88146cf2f9be0bdf2c671f773
+  Bizook/Capstone/Work/F02.lean  900a6e434ff517404acdae575594597b672f73ffe2a117686c448c38a5ae9697 (unchanged)
+  Review/R1CS.lean               3599be44d32a3b01a123b0f6cf75e144d9b205023fa09ad3c46919def73a2b91 (unchanged)
+  Bizook/Capstone/Targets.lean   4f1f60dd8dedba7adb3ec3bcb52166dc48a51fc7fc2a9008e156bf18ca6403f3 (unchanged)
+  ArkLib @ 51a35e417c2ebbace76e4fff746d3f521bf1f812 (Apache-2.0, used by import only):
+    ProofSystem/ConstraintSystem/R1CS.lean     98e6a0a4eab8d099e0f443f982cd5ef06f81b9fdeef12378e60719a67b8ab376
+    ProofSystem/Spartan/Algebra/Layout.lean    0b321b8186d5d4f28211a93aeb11975ab144e9623ff49a6f4e88e251651a7634
+    Data/MvPolynomial/Multilinear.lean         ad574e612f22077bf9e9eb58b3468e9c8f9881638d680b1917d48e9f1ad34ae0
+  z-lean (package sumcheck) @ d6202f1fd5d51d001158313e20a66bc26a0be414: inspected only, not imported.
+  Toolchain leanprover/lean4:v4.35.0, Mathlib v4.35.0 (repo pin).
+
+REUSE (tiers in the user-mandated order)
+  Tier 1 Mathlib: finSumFinEquiv (+ symm_apply_eq), finFunctionFinEquiv (+ _apply, _symm_apply_val),
+    Fin.rev / Fin.revPerm / Fin.val_rev, Equiv.arrowCongr, Equiv.sum_comp, Fintype.sum_equiv, Fin.cons /
+    Fin.cons_self_tail, Fin.addCases, Matrix.submatrix, Fintype.sum_sum_type, Fin.sum_univ_succ.
+  Tier 2 z-lean d6202f1f: SumcheckProtocol/Src/Hypercube.lean (sumOverHypercubeRecursive over CPoly.CMvPolynomial
+    with a list domain) and Src/Convention.lean (reverseFin, MSB wrapper) inspected. There is no matrix, R1CS,
+    padding or index-equivalence layer, so nothing applies at low cost. Only the MSB convention is matched
+    (cubeIndexMSB). Not imported.
+  Tier 3 ArkLib 51a35e41: R1CS.embedMatrix_mulVec (the core padded-product law, arbitrary enlarged witness),
+    R1CS.relation_embed_iff (through F02 padded_relation_iff), Fin.rightpad_apply_lt/_ge,
+    Spartan.PublicParams.forSize / forSize_bounds / toSizeR1CS and Spartan.embed* (power-of-two dimension
+    choice), MvPolynomial.MLE / MLE' / MLE_eval_zeroOne / MLE_degreeOf / MLE_eq_zero_iff. Nothing copied.
+  Generic theory proposed for z-lean: none is required by this card. Optional upstream candidates (not
+    staged): arkResidual + embed_arkResidual belong with ArkLib's R1CS.embedMatrix_mulVec. cubeIndexMSB_apply /
+    cubeIndexMSB_val could bridge z-lean's reverseFin to Mathlib's finFunctionFinEquiv in SumcheckProtocol/Src/Convention.
+
+CONVENTIONS (documented in the module header)
+  Concatenation: Fin p ⊕ Fin q ≃ Fin (p+q) by finSumFinEquiv (inl j ↦ j, inr k ↦ p+k); public block first.
+  Padding (ArkLib embed*): row s ↦ rowIndex s = castLE (finSumFinEquiv s); column inl j ↦ j, inr k ↦ n_x + k
+    (colIndex). Padded rows and columns of the matrices are zero. Padded public statement entries are 0 (the
+    verifier computes the statement). Padded witness entries are ARBITRARY.
+  Power of two: pow2Size p q = (Spartan.PublicParams.forSize (squareSize p q)).toSizeR1CS:
+    m = 2^clog2(p+q), n_x = n_w = 2^clog2(max p q), n = 2^(clog2(max p q)+1).
+  Zero/one dimensions: no admissibility hypothesis is needed. Every padded dimension is ≥ 1 (pow2Size_pos), and
+    pow2Size 0 0 = {m := 1, n := 2, n_w := 1} is checked. ℓ = 0 gives a one-point hypercube.
+  Hypercube: cubeIndex := finFunctionFinEquiv is LSB-FIRST. Coordinate i is bit i with weight 2^i
+    (cubeIndex_val; cubeIndex_symm_val: bit i of j = j / 2^i % 2). This matches ArkLib MLE', Matrix.toMLE
+    and Spartan. cubeIndexMSB (coordinate 0 most significant) matches z-lean's reverseFin convention:
+    cubeIndexMSB b = cubeIndex (b ∘ Fin.rev), with value Σ b_i 2^(ℓ-1-i).
+  Constant one: neither relation has one. Affine constraints use p+1 public inputs with coordinate 0 pinned
+    PUBLICLY: withOne v = Fin.cons 1 v. It lands at padded column 0 and at the all-zero hypercube column
+    point (colIndex_const_val, z_pad_const, pow2_const_cube).
+
+KEY THEOREMS (namespace Bizook.Capstone.R1CSIndex; exact types in Audit.out and FrozenCheck.lean)
+  Residuals: sqResidual / arkResidual (defs); sat_iff_sqResidual_eq_zero; relation_iff_arkResidual_eq_zero.
+  Concatenation: toArkMatrices_apply, toArkMatrices_mulVec_apply, arkResidual_toArk.
+  Generic padding (any CommRing, any sz₁ ≤ sz₂, any wit : Witness R sz₂):
+    embed_arkResidual : arkResidual sz₂ (embedStatement stmt) (embedMatrices M) wit
+                        = Fin.rightpad sz₂.m 0 (arkResidual sz₁ stmt M (pullbackWitness hw wit))
+    embed_mulVec_congr (products depend on wit only through pullbackWitness).
+  Square → any size (hm : p+q ≤ sz.m, hx : p ≤ sz.n_x, hw : q ≤ sz.n_w; ∀ wit : Witness F sz):
+    index inverses: rowIndex_injective, exists_rowIndex_iff (image = rows < p+q), colIndex_injective,
+      exists_colIndex_iff (image = [0,p) ∪ [n_x, n_x+q)), rowIndex_inl/inr_val, colIndex_inl/inr_val.
+    assignment: z_pad_colIndex : 𝕫 (padStatement v) wit (colIndex t) = Sum.elim v (unpadWitness wit) t;
+      z_pad_public_pad (padded public entries are 0).
+    entries: padMatrices_rowIndex_colIndex (= selectMatrix cs idx s t), padMatrices_row_eq_zero,
+      padMatrices_col_eq_zero (every column outside colIndex's image is 0).
+    products: padMatrices_mulVec (whole vector = rightpad of the original product ∘ finSumFinEquiv.symm),
+      padMatrices_mulVec_rowIndex, padMatrices_mulVec_of_le, padMatrices_mulVec_congr.
+    residuals: padResidual_eq, padResidual_rowIndex, padResidual_of_le,
+      sat_iff_padResidual_eq_zero : cs.Sat v (unpadWitness wit) ↔ arkResidual sz (padStatement v) (padMatrices cs) wit = 0.
+  Power of two: pow2Params_ℓ_m/ℓ_w/ℓ_n, pow2Size_m/n/n_w/n_x, pow2_hm/hx/hw, pow2Size_pos;
+    pow2Statement/pow2Matrices/pow2Witness/pow2Unpad (defs), *_eq_spartan (definitional agreement with
+    Spartan.embed*/pullbackWitness), pow2Unpad_pow2Witness,
+    pow2_relation_iff : relation F (pow2Size p q) (pow2Statement v) (pow2Matrices cs) wit ↔ cs.Sat v (pow2Unpad wit),
+    pow2_relation_of_sat.
+  Hypercube: cubeIndex_val, cubeIndex_symm_val, cubeIndex_symm_apply_apply, cubeIndex_apply_symm_apply,
+    cubeIndex_symm_zero, cubeIndexMSB_apply, cubeIndexMSB_val, mulVec_cubeIndex (product = Σ over cube column
+    points), cubeResidual (def, (Fin ℓ_m → Fin 2) → F), cubeResidual_eq, cubeResidual_rowIndex,
+    cubeResidual_of_le, cubeResidual_congr, pow2_mulVec_cube, pow2_z_cube, pow2Matrices_cube,
+    sat_iff_cubeResidual : cs.Sat v (pow2Unpad wit) ↔ ∀ b, cubeResidual cs v wit b = 0,
+    pow2_relation_iff_cube.
+  Multilinear (R02 hook): residualMLE := MLE (cubeResidual …) = MLE' (arkResidual …) (residualMLE_eq_MLE'),
+    residualMLE_eval_cube, residualMLE_degreeOf_le (≤ 1 per variable),
+    sat_iff_residualMLE_eq_zero : cs.Sat v (pow2Unpad wit) ↔ residualMLE cs v wit = 0.
+  Constant coordinate: withOne (+ _zero/_succ, tail_withOne, withOne_injective, eq_withOne_tail_iff),
+    constCol/dropConst/homogenize with both inverse laws, mulVec_cons (an arbitrary value c in slot 0
+    contributes c * constCol), AffineR1CS (+ Sat, toR1CS, ofR1CS, both round trips), sat_cons_iff,
+    sat_withOne_iff, toR1CS_sat_iff, sat_of_pinned_iff, colIndex_const_val, z_pad_const, pow2_const_cube,
+    affine_pow2_relation_iff (pin + concatenate + pad, any padded witness).
+    pin_required: ∃ S : AffineR1CS F (Fin (0+1) ⊕ Fin 0) 0 0, (∀ v w, ¬ S.Sat v w) ∧ ∀ v w,
+      S.toR1CS.Sat (Fin.cons 0 v) w. This is a counterexample to dropping the pin: the system "0·0 = 1" is
+      unsatisfiable, but its homogenization accepts when the constant slot is 0.
+  Field128: capstone_pow2_relation_iff, capstone_sat_iff_cubeResidual, capstone_sat_iff_residualMLE_eq_zero,
+    capstone_sat_withOne_iff (at ConstraintSystem p q / (p+1) q).
+
+PROOF OUTLINE
+  Concatenation laws are F02's toArkMatrices_mulVec' read pointwise. Padding reuses ArkLib's
+  embedMatrix_mulVec, which is already stated for an arbitrary enlarged witness, and reads Fin.rightpad
+  rowwise. The entry and column-vanishing laws unfold embedMatrix through Fin.addCases on the column.
+  Power-of-two sizes instantiate the general-size lemmas with Spartan's forSize_bounds. Hypercube laws
+  reindex finite sums and points along the equivalence finFunctionFinEquiv. MLE facts are ArkLib's
+  MLE_eval_zeroOne, MLE_degreeOf and MLE_eq_zero_iff. The constant law splits the column sum with
+  Fintype.sum_sum_type and Fin.sum_univ_succ.
+
+VALIDATION (run from repo root)
+  lake env lean Bizook/Capstone/Work/F03.lean        -> no output (no errors, no warnings)
+  lake build Bizook.Capstone.Work.F03                -> Build completed successfully (2134 jobs); only the generic
+                                                        "designed for use with the module system" import warnings
+  lake env lean evidence/F03/Audit.lean              -> exit 0; 113 declarations; 0 sorryAx; see Audit.out
+  lake env lean evidence/F03/FrozenCheck.lean        -> exit 0, no output (FrozenCheck.out empty)
+  grep sorry|admit|native_decide|axiom in F03.lean   -> none
+  Axioms: every declaration uses a subset of [propext, Classical.choice, Quot.sound] (AffineR1CS: none).
+  Import-cone probe: the environment of F03 contains no root `Prover`, no `OracleReduction`, and no z-lean
+    names. So the G01 §4 clash is not triggered, and a consumer may add z-lean sumcheck imports.
+
+REMAINING ASSUMPTIONS: NONE. Every delivered statement is unconditional, apart from the explicit size bounds
+  hm/hx/hw in the general-size section. These are discharged for pow2Size by pow2_hm/hx/hw.
+
+SCOPE / LIMITS (actual vs promised)
+  * Extraction directions quantify over ALL padded witnesses (pow2Unpad / unpadWitness discard padded entries;
+    padMatrices_col_eq_zero and *_congr show those entries never matter). No Boolean assumption.
+  * Statements: as in F02, results are stated for the verifier-computed padStatement / pow2Statement. Arbitrary
+    ArkLib statements with nonzero padded public entries are not covered, although padMatrices_col_eq_zero
+    shows such entries would multiply zero columns.
+  * Spartan forSize uses equal public/witness blocks (n = 2·2^clog2(max p q)). Another layout can use the
+    general-size section (any sz with hm/hx/hw). The hypercube lemmas specialised to rows/columns use pow2Size,
+    and mulVec_cubeIndex is generic over any 2^a × 2^b matrix.
+  * The square relation has exactly p+q (or p+1+q) rows. An AffineR1CS for the square encoding has rows
+    Fin (p+1) ⊕ Fin q. Fewer constraints must be padded with all-zero rows (a=b=c=0); a zero row with c ≠ 0
+    is unsatisfiable by design.
+  * MLE material is Mathlib MvPolynomial via ArkLib, not z-lean CMvPolynomial. A consumer that uses z-lean
+    sumcheck needs CPoly's fromCMvPolynomial bridge and the MSB/LSB reversal (cubeIndexMSB gives the index
+    level only).
+  * Not proved here: Matrix.toMLE (matrix MLE) evaluations for padded matrices, and the
+    Spartan.assignment_mle_split specialisation. These are available from ArkLib if R00/R01 need them.
+
+SUGGESTED IMPORTS / NEWLY ENABLED CARDS
+  R01 may `import Bizook.Capstone.Work.F03` (which re-exports F02). Use sat_iff_padResidual_eq_zero /
+  sat_iff_cubeResidual / pow2_relation_iff(_cube) / pow2_relation_of_sat for honest and arbitrary-witness
+  directions, padResidual_rowIndex / cubeResidual_rowIndex for per-constraint identification, and
+  affine_pow2_relation_iff / sat_of_pinned_iff for affine constants.
+  R02 hook: sat_iff_residualMLE_eq_zero + residualMLE_degreeOf_le (nonzero residual ⇔ nonzero multilinear
+  polynomial), without any Boolean witness hypothesis.
+  F05 can use withOne / sat_withOne_iff / pin_required as public-binding regression material.
+  G05 dependency on F03 is satisfiable once integrated. G05/G06 should freeze pow2Size and cubeIndex (LSB)
+  as the layout, or name an alternative sz.

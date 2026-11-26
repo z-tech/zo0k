@@ -1,0 +1,84 @@
+I03 CLOSURE — Flatten oracle answers into field cells
+Captured 2026-11-20. Worker: I03 proof worker. Status: proved (integrated pending coordinator).
+
+TARGET (frozen, unchanged)
+  G06R2.I03.Target (F := F) p q sh  in Bizook/Capstone/TargetsRev2.lean
+    := I03.lens p q sh ∧ I03.wordBij (F := F) p q sh
+  over Interfaces REVISION 2 (namespace Bizook.Bsm2: schedule, roundKind, RoundKind.cells, len,
+  unflatten/flatten) and G06R2.wordOf / G06R2.cellsOf.
+
+DELIVERED
+  Bizook/Capstone/Work/I03.lean  (module Bizook.Capstone.Work.I03, namespace Bizook.Capstone.I03)
+    sha256 84a2ee2ac9c8fb548aa0f6e4d358305410137d1e9a5f6750bc4b2960f8118685
+    Imports: Bizook.Capstone.Work.I02 only (→ TargetsRev2). Mathlib only beyond that
+    (finProdFinEquiv, finCongr, Equiv.arrowCongr, Equiv.curry, Finset.card_image_of_injective).
+    No z-lean InteractiveProtocol, no ArkLib protocol layer.
+
+  MAIN  theorem target {F : Type} (p q : ℕ) (sh : Shape) : G06R2.I03.Target (F := F) p q sh
+        — for EVERY F (no instances), p, q, sh; no admissibility premise.
+  Components:
+    lens_all p q sh : I03.lens p q sh
+      built from len_maskSum (=1), len_front (=3, 1≤j≤ℓ), len_commitW2 (=n2), len_gadget (=2),
+      len_fold (=2), len_switch (=n_{s+1}·m_{s+1}), len_blind (=n_{S-1}+n2+1), len_term (=NS+K2);
+      blind/term hold even for sh.levels = [] (the frozen `levels ≠ []` premise is unused).
+      (Round 1 = commitW1 n0·m0 is the frozen interface lemma Bizook.Bsm2.len_one.)
+    wordBij_all : I03.wordBij (F := F) p q sh   (via wordOf_bijective, for every r n m h)
+  Supporting cell API (beyond the frozen target; for V00/V01/V02/I06/P01 consumers):
+    cellIdx h x c : Fin (len r)            string position of word cell (x,c)
+    cellIdx_val   : (cellIdx h x c).val = x·m + c          (row-major, matches wordOf docstring)
+    wordOf_apply  : wordOf h s x c = s (cellIdx h x c)     (rfl)
+    cellIdxEquiv h : Fin n × Fin m ≃ Fin (len r); cellIdx_injective; cellIdx_surjective
+    wordEquiv h : ProofString … r ≃ (Fin n → Fin m → F); wordEquiv_apply (= wordOf);
+      wordEquiv_symm_apply (inverse = flatten ∘ Fin.cast h)
+    cellsEquiv h, cellsEquiv_apply, cellsOf_bijective        (scalar messages, cell by cell)
+    rowCells h x : Finset (Fin (len r)); mem_rowCells; card_rowCells (= m);
+      disjoint_rowCells (x ≠ x'); wordOf_row_eq_iff (row x of two strings equal ⇔ the strings
+      agree on all m positions of rowCells h x) — a row answer costs exactly m field cells,
+      never one symbol.
+    len_eq (rfl unfolding), len_zero (round 0 has 0 cells), len_gt_length (rounds > k have 0 cells).
+
+PROOF OUTLINE
+  `len p q sh r` is by definition `(roundKind (ell p q) sh r).cells`; each lens clause rewrites with
+  the integrated I02 position lemma (roundKind_two/front/commitW2/gadget/fold/switch/blind/term at
+  ℓ = ell p q) and closes by `rfl` on RoundKind.cells. wordOf h is definitionally
+  s ↦ curry (s ∘ cellIdxEquiv h) with cellIdxEquiv = finProdFinEquiv ⋯ finCongr h.symm, so it equals
+  the Equiv `wordEquiv h` = (arrowCongr cellIdxEquiv).symm ⋯ Equiv.curry, hence bijective.
+  rowCells is the image of the injective cellIdx h x, so its card is m.
+
+REUSE
+  Tier: Mathlib (finProdFinEquiv, finCongr, Equiv.arrowCongr/curry, Finset card lemmas) + integrated
+  I02 position lemmas + frozen interface. No z-lean/ArkLib result applies (objects are the
+  Bizook-specific frozen schedule and reshape). No generic theory staged for z-lean.
+
+VALIDATION
+  lake build Bizook.Capstone.Work.I03          -> Build completed successfully (3688 jobs); I03 built
+                                                  with no warnings
+  lake env lean evidence/I03/FrozenCheck.lean  -> exit 0, no output (FrozenCheck.out empty);
+                                                  includes the G06 sanity instance GF8/shapeN12
+  lake env lean evidence/I03/Audit.lean        -> exit 0 (Audit.out: #check + #print axioms of all
+                                                  33 declarations)
+  grep sorry|admit|native_decide|axiom in I03.lean -> none
+
+AXIOMS (#print axioms, transitive)
+  target, lens_all, wordBij_all and all others: at most [propext, Classical.choice, Quot.sound]
+  (len_eq, len_zero: [propext]; len_gt_length: [propext, Quot.sound]). No custom axioms, no sorryAx.
+
+REMAINING ASSUMPTIONS: NONE (for the frozen target).
+
+SCOPE NOTE (card acceptance vs frozen target — for the coordinator; no counterexample, target true)
+  The card's acceptance text asks for "generic flattening support/decision lemmas plus exact
+  concrete observation map" and read counts on rejection paths. The FROZEN I03.Target is only
+  lens ∧ wordBij, and that is what is delivered. The remaining items are NOT closed by I03:
+    * Query support / distinct-read counts (incl. rejection paths): V00 (lread/card/mono over
+      ReadsWithin/AgreeOn) and V01/V02 per-string read bounds;
+    * the concrete verifier read list / decision and the exact observation map: P01 (slots
+      verifier/readList/decisionCore), P04 (honest view = Ψ(obs)), I06.
+  The cell API above (cellIdx, rowCells, card_rowCells, wordOf_row_eq_iff) is provided so those
+  producers can state per-row reads as m field cells in the actual string positions; it does not
+  by itself bound any verifier's reads. The commitW1 round (round 1) length is the interface lemma
+  len_one, not a lens clause (lens begins at round 2) — consistent with the frozen target.
+
+DOWNSTREAM
+  I06 (deps I03): may take Bizook.Capstone.I03.target / lens_all / len_* lemmas.
+  V00/V01/V02/P01: import Bizook.Capstone.Work.I03 for cellIdx/rowCells/wordOf_row_eq_iff to
+  translate row/column reads into string positions (one read per field cell).

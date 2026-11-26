@@ -1,0 +1,31 @@
+uptime before: 16:25  up 2 days,  2:15, 4 users, load averages: 8.33 7.66 7.86
+proof: 468832 B
+link spec from the stand-in (points from eq tables, lam_k from the images, 2 x 128^3/3 mults): 0.023 s
+DENSE reference verifier (honest): Ok(()) [5.54 s]
+FACTORED verifier (honest): Ok(())  terms: 256 link + 505 query, max live 761
+FACTORED verifier time, honest full-size proof, 7 runs: min 0.0160 s, median 0.0166 s, max 0.0169 s
+(reference point: a proof rejected at the first proof-of-work check, i.e. level-0 fold + kernel build only: 0.0001 s)
+tamper fold message c2 of level 0 round 3   -> Some(Pow { round: 0 })
+tamper fold message c0 of level 2 round 1   -> Some(Pow { round: 2 })
+tamper root of O_1                          -> Some(Pow { round: 0 })
+tamper level-0 opened cell                  -> Some(Merkle { what: "level rows", level: 0 })
+tamper level-0 salt                         -> Some(Merkle { what: "level rows", level: 0 })
+tamper level-0 sibling hash                 -> Some(Merkle { what: "level rows", level: 0 })
+tamper level-1 opened cell                  -> Some(Merkle { what: "level rows", level: 1 })
+tamper level-3 opened cell                  -> Some(Merkle { what: "level rows", level: 3 })
+tamper u_a                                  -> Some(Pow { round: 3 })
+tamper u2                                   -> Some(Pow { round: 3 })
+tamper mu'                                  -> Some(Pow { round: 3 })
+tamper G_a cell                             -> Some(Merkle { what: "G_a cells", level: 3 })
+tamper W2 cell                              -> Some(Merkle { what: "W2 cells", level: 3 })
+tamper G2 root                              -> Some(Pow { round: 3 })
+tamper proof-of-work nonce 0 (+1)           -> Some(Pow { round: 0 })
+tamper proof-of-work nonce 3 (+1)           -> Some(Pow { round: 3 })
+tamper level-0 root (forest root 1)         -> Some(Merkle { what: "level rows", level: 0 })
+wrong initial claim mu                       -> Some(TerminalKernel)
+wrong sigma2 on an aux cell                  -> Some(TerminalKernel)
+wrong kernel data: lam_k of claim C (k = 9)   -> Some(TerminalKernel)
+wrong kernel data: point coordinate (lane bit 1) of claim AB -> Some(TerminalKernel)
+wrong kernel data: carried sigma1 cell        -> Some(TerminalKernel)
+ALL TAMPERINGS REJECTED: true
+uptime after: 16:25  up 2 days,  2:15, 4 users, load averages: 7.90 7.59 7.83

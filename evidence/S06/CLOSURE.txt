@@ -1,0 +1,168 @@
+S06 CLOSURE — Close exact Review knowledge soundness (named extractor, slot producers)
+=====================================================================================
+Date: 2026-11-21. Worker: S06 (Bizook Lean proof swarm).
+
+Task ID and status
+------------------
+S06: PROVED. The statement is the exact frozen one at the slot producers. Integration is pending
+the coordinator.
+  - G06R2.S06.Target (TargetsRev2.lean rev 7) is proved at
+      verifier := P01.verifier P.code idx.denote
+      κ        := G06R2.declaredLedger ca ca2 q P.shape   (literally the ledger H00.Target passes)
+      C        := R00.chain idx.denote P.code (P01.verifier P.code idx.denote)
+    for EVERY P : Params, idx, decCol, ca, ca2 and EVERY prover slot (P00.prover in particular).
+  - The only premises are the frozen target's own: CodeHyps P.code P.shape ca ca2 and C07.DC.
+    Adm comes from P : Params.
+  - No definition was changed. No premise was added.
+
+Why the slot form (not "∀ verifier κ C")
+-----------------------------------------
+The bare S06.Target with free verifier/κ/C is FALSE at arbitrary slots. For example:
+  - κ ≡ 0;
+  - C ≡ false with an accept-all verifier (Lean controls in S05: target_false_of_unsat /
+    not_target_const_false).
+H00.Target names its slots: prover P00, verifier P01, C R00. Its S06 conjunct passes
+(declaredLedger ca ca2 q P.shape) literally. So S06 is closed exactly at those producers. The
+frozen S06.Target at the H00 slot instance is TRUE (proved below); it is not an obstruction.
+
+Frozen input (read-only, not edited); sha256 in sha256.txt
+----------------------------------------------------------
+TargetsRev2.lean    f892871d…ff116 (rev 7, same hash as recorded by I07)
+InterfacesRev2.lean 507838dd…c2f4
+IOPContract.lean    1d8c608a…6402
+
+Files changed (only these)
+--------------------------
+Bizook/Capstone/Work/S06.lean   new, 236 lines. Module Bizook.Capstone.Work.S06, namespace
+                                Bizook.Capstone.S06. Eventual repository: Bizook.
+evidence/S06/CLOSURE.txt, FrozenCheck.lean(.out), Audit.lean(.out), Build.out, sha256.txt
+Imports of S06.lean: Work.I07, Work.S05, Work.C01, Work.C02, Work.C03, Work.C07, Work.C08,
+Capstone.TargetsProfiles. No z-lean InteractiveProtocol or ArkLib OracleReduction protocol layer
+is imported; only ArkLib coding theory comes in transitively, via C01/C03.
+Not touched: lakefile, manifest, aggregators, tasks.json, Interfaces*/Targets*, other Work
+modules, .lake/packages, sibling z-lean.
+
+Exact delivered names and types (namespace Bizook.Capstone.S06; full types in Audit.out)
+----------------------------------------------------------------------------------------
+Variables: {F} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q}.
+  terminal P idx decCol prover :
+      TerminalLaw (mkIOP prover (P01.verifier P.code idx.denote)) idx.denote.Sat (DB P.code decCol)
+        (chainBad (R00.chain idx.denote P.code (P01.verifier P.code idx.denote))) (roundsOf_pos p q P.shape)
+    (= S05.target at R00's chain)
+  target P idx decCol prover ca ca2 :                                   [THE DELIVERABLE]
+      G06R2.S06.Target P idx decCol prover (P01.verifier P.code idx.denote)
+        (G06R2.declaredLedger ca ca2 q P.shape)
+        (R00.chain idx.denote P.code (P01.verifier P.code idx.denote)) ca ca2
+  target_named P idx decCol ca ca2 : the same at prover := P00.prover P.code idx.denote
+    (exactly H00's S06 conjunct at H00's slots)
+  s06_named_model P idx decCol ca ca2 :
+      G06R2.S06.Target P idx decCol (P05.bizookProver P idx) (P05.bizookVerifier P idx)
+        (P05.bizookLedgerCA P ca ca2) (P05.bizookChain P idx) ca ca2
+  knowledgeSound P idx decCol prover ca ca2 hC hDC :
+      (mkIOP prover (P01.verifier …)).KnowledgeSound idx.denote.Sat (G06R2.declaredLedger ca ca2 q P.shape)
+    (UNCHANGED Review contract predicate; explicit ledger; instances from mkModel)
+  knowledgeFor P idx decCol prover ca ca2 hC hDC :
+      Generic.Targets.knowledgeFor (mkModel P idx prover (P01.verifier …) (declaredLedger ca ca2 q P.shape))
+  knowledgeSound_model P idx decCol ca ca2 hC hDC :
+      (P05.bizookModelCA P idx ca ca2).protocol.KnowledgeSound idx.denote.Sat (declaredLedger ca ca2 q P.shape)
+  knowledgeFor_model … : Generic.Targets.knowledgeFor (P05.bizookModelCA P idx ca ca2)
+  knowledgeFor_model_mode P idx decCol mode hC hDC : Generic.Targets.knowledgeFor (P05.bizookModel P idx mode)
+  rs_discharge mode : G06R2.RS.discharge mode
+    (the frozen RS.discharge Prop, proved from integrated C01/C02/C03/C08)
+  codeHyps_rs mode (P : RSParams F p q) : CodeHyps (rsFam P.field.β) P.shape (caOf mode) P.shape.aux.n2
+  target_rs mode P idx prover : the S06 conclusion at RS bundle P, decCol := C07.decColRS P,
+    with both premises discharged
+  knowledgeFor_rs mode P idx : Generic.Targets.knowledgeFor (P05.bizookModel P.toParams idx mode)
+GF(2^128), unconditional:
+  knowledgeSound_128 (P : RSParams Field128 p q) idx mode :
+      (P05.bizookModel128 P idx mode).protocol.KnowledgeSound idx.denote.Sat
+        (declaredLedger (caOf mode) P.shape.aux.n2 q P.shape)
+  knowledgeFor_128 P idx mode : Generic.Targets.knowledgeFor (P05.bizookModel128 P idx mode)
+  knowledgeFor_128_rsParams20 idx mode : the same at G06R2.Profiles.rsParams20 (p = 64, q = 2^20 − 64)
+
+Reuse
+-----
+Tier 1, Mathlib: nothing beyond the integrated modules.
+Tier 2/3, z-lean and ArkLib: not applicable. This is pure assembly over the integrated native-contract
+route (G04 R2).
+Integrated Bizook reused (no re-proof):
+  - I07.instance_mk: the knowledgeWithFor body for every prover slot. Its premises are
+    I06.i07_premises; ledger ≥ 0 comes via I06.declared_nonneg.
+  - S05.target, which is I05.terminalLaw_chain: the ∃ hterm witness.
+  - C01.level_inj / aux_inj, C02.uHyps_rsParams, C03.caHyps_rsParams, C08.rsParams_padHyps,
+    F04.rs_normalizers: RS CodeHyps. This is the same assembly as the private codeHyps_rs in
+    evidence/I06 and evidence/I07 FrozenCheck, now a public theorem and the frozen RS.discharge.
+  - C07.decColRS, C07.c07_target: DC.
+
+Proof outline
+-------------
+target: intro hC hDC. The witness is ⟨S05.target …, I07.instance_mk … hC hDC⟩. Both live at the
+frozen mkModel and the frozen nativeState. G06R2.declaredLedger and V02a.declaredLedger are the
+same function: unfolding either gives fun r _ => kappaProfile … (roundKind … r). The P05 names are
+abbrevs or defs of mkModel at these slots, so every other statement is a definitional
+specialisation.
+knowledgeSound: KnowledgeSound is ∃ C _ _ E S, KnowledgeSoundWith … (Iff.rfl). It is
+instantiated with Unit, E_B and nativeState.
+rs_discharge: the clause-wise assembly of CodeHyps from C01/C02/C03/C08 under the given
+normalizers.
+
+Acceptance coverage
+-------------------
+  - Exact frozen statement at the slot producers. FrozenCheck closes:
+      - G06R2.S06.Target at the slots;
+      - its body unfolded by hand to the contract quantifiers;
+      - H00's conjunct verbatim at prover P00 / verifier P01 / C R00 with declaredLedger.
+  - Arbitrary malicious prover: inside KnowledgeSoundWith, T is any finite nonempty type, Aux is
+    any type, and P₁, P₂ are arbitrary functions (adaptive continuations, malformed strings). The
+    prover SLOT of the model is also arbitrary in target / knowledgeSound / knowledgeFor.
+  - Coins: there is no coin-space assumption beyond the contract's.
+      - Rand fintype/nonempty come from mkModel.
+      - Extractor coins are Unit.
+  - Zero challenges: challenges range over the full Rand type. Zero conditioning mass is handled
+    by I01 plus ledger ≥ 0, which I06 discharges.
+  - No assumed security conclusion. CodeHyps and DC are concrete code/decoder conditions, and both
+    are discharged on every RS bundle.
+  - Explicit ledger: κ = G06R2.declaredLedger ca ca2 q P.shape = (bizookModelCA …).bounds.knowledgeError
+    (rfl; FrozenCheck).
+  - Named extractor: E_B = firstMessageExtractor (DB P.code decCol). It reads Π₁ only.
+
+Validation commands and results (lake root /Users/zitek/Documents/GitHub/bizook)
+-------------------------------------------------------------------------------
+lake build Bizook.Capstone.Work.S06          -> "Build completed successfully (4013 jobs)" (Build.out).
+                                               S06.lean has no diagnostic. The other warnings are
+                                               replayed from pre-existing modules.
+lake env lean Bizook/Capstone/Work/S06.lean  -> exit 0, no output
+lake env lean evidence/S06/FrozenCheck.lean  -> exit 0, empty output (FrozenCheck.out)
+lake env lean evidence/S06/Audit.lean        -> exit 0 (Audit.out)
+grep sorry/admit/native_decide/axiom S06.lean -> only the docstring sentence
+
+Transitive #print axioms (Audit.out)
+------------------------------------
+All 16 delivered declarations depend only on [propext, Classical.choice, Quot.sound].
+No sorryAx, no custom axiom, no native_decide.
+
+Remaining assumptions, with producer task IDs
+---------------------------------------------
+Generic (target, knowledgeSound*, knowledgeFor*):
+  - CodeHyps P.code P.shape ca ca2: the frozen premise of S06/H00. RS producer: RS.discharge
+    (H04/C10). It is now PROVED here as S06.rs_discharge, from integrated C01/C02/C03/C08, with
+    F04 supplying the normalizers.
+  - C07.DC … decCol: the frozen premise. RS producer: C07 (C07.c07_target, integrated).
+  - Adm: inside P : Params (G05/F04).
+RS / GF(2^128) / GF(2^8) corollaries: NONE.
+Budget facts (Σκ ≤ knowledgeBudget < 1) are not used and not claimed; they belong to V03/V04/H00.
+
+Source/model discrepancy or counterexample
+------------------------------------------
+None at the slots. The frozen S06.Target with free verifier/κ/C is false in general (above). The
+proposition proved is the frozen one at H00's producers. Nothing is changed.
+
+Importers / suggested imports and newly enabled cards
+-----------------------------------------------------
+Importers today: none (not added to any aggregator).
+Coordinator: add `import Bizook.Capstone.Work.S06` to the Work aggregator if one is used.
+Enables H00:
+  - S06 conjunct := S06.target_named P idx decCol ca ca2 hC hDC;
+  - the capstoneFor KnowledgeSoundness component := S06.knowledgeFor (P00 prover) or
+    knowledgeFor_model.
+Also enables H04 / the RS instance, through rs_discharge / codeHyps_rs.

@@ -1,0 +1,204 @@
+H00 CLOSURE — Assemble parameterized same-model capstone
+========================================================
+Date: 2026-11-21. Worker: H00 (Bizook Lean proof swarm).
+
+Task ID and status
+------------------
+H00: PROVED, integrated pending coordinator.
+The frozen G06R2.H00.Target (TargetsRev2.lean rev 7) is proved EXACTLY at the integrated slots
+  prover   := P00.prover P.code idx.denote
+  verifier := P01.verifier P.code idx.denote
+  C        := R00.chain idx.denote P.code (P01.verifier P.code idx.denote)
+  Psi      := M02.psi P.code idx.denote,   canon := M02.canon
+  (ledger, inside the frozen target: declaredLedger ca ca2 q P.shape)
+for EVERY finite characteristic-two field F, EVERY P : Params F p q (any code family P.code; Adm is
+the field P.adm), every sparse index idx, every decoder slot decCol and every CA-count parameter
+(ca, ca2). Hypotheses: exactly the frozen three (CodeHyps, C07.DC, V03.budgetHyp). No obstruction:
+every premise of capstone_of_parts is available from an integrated module.
+
+Frozen inputs (read-only, not edited; sha256)
+---------------------------------------------
+TargetsRev2.lean (rev 7)  f892871de944fa6359c9ed44e49e5597a4484241f46742ca998a255eca7ff116
+InterfacesRev2.lean       507838dd9d5c3faf597575fe291203e4b9abccd2d67fedc254a6bdb3dcd8c2f4
+GenericTargets.lean       d296361465b0f7abb17ddad008da03488b2b7367a5db5d7bdc605c13c7d1cf69
+Targets.lean              c7be603f6b859d29a455f8b12ba8ae7603dee33d6f32154b24a3932fd957aa3b
+Review/IOPContract.lean   1d8c608abd1fee4d72c2da91b5e745c28aec6f17755467e005a6a88b339b6402
+Review/ProofTargets.lean  207dedc4c103f8cbb09e312fda64e5674dd45e9f1769e8494f3dc3245689324c
+Integrated modules consumed: Work/P05 34d1c92d…, S01 066bc9f9…, S06 c0eb6516…, M08 1a8d34a5…,
+V01 d11c6bd4…, V02 dad3f234…, V03 4019decf…, V04 a16cabda…, C07 5fc1ead8… (full hashes: sha256.txt)
+
+Files changed (only these)
+--------------------------
+Bizook/Capstone/Work/H00.lean   new, 356 lines. Module Bizook.Capstone.Work.H00, namespace
+                                Bizook.Capstone.H00. Eventual repository: Bizook.
+evidence/H00/CLOSURE.txt, FrozenCheck.lean(.out), Audit.lean(.out), Build.out, sha256.txt
+Imports of H00.lean: Work.S01, Work.S06, Work.M08, Work.V01, Work.V02, Work.V03, Work.V04, Work.C07
+(all integrated; they already coexist in the V04/V02 build; neither protocol layer twice).
+Not touched: lakefile, manifest, aggregators, tasks.json, Interfaces*/Targets*, other Work modules,
+.lake/packages, sibling z-lean.
+
+Frozen statement (TargetsRev2 rev 7)
+------------------------------------
+H00.Target P idx decCol prover verifier C Psi canon ca ca2 :=
+  CodeHyps P.code P.shape ca ca2 →
+  C07.DC P.code P.shape.level0.n P.shape.level0.K P.shape.level0.rad decCol →
+  V03.budgetHyp ca ca2 P →
+    Generic.Targets.capstoneFor (mkModel P idx prover verifier (declaredLedger ca ca2 q P.shape)) ∧
+    S06.Target P idx decCol prover verifier (declaredLedger ca ca2 q P.shape) C ca ca2 ∧
+    privacyWithFor (mkModel …) (Chals F p q P.shape × SimCoins F (ell p q) P.shape)
+      (M03.simOf verifier Psi canon)
+
+Exact delivered names and types (namespace Bizook.Capstone.H00; binders {F} [Field F] [Fintype F]
+[DecidableEq F] [CharP F 2] {p q}; m := mkModel P idx (P00.prover P.code idx.denote)
+(P01.verifier P.code idx.denote) (declaredLedger ca ca2 q P.shape) = P05.bizookModelCA P idx ca ca2
+by rfl; full elaborated types in Audit.out)
+-------------------------------------------------------------------------------------------------
+§1 the five premises of capstone_of_parts, each typed at THE SAME m
+  completeness_part P idx ca ca2                 : m.Completeness                 (S01.target)
+  knowledge_part P idx decCol ca ca2 hC hDC      : m.KnowledgeSoundness           (S06.knowledgeFor)
+  zk_part P idx ca ca2 hC                        : m.HonestVerifierZK             (M08.target ∘ padHyps_of_codeHyps).2
+  query_part P idx ca ca2                        : m.QueryBound                   (V01.target)
+  bounds_part P idx ca ca2 hB                    : m.BoundsValid                  (V03.budgets)
+  parts P idx decCol ca ca2 hC hDC hB            : let m := …; all five, one conjunction
+§2 capstone and frozen target
+  capstone P idx decCol ca ca2 hC hDC hB : Generic.Targets.capstoneFor m
+      := ProofTargets.Model.capstone_of_parts m (five parts above)
+  named_extractor P idx decCol ca ca2 hC hDC :
+      ∃ hterm : TerminalLaw (mkIOP P00 P01) idx.denote.Sat (DB P.code decCol) (chainBad (R00.chain …))
+          (roundsOf_pos p q P.shape),
+        knowledgeWithFor m Unit (EB P.code decCol P00 P01) (nativeState (mkIOP P00 P01) … hterm)
+  named_simulator P idx ca ca2 hC :
+      privacyWithFor m (Chals × SimCoins) (M03.simOf (P01.verifier …) (M02.psi …) M02.canon)
+  target P idx decCol ca ca2 :                                                 [THE DELIVERABLE]
+      G06R2.H00.Target P idx decCol (P00.prover P.code idx.denote) (P01.verifier P.code idx.denote)
+        (R00.chain idx.denote P.code (P01.verifier P.code idx.denote))
+        (M02.psi P.code idx.denote) M02.canon ca ca2
+§3 P05 named model
+  target_named P idx decCol ca ca2 : H00.Target at P05.bizookProver/bizookVerifier/bizookChain
+  named P idx decCol ca ca2 (hC : CodeHyps P.code P.shape ca ca2)
+      (hDC : C07.DC P.code P.shape.level0.n P.shape.level0.K P.shape.level0.rad decCol)
+      (hB : V03.budgetHyp ca ca2 P) :
+      capstoneFor (P05.bizookModelCA P idx ca ca2) ∧
+      S06.Target P idx decCol (bizookProver P idx) (bizookVerifier P idx) (bizookLedgerCA P ca ca2)
+        (bizookChain P idx) ca ca2 ∧
+      privacyWithFor (P05.bizookModelCA P idx ca ca2) (Chals × SimCoins) (P05.bizookSim P idx)
+      (via P05.h00_iff)
+  capstone_bizookModelCA P idx decCol ca ca2 hC hDC hB : capstoneFor (P05.bizookModelCA P idx ca ca2)
+  capstone_bizookModel P idx decCol mode hC hDC hB : capstoneFor (P05.bizookModel P idx mode)
+      (hC/hB at (caOf mode, P.shape.aux.n2))
+  named_mode P idx decCol mode hC hDC hB : the three-conjunct form for P05.bizookModel P idx mode
+§4 RS bundles (any finite char-2 F; P : RSParams F p q): CodeHyps and DC DISCHARGED
+  target_rs mode P idx (hB : V03.budgetHyp (caOf mode) P.shape.aux.n2 P.toParams) :
+      the H00.Target conclusion at P.toParams, decCol := C07.decColRS P, (caOf mode, n2)
+      (CodeHyps := S06.codeHyps_rs mode P = S06.rs_discharge + F04.rs_normalizers;
+       DC := C07.c07_target P = C07.rs_c07)
+  rs mode P idx hB : the same with the S06 conjunct APPLIED (∃ hterm, knowledgeWithFor … EB
+      (rsFam P.field.β) (C07.decColRS P) …) — the shape of the body of the frozen H04.Target
+  capstone_rs mode P idx hB : capstoneFor (P05.bizookModel P.toParams idx mode)
+§5 GF(2^128) (same local DecidableEq Field128 := Classical.decEq _ as P05/S06/V04)
+  capstone_bizookModel128 (P : RSParams Field128 p q) idx mode hB :
+      Generic.Targets.capstoneFor (P05.bizookModel128 P idx mode)
+  capstone_bizookModel128' … : Bizook.Capstone.Targets.capstoneFor (cs := idx.denote) (same model)
+  capstone_profile mode k (hk : k ∈ RS.smrExps) idx :
+      Generic.Targets.capstoneFor (P05.bizookModel128 (V04.rsParams mode k hk) idx mode)
+      — NON-VACUITY, NO hypothesis: SM-R k ∈ {16,19,20,23,24}, p = 64, q = 2^k − 64, both G-4
+        modes, budget 2^-100; budgetHyp from V04.h04_premises.
+
+Premise map of capstone_of_parts (all five about ONE m; checked by the kernel)
+-------------------------------------------------------------------------------
+  part                | producer theorem                         | premise used
+  Completeness        | S01.target P idx κ                       | none (Adm = P.adm)
+  KnowledgeSoundness  | S06.knowledgeFor P idx decCol P00 ca ca2 | CodeHyps, C07.DC (κ = m's ledger)
+  HonestVerifierZK    | (M08.target P idx κ hPAD).2              | PADHyps ⊆ CodeHyps (M08.padHyps_of_codeHyps)
+  QueryBound          | V01.target P idx prover κ                | none
+  BoundsValid         | V03.budgets P idx prover verifier ca ca2 | V03.budgetHyp
+Same model: capstone_of_parts takes ONE m : ProofTargets.Model; each part is stated with its type
+written at that m, so parameters P, field F, index idx, coin type Coins F p q P.shape (P00's
+instance), challenge types Rand F p q P.shape, oracle layout len p q P.shape, rounds roundsOf p q
+P.shape, prover P00, verifier/query program P01, ledger declaredLedger ca ca2 q P.shape, privacy
+error 0, queries Interfaces.queries and budgets are literally shared. FrozenCheck §2 additionally
+closes the P05 model equations of that m (protocol_eq, rounds_eq, len_eq, Rand_eq, Coins_eq,
+knowledgeError_eq, privacyError_eq, queries_eq, knowledgeBudget_eq), m = P05.bizookModelCA
+(bizookModelCA_eq), and that m's ledger is the V02-verified declared ledger (V02.named_package).
+
+Proof outline
+-------------
+Pure assembly. capstone := Model.capstone_of_parts m with the five integrated parts. The S06
+conjunct is S06.target_named (the frozen S06.Target at H00's slots, its own CodeHyps/DC premises).
+The simulator conjunct is the first component of M08.target at PADHyps = projection of CodeHyps.
+Named forms through P05's Iff.rfl slot tie h00_iff. RS: instantiate target at P.toParams with
+decCol := C07.decColRS P, discharging CodeHyps by S06.codeHyps_rs and DC by C07.c07_target.
+GF(2^128) profiles: V04.h04_premises supplies budgetHyp.
+
+Acceptance coverage
+-------------------
+  - Exact frozen statement: FrozenCheck `example : G06R2.H00.Target P idx decCol (P00.prover …)
+    (P01.verifier …) (R00.chain …) (M02.psi …) M02.canon ca ca2 := H00.target P idx decCol ca ca2`,
+    plus the body unfolded BY HAND, and the capstone conjunct unfolded to IOP.Fulfils ∧ BoundsValid
+    under the model's own instances/bounds.
+  - Hypotheses exactly CodeHyps, C07.DC, V03.budgetHyp — each a concrete code / decoder / numeric
+    condition (U/INJ/CA/PAD on the code family; decoder completeness at rad0; closed form ≤ budget
+    < 1). No security conclusion is assumed; no state/simulator/extractor fact is a hypothesis
+    (TerminalLaw witness from S05/I05, KS body from I07, simulator law from M07, completeness from
+    P03/P01 — all discharged inside the integrated producers).
+  - Concludes capstoneFor (mkModel …) ∧ the named extractor S06.Target-form conjunct ∧ the named
+    simulator privacyWithFor … (M03.simOf …) conjunct.
+  - All five predicates about the same model (above).
+  - Inhabited: capstone_profile (GF(2^128), V04 profiles) is hypothesis-free; FrozenCheck §5 also
+    exhibits all three premises at rsParams mode 20.
+
+Validation commands and results (lake root /Users/zitek/Documents/GitHub/bizook, Lean v4.35.0)
+--------------------------------------------------------------------------------------------
+lake build Bizook.Capstone.Work.H00          -> "✔ [4023/4023] Built Bizook.Capstone.Work.H00 (8.8s)",
+                                               "Build completed successfully (4023 jobs)" (Build.out;
+                                               H00's own artifacts removed first to force a rebuild;
+                                               other lines are replayed upstream infos/warnings)
+lake env lean Bizook/Capstone/Work/H00.lean  -> exit 0, no output (no warnings)
+lake env lean evidence/H00/FrozenCheck.lean  -> exit 0, no warnings/errors (FrozenCheck.out = the
+                                               #check @G06R2.H00.Target print only)
+lake env lean evidence/H00/Audit.lean        -> exit 0 (Audit.out)
+grep -w sorry/admit/native_decide/axiom H00.lean -> only the docstring sentence stating their absence
+
+Transitive #print axioms (Audit.out)
+------------------------------------
+All 21 delivered declarations: [propext, Classical.choice, Quot.sound].
+No sorryAx, no custom axiom, no native_decide (Lean.ofReduceBool absent).
+
+Remaining assumptions, with producer task IDs
+---------------------------------------------
+Generic theorem (target, capstone, named*, capstone_bizookModel*): exactly the frozen premises
+  - CodeHyps P.code P.shape ca ca2: code supplier. RS producer: S06.rs_discharge / S06.codeHyps_rs
+    (from integrated C01/C02/C03/C08, normalizers F04) — discharged in §4/§5.
+  - C07.DC P.code n0 K0 rad0 decCol: producer C07 (RS: C07.c07_target / C07.rs_c07 for
+    C07.decColRS) — discharged in §4/§5.
+  - V03.budgetHyp ca ca2 P: numeric; producer V04 per exhibited profile (V04.h04_premises,
+    V04.budgetHyp_of_table / budgetHyp128) or V03 §3 family conditions — discharged in
+    capstone_profile only.
+  - Adm: not a hypothesis (field P.adm of P : Params; G05/F04).
+RS forms (target_rs, rs, capstone_rs, capstone_bizookModel128): V03.budgetHyp only.
+capstone_profile: NONE.
+
+Source/model discrepancy or counterexample
+------------------------------------------
+None. Note for the coordinator (H04, not delivered here): with the rev-7 idx-indexed slot families,
+the frozen G06R2.H04.Target at prover := fun P idx => P00.prover P.toParams.code idx.denote,
+verifier := fun P idx => P01.verifier …, decCol := C07.decColRS, C := fun P idx => R00.chain …,
+Psi := fun P idx => M02.psi …, canon := fun _ _ => M02.canon follows in one line,
+`fun _ _ P idx _ _ hB => Bizook.Capstone.H00.rs mode P idx hB` (elaborated in a scratch file
+outside the repo; not part of this card's evidence).
+
+Reuse
+-----
+No new mathematics. Integrated Bizook only: S01 (target), S06 (target_named, knowledgeFor,
+codeHyps_rs), M08 (target, padHyps_of_codeHyps), V01 (target), V03 (budgets), V04 (rsParams,
+h04_premises), P05 (bizookModel*, h00_iff, model equations), C07 (decColRS, c07_target), V02
+(named_package; FrozenCheck only), and the contract's ProofTargets.Model.capstone_of_parts.
+Mathlib / z-lean / ArkLib: nothing applicable or needed (contract-level assembly).
+
+Importers / suggested imports and newly enabled cards
+-----------------------------------------------------
+Importers today: none (only evidence/H00/*.lean).
+Coordinator: add `import Bizook.Capstone.Work.H00` to the Work aggregator if one is used.
+Enables H04 (GF(2^128) corollary: H00.rs / capstone_bizookModel128 + V04 budgetHyp) and the H01/H02
+audits (H02 can `#check` that H00.target's type is the frozen H00.Target at the slots — see
+FrozenCheck §1).

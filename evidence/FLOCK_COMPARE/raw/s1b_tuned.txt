@@ -1,0 +1,8 @@
+MERKLE leaves=1048576 leaf_bytes=704 wall_s=0.407441 cpu_s=0.407459 blocks=12582911 ns_per_block=32.381
+MERKLE leaves=1048576 leaf_bytes=768 wall_s=0.444881 cpu_s=0.444894 blocks=13631487 ns_per_block=32.636
+MERKLE leaves=2097152 leaf_bytes=384 wall_s=0.472604 cpu_s=0.472489 blocks=14680063 ns_per_block=32.194
+MERKLE leaves=2097152 leaf_bytes=448 wall_s=0.547983 cpu_s=0.547836 blocks=16777215 ns_per_block=32.662
+MERKLE leaves=1048576 leaf_bytes=1024 wall_s=0.592273 cpu_s=0.592110 blocks=17825791 ns_per_block=33.226
+MERKLE leaves=524288 leaf_bytes=448 wall_s=0.135404 cpu_s=0.135298 blocks=4194303 ns_per_block=32.283
+MERKLE leaves=524288 leaf_bytes=1024 wall_s=0.292483 cpu_s=0.289292 blocks=8912895 ns_per_block=32.816
+MERKLE leaves=1048576 leaf_bytes=720 wall_s=0.966869 cpu_s=0.966462 blocks=13631487 ns_per_block=70.929

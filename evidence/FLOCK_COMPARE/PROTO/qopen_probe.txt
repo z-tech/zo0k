@@ -1,0 +1,5 @@
+# Mon Nov 23 16:03:03 CET 2026 uptime: 16:03  up 2 days,  1:52, 4 users, load averages: 7.42 9.09 9.43
+leaf 272 B (row + salt, exact): assembly 0.0036 s | merkle_tree (leaves + parents) 0.1047 s | parents alone (scalar loop) 0.0194 s
+leaf 320 B (row + salt + zero pad; not batchable in the vendored dispatch): assembly 0.0042 s | merkle_tree (leaves + parents) 0.1049 s | parents alone (scalar loop) 0.0197 s
+leaf 384 B (padded, batchable): assembly 0.0046 s | merkle_tree (leaves + parents) 0.0573 s | parents alone (scalar loop) 0.0190 s
+leaf 256 B (row only, batchable): assembly 0.0031 s | merkle_tree (leaves + parents) 0.0403 s | parents alone (scalar loop) 0.0192 s

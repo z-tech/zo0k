@@ -1,0 +1,122 @@
+R05 CLOSURE — Compressed round reconstruction in characteristic two
+====================================================================
+Date: 2026-11-20. Worker: R05 (Bizook Lean proof swarm).
+
+Task ID and status
+------------------
+R05: PROVED against the FROZEN target G06R2.R05.Target, TargetsRev2 REV 4; integration pending
+coordinator. No premise beyond the frozen binders ({F} [Field F] [CharP F 2]).
+
+History: against rev 3 (`Target := front ∧ fold ∧ frontBij ∧ foldBij`) the worker proved the
+target FALSE at F = ZMod 2 (Lean). The coordinator revised it (rev 4; backup
+evidence/G06/TargetsRev2.rev3.lean, sha eeca6fd4…) to
+    R05.Target := front ∧ fold ∧ ((∃ a : F, a ≠ 0 ∧ a ≠ 1) → frontBij ∧ foldBij)
+with frontBij / foldBij themselves unchanged. `target` proves rev 4 exactly.
+
+Frozen target (exact, rev 4)
+----------------------------
+@G06R2.R05.Target : {F : Type} → [Field F] → [CharP F 2] → Prop
+  front    : ∀ run msg Y, frontHat run msg 0 + frontHat run msg 1 = run ∧ frontStep run msg Y = frontHat run msg Y
+  fold     : ∀ run msg Y, foldHat run msg 0 + foldHat run msg 1 = run ∧ foldStep run msg Y = foldHat run msg Y
+  frontBij : ∀ run (c : Fin 4 → F), c 0 + (c 0 + c 1 + c 2 + c 3) = run →
+               ∃! msg, ∀ Y, frontHat run msg Y = Σ_{e<4} c e · Y^e
+  foldBij  : same for Fin 3 / foldHat
+
+Files changed (only these)
+--------------------------
+Bizook/Capstone/Work/R05.lean          (namespace Bizook.Capstone.R05)
+evidence/R05/CLOSURE.txt, Audit.lean(.out), FrozenCheck.lean(.out), Build.out, sha256.txt
+No staged z-lean file. No edits to lakefile, manifest, aggregators, tasks.json,
+Interfaces*/Targets* files or other Work modules.
+
+Inputs / outputs (sha256 in sha256.txt)
+---------------------------------------
+Bizook/Capstone/TargetsRev2.lean (rev 4)  c2f507716d4589a785acaf4b46a5349d84edbf7087557429e82552bd222bafcc
+Bizook/Capstone/InterfacesRev2.lean       507838dd9d5c3faf597575fe291203e4b9abccd2d67fedc254a6bdb3dcd8c2f4
+Bizook/Capstone/Work/R05.lean             efcefa45ff1040c67a18ba9dbee2efed6ae1597151c7f4423ad2b3cb8a71feb0
+evidence/R05/FrozenCheck.lean             69d9ebc188f0e152b9ec190dd12945e87a085e777113b450d82f62b0f342c0b2
+evidence/R05/Audit.lean                   908ffde423babef8386c8ce03465fff277606732eacafbc86e6adbed09989b20
+Imports: Bizook.Capstone.Work.R04 (→ R03, P00, M01, TargetsRev2), Bizook.Capstone.Field.
+
+Delivered names and types (Bizook.Capstone.R05; full output in Audit.out)
+------------------------------------------------------------------------
+All under {F : Type} [Field F] [CharP F 2] unless stated.
+target                : G06R2.R05.Target                      (rev 4 closure, every char-2 field)
+front_holds           : G06R2.R05.front
+fold_holds            : G06R2.R05.fold
+frontStep_eq_frontHat : frontStep run msg Y = R05.frontHat run msg Y          (rfl)
+foldStep_eq_foldHat   : foldStep run msg Y = R05.foldHat run msg Y            (rfl)
+frontHat_endpoints / foldHat_endpoints / frontStep_endpoints / foldStep_endpoints :
+                        h(0) + h(1) = run, for ALL messages
+frontStep_zero / foldStep_zero : step run msg 0 = msg.1
+frontStep_one  / foldStep_one  : step run msg 1 = run + msg.1
+frontStep_eq_coeffs   : c 0 + (c 0 + c 1 + c 2 + c 3) = run → msg.1 = c 0 → msg.2.1 = c 2 →
+                        msg.2.2 = c 3 → ∀ Y, frontStep run msg Y = Σ_{e<4} c e · Y^e
+foldStep_eq_coeffs    : same, degree ≤ 2, msg = (c 0, c 2)
+frontStep_of_rep', foldStep_of_rep' : R04's bridges re-exported (consistency)
+frontStep_poly / foldStep_poly : ∃ p : F[X], natDegree ≤ 3 (resp. 2) ∧ ∀ Y, step = p.eval Y
+frontStep_deg3 / foldStep_deg2 : R03.Deg 3 / R03.Deg 2 (for R06 Schwartz–Zippel)
+frontHat_inj / foldHat_inj : a ≠ 0 → a ≠ 1 → (∀ Y, hat run m Y = hat run m' Y) → m = m'
+frontBij_of / foldBij_of : (∃ a, a ≠ 0 ∧ a ≠ 1) → R05.frontBij / R05.foldBij
+bij_of                : (∃ a, a ≠ 0 ∧ a ≠ 1) → R05.frontBij ∧ R05.foldBij
+frontBij_iff / foldBij_iff : R05.X ↔ ∃ a : F, a ≠ 0 ∧ a ≠ 1
+bij_iff               : (R05.frontBij ∧ R05.foldBij) ↔ ∃ a : F, a ≠ 0 ∧ a ≠ 1
+                        (the rev-4 premise is necessary, not just sufficient)
+exists_ne_zero_one_of_card [Fintype F] : 2 < card F → ∃ a, a ≠ 0 ∧ a ≠ 1
+target_field128       : G06R2.R05.Target (F := Field128)
+bij_field128          : R05.frontBij ∧ R05.foldBij at Field128 (premise discharged, 2^128 > 2)
+target_zmod2          : G06R2.R05.Target (F := ZMod 2)         (bijection clause vacuous)
+Documented controls   : not_frontBij_zmod2 : ¬ R05.frontBij (F := ZMod 2)
+                        not_foldBij_zmod2  : ¬ R05.foldBij (F := ZMod 2)
+                        (run = 0, c = 0: messages (0,1,0)/(0,0,0), resp. (0,1)/(0,0), both
+                        reconstruct Y² + Y ≡ 0 on GF(2); FrozenCheck also has `decide` witnesses)
+Removed vs rev-3 delivery: target_of, target_iff, not_target_zmod2, not_forall_target
+(R05.Target is now true at ZMod 2).
+
+Acceptance coverage
+-------------------
+* ALL messages (not only honest): run, msg, Y universally quantified in front/fold, endpoints,
+  explicit formulas, degree certificates.
+* Zero and one challenges: frontStep_zero/one, foldStep_zero/one; endpoints.
+* Fold stage (degree ≤ 2): fold_holds, foldStep_eq_coeffs, foldStep_poly, foldStep_deg2.
+* Identity used by verifier/decision and R06: frontStep/foldStep ARE the reconstructed
+  polynomials (rfl), with explicit natDegree ≤ 3 / ≤ 2 Mathlib polynomials.
+
+Reuse
+-----
+Mathlib (CharTwo.two_eq_zero, Polynomial natDegree lemmas, linear_combination), integrated R03
+(`Deg`), R04 (`frontStep_of_rep`, `foldStep_of_rep`). z-lean sumcheck: no char-2 compressed-round
+lemma; not imported. No ArkLib protocol layer.
+
+Proof outline
+-------------
+front/fold: endpoint sum is run + 2(c0 + c2 + c3) = run by CharTwo; the step equality is rfl.
+Coefficient formula: c1 = run + c2 + c3 from the admissibility equation in char 2.
+Uniqueness: equal constant term from Y = 0; the difference of two reconstructions is
+Y(Y+1)(u + vY) with v = Δc3, u = Δc2 + Δc3 (char 2); evaluating at a and a+1 (both ∉ {0,1})
+forces v = u = 0. Conversely on GF(2), Y² + Y ≡ 0 gives two messages for the zero polynomial.
+
+Validation commands and results
+-------------------------------
+lake build Bizook.Capstone.Work.R05                    -> Build completed successfully (3693 jobs);
+                                                          no diagnostics from R05.lean (Build.out;
+                                                          warnings there are from Review/*)
+lake env lean Bizook/Capstone/Work/R05.lean            -> exit 0, no output
+lake env lean evidence/R05/FrozenCheck.lean            -> exit 0, no output (FrozenCheck.out)
+lake env lean evidence/R05/Audit.lean                  -> exit 0 (Audit.out, 35 axiom reports)
+
+Axioms (transitive, Audit.out)
+------------------------------
+All declarations: subset of [propext, Classical.choice, Quot.sound]. No sorryAx, no custom axiom,
+no native_decide (Lean.ofReduceBool absent).
+
+Remaining assumptions
+---------------------
+NONE.
+
+Suggested imports / newly enabled
+---------------------------------
+R06 (eps/alpha/foldRoot) may import Bizook.Capstone.Work.R05 for frontStep_poly/foldStep_poly,
+frontStep_eq_coeffs/foldStep_eq_coeffs, *_endpoints. C06 (fold) uses R05.fold via fold_holds.
+Doc note: G06.md R-series row "(GF(2) true …)" should read: front/fold true at GF(2);
+bijections only for F ≠ GF(2).

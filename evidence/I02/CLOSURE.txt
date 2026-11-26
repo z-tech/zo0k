@@ -1,0 +1,80 @@
+I02 CLOSURE — Bridge transcript rounds and challenge indices
+Captured 2026-11-20. Worker: I02 proof worker. Status: proved (integrated pending coordinator).
+
+TARGET (frozen, unchanged)
+  G06R2.I02.Target (F := F) p q sh  in Bizook/Capstone/TargetsRev2.lean
+    := frontKinds ∧ foldKinds ∧ switchKinds ∧ endKinds ∧ partition ∧ order (INV-3) ∧ chalLaws
+  over Interfaces REVISION 2 (namespace Bizook.Bsm2: schedule, roundKind, RoundKind.Chal, Rand).
+
+DELIVERED
+  Bizook/Capstone/Work/I02.lean  (module Bizook.Capstone.Work.I02, namespace Bizook.Capstone.I02)
+    sha256 2534199459e83b49410b150dcdc9d32c9c911896ac32fc30fa066ddc0907007d
+    Imports: Bizook.Capstone.TargetsRev2 only (Mathlib/core list lemmas; no z-lean
+    InteractiveProtocol, no ArkLib protocol layer).
+
+  MAIN  theorem target {F : Type} (p q : ℕ) (sh : Shape) : G06R2.I02.Target (F := F) p q sh
+        — for EVERY F (no instances), p, q, sh; no admissibility, no `levels ≠ []` premise
+        beyond those already inside the frozen components.
+  Components (generic in ℓ; Target instantiates ℓ := ell p q):
+    frontKinds_all ℓ sh : I02.frontKinds ℓ sh
+    foldKinds_all ℓ sh  : I02.foldKinds ℓ sh
+    switchKinds_all ℓ sh: I02.switchKinds ℓ sh
+    endKinds_all ℓ sh   : I02.endKinds ℓ sh      (holds even when sh.levels = [])
+    partition_all ℓ sh  : I02.partition ℓ sh
+    order_all ℓ sh      : I02.order ℓ sh
+    chalLaws_all p q sh : I02.chalLaws (F := F) p q sh
+    chalLaws_kind k     : the challenge laws for an ARBITRARY RoundKind k (e := Equiv.refl;
+                          field kinds have Chal = F definitionally, switch has QueryTuple t n × F^t)
+  Index/position lemmas (all parameters):
+    pre ls s := Σ_{i<s}(μ_i+1); stageBase_eq (rfl), pre_succ, stageBase_succ, pre_mono, pre_length
+    back_fold   : (backRounds s0 ls)[pre ls i + j]? = some (.fold (s0+i) (j+1))   (i<|ls|, j<μ_i)
+    back_switch : (backRounds s0 ls)[pre ls i + μ_i]? = some (.switch (s0+i) …)     (i+1<|ls|)
+    back_cover  : every back position is a fold or switch position (prefix/glue decomposition)
+    schedule_eq / schedule_front / schedule_back : schedule = (front ++ back) ++ [blinders, terminal]
+      and position transport across the concatenation
+    roundKind_{one(interface),two,front,commitW2,gadget,fold,switch,blind,term}
+    blindIdx_eq, termIdx_eq, length_schedule_eq (k = ℓ + 4 + |back| + 2)
+  Out-of-range totality: roundKind_zero (round 0 = .barrier), roundKind_gt_length
+    (every r > k is .barrier) — total by construction of the frozen `roundKind`.
+
+PROOF OUTLINE
+  Structural recursion on the level list following `backRounds`' own three-case pattern gives the
+  exact fold/switch positions (with stage offset s0 generalized) and the coverage lemma; positions
+  are transported into `schedule` through `List.getElem?_append_{left,right}` with the front block
+  of length ℓ+4 (interface lemma `length_frontRounds`). Order facts are omega on `pre` monotonicity,
+  `pre ls |ls| = Σμ + |ls|` and the interface `length_backRounds`. Challenge laws: case split on the
+  round kind; every kind with a field view has `Chal = FullChal F = F`, so Equiv.refl works, and the
+  remaining kinds make the `isSome` hypothesis false.
+
+REUSE
+  Tier: Mathlib/core only (List.getElem?_append_left/right, List.getElem?_range, List.getD_eq_getElem?_getD,
+  Equiv.refl) plus frozen-interface lemmas length_frontRounds, length_backRounds, roundKind_one.
+  No z-lean / ArkLib result applies (the objects are the Bizook-specific frozen schedule).
+  No generic theory needed to be staged for z-lean.
+
+VALIDATION
+  lake build Bizook.Capstone.Work.I02             -> Build completed successfully (3687 jobs), no warnings in I02
+  lake env lean evidence/I02/FrozenCheck.lean     -> exit 0, no output (FrozenCheck.out empty)
+  lake env lean evidence/I02/Audit.lean           -> exit 0 (Audit.out)
+  grep sorry|admit|native_decide|axiom in I02.lean -> none
+
+AXIOMS (#print axioms, transitive)
+  target, chalLaws_all, partition_all, order_all, …: at most [propext, Classical.choice, Quot.sound]
+  (22 decls with all three, 9 with [propext, Quot.sound], 10 with [propext]). No custom axioms.
+
+REMAINING ASSUMPTIONS: NONE.
+
+NOTES / DISCREPANCIES (no counterexample; target true as stated)
+  * `partition`'s docstring says "exactly one of the phases", but the frozen Prop states only
+    COVERAGE (a disjunction). Exclusivity is not part of the target and is not delivered here; it
+    follows from foldKinds/switchKinds/endKinds + frontKinds (distinct RoundKind constructors) if a
+    consumer needs it.
+  * The card's "round-trip/prefix/glue" wording refers to the original adapter plan; under the
+    frozen rev-2 target the content is the position/concatenation lemmas above (back_fold,
+    back_switch, back_cover, schedule_front/back) and the exact Equiv challenge correspondence for
+    every actual phase (chalLaws_kind covers all ten RoundKind constructors, including barrier).
+
+DOWNSTREAM
+  S00.Target (uses I02.order (ell p q) sh): may now take `Bizook.Capstone.I02.order_all _ sh`.
+  S04 (uses I02.partition), I03 (lens per phase), I06 (rounds n+2) and V01/V02 can import
+  Bizook.Capstone.Work.I02 for roundKind_* position lemmas.

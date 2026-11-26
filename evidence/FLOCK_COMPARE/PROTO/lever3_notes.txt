@@ -1,0 +1,77 @@
+LEVER 3 notes: level 0 at rate 2/3 on three cosets (T44). Everything about packed Bizook is UNPROVED. [M] measured, [C] computed with the
+SPEC generator (exact rationals, lever3_profile.py/.out), [E] estimate, [U] unchecked.
+
+== A. Profile / error budget [C] (lever3_profile.out; generator = g03_params._sm_finish with an explicit level-0 length n0) ==
+Level 0 (64-column profile; 44 live lanes): rate 1/2, n0=2^20: kappa0=t0=249, delta=0.249881, K0=524,538, lambda_q 103.
+Rate 2/3, n0=3*2^18=786,432: kappa0=t0=393 (pads 393 + 1 carried), K0=524,682, delta=relUDR=0.166416 (< (1-rate)/2 = 1/6 because
+K0 > 2^19; the pure 1/6 value is inadmissible: 2*delta*n <= n-K0 fails). (1-delta)^t0 = 2^-103.20.
+Levels >= 1 (unchanged shape): L1 m16 B=32768 kappa=t=125 K=32,918 (C=25, was 16) n=2^18; L2 m16 B=2048 t=126 K=2,184 n=2^14;
+L3 m16 B=128 t=125 K=263 n=2^11; W2 K2=174 n2=2^10 t2=134; S=4, rounds 52.
+Budget at lambda_q=103: factor 1: sum kappa = 0.4279 * 2^-100 (margin 1.225 bits); column union 0.6064 * 2^-100 (margin 0.722 bits)
+(rate 1/2: 0.4273 / 0.6614, margins 1.227 / 0.596). lambda_q=102 FAILS at rate 2/3 (column-union margin -0.062). The column-union margin is
+larger than at rate 1/2 because the level-0 fold term (n+2)/|F| shrinks with n.
+Level-0 queries 249 -> 393 (+144); total reads 22,897 -> 32,113; level-0 oracle cells 67.1M -> 50.3M (64 cols).
+Proof bytes [E] (44 live cells opened at level 0, 16 B cells, 16 B salts, Merkle multiproof siblings simulated):
+  32 B digests: 503.1 KB -> 644.8 KB (+141.6 KB, +28%);  29 B digests: 484.4 -> 622.4 KB;  25 B digests: 459.3 -> 592.7 KB.
+Reconciliation with REVIEW_OPENSIDE/OPENSIDE_DESIGN (502,224 -> 649,248 B, t0=392): same method; t0=393 is the right fixed point (review item 8); our
+644.8 KB is 4.5 KB lower because level-0 paths live in a forest of three depth-18 trees (level-0 siblings 3,965 vs 4,129 for one depth-20 tree,
+-5.2 KB), and the +141.6 KB (not +100 KB) comes from 144 more queries * (704 B row + 16 B salt + about 11 siblings) .
+Non-power-of-two Merkle: forest of three perfect subtrees (one per coset), root = H(H(r0,r1), r2) (odd subtree promoted); paths 20/20/19 hashes.
+
+== A3. What a 3-coset (n0 = 3*2^18) domain violates [read-only study] ==
+InterfacesRev2.lean sec. 11: (i) RSLevel requires l.n = 2^Nat.log 2 l.n (fails; shapeN12 is the generic-admissible/not-RS example);
+(ii) rsFam gen n K x i = basis(beta, Nat.log 2 n, i)(domN beta (Nat.log 2 n) x): with n=3*2^18 Nat.log 2 n = 19 would give the WRONG
+ambient dimension (the code lives in dimension d=20, x ranges over a prefix [0, 3*2^18) of the 2^20 affine positions); needs an explicit d
+with n <= 2^d (and d+1 <= e); (iii) RSLevel's IsPow2Le/pad clauses assume pads at the high half 2^(d-1); with n < 2^d that is the same
+pad start 2^19 as the rate-1/2 shape. SPEC: A-domain "n = 2^d", Q4 rule 3 "n := 2^ceil(log2 4K)" and SM-R "n0 = 2^ceil(log2 4 B0)"
+(sizes only powers of two), the generator's `2**clog2`, and the proof-size/path formulas (depth = d).
+Obligations that change: C01 range_levelCode / INJ (family with explicit d); U/C02 (distance of the punctured RS code: still MDS,
+n-K+1, any n points; a restriction lemma); C03 CA: ArkLib `rs_mcaError_le_of_le_relUDR` (BCIKS20/EpsCa.lean:179, hypotheses `{ι : Type}
+[Fintype ι] {domain : ι ↪ F}`, bound n/|F|, any injective domain, no power-of-two or smoothness hypothesis; `rs_mcaError_le_johnsonExceptionCount`
+CapacityBounds.lean:192 likewise "any domain") covers a non-power-of-two Fin n -> F embedding, so the NUMERIC CA term is available;
+what is [U] is Bizook's re-instantiation of C03 (Work/C03.lean bridges ii-iv use rsFam/levelCode at n=2^d). PAD/C08 (affine_highPad_uniform):
+viewed as the prefix x < 3*2^18 of the d=20 affine domain, PAD for the punctured code follows by restricting rows (injective rows into Fin n
+embed into Fin 2^20), so the reviewer's "new PAD lemma" reduces to a restriction corollary IF the lemma quantifies over all rows of the full
+affine domain [U]; stated for a union of cosets of a 2^18 subspace it would be new. Decoder (E_B: Berlekamp-Welch/Gao) works for any distinct points.
+The ledger terms n_s+2 (fold), (n_{S-1}+n2+1) (gamma) are generic in n.
+
+== PRIVACY (coordinator item a): linear vs affine domain ==
+Confirmed and demonstrated by tests: on span(beta) the symbol at x=0 is coefficient 0 (test linear_domain_leaks...). More strongly, the pads
+sit at coefficients 2^(c+1)+j and X_{2^(c+1)+j} = What_{c+1} * X_j, and What_{c+1} vanishes on ALL of span(beta_0..beta_c): every symbol in that
+half-space is pad-free. The vendored 2^20 transform on span(beta_0..beta_19) with K0 = 2^19+kappa: half of all positions (the lower 2^19)
+are unmasked. [This is stronger than the x=0 point: it affects the whole lower half, i.e. each opened row is unmasked with probability 1/2.]
+Affine fix implemented (src/coset_aff.rs): ambient dimension c+3 (21 at T44), pieces j = j0 beta_c + j1 beta_{c+1} + j2 beta_{c+2}; pieces j >= 4 are the
+affine coset beta_{c+2} + span(beta_<c+2) of the SPEC (offset outside the span); ncos=4: the full SPEC coset (rate 1/2, n0 = 2^20); ncos=3: pieces
+4,5,6 = positions x < 3*2^18 of the same affine map L_0 (the first three quarters; the punctured SPEC coset). Exact coset twiddles at every layer
+(absolute block indices in the vendored kernels; vendor edits: block_range and deep_subtree_pairs made pub, MAX_PRECOMPUTED_TWIDDLE_LOG 20 -> 21 so
+the 21-dim twiddle table is cached). Tests: affine encode == naive novel-basis evaluation at every domain point (all 44 columns, with pads, 4 shapes);
+What_{c+1}(y) != 0 at every domain point.
+
+== B. Kernel [M] (single thread, M1 Pro, shared machine; lever3_coset_zk1.txt, lever3_coset_zk1_run2.txt; medians of 9, variants interleaved) ==
+See result files. Summary: commit0 (rate 1/2 SUBSPACE, privacy-defective) 0.916 s; subspace 3-coset 0.671 s (-0.244 s); AFFINE rate 1/2 0.967 s
+(+0.051 s: cost of the privacy fix on the rate-1/2 path; extra gather multiplications by the coset constants); AFFINE rate 2/3 0.745 s:
+saves 0.171 s vs the 0.916 s defective subspace commit and 0.222 s vs the privacy-correct rate-1/2 commit. Estimate was 0.22 s.
+Rows (affine 2/3): gather+twist 0.129 | NTT 0.232 | assembly 0.027 | salts 0.019 | Merkle 0.332 (3*2^18 leaves * (12+1) compressions; 32 ns each).
+Merkle sizing: leaf = 704 B row + 16 B salt + 48 B zero = 768 B (12 BLAKE3 blocks). Any salt up to 64 B fits in the same 12 blocks: the Merkle row is
+unchanged for 16 B or 32 B salts (only salt generation grows, +0.019 s for 32 B). Digest truncation to 29 B (or 32 B kept) does not change the compression
+count (one block per node, truncation of the output; if nodes are re-hashed from 29-byte children the input is 58 B, still one block, but the vendored
+batched pair kernel is fixed to 64 B inputs, so truncated-children trees would need a kernel change: [E] same count, [U] speed). 8-byte salts: rejected
+(review item 8). The Merkle row above is therefore the corrected-size measurement for 16 B salts + 32 B nodes (digests truncated only on the wire).
+
+== C. Verifier side / fold consequences ==
+Opening cost: 393 level-0 queries; each opens 44 cells + 16 B salt (720 B) and a path of 19-20 hashes in the forest (levels 0..17 inside the coset, 1-2 top
+siblings): multiproof 3,965 siblings (127 KB at 32 B; 115 KB at 29 B) vs 2,777 (89 KB) at rate 1/2. Verifier hashes: 393 leaf hashes (12 blocks) + about 393*19.7
+pair hashes without dedupe, about 4,400 with: versus 249 and about 3,000 at rate 1/2 (about +1.4x of a few ms; negligible vs the 0.1 s class of verifier work).
+Fold / tensor structure: there is NO domain fold from D_0 to D_1 in this protocol (it is code switching, not FRI). The link is the evaluation functional:
+z_q = sum_c eqw_c O_0[Q_q][c] = <u, Bas_0(Q_q)> with Bas_0(x)_i = X_i(L_0(x)) (SPEC 7.2: sigma2/k' update, then LAY-DP k := k' + sum zeta_q Bas_s(Q_q)).
+This only uses RS linearity (the column fold of codewords is the codeword of the folded message) at the queried point and the product identity
+X_{cB+j} = X_{cB} X_j (basis_block_factor; algebraic, independent of the domain), so the same folding structure works with any n and any injective domain.
+The prover's level-1 oracle is a fresh commitment of the reshaped folded vector on a 2^18 domain; nothing relates D_1 to D_0 structurally.
+Cost change: kernel evaluation needs What_k(L_0(x)) for k >= log B_1 = 15 at each of 393 points; for a point with the offset bit (x -> beta_20 + sum bits) these are
+table lookups by linearity, O(d) each: unchanged per query (+144 queries * O(d + kappa_1 + C_1 + mu) work, C_1: 16 -> 25 dense carried cells, K1 32,909 -> 32,918).
+Does not break; repair cost: none for folding. What does change: pads 393 per column (K0 = 2^19 + 394), t0 = 393, and the extractor decodes a punctured RS code
+(Berlekamp-Welch on 786,432 points, any distinct points).
+
+NOTE on runs: lever3_coset_zk1.txt (load average ~2.7) is the reported one. lever3_coset_zk1_run2.txt ran at load average 8.5 and is NOISY (commit0 baseline 1.24 s wall
+vs 1.06 s CPU); the within-run differences there (A4 vs A3: 0.26 s) agree with run 1 (0.22 s) but the absolute numbers must not be cited.
+Not done: multi-thread timing; ZK-off affine variant; a Metal/GPU path; levels >= 1 affine NTTs (they need the same coset fix; at rate <= 1/4 they are small).

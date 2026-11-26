@@ -1,0 +1,641 @@
+setup_s=0.362 m=32 profile=Fast log_inv_rate=1 merkle=blake3 fs=blake3 threads=6
+##RUN 0
+[tmark] 102322108556666 witgen start
+[tmark] 102322116253541 band ready
+[tmark] 102322116475375 band committed
+[tmark] 102322166193291 band ready
+[tmark] 102322166883375 band committed
+[tmark] 102322242677708 band ready
+[tmark] 102322244009666 band held
+[tmark] 102322311325875 band ready
+[tmark] 102322311341833 band held
+[tmark] 102322363976666 band ready
+[tmark] 102322364005041 band held
+[tmark] 102322429216458 band ready
+[tmark] 102322429225666 band held
+[tmark] 102322507095083 band ready
+[tmark] 102322507109250 band held
+[tmark] 102322578592000 band ready
+[tmark] 102322578616583 band held
+[tmark] 102322636046375 band ready
+[tmark] 102322636064541 band held
+[tmark] 102322639418000 band ready
+[tmark] 102322639454125 band committed
+[tmark] 102322639505625 early cb2 committed
+[tmark] 102322639536083 witgen end
+[tmark] 102322639978583 commit join start
+[tmark] 102322639994625 commit arm start
+[tmark] 102322639995541 bands drain entry
+[tmark] 102322640002250 ab arm start
+[tmark] 102322848301166 bands help done
+[tmark] 102322811365125 band gpu start
+[tmark] 102322812907750 band gpu end
+[tmark] 102322812947917 band gpu start
+[tmark] 102322818390542 band gpu end
+[tmark] 102322848316791 bands drained
+[tmark] 102322952535791 hybrid cpu ntt done
+[tmark] 102322952620208 cb3 committed (tail)
+[tmark] 102322990106708 tail hash workers done
+[tmark] 102322848251625 cb2 gpu start
+[tmark] 102322984988000 cb2 gpu end
+[tmark] 102322990109666 cb3 host woke
+[tmark] 102322990160416 root ready
+[tmark] 102322990162666 bands drain entry
+[tmark] 102322990162750 bands drained
+[tmark] 102322990163583 commit arm root
+[tmark] 102322990247083 commit arm end
+[tmark] 102323025147208 ab arm end
+[tmark] 102323025175000 commit join end
+[tmark] 102323025189583 zc start
+[tmark] 102323025209416 zc body start
+[tmark] 102323597979291 lc wake fired
+[tmark] 102323603186916 lc wake2 fired
+[tmark] 102323603261791 zc end
+[tmark] 102323603262916 lc call
+[tmark] 102323603272625 lc body start
+[tmark] 102323612024791 lc returned
+[tmark] 102323612025166 open ping
+[tmark] 102323612045625 open start
+[tmark] 102323612068541 open body start
+[tmark] 102323653294166 open body end
+[tmark] 102323653311291 open returned
+prove_fast run 0: wall 1.5448 s  process-cpu 6.9064 s  ratio 4.47
+##RUN 1
+[tmark] 102323659486041 witgen start
+[tmark] 102323660169541 band ready
+[tmark] 102323660274625 band committed
+[tmark] 102323662500500 band ready
+[tmark] 102323662592000 band committed
+[tmark] 102323666021375 band ready
+[tmark] 102323666072708 band committed
+[tmark] 102323667519916 band ready
+[tmark] 102323667540583 band committed
+[tmark] 102323670708958 band ready
+[tmark] 102323670800541 band held
+[tmark] 102323671776666 band ready
+[tmark] 102323671790375 band committed
+[tmark] 102323674230375 band ready
+[tmark] 102323674246375 band held
+[tmark] 102323676485500 band ready
+[tmark] 102323676683291 band committed
+[tmark] 102323678520541 band ready
+[tmark] 102323678542958 band held
+[tmark] 102323678835750 band ready
+[tmark] 102323678846791 band committed
+[tmark] 102323678883708 early cb2 committed
+[tmark] 102323678935833 witgen end
+[tmark] 102323679140541 commit join start
+[tmark] 102323679155750 commit arm start
+[tmark] 102323679156791 bands drain entry
+[tmark] 102323679162875 ab arm start
+[tmark] 102323697044916 bands help done
+[tmark] 102323660828167 band gpu start
+[tmark] 102323661490125 band gpu end
+[tmark] 102323662790250 band gpu start
+[tmark] 102323666597500 band gpu end
+[tmark] 102323666635542 band gpu start
+[tmark] 102323670987250 band gpu end
+[tmark] 102323671035625 band gpu start
+[tmark] 102323675358625 band gpu end
+[tmark] 102323675403250 band gpu start
+[tmark] 102323683913000 band gpu end
+[tmark] 102323683956875 band gpu start
+[tmark] 102323692273625 band gpu end
+[tmark] 102323692319792 band gpu start
+[tmark] 102323696616125 band gpu end
+[tmark] 102323697147458 bands drained
+[tmark] 102323770381875 hybrid cpu ntt done
+[tmark] 102323770460625 cb3 committed (tail)
+[tmark] 102323835518583 tail hash workers done
+[tmark] 102323696661750 cb2 gpu start
+[tmark] 102323833894500 cb2 gpu end
+[tmark] 102323839052833 cb3 host woke
+[tmark] 102323839142166 root ready
+[tmark] 102323839148583 bands drain entry
+[tmark] 102323839148791 bands drained
+[tmark] 102323839153208 commit arm root
+[tmark] 102323839154083 commit arm end
+[tmark] 102323845733791 ab arm end
+[tmark] 102323845859166 commit join end
+[tmark] 102323845883750 zc start
+[tmark] 102323845896125 zc body start
+[tmark] 102324216869250 lc wake fired
+[tmark] 102324221326958 lc wake2 fired
+[tmark] 102324221397833 zc end
+[tmark] 102324221399333 lc call
+[tmark] 102324221402000 lc body start
+[tmark] 102324229792333 lc returned
+[tmark] 102324229792666 open ping
+[tmark] 102324229801416 open start
+[tmark] 102324229825583 open body start
+[tmark] 102324249101625 open body end
+[tmark] 102324249125416 open returned
+prove_fast run 1: wall 0.5897 s  process-cpu 2.4958 s  ratio 4.23
+##RUN 2
+[tmark] 102324250331833 witgen start
+[tmark] 102324250958625 band ready
+[tmark] 102324251136000 band committed
+[tmark] 102324253166791 band ready
+[tmark] 102324253256583 band committed
+[tmark] 102324256393875 band ready
+[tmark] 102324256473958 band committed
+[tmark] 102324260883291 band ready
+[tmark] 102324261234500 band committed
+[tmark] 102324263254000 band ready
+[tmark] 102324263383416 band committed
+[tmark] 102324265277000 band ready
+[tmark] 102324265299666 band held
+[tmark] 102324268051583 band ready
+[tmark] 102324268075083 band committed
+[tmark] 102324271212208 band ready
+[tmark] 102324271363333 band committed
+[tmark] 102324273068083 band ready
+[tmark] 102324273084916 band held
+[tmark] 102324273317125 band ready
+[tmark] 102324273326166 band committed
+[tmark] 102324273363750 early cb2 committed
+[tmark] 102324273394208 witgen end
+[tmark] 102324273549166 commit join start
+[tmark] 102324273570625 commit arm start
+[tmark] 102324273571708 bands drain entry
+[tmark] 102324273591958 ab arm start
+[tmark] 102324287532916 bands help done
+[tmark] 102324251677875 band gpu start
+[tmark] 102324252346750 band gpu end
+[tmark] 102324253458250 band gpu start
+[tmark] 102324257292125 band gpu end
+[tmark] 102324257331792 band gpu start
+[tmark] 102324261602500 band gpu end
+[tmark] 102324261643625 band gpu start
+[tmark] 102324265933917 band gpu end
+[tmark] 102324265980875 band gpu start
+[tmark] 102324270269250 band gpu end
+[tmark] 102324270313167 band gpu start
+[tmark] 102324278824292 band gpu end
+[tmark] 102324278869417 band gpu start
+[tmark] 102324283085000 band gpu end
+[tmark] 102324287551833 bands drained
+[tmark] 102324344350583 hybrid cpu ntt done
+[tmark] 102324344428250 cb3 committed (tail)
+[tmark] 102324384430458 ab arm end
+[tmark] 102324421030125 tail hash workers done
+[tmark] 102324424463000 cb3 host woke
+[tmark] 102324424509583 root ready
+[tmark] 102324424512250 bands drain entry
+[tmark] 102324424512375 bands drained
+[tmark] 102324424513166 commit arm root
+[tmark] 102324424574041 commit arm end
+[tmark] 102324424593208 commit join end
+[tmark] 102324424629375 zc start
+[tmark] 102324424642250 zc body start
+[tmark] 102324528508083 lc wake fired
+[tmark] 102324531215916 lc wake2 fired
+[tmark] 102324531274958 zc end
+[tmark] 102324531276250 lc call
+[tmark] 102324531281916 lc body start
+[tmark] 102324540078000 lc returned
+[tmark] 102324540078125 open ping
+[tmark] 102324540086291 open start
+[tmark] 102324540099708 open body start
+[tmark] 102324566637625 open body end
+[tmark] 102324566662500 open returned
+prove_fast run 2: wall 0.3163 s  process-cpu 1.7487 s  ratio 5.53
+##RUN 3
+[tmark] 102324567434750 witgen start
+[tmark] 102324568338541 band ready
+[tmark] 102324568483625 band committed
+[tmark] 102324570606541 band ready
+[tmark] 102324570755666 band committed
+[tmark] 102324573061666 band ready
+[tmark] 102324573080791 band committed
+[tmark] 102324575668000 band ready
+[tmark] 102324575711125 band committed
+[tmark] 102324578551458 band ready
+[tmark] 102324578620750 band held
+[tmark] 102324581182041 band ready
+[tmark] 102324581415416 band committed
+[tmark] 102324583939708 band ready
+[tmark] 102324583989250 band committed
+[tmark] 102324586752000 band ready
+[tmark] 102324586785041 band held
+[tmark] 102324589182208 band ready
+[tmark] 102324589188000 band held
+[tmark] 102324589358458 band ready
+[tmark] 102324589379833 band committed
+[tmark] 102324589412083 early cb2 committed
+[tmark] 102324589449041 witgen end
+[tmark] 102324589520958 commit join start
+[tmark] 102324589532208 commit arm start
+[tmark] 102324589533458 bands drain entry
+[tmark] 102324589553416 ab arm start
+[tmark] 102324604929708 bands help done
+[tmark] 102324568865125 band gpu start
+[tmark] 102324569512750 band gpu end
+[tmark] 102324570936375 band gpu start
+[tmark] 102324574753875 band gpu end
+[tmark] 102324574790125 band gpu start
+[tmark] 102324579064500 band gpu end
+[tmark] 102324579105917 band gpu start
+[tmark] 102324583385750 band gpu end
+[tmark] 102324583433375 band gpu start
+[tmark] 102324591939792 band gpu end
+[tmark] 102324591983000 band gpu start
+[tmark] 102324596189125 band gpu end
+[tmark] 102324604952541 bands drained
+[tmark] 102324664912833 hybrid cpu ntt done
+[tmark] 102324664996416 cb3 committed (tail)
+[tmark] 102324699645916 ab arm end
+[tmark] 102324730193625 tail hash workers done
+[tmark] 102324604791792 cb2 gpu start
+[tmark] 102324741593625 cb2 gpu end
+[tmark] 102324741815458 cb3 host woke
+[tmark] 102324741853500 root ready
+[tmark] 102324741855125 bands drain entry
+[tmark] 102324741855291 bands drained
+[tmark] 102324741855958 commit arm root
+[tmark] 102324741904166 commit arm end
+[tmark] 102324741920166 commit join end
+[tmark] 102324741937208 zc start
+[tmark] 102324741943000 zc body start
+[tmark] 102324838780083 lc wake fired
+[tmark] 102324840719125 lc wake2 fired
+[tmark] 102324840778541 zc end
+[tmark] 102324840779458 lc call
+[tmark] 102324840786791 lc body start
+[tmark] 102324848986583 lc returned
+[tmark] 102324848986833 open ping
+[tmark] 102324848993083 open start
+[tmark] 102324849012958 open body start
+[tmark] 102324863004541 open body end
+[tmark] 102324863030000 open returned
+prove_fast run 3: wall 0.2956 s  process-cpu 1.5993 s  ratio 5.41
+##RUN 4
+[tmark] 102324863794958 witgen start
+[tmark] 102324864403958 band ready
+[tmark] 102324864463458 band committed
+[tmark] 102324866335708 band ready
+[tmark] 102324866612083 band committed
+[tmark] 102324869106458 band ready
+[tmark] 102324869186625 band committed
+[tmark] 102324870987333 band ready
+[tmark] 102324871046166 band committed
+[tmark] 102324873139375 band ready
+[tmark] 102324873163750 band held
+[tmark] 102324875331708 band ready
+[tmark] 102324875349583 band committed
+[tmark] 102324877809625 band ready
+[tmark] 102324877824250 band held
+[tmark] 102324880195958 band ready
+[tmark] 102324880209583 band committed
+[tmark] 102324882022208 band ready
+[tmark] 102324882035708 band held
+[tmark] 102324882040166 band ready
+[tmark] 102324882074125 band committed
+[tmark] 102324882115666 early cb2 committed
+[tmark] 102324882131416 witgen end
+[tmark] 102324882209666 commit join start
+[tmark] 102324882220291 commit arm start
+[tmark] 102324882220916 bands drain entry
+[tmark] 102324882236083 ab arm start
+[tmark] 102324900755000 bands help done
+[tmark] 102324865016750 band gpu start
+[tmark] 102324865696292 band gpu end
+[tmark] 102324866803500 band gpu start
+[tmark] 102324870620417 band gpu end
+[tmark] 102324870658250 band gpu start
+[tmark] 102324874968667 band gpu end
+[tmark] 102324875015500 band gpu start
+[tmark] 102324879330042 band gpu end
+[tmark] 102324879376125 band gpu start
+[tmark] 102324887843000 band gpu end
+[tmark] 102324887887792 band gpu start
+[tmark] 102324896297667 band gpu end
+[tmark] 102324900770541 bands drained
+[tmark] 102324966902750 hybrid cpu ntt done
+[tmark] 102324966976958 cb3 committed (tail)
+[tmark] 102325005373083 ab arm end
+[tmark] 102325041960666 tail hash workers done
+[tmark] 102324900676500 cb2 gpu start
+[tmark] 102325037972000 cb2 gpu end
+[tmark] 102325041963875 cb3 host woke
+[tmark] 102325041999875 root ready
+[tmark] 102325042001708 bands drain entry
+[tmark] 102325042001875 bands drained
+[tmark] 102325042002416 commit arm root
+[tmark] 102325042061833 commit arm end
+[tmark] 102325042081166 commit join end
+[tmark] 102325042108250 zc start
+[tmark] 102325042126041 zc body start
+[tmark] 102325144905458 lc wake fired
+[tmark] 102325147281708 lc wake2 fired
+[tmark] 102325147344500 zc end
+[tmark] 102325147345291 lc call
+[tmark] 102325147354083 lc body start
+[tmark] 102325155815041 lc returned
+[tmark] 102325155815250 open ping
+[tmark] 102325155824541 open start
+[tmark] 102325155836125 open body start
+[tmark] 102325177808625 open body end
+[tmark] 102325177826625 open returned
+prove_fast run 4: wall 0.3140 s  process-cpu 1.6372 s  ratio 5.21
+##RUN 5
+[tmark] 102325178630583 witgen start
+[tmark] 102325179347291 band ready
+[tmark] 102325179500208 band committed
+[tmark] 102325181092791 band ready
+[tmark] 102325181145083 band committed
+[tmark] 102325183520291 band ready
+[tmark] 102325183571625 band committed
+[tmark] 102325185583375 band ready
+[tmark] 102325185609458 band committed
+[tmark] 102325188014750 band ready
+[tmark] 102325188036083 band held
+[tmark] 102325190507416 band ready
+[tmark] 102325190580041 band committed
+[tmark] 102325192505875 band ready
+[tmark] 102325192523083 band held
+[tmark] 102325194822041 band ready
+[tmark] 102325194889708 band committed
+[tmark] 102325196654125 band ready
+[tmark] 102325196669250 band held
+[tmark] 102325196899875 band ready
+[tmark] 102325196927458 band committed
+[tmark] 102325196997708 early cb2 committed
+[tmark] 102325197052583 witgen end
+[tmark] 102325197121125 commit join start
+[tmark] 102325197141333 commit arm start
+[tmark] 102325197142166 bands drain entry
+[tmark] 102325197146958 ab arm start
+[tmark] 102325216250250 bands help done
+[tmark] 102325180013000 band gpu start
+[tmark] 102325180687000 band gpu end
+[tmark] 102325181360875 band gpu start
+[tmark] 102325185187125 band gpu end
+[tmark] 102325185223875 band gpu start
+[tmark] 102325189541667 band gpu end
+[tmark] 102325189593250 band gpu start
+[tmark] 102325193916000 band gpu end
+[tmark] 102325193959000 band gpu start
+[tmark] 102325202491250 band gpu end
+[tmark] 102325202534792 band gpu start
+[tmark] 102325211014250 band gpu end
+[tmark] 102325211061500 band gpu start
+[tmark] 102325215350417 band gpu end
+[tmark] 102325216282916 bands drained
+[tmark] 102325279340000 hybrid cpu ntt done
+[tmark] 102325279418333 cb3 committed (tail)
+[tmark] 102325307584500 ab arm end
+[tmark] 102325341435708 tail hash workers done
+[tmark] 102325215396042 cb2 gpu start
+[tmark] 102325352062917 cb2 gpu end
+[tmark] 102325352317250 cb3 host woke
+[tmark] 102325352358958 root ready
+[tmark] 102325352360333 bands drain entry
+[tmark] 102325352360500 bands drained
+[tmark] 102325352361458 commit arm root
+[tmark] 102325352411250 commit arm end
+[tmark] 102325352424833 commit join end
+[tmark] 102325352447416 zc start
+[tmark] 102325352456666 zc body start
+[tmark] 102325448112625 lc wake fired
+[tmark] 102325450078833 lc wake2 fired
+[tmark] 102325450144750 zc end
+[tmark] 102325450146250 lc call
+[tmark] 102325450154750 lc body start
+[tmark] 102325463867750 lc returned
+[tmark] 102325463869125 open ping
+[tmark] 102325463879333 open start
+[tmark] 102325473706291 open body start
+[tmark] 102325500410000 open body end
+[tmark] 102325500427458 open returned
+prove_fast run 5: wall 0.3218 s  process-cpu 1.6383 s  ratio 5.09
+##RUN 6
+[tmark] 102325503032333 witgen start
+[tmark] 102325504434791 band ready
+[tmark] 102325504718708 band committed
+[tmark] 102325506230250 band ready
+[tmark] 102325506247750 band committed
+[tmark] 102325513707833 band ready
+[tmark] 102325513827500 band committed
+[tmark] 102325514052500 band ready
+[tmark] 102325514066375 band committed
+[tmark] 102325516627333 band ready
+[tmark] 102325516640500 band held
+[tmark] 102325519596541 band ready
+[tmark] 102325519612708 band committed
+[tmark] 102325522606583 band ready
+[tmark] 102325522649125 band held
+[tmark] 102325524554833 band ready
+[tmark] 102325524572916 band committed
+[tmark] 102325526767833 band ready
+[tmark] 102325526786083 band held
+[tmark] 102325526793041 band ready
+[tmark] 102325526803500 band committed
+[tmark] 102325526834000 early cb2 committed
+[tmark] 102325526907416 witgen end
+[tmark] 102325527014958 commit join start
+[tmark] 102325527036250 commit arm start
+[tmark] 102325527037291 bands drain entry
+[tmark] 102325527052666 ab arm start
+[tmark] 102325544690375 bands help done
+[tmark] 102325505087875 band gpu start
+[tmark] 102325505771125 band gpu end
+[tmark] 102325506393750 band gpu start
+[tmark] 102325510114500 band gpu end
+[tmark] 102325514391542 band gpu start
+[tmark] 102325518757750 band gpu end
+[tmark] 102325518803000 band gpu start
+[tmark] 102325523118625 band gpu end
+[tmark] 102325523167792 band gpu start
+[tmark] 102325531668250 band gpu end
+[tmark] 102325531714167 band gpu start
+[tmark] 102325540125500 band gpu end
+[tmark] 102325540172292 band gpu start
+[tmark] 102325544473542 band gpu end
+[tmark] 102325544707666 bands drained
+[tmark] 102325606246291 hybrid cpu ntt done
+[tmark] 102325606327791 cb3 committed (tail)
+[tmark] 102325652827208 ab arm end
+[tmark] 102325685502958 tail hash workers done
+[tmark] 102325544512500 cb2 gpu start
+[tmark] 102325681649250 cb2 gpu end
+[tmark] 102325685505833 cb3 host woke
+[tmark] 102325685546250 root ready
+[tmark] 102325685548250 bands drain entry
+[tmark] 102325685548416 bands drained
+[tmark] 102325685549375 commit arm root
+[tmark] 102325685611375 commit arm end
+[tmark] 102325685627000 commit join end
+[tmark] 102325685645208 zc start
+[tmark] 102325685656875 zc body start
+[tmark] 102325784189500 lc wake fired
+[tmark] 102325786107000 lc wake2 fired
+[tmark] 102325786169583 zc end
+[tmark] 102325786173458 lc call
+[tmark] 102325786185166 lc body start
+[tmark] 102325794420083 lc returned
+[tmark] 102325794420416 open ping
+[tmark] 102325794429708 open start
+[tmark] 102325794464833 open body start
+[tmark] 102325810788750 open body end
+[tmark] 102325810813541 open returned
+prove_fast run 6: wall 0.3078 s  process-cpu 1.6234 s  ratio 5.27
+##RUN 7
+[tmark] 102325811693458 witgen start
+[tmark] 102325812252375 band ready
+[tmark] 102325812316958 band committed
+[tmark] 102325814642333 band ready
+[tmark] 102325814657416 band committed
+[tmark] 102325817789250 band ready
+[tmark] 102325817885166 band committed
+[tmark] 102325819150416 band ready
+[tmark] 102325819402375 band committed
+[tmark] 102325820923666 band ready
+[tmark] 102325820937625 band held
+[tmark] 102325823475333 band ready
+[tmark] 102325823564166 band committed
+[tmark] 102325826301083 band ready
+[tmark] 102325826323708 band held
+[tmark] 102325828358500 band ready
+[tmark] 102325828372291 band committed
+[tmark] 102325830174083 band ready
+[tmark] 102325830185375 band held
+[tmark] 102325830284375 band ready
+[tmark] 102325830295875 band committed
+[tmark] 102325830325416 early cb2 committed
+[tmark] 102325830352958 witgen end
+[tmark] 102325830424208 commit join start
+[tmark] 102325830437625 commit arm start
+[tmark] 102325830438416 bands drain entry
+[tmark] 102325830455500 ab arm start
+[tmark] 102325848788291 bands help done
+[tmark] 102325812880125 band gpu start
+[tmark] 102325813541750 band gpu end
+[tmark] 102325814824750 band gpu start
+[tmark] 102325818676875 band gpu end
+[tmark] 102325818714875 band gpu start
+[tmark] 102325823038042 band gpu end
+[tmark] 102325823088792 band gpu start
+[tmark] 102325827409125 band gpu end
+[tmark] 102325827454542 band gpu start
+[tmark] 102325835931042 band gpu end
+[tmark] 102325835973792 band gpu start
+[tmark] 102325844359750 band gpu end
+[tmark] 102325848812791 bands drained
+[tmark] 102325908184708 hybrid cpu ntt done
+[tmark] 102325908255583 cb3 committed (tail)
+[tmark] 102325929780833 ab arm end
+[tmark] 102325960127500 tail hash workers done
+[tmark] 102325848772250 cb2 gpu start
+[tmark] 102325985303500 cb2 gpu end
+[tmark] 102325985521125 cb3 host woke
+[tmark] 102325985561083 root ready
+[tmark] 102325985562875 bands drain entry
+[tmark] 102325985563041 bands drained
+[tmark] 102325985563750 commit arm root
+[tmark] 102325985611791 commit arm end
+[tmark] 102325985622125 commit join end
+[tmark] 102325985638208 zc start
+[tmark] 102325985645125 zc body start
+[tmark] 102326092902583 lc wake fired
+[tmark] 102326094796208 lc wake2 fired
+[tmark] 102326094858583 zc end
+[tmark] 102326094859625 lc call
+[tmark] 102326094869708 lc body start
+[tmark] 102326102993708 lc returned
+[tmark] 102326102993916 open ping
+[tmark] 102326102999541 open start
+[tmark] 102326103031166 open body start
+[tmark] 102326117152041 open body end
+[tmark] 102326117163458 open returned
+prove_fast run 7: wall 0.3055 s  process-cpu 1.5297 s  ratio 5.01
+##RUN 8
+[tmark] 102326117940666 witgen start
+[tmark] 102326118751083 band ready
+[tmark] 102326118814333 band committed
+[tmark] 102326122450250 band ready
+[tmark] 102326122472000 band committed
+[tmark] 102326122818708 band ready
+[tmark] 102326122888375 band committed
+[tmark] 102326125112583 band ready
+[tmark] 102326125146958 band held
+[tmark] 102326127406416 band ready
+[tmark] 102326127465708 band committed
+[tmark] 102326129442666 band ready
+[tmark] 102326129457458 band held
+[tmark] 102326132493083 band ready
+[tmark] 102326132531291 band committed
+[tmark] 102326133879125 band ready
+[tmark] 102326133898666 band held
+[tmark] 102326135976875 band ready
+[tmark] 102326135982458 band held
+[tmark] 102326136086250 band ready
+[tmark] 102326136106916 band committed
+[tmark] 102326136138750 early cb2 committed
+[tmark] 102326136171833 witgen end
+[tmark] 102326136241791 commit join start
+[tmark] 102326136253041 commit arm start
+[tmark] 102326136253750 bands drain entry
+[tmark] 102326136268291 ab arm start
+[tmark] 102326156828541 bands help done
+[tmark] 102326119292500 band gpu start
+[tmark] 102326119973000 band gpu end
+[tmark] 102326122972292 band gpu start
+[tmark] 102326126812542 band gpu end
+[tmark] 102326126849417 band gpu start
+[tmark] 102326131170417 band gpu end
+[tmark] 102326131219125 band gpu start
+[tmark] 102326139747500 band gpu end
+[tmark] 102326139795167 band gpu start
+[tmark] 102326148134250 band gpu end
+[tmark] 102326156846041 bands drained
+[tmark] 102326217504500 hybrid cpu ntt done
+[tmark] 102326217583250 cb3 committed (tail)
+[tmark] 102326237896083 ab arm end
+[tmark] 102326268659125 tail hash workers done
+[tmark] 102326156694250 cb2 gpu start
+[tmark] 102326293346667 cb2 gpu end
+[tmark] 102326293553791 cb3 host woke
+[tmark] 102326293590583 root ready
+[tmark] 102326293591958 bands drain entry
+[tmark] 102326293592125 bands drained
+[tmark] 102326293592625 commit arm root
+[tmark] 102326293641041 commit arm end
+[tmark] 102326293649291 commit join end
+[tmark] 102326293664791 zc start
+[tmark] 102326293679958 zc body start
+[tmark] 102326397643125 lc wake fired
+[tmark] 102326400256583 lc wake2 fired
+[tmark] 102326400345333 zc end
+[tmark] 102326400349125 lc call
+[tmark] 102326400362166 lc body start
+[tmark] 102326408542541 lc returned
+[tmark] 102326408542958 open ping
+[tmark] 102326408552708 open start
+[tmark] 102326408568833 open body start
+[tmark] 102326427366791 open body end
+[tmark] 102326427394416 open returned
+prove_fast run 8: wall 0.3095 s  process-cpu 1.4880 s  ratio 4.81
+MEDIAN prove_fast_s=0.3140 cpu_s=1.6372
+##END
+MEDIAN verify_s=0.0021
+MEDIAN serialize_s=0.00001 proof_bytes=436559
+TIMED-PATH MEDIANS total=3.7400 witness=0.4863 commit=1.0306 zerocheck=1.4208 lincheck=0.2297 open=0.2682
+      615.27 real        36.46 user        30.19 sys
+          7899791360  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+             2490480  page reclaims
+                  43  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+               13823  voluntary context switches
+              725017  involuntary context switches
+        572195098678  instructions retired
+        192763439203  cycles elapsed
+          8785337256  peak memory footprint

@@ -1,0 +1,227 @@
+category	old	new_proposed	risk	note
+lean-module	Bizook.lean	Zook/Char2.lean	HIGH	aggregator; blind s/bizook/zook gives Zook.lean which already exists (Zook aggregator) -> overwrite
+lean-module	Bizook.Capstone.Field	Zook.Char2.Capstone.Field	LOW	in headline import closure
+lean-module	Bizook.Capstone.GenericTargets	Zook.Char2.Capstone.GenericTargets	LOW	in headline import closure
+lean-module	Bizook.Capstone.Interfaces	Zook.Char2.Capstone.Interfaces	LOW	not in headline closure
+lean-module	Bizook.Capstone.InterfacesRev2	Zook.Char2.Capstone.InterfacesRev2	LOW	in headline import closure
+lean-module	Bizook.Capstone.Targets	Zook.Char2.Capstone.Targets	LOW	in headline import closure
+lean-module	Bizook.Capstone.TargetsProfiles	Zook.Char2.Capstone.TargetsProfiles	LOW	in headline import closure
+lean-module	Bizook.Capstone.TargetsRev2	Zook.Char2.Capstone.TargetsRev2	LOW	in headline import closure
+lean-module	Bizook.Capstone.Work.C00	Zook.Char2.Capstone.Work.C00	LOW	in headline import closure
+lean-module	Bizook.Capstone.Work.C01	Zook.Char2.Capstone.Work.C01	LOW	in headline import closure
+lean-module	Bizook.Capstone.Work.C02	Zook.Char2.Capstone.Work.C02	LOW	in headline import closure
+lean-module	Bizook.Capstone.Work.C03	Zook.Char2.Capstone.Work.C03	LOW	in headline import closure
+lean-module	Bizook.Capstone.Work.C04	Zook.Char2.Capstone.Work.C04	LOW	in headline import closure
+lean-module	Bizook.Capstone.Work.C05	Zook.Char2.Capstone.Work.C05	LOW	in headline import closure
+lean-module	Bizook.Capstone.Work.C06	Zook.Char2.Capstone.Work.C06	LOW	in headline import closure
+lean-module	Bizook.Capstone.Work.C07	Zook.Char2.Capstone.Work.C07	LOW	in headline import closure
+lean-module	Bizook.Capstone.Work.C08	Zook.Char2.Capstone.Work.C08	LOW	in headline import closure
+lean-module	Bizook.Capstone.Work.C09	Zook.Char2.Capstone.Work.C09	LOW	in headline import closure
+lean-module	Bizook.Capstone.Work.F02	Zook.Char2.Capstone.Work.F02	LOW	in headline import closure
+lean-module	Bizook.Capstone.Work.F03	Zook.Char2.Capstone.Work.F03	LOW	in headline import closure
+lean-module	Bizook.Capstone.Work.F04	Zook.Char2.Capstone.Work.F04	LOW	in headline import closure
+lean-module	Bizook.Capstone.Work.F05	Zook.Char2.Capstone.Work.F05	LOW	in headline import closure
+lean-module	Bizook.Capstone.Work.F07	Zook.Char2.Capstone.Work.F07	LOW	in headline import closure
+lean-module	Bizook.Capstone.Work.H00	Zook.Char2.Capstone.Work.H00	LOW	in headline import closure
+lean-module	Bizook.Capstone.Work.H04	Zook.Char2.Capstone.Work.H04	LOW	in headline import closure
+lean-module	Bizook.Capstone.Work.H04All	Zook.Char2.Capstone.Work.H04All	LOW	in headline import closure
+lean-module	Bizook.Capstone.Work.I00	Zook.Char2.Capstone.Work.I00	LOW	in headline import closure
+lean-module	Bizook.Capstone.Work.I01	Zook.Char2.Capstone.Work.I01	LOW	in headline import closure
+lean-module	Bizook.Capstone.Work.I02	Zook.Char2.Capstone.Work.I02	LOW	in headline import closure
+lean-module	Bizook.Capstone.Work.I03	Zook.Char2.Capstone.Work.I03	LOW	in headline import closure
+lean-module	Bizook.Capstone.Work.I04	Zook.Char2.Capstone.Work.I04	LOW	in headline import closure
+lean-module	Bizook.Capstone.Work.I05	Zook.Char2.Capstone.Work.I05	LOW	in headline import closure
+lean-module	Bizook.Capstone.Work.I06	Zook.Char2.Capstone.Work.I06	LOW	in headline import closure
+lean-module	Bizook.Capstone.Work.I07	Zook.Char2.Capstone.Work.I07	LOW	in headline import closure
+lean-module	Bizook.Capstone.Work.M00	Zook.Char2.Capstone.Work.M00	LOW	in headline import closure
+lean-module	Bizook.Capstone.Work.M01	Zook.Char2.Capstone.Work.M01	LOW	in headline import closure
+lean-module	Bizook.Capstone.Work.M02	Zook.Char2.Capstone.Work.M02	LOW	in headline import closure
+lean-module	Bizook.Capstone.Work.M03	Zook.Char2.Capstone.Work.M03	LOW	in headline import closure
+lean-module	Bizook.Capstone.Work.M04	Zook.Char2.Capstone.Work.M04	LOW	in headline import closure
+lean-module	Bizook.Capstone.Work.M05	Zook.Char2.Capstone.Work.M05	LOW	in headline import closure
+lean-module	Bizook.Capstone.Work.M06	Zook.Char2.Capstone.Work.M06	LOW	not in headline closure
+lean-module	Bizook.Capstone.Work.M07	Zook.Char2.Capstone.Work.M07	LOW	in headline import closure
+lean-module	Bizook.Capstone.Work.M08	Zook.Char2.Capstone.Work.M08	LOW	in headline import closure
+lean-module	Bizook.Capstone.Work.P00	Zook.Char2.Capstone.Work.P00	LOW	in headline import closure
+lean-module	Bizook.Capstone.Work.P01	Zook.Char2.Capstone.Work.P01	LOW	in headline import closure
+lean-module	Bizook.Capstone.Work.P02	Zook.Char2.Capstone.Work.P02	LOW	in headline import closure
+lean-module	Bizook.Capstone.Work.P03	Zook.Char2.Capstone.Work.P03	LOW	in headline import closure
+lean-module	Bizook.Capstone.Work.P04	Zook.Char2.Capstone.Work.P04	LOW	in headline import closure
+lean-module	Bizook.Capstone.Work.P05	Zook.Char2.Capstone.Work.P05	LOW	in headline import closure
+lean-module	Bizook.Capstone.Work.R00	Zook.Char2.Capstone.Work.R00	LOW	in headline import closure
+lean-module	Bizook.Capstone.Work.R01	Zook.Char2.Capstone.Work.R01	LOW	in headline import closure
+lean-module	Bizook.Capstone.Work.R02	Zook.Char2.Capstone.Work.R02	LOW	in headline import closure
+lean-module	Bizook.Capstone.Work.R03	Zook.Char2.Capstone.Work.R03	LOW	in headline import closure
+lean-module	Bizook.Capstone.Work.R04	Zook.Char2.Capstone.Work.R04	LOW	in headline import closure
+lean-module	Bizook.Capstone.Work.R05	Zook.Char2.Capstone.Work.R05	LOW	in headline import closure
+lean-module	Bizook.Capstone.Work.R06	Zook.Char2.Capstone.Work.R06	LOW	in headline import closure
+lean-module	Bizook.Capstone.Work.R07	Zook.Char2.Capstone.Work.R07	LOW	in headline import closure
+lean-module	Bizook.Capstone.Work.R08	Zook.Char2.Capstone.Work.R08	LOW	in headline import closure
+lean-module	Bizook.Capstone.Work.R09	Zook.Char2.Capstone.Work.R09	LOW	in headline import closure
+lean-module	Bizook.Capstone.Work.S00	Zook.Char2.Capstone.Work.S00	LOW	not in headline closure
+lean-module	Bizook.Capstone.Work.S01	Zook.Char2.Capstone.Work.S01	LOW	in headline import closure
+lean-module	Bizook.Capstone.Work.S02	Zook.Char2.Capstone.Work.S02	LOW	in headline import closure
+lean-module	Bizook.Capstone.Work.S03	Zook.Char2.Capstone.Work.S03	LOW	in headline import closure
+lean-module	Bizook.Capstone.Work.S04	Zook.Char2.Capstone.Work.S04	LOW	in headline import closure
+lean-module	Bizook.Capstone.Work.S05	Zook.Char2.Capstone.Work.S05	LOW	in headline import closure
+lean-module	Bizook.Capstone.Work.S06	Zook.Char2.Capstone.Work.S06	LOW	in headline import closure
+lean-module	Bizook.Capstone.Work.V00	Zook.Char2.Capstone.Work.V00	LOW	in headline import closure
+lean-module	Bizook.Capstone.Work.V01	Zook.Char2.Capstone.Work.V01	LOW	in headline import closure
+lean-module	Bizook.Capstone.Work.V02	Zook.Char2.Capstone.Work.V02	LOW	in headline import closure
+lean-module	Bizook.Capstone.Work.V02a	Zook.Char2.Capstone.Work.V02a	LOW	in headline import closure
+lean-module	Bizook.Capstone.Work.V03	Zook.Char2.Capstone.Work.V03	LOW	in headline import closure
+lean-module	Bizook.Capstone.Work.V04	Zook.Char2.Capstone.Work.V04	LOW	in headline import closure
+lean-module	Bizook.Capstone.Work.V04All	Zook.Char2.Capstone.Work.V04All	LOW	in headline import closure
+lean-module	Bizook.ComponentTargets	Zook.Char2.ComponentTargets	HIGH	BLIND-COLLISION: Zook.ComponentTargets already exists; not in headline closure
+lean-module	Bizook.ContractAudit	Zook.Char2.ContractAudit	LOW	not in headline closure
+lean-module	Bizook.ContractTargets	Zook.Char2.ContractTargets	HIGH	BLIND-COLLISION: Zook.ContractTargets already exists; not in headline closure
+lean-module	Bizook.JointTargets	Zook.Char2.JointTargets	LOW	not in headline closure
+lean-module	Bizook.MaskAlgebra	Zook.Char2.MaskAlgebra	LOW	not in headline closure
+lean-module	Bizook.MaskTargets	Zook.Char2.MaskTargets	LOW	not in headline closure
+lean-module	Bizook.Model	Zook.Char2.Model	LOW	not in headline closure
+lean-module	Bizook.Model.Batch	Zook.Char2.Model.Batch	LOW	not in headline closure
+lean-module	Bizook.Model.Bounds	Zook.Char2.Model.Bounds	LOW	not in headline closure
+lean-module	Bizook.Model.ChallengeSoundness	Zook.Char2.Model.ChallengeSoundness	LOW	not in headline closure
+lean-module	Bizook.Model.CommitmentBoundary	Zook.Char2.Model.CommitmentBoundary	LOW	not in headline closure
+lean-module	Bizook.Model.Completeness	Zook.Char2.Model.Completeness	LOW	not in headline closure
+lean-module	Bizook.Model.Fold	Zook.Char2.Model.Fold	LOW	not in headline closure
+lean-module	Bizook.Model.FoldRound	Zook.Char2.Model.FoldRound	LOW	not in headline closure
+lean-module	Bizook.Model.IOPShape	Zook.Char2.Model.IOPShape	LOW	not in headline closure
+lean-module	Bizook.Model.InnerProduct	Zook.Char2.Model.InnerProduct	LOW	not in headline closure
+lean-module	Bizook.Model.Membership	Zook.Char2.Model.Membership	LOW	not in headline closure
+lean-module	Bizook.Model.ModelBounds	Zook.Char2.Model.ModelBounds	LOW	not in headline closure
+lean-module	Bizook.Model.NovelPadPrivacy	Zook.Char2.Model.NovelPadPrivacy	LOW	not in headline closure
+lean-module	Bizook.Model.NovelPadQueries	Zook.Char2.Model.NovelPadQueries	LOW	not in headline closure
+lean-module	Bizook.Model.OneRoot	Zook.Char2.Model.OneRoot	LOW	not in headline closure
+lean-module	Bizook.Model.PadPrivacy	Zook.Char2.Model.PadPrivacy	LOW	not in headline closure
+lean-module	Bizook.Model.Product	Zook.Char2.Model.Product	LOW	not in headline closure
+lean-module	Bizook.Model.Relation	Zook.Char2.Model.Relation	LOW	not in headline closure
+lean-module	Bizook.Model.RelationLemmas	Zook.Char2.Model.RelationLemmas	LOW	not in headline closure
+lean-module	Bizook.Model.Scheme	Zook.Char2.Model.Scheme	LOW	not in headline closure
+lean-module	Bizook.Model.SchwartzZippel	Zook.Char2.Model.SchwartzZippel	LOW	not in headline closure
+lean-module	Bizook.Model.ShapeTests	Zook.Char2.Model.ShapeTests	LOW	not in headline closure
+lean-module	Bizook.Model.SumSquare	Zook.Char2.Model.SumSquare	LOW	not in headline closure
+lean-module	Bizook.Model.SumcheckProtocol	Zook.Char2.Model.SumcheckProtocol	LOW	not in headline closure
+lean-module	Bizook.Model.Transcript	Zook.Char2.Model.Transcript	LOW	not in headline closure
+lean-module	Bizook.Model.ZKMask	Zook.Char2.Model.ZKMask	LOW	not in headline closure
+lean-module	Bizook.PackingTargets	Zook.Char2.PackingTargets	LOW	not in headline closure
+lean-module	Bizook.Proofs	Zook.Char2.Proofs	HIGH	BLIND-COLLISION: Zook.Proofs already exists; not in headline closure
+lean-module	Bizook.Proofs.Components	Zook.Char2.Proofs.Components	LOW	not in headline closure
+lean-module	Bizook.Proofs.Joint	Zook.Char2.Proofs.Joint	LOW	not in headline closure
+lean-module	Bizook.Proofs.Joint2	Zook.Char2.Proofs.Joint2	LOW	not in headline closure
+lean-module	Bizook.Proofs.Mask	Zook.Char2.Proofs.Mask	LOW	not in headline closure
+lean-module	Bizook.Proofs.Mask2	Zook.Char2.Proofs.Mask2	LOW	not in headline closure
+lean-module	Bizook.Proofs.Packing	Zook.Char2.Proofs.Packing	LOW	not in headline closure
+lean-module	Bizook.Proofs.Packing2	Zook.Char2.Proofs.Packing2	LOW	not in headline closure
+lean-module	Bizook.Proofs.Relation	Zook.Char2.Proofs.Relation	LOW	not in headline closure
+lean-module	Bizook.Proofs.Sumcheck	Zook.Char2.Proofs.Sumcheck	LOW	not in headline closure
+lean-module	Bizook.Relation	Zook.Char2.Relation	HIGH	BLIND-COLLISION: Zook.Relation already exists; not in headline closure
+lean-module	Bizook.Schedule	Zook.Char2.Schedule	LOW	not in headline closure
+lean-module	Bizook.ScheduleTests	Zook.Char2.ScheduleTests	LOW	not in headline closure
+lean-module	Bizook.SumcheckTargets	Zook.Char2.SumcheckTargets	LOW	not in headline closure
+lean-module	Zook	Zook	NONE	aggregator; keep, imports Zook/* only
+lean-module	Zook.Base	Zook.Base	NONE	unchanged (Zook/ keeps its names); not reached by headline theorem
+lean-module	Zook.Basic	Zook.Basic	NONE	unchanged (Zook/ keeps its names); not reached by headline theorem
+lean-module	Zook.ComponentTargets	Zook.ComponentTargets	NONE	unchanged (Zook/ keeps its names); not reached by headline theorem
+lean-module	Zook.ContractTargets	Zook.ContractTargets	NONE	unchanged (Zook/ keeps its names); not reached by headline theorem
+lean-module	Zook.Encoding	Zook.Encoding	NONE	unchanged (Zook/ keeps its names); not reached by headline theorem
+lean-module	Zook.Instances.Base	Zook.Instances.Base	NONE	unchanged (Zook/ keeps its names); not reached by headline theorem
+lean-module	Zook.Proofs	Zook.Proofs	NONE	unchanged (Zook/ keeps its names); not reached by headline theorem
+lean-module	Zook.ReferenceTargets	Zook.ReferenceTargets	NONE	unchanged (Zook/ keeps its names); not reached by headline theorem
+lean-module	Zook.Relation	Zook.Relation	NONE	unchanged (Zook/ keeps its names); not reached by headline theorem
+lean-module	Zook.Security	Zook.Security	NONE	unchanged (Zook/ keeps its names); not reached by headline theorem
+lean-module	Zook.Statement.EID	Zook.Statement.EID	NONE	unchanged (Zook/ keeps its names); not reached by headline theorem
+lean-module	Zook.Sumcheck	Zook.Sumcheck	NONE	unchanged (Zook/ keeps its names); not reached by headline theorem
+lean-module	Zook.Tests.SumcheckVectors	Zook.Tests.SumcheckVectors	NONE	unchanged (Zook/ keeps its names); not reached by headline theorem
+lean-namespace	Bizook.Capstone	Zook.Char2.Capstone	MED	~5.5k decl names in env under Bizook.* (7836 consts incl aux)
+lean-namespace	Bizook.Bsm2	Zook.Char2.Bsm2	MED	RSParams/SparseIndex/rsFam used in headline statement
+lean-namespace	Bizook.Bsm	Zook.Char2.Bsm	LOW	
+lean-namespace	Bizook.Model	Zook.Char2.Model	LOW	module+namespace; unreached
+lean-namespace	Bizook.Sumcheck	Zook.Char2.Sumcheck	MED	namespace-level overlap with existing Zook.Sumcheck (no identical decl names: 0 exact collisions)
+lean-namespace	Bizook.Targets / Bizook.*.Targets	Zook.Char2.Targets / Zook.Char2.*.Targets	MED	overlap with Zook.Targets namespace; 0 exact decl collisions
+lean-namespace	Bizook.Mask|Joint|Packing|Components|Relation|Schedule|Cubic|ContractAudit|RoundMessage|Candidate	Zook.Char2.<same>	LOW	unproved *Targets scaffolds + proofs; unreached
+lean-namespace	G06R2	G06R2	NONE	root namespace not containing bizook; 560 consts incl. headline G06R2.knowledgeWithFor/privacyWithFor/EB/mkModel; do not rename in this pass
+lean-namespace	ProofTargets	ProofTargets	NONE	Review/ProofTargets.lean; headline capstoneFor unfolds to ProofTargets.Model.Capstone
+lean-namespace	IOPContract	IOPContract	NONE	Review contract
+lean-namespace	Zook.R1CS (Review/R1CS.lean)	Zook.R1CS	NONE	THE only Zook-namespace decl in the headline closure; defined in Review/, not Zook/. Must remain valid.
+lean-namespace	Zook.EID (Review/EID*.lean)	Zook.EID	NONE	Review namespace; unreached by headline
+lean-decl-leaf	bizookModel128	zookModel128	MED	headline names (P05.*, H04.corollary_*); named in runbook/paper/evidence
+lean-decl-leaf	bizookModel	zookModel	LOW	
+lean-decl-leaf	bizookModelCA	zookModelCA	LOW	
+lean-decl-leaf	bizookProver	zookProver	MED	headline names (P05.*, H04.corollary_*); named in runbook/paper/evidence
+lean-decl-leaf	bizookVerifier	zookVerifier	MED	headline names (P05.*, H04.corollary_*); named in runbook/paper/evidence
+lean-decl-leaf	bizookSim	zookSim	MED	headline names (P05.*, H04.corollary_*); named in runbook/paper/evidence
+lean-decl-leaf	bizookIOP	zookIOP	LOW	headline names (P05.*, H04.corollary_*); named in runbook/paper/evidence
+lean-decl-leaf	bizookChain	zookChain	LOW	
+lean-decl-leaf	bizookLedger	zookLedger	LOW	
+lean-decl-leaf	bizookLedgerCA	zookLedgerCA	LOW	
+lean-decl-leaf	corollary_bizookModel128	corollary_zookModel128	MED	headline names (P05.*, H04.corollary_*); named in runbook/paper/evidence
+lean-decl-leaf	capstone_bizookModel128	capstone_zookModel128	LOW	
+lean-decl-leaf	completeness_bizookModel128	completeness_zookModel128	LOW	
+lean-decl-leaf	completeness_bizookModel	completeness_zookModel	LOW	
+lean-decl-leaf	completeness_bizookModelCA	completeness_zookModelCA	LOW	
+lean-decl-leaf	capstone_bizookModel	capstone_zookModel	LOW	
+lean-decl-leaf	capstone_bizookModelCA	capstone_zookModelCA	LOW	
+lean-decl-leaf	complete_bizookModel	complete_zookModel	LOW	
+lean-decl-leaf	bizookModel_eq	zookModel_eq	LOW	
+lean-decl-leaf	bizookModel_eq_CA	zookModel_eq_CA	LOW	
+lean-decl-leaf	bizookModel128_eq	zookModel128_eq	MED	
+lean-decl-leaf	bizookModelCA_eq	zookModelCA_eq	LOW	
+lean-decl-leaf	bizookSim_eq	zookSim_eq	MED	
+lean-decl-leaf	instFactPrimeOfNatNat_bizook	instFactPrimeOfNatNat_zook	LOW	
+lean-decl-leaf	instNonemptyFinVal_bizook	instNonemptyFinVal_zook	LOW	
+lean-decl-leaf	instExpCharOfNatNat_bizook	instExpCharOfNatNat_zook	LOW	
+lean-decl	Bizook.Capstone.H04All.corollary_profileAll	Zook.Char2.Capstone.H04All.corollary_profileAll	HIGH	HEADLINE; statement must be identical modulo this map
+lean-module	Bizook.Capstone.Work.H04All	Zook.Char2.Capstone.Work.H04All	HIGH	headline module
+lakefile	name = "bizook" (package)	name = "zook"	MED	lake-manifest.json:172 packages entry; .lake/build dir stays keyed by lib names -> full rebuild; sibling repos requiring package "bizook" (none found in this repo)
+lakefile	[[lean_lib]] name = "Bizook"	merge into [[lean_lib]] name = "Zook" with globs (or keep 2 libs Zook + Zook.Char2)	HIGH	two libs cannot both be Zook; defaultTargets contains "Zook","Bizook","Bizook.ScheduleTests"
+lakefile	defaultTargets "Bizook.ScheduleTests"	"Zook.Char2.ScheduleTests"	LOW	
+lakefile	[[require]] credential_policy path=../anonymous_credentials/shared/credential-policy	pin to git rev (or drop; see AUDIT_DELTA)	HIGH	reproducibility; not imported by headline closure
+lakefile	[[require]] sumcheck = z-lean d6202f1f	unchanged	NONE	z-lean must stay protocol neutral; no zook/bizook strings exist there now (checked: grep of z-lean working tree and .lake/packages/sumcheck: 0 hits)
+lakefile	[[require]] mathlib	unchanged	NONE	
+lakefile	[[require]] CompPoly	unchanged	NONE	
+lakefile	[[require]] Arklib	unchanged	NONE	
+repo-dir	/Users/zitek/Documents/GitHub/bizook	(user decision)	MED	52 files embed this absolute path (evidence logs); Claude project memory dir is keyed by this path (-Users-zitek-Documents-GitHub-bizook); README.txt:31 already records an earlier greenfield_zook -> bizook directory rename; a sibling /Users/zitek/Documents/GitHub/greenfield_zook exists
+rust-dir	rust/bizook	rust/zook-char2 (or keep)	HIGH	CONFLICT: rust/zook already exists (package "whir" fork). Blind s/bizook/zook/ would collide.
+rust-dir	rust/bizook-pk	rust/zook-pk (or keep)	MED	package bizook-pk; workspace with vendor/flock-core; 82 lowercase bizook hits
+rust-dir	rust/experiments/zlock-bizook	keep (historical)	LOW	package name "zlock"; preserved experiment per ZLOCK_STATUS.md:13, results must not be re-labelled
+rust-dir	rust/comparisons (zlock-bizook-comparisons)	keep or rename package	LOW	path dep bizook3 = ../bizook
+rust-dir	rust/zook (package "whir")	unchanged	NONE	not Bizook; existing Zook Rust
+rust-dir	rust/zlock	unchanged	NONE	Flock-based; 16 docs mention Bizook as historical comparison
+rust-crate	bizook3 (rust/bizook/Cargo.toml:2)	KEEP bizook3	ABI	crate/lib name -> libbizook3.a/.rlib; used by rust/comparisons/Cargo.toml:12 and experiments/zlock-bizook/Cargo.toml:14,17. Memory note: bizook3 is ABI/crate name only.
+rust-header	rust/bizook/include/bizook3.h (guard BIZOOK3_H)	KEEP	ABI	C consumers include it
+rust-abi-symbol	bz3_commit	KEEP	ABI	#[no_mangle] extern "C" (ffi.rs); also Bz3Handle/Bz3Triple/Bz3Buffer types, env var BZ3_SEC (protocol.rs:34)
+rust-abi-symbol	bz3_prove	KEEP	ABI	#[no_mangle] extern "C" (ffi.rs); also Bz3Handle/Bz3Triple/Bz3Buffer types, env var BZ3_SEC (protocol.rs:34)
+rust-abi-symbol	bz3_verify	KEEP	ABI	#[no_mangle] extern "C" (ffi.rs); also Bz3Handle/Bz3Triple/Bz3Buffer types, env var BZ3_SEC (protocol.rs:34)
+rust-abi-symbol	bz3_handle_free	KEEP	ABI	#[no_mangle] extern "C" (ffi.rs); also Bz3Handle/Bz3Triple/Bz3Buffer types, env var BZ3_SEC (protocol.rs:34)
+rust-abi-symbol	bz3_buffer_free	KEEP	ABI	#[no_mangle] extern "C" (ffi.rs); also Bz3Handle/Bz3Triple/Bz3Buffer types, env var BZ3_SEC (protocol.rs:34)
+rust-abi-symbol	bz3_last_error	KEEP	ABI	#[no_mangle] extern "C" (ffi.rs); also Bz3Handle/Bz3Triple/Bz3Buffer types, env var BZ3_SEC (protocol.rs:34)
+rust-abi-symbol	bz3_security_bits	KEEP	ABI	#[no_mangle] extern "C" (ffi.rs); also Bz3Handle/Bz3Triple/Bz3Buffer types, env var BZ3_SEC (protocol.rs:34)
+rust-protocol-constant	b"bz3-leaf"	KEEP	PROTOCOL	changing alters hashes/proof bytes/test vectors -> invalidates prior benchmarks & any recorded proofs; merkle.rs:14 leaf domain separation
+rust-protocol-constant	b"bz3-node"	KEEP	PROTOCOL	changing alters hashes/proof bytes/test vectors -> invalidates prior benchmarks & any recorded proofs; merkle.rs:26,55
+rust-protocol-constant	b"bz3-drbg"	KEEP	PROTOCOL	changing alters hashes/proof bytes/test vectors -> invalidates prior benchmarks & any recorded proofs; sha.rs:158,216 (test vector at :216)
+rust-protocol-constant	b"BZ3\x01" MAGIC	KEEP	PROTOCOL	changing alters hashes/proof bytes/test vectors -> invalidates prior benchmarks & any recorded proofs; protocol.rs:11 proof-format magic
+rust-protocol-constant	b"bizook3/masked-opening/v1"	KEEP	PROTOCOL	changing alters hashes/proof bytes/test vectors -> invalidates prior benchmarks & any recorded proofs; protocol.rs:218 Fiat-Shamir transcript init
+rust-text	rust/*/README.md, DESIGN.md, docs naming "Bizook"	relabel prose only	LOW	rust: bizook3=53, Bizook=75, bizook=132, bz3_=38 occurrences total
+doc	README.md	(per runbook s1-2)	HIGH	line 10 false (see AUDIT_DELTA); rewrite per runbook s1; also line 5 cites Upstream/Lift.lean but dir is Upstreaming/
+doc	README.txt	(per runbook s1-2)	MED	lines 1-76: package name, "Lean package is named bizook", dependency graph; describes build
+doc	STATUS.txt	(per runbook s1-2)	HIGH	lines 30-31 false; keep as dated historical block
+doc	HANDOFF.txt	(per runbook s1-2)	LOW	
+doc	PROOF_TARGETS.json	(per runbook s1-2)	MED	declaration strings Bizook.Targets.* / Zook.Targets.* are machine-keyed to decl names and to Bizook/Scaffold/check_scaffold.py
+doc	paper/main.tex	(per runbook s1-2)	HIGH	title "Bizook: Zero-Knowledge Proofs at Flock Speed" + 19 Bizook mentions; paper is a separate follow-up; renaming is a framing decision
+doc	paper/main_v1_char2.tex	(per runbook s1-2)	MED	historical v1 char-2 draft; preserve
+doc	zook-contract-explained.mp4	(per runbook s1-2)	LOW	binary; filename already Zook
+ledger	Bizook/Scaffold/tasks.json	move with directory; contents reference Bizook.* module/decl names	MED	tasks.json 2459 lines; check_scaffold.py validates decl/module names against sources -> must read the map or it will report false failures
+ledger	Bizook/Scaffold/TASKS.txt	move with directory; contents reference Bizook.* module/decl names	MED	tasks.json 2459 lines; check_scaffold.py validates decl/module names against sources -> must read the map or it will report false failures
+ledger	Bizook/Scaffold/README.txt	move with directory; contents reference Bizook.* module/decl names	MED	tasks.json 2459 lines; check_scaffold.py validates decl/module names against sources -> must read the map or it will report false failures
+ledger	Bizook/Scaffold/check_scaffold.py	move with directory; contents reference Bizook.* module/decl names	MED	tasks.json 2459 lines; check_scaffold.py validates decl/module names against sources -> must read the map or it will report false failures
+ledger	Bizook/TASKS.txt	move with directory; contents reference Bizook.* module/decl names	MED	tasks.json 2459 lines; check_scaffold.py validates decl/module names against sources -> must read the map or it will report false failures
+ledger	Bizook/Model/OBLIGATIONS.md	move with directory; contents reference Bizook.* module/decl names	MED	tasks.json 2459 lines; check_scaffold.py validates decl/module names against sources -> must read the map or it will report false failures
+ledger	Bizook/CAPSTONE_PLAN.txt	move with directory; contents reference Bizook.* module/decl names	MED	tasks.json 2459 lines; check_scaffold.py validates decl/module names against sources -> must read the map or it will report false failures
+evidence	evidence/** historical .out/.log/.md	DO NOT REWRITE; resolve via rename_map.tsv	HIGH	745 files carry matches; 33509 Bizook + 1389 bizook + 204 bizook3 occurrences; SHA256SUMS files (7+) pin source hashes; rewriting breaks provenance
+evidence	evidence/*/ *.lean scripts importing Bizook (187 files) / Review|Upstreaming (36) / Zook (1: scaffold-2026-11-17/Audit.lean)	update imports only in scripts meant to be re-run (H02/AxiomAudit.lean, H04All/Audit.lean, H03/Audit.lean...)	MED	scripts are reproducible commands; frozen copies keep old names
+evidence	evidence/bizook-formal-2026-11-19/	keep (name embeds old project name)	LOW	dir + 5 filenames contain bizook; historical formal audit
+evidence	evidence/scaffold-2026-11-17/source/{Bizook,Zook}*	keep (frozen snapshot)	LOW	contains Bizook.lean + Zook.lean copies
+evidence	evidence/FLOCK_COMPARE/DESIGN_Q/bizook_blake3_leafn_{macos.S,codegen.c}	keep	MED	asm/C symbol names; bizook lowercase 5+3
+evidence	evidence/RUST_ADAPT/checks/bizook3_*	keep	MED	hash records of rust/bizook files; paths in them point to rust/bizook
+stale-artifact	.lake/build/lib/lean/Upstream.olean (+Contract.olean)	n/a	LOW	built artifacts of modules that no longer exist in source; remove only in a clean rebuild

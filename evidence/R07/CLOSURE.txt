@@ -1,0 +1,116 @@
+R07 CLOSURE — Terminal algebra and hidden linear-claim linking
+==============================================================
+Date: 2026-11-20. Worker: R07 (Bizook Lean proof swarm). Target revision: TargetsRev2.lean rev 4.
+
+Task ID and status
+------------------
+R07: PROVED (frozen target G06R2.R07.Target cs sh), integration pending coordinator.
+No premise beyond the frozen target's own binders ([Field F] [CharP F 2]) and the frozen
+statement-internal hypotheses (I4/comp: `Level0Adm (N1 p q) sh.level0`; stageEnd: its offset bound;
+comp/termHonest: their honest-message equalities). No new assumption, no conditional hypothesis.
+
+Files changed (only these)
+--------------------------
+Bizook/Capstone/Work/R07.lean   (new; namespace Bizook.Capstone.R07; eventual repo: Bizook)
+evidence/R07/CLOSURE.txt, Audit.lean(.out), FrozenCheck.lean(.out), Build.out, sha256.txt
+No edits to lakefile, manifest, aggregators, tasks.json, Interfaces*/Targets* or other Work files.
+Imports: Bizook.Capstone.TargetsRev2, Bizook.Capstone.Work.R01 (brings R00), Bizook.Capstone.Work.M01.
+No z-lean/ArkLib protocol layer beyond what TargetsRev2 already imports. No staged z-lean file.
+
+Frozen inputs (sha256, full list in sha256.txt)
+-----------------------------------------------
+Bizook/Capstone/TargetsRev2.lean    c2f507716d4589a785acaf4b46a5349d84edbf7087557429e82552bd222bafcc
+Bizook/Capstone/InterfacesRev2.lean 507838dd9d5c3faf597575fe291203e4b9abccd2d67fedc254a6bdb3dcd8c2f4
+Bizook/Capstone/Work/R01.lean       c809309f5430838a04f7d5942c6c3da1f45eb53248642e34fd837122c19da521
+Bizook/Capstone/Work/M01.lean       902586003db2fc0a211a27d420e92d3223b19ceddf36b0c04bc828a4a37db4b6
+Bizook/Capstone/Work/R07.lean       654302ec62f0cf27b8701ec51db53438ea33ac1298c3a5c8f9a02a2f4cfbcbd1
+`#check @G06R2.R07.Target` = {F : Type} → [Field F] → {p q : ℕ} → [CharP F 2] →
+   ConstraintSystem F p q → Shape → Prop   (explicit CharP, as in REV3_CHANGELOG "after").
+
+Exact delivered names and types
+-------------------------------
+CLOSURE:
+  Bizook.Capstone.R07.target : ∀ {F} [Field F] {p q} [CharP F 2] (cs : ConstraintSystem F p q)
+    (sh : Shape), G06R2.R07.Target cs sh
+CHILDREN (each closes the frozen child verbatim; FrozenCheck also restates I4/I5 bodies by hand):
+  I4_holds         : ∀ {F} [Field F] {p q} [CharP F 2] cs sh, G06R2.R07.I4 cs sh
+  I5_holds         : ∀ {F} [Field F] {p q} [CharP F 2] cs,    G06R2.R07.I5 cs
+  comp_holds       : ∀ {F} [Field F] {p q} [CharP F 2] cs sh, G06R2.R07.comp cs sh
+  stageEnd_holds   : ∀ {F} [Field F], G06R2.R07.stageEnd     (any field)
+  termHonest_holds : ∀ {F} [Field F], G06R2.R07.termHonest   (any field)
+REUSABLE LEMMAS (not frozen targets; any field unless noted):
+  pair_placeLevel0 (l0) (V : Fin l0.m → Fin l0.K → F) (σ : ℕ → F) :
+    Σ_c Σ_i V c i * placeLevel0 l0 σ 0 c i = Σ_{n ∈ range (m0(B0+C0))} msgCell l0 V n * σ n
+    (no 0 < body premise; = the frozen C09.pair0, also delivered as `pair0_holds : C09.pair0`)
+  msgCell_placeLevel0' : frozen `msgCell_placeLevel0` without its `0 < l0.body` premise
+  sum_sigma1 cs pub l0 (hadm : Level0Adm (N1 p q) l0) V :
+    ⟨V, sigma1 cs pub l0⟩ = λ⟨r_A,w⟩ + ηλ⟨r_B,w⟩ + η²λ²εE⟨r_C,w⟩ + η²λ²·frontMask ℓ M' α,
+    w = wpart l0 q V, M' = frontMaskOf l0 q ℓ V, for EVERY decoded V
+  sum_sigma2Init pub sh f2 : ⟨f2, sigma2Init⟩ = ρ1' + ηρ2' + η²εEπ' + η²εEλσ'  (auxOf cells)
+  zA_split / zB_split / zC_split : zM cs pub w = zM cs pub 0 + Σ rW cs M α i * w i  (R01 rowComb)
+  eL3_eq_PhiLam [CharP F 2] cs pub w M aux (hT : pub.T = aux.1 + λ zA) (hU : pub.U = aux.2.1 + λ zB) :
+    eL3 cs pub w M aux = PhiLam cs pub w M aux      (I5 at any record whose (T,U) are honest)
+  helpers: div_mod_unique, mul_add_lt, div_of_mul_add, mod_of_mul_add, msgCell_body, msgCell_car,
+    place_body/place_car/place_pad, pos, pos_lt, place_pos, msgCell_pos, K_lt, sigma1Msg_of_ge,
+    sigma1Msg_wit, sigma1Msg_mask, sigma1Msg_tail, sum_range_three.
+
+Acceptance coverage (card)
+--------------------------
+* Product gadget / hidden linear claim (I5): e3 at T = ρ1+λa, U = ρ2+λb equals
+  Φ(λ) = εE(π'+ρ1ρ2) + λεE(σ'+ρ1 b+ρ2 a) + λ²(εE(ab+c) + M(α) + R), for ARBITRARY aux, w, M,
+  all challenges (zeros included). The two λ²εE·zC(0) terms cancel by char 2.
+* η batching (I4): ⟨f1,σ1⟩+⟨f2,σ2⟩+µ = e1 + η e2 + η² e3 for ARBITRARY decoded f1 (every
+  pad/body/carried cell; the pad block meets the zero pads of σ1) and ARBITRARY f2 (mask cells
+  meet σ2's zeros), stated on the frozen σ1 = placeLevel0 … and wpart/frontMaskOf (O11).
+  Proof: pair_placeLevel0 transports the matrix pairing through the one LAY-DP map to
+  Σ_n msgCell V n·σ1Msg n; σ1Msg vanishes past N1 ≤ m0(B0+C0) (Level0Adm); split into witness
+  (R01 rowComb, I6), 3ℓ front-mask cells and the tail cell (frontMask by reindexing k = 3j+e).
+* L-COMP (comp): from I4 at f1 = placeLevel0 (msg1Of w M) pads (wpart/frontMaskOf read back w, M
+  by msgCell_placeLevel0', valid also for body = 0), e1 = e2 = 0 and e3 = Φ(λ) = 0 under the
+  honest aux / (T,U) / R = Q(α) premises (char 2). Matches the review note: `Level0Adm` suffices,
+  `B0 > 0` not needed.
+* Stage end (stageEnd): ⟨f2, σ2Next⟩ = (∏θ)⟨f2,σ2⟩ + M'_s(θ) for ANY f2, σ2, θ (zeros incl.),
+  via M01.maskCoeffEq_holds and a reindexing of the M_s cells (offset bound is the frozen premise).
+  Stage-end/first-fold entry agreement with the sum-zero mask is M01.stageStart (integrated M01);
+  R07's frozen stageEnd is the σ2-update identity above.
+* Honest terminal (termHonest): u = g + γv passes TermStmt.Check with µ' = ⟨g_a,k'⟩+⟨g2,σ2⟩.
+
+Reuse tier
+----------
+Mathlib (Finset.sum_bij_ne_zero, sum_subset, Fin.sum_univ_eq_sum_range, CharTwo.two_eq_zero /
+add_self_eq_zero, linear_combination). Integrated Bizook: R01.rowComb (I6), M01.maskCoeffEq_holds,
+M01.Generic.sum_ite_val_eq; frozen InterfacesRev2 layoutCol_of_body/carried, msgCell_placeLevel0.
+z-lean / ArkLib: nothing applicable (statements are protocol-specific layout/char-2 ring
+identities on frozen Bizook definitions; ArkLib SendEvaluations/Batching are non-ZK protocol
+layers with different types). No generic theory missing, so nothing staged for z-lean.
+
+Validation commands and results
+-------------------------------
+lake build Bizook.Capstone.Work.R07           -> Build completed successfully (3690 jobs); no
+                                                 warning or error located in R07.lean (Build.out)
+lake env lean evidence/R07/FrozenCheck.lean   -> exit 0, no output (FrozenCheck.out)
+lake env lean evidence/R07/Audit.lean         -> exit 0 (Audit.out)
+grep sorry/admit/native_decide/axiom in R07.lean -> only the docstring sentence.
+
+Transitive #print axioms
+------------------------
+Every R07 declaration: [propext, Classical.choice, Quot.sound] (div_mod_unique: [propext, Quot.sound]).
+No sorryAx, no custom axiom.
+
+Remaining assumptions, with producer task IDs
+---------------------------------------------
+NONE. (Level0Adm is a premise inside the frozen I4/comp statements; at H00 it is discharged by
+F04.level0 — integrated.)
+
+Source/model discrepancy or counterexample
+------------------------------------------
+None. The frozen R07 statements are true as stated in characteristic two (stageEnd, termHonest
+in every field). Note (non-blocking): the frozen `msgCell_placeLevel0` carries a `0 < body`
+premise that is not needed; `msgCell_placeLevel0'` here removes it.
+
+Suggested imports / newly enabled cards
+---------------------------------------
+Coordinator: add `import Bizook.Capstone.Work.R07` to the Work aggregator. Consumers: R08
+(uses R07.I4/I5: `I4_holds`, `I5_holds`, `eL3_eq_PhiLam`), P02/P03 completeness (`comp_holds`,
+`stageEnd_holds`, `termHonest_holds`), M02/M03/S-series ZK identities (`sum_sigma1`,
+`sum_sigma2Init`), C09 (`pair0_holds` closes C09.pair0).

@@ -1,0 +1,127 @@
+BIZOOK PACKED FRONTEND — READ-ONLY IMPLEMENTATION AUDIT
+
+Scope: current Rust ZK01/ZK02 packed Boolean frontend. This is an implementation
+inventory and proof-obligation map, not a security proof or full IOP instance.
+Source root: /Users/zitek/Documents/GitHub/zkgolf_ml_dsa/Application/zook_binary/rust_kernel/src/
+References below are relative to that source root and were checked on 2026-11-17.
+
+RELATION AND PRIVATE STATE
+Circuit is sparse Boolean-witness R1CS over GF(2^128), polynomial basis
+x^128+x^7+x^2+x+1, little-endian coefficient bits. Set n=variables,
+k=max(1,ceil(log2(rows))), g=ceil(n/128). The source contains:
+  g packed words; 128 independent sigma masks; 127 derived Horner cells;
+  3k+1 independent cubic sumcheck masks.
+The Horner cells satisfy h_127=sigma_127 and h_i=sigma_i+h_(i+1)^2;
+only h_0..h_126 are stored. Source message length is g+256+3k.
+Every commitment adds its declared number of independent high-degree coefficients
+and independent 32-byte salts to every codeword leaf. Source padding may exceed q if custom
+Params are supplied; auxiliary profiles set padding=q exactly. The accounting
+module records source padding separately, including custom profiles.
+Refs: packed_r1cs.rs:86,140,172; basecase.rs:15,120; square.rs:30.
+
+EXACT PUBLIC-COIN INTERPRETATION OF THE MESSAGE SCHEDULE
+The actual program is Fiat–Shamir compiled. Replacing hashes by independent
+challenges is a modelling step requiring a separate compilation argument.
+
+1. Publish source oracle (compiled as source root; root is supplied separately
+   in the public statement). Bind circuit, parameters and context. Draw k full-
+   field row-equality coordinates, including zero.
+   Refs: packed_r1cs.rs:91,104,187; r1cs.rs equality_point.
+2. Send mu = mask_1+mask_2+mask_3; draw NONZERO epsilon.
+   Refs: packed_r1cs.rs:193-196.
+3. For each of k sumcheck rounds, send only (p0,p2,p3). The verifier derives
+   p1=running+p2+p3, hence p(0)+p(1)=running. Draw FULL-FIELD gamma_j, including
+   zero, then update running=p(gamma_j). Honest generation adds the compact
+   suffix-selector mask, with only the final s_k constant retained.
+   Refs: packed_r1cs.rs:200-228,251-265; r1cs.rs:164,178,223.
+4. Publish product auxiliary oracle [rho,tau,rho*tau,rho*b+tau*a] (4 elements
+   plus fresh padding). Draw NONZERO lambda. Source already committed.
+   Refs: packed_r1cs.rs:435-446.
+5. Send (T,U)=(rho+lambda*a,tau+lambda*b); draw NONZERO eta. Batch the two
+   response equations and product equation into one hidden linear claim.
+   Refs: packed_r1cs.rs:447-453; product.rs:66-114.
+6. Send 128 masked ring responses M_i=<form_i,packed_words>+sigma_i; publish
+   square auxiliary oracle of 127 independent pairs (r_i,r_i^2). There is NO
+   verifier challenge between ring responses and square root. Draw NONZERO
+   square lambda after both. The square relations also bind the 127 Horner
+   cells and a final correction containing the hidden product claim.
+   Refs: packed_r1cs.rs:301-346,455-484; packing.rs:94-98.
+7. Send 127 masked square responses; draw NONZERO square eta. Batch 254 square
+   equations, 128 ring equations and the final correction equation. Split the
+   resulting direct-sum form over the ORIGINAL source/product/square oracles.
+   No new commitment to their concatenation is substituted.
+   Refs: packed_r1cs.rs:485-512; square.rs:65-85.
+8. Joint terminal: publish THREE independent blinder oracles and ONE aggregate
+   d=sum_j <h_j,message_form_j>. Draw NONZERO joint lambda.
+   Individual d_j values remain private. Blinders have full degree-bound size.
+   Refs: joint.rs:38-44.
+9. Send ALL three coefficient vectors u_j=h_j+lambda*w_j. Draw one ordered
+   distinct q-position tuple for EACH member/domain. Query the original and
+   blinder oracle at matching positions. Check one aggregate coefficient
+   equation and all paired codeword evaluation equations. Reject trailing bytes.
+   Refs: joint.rs:44-50,56-71; basecase.rs:98-112.
+
+This is k+8 prover-message/verifier-challenge phases when step 3 is expanded
+and step 6 remains bundled. Final Merkle authentication paths compile oracle
+queries; they do not introduce another independent algebraic challenge.
+Challenge distributions differ: row-point and gamma are unrestricted GF128;
+epsilon, product/square challenges, batch challenges and joint lambda exclude
+zero. Query tuples are sampled without repetition, separately for each member,
+and the paired original/blinder share that member's tuple.
+
+QUERY AND MESSAGE ACCOUNTING
+Three original codewords and three independent blinders: SIX oracles, q distinct
+locations each, thus 6q field-symbol reads. Each source root is opened only once
+in the joint terminal; no intermediate product/square protocol opens it.
+Refs: joint.rs:31-35,47-50,67-70. The one-use flag is a local API safeguard;
+it is not a theorem against arbitrary callers, copied byte state or malicious
+multi-session provers. A multi-session privacy argument must specify honest fresh
+randomness and quantify the entire permitted view.
+
+Do not report 6q as total verifier visibility: it also reads explicit messages
+and the full coefficient responses. For source padding=s, response coefficient
+count is (g+256+3k+s)+(4+q)+(254+q). Other scalar messages total 3k+259.
+Keccak n=40000,k=16,q=4 gives g=313; source length 617; response lengths 621,8,
+258 (887 total); 307 other scalar messages; 1194 explicit field elements plus
+24 codeword symbols. Merkle depths 11,4,10 reproduce exactly 26824 proof bytes.
+The source root and expanded public circuit are not in that proof payload.
+Bizook/Schedule.lean records these counts and schedule only.
+
+ZK01 VS ZK02
+ZK01 hashes the canonical circuit encoding into the initial transcript. ZK02
+hashes its domain-separated digest instead. PreparedCircuit owns the circuit and
+digest; normal verification recomputes the digest, while prepared verification
+uses the immutable cache. Keccak template output refresh changes the circuit AND
+matching digest with a provenance check. The algebraic schedule is otherwise
+unchanged. The library intentionally accepts either proof magic in
+verify_prepared; exact-version policy belongs to the application wrapper.
+Ref: packed_r1cs.rs:19-69,91-121,570,597-620.
+
+IMPORTANT MODEL BOUNDARIES / MISSING ARGUMENTS
+- This path uses the linear-size ZJ01 terminal, NOT the separately implemented
+  recursive code-switching PCS. Its theorem and parameters must describe that
+  actual terminal; recursive-PCS claims cannot be imported just by name.
+- An IOP model should replace roots/authentication with immutable codeword
+  oracles. Collision resistance, salted-leaf hiding, Fiat–Shamir/QROM reasoning,
+  canonical encoding and prepared-digest binding belong to explicit later layers.
+- Each algebraic reduction needs completeness, relation/extraction preservation,
+  and a meaningful error bound. Compact-mask rank alone is not a simulator for
+  the joint view containing all rounds, masked product/ring/square responses,
+  full u coefficient vectors, queries and commitment-layer observations.
+- Packing must be proved via the trace-dual coordinate map/Frobenius identity;
+  it is NOT a field embedding of a product of F2 coordinates into GF128.
+- The codeword point map, polynomial degree bound, efficient extraction/decoding,
+  and q-padding privacy must be established. Small experimental q does not acquire
+  128-bit soundness merely because the challenge field has 128 bits.
+- Actual challenge/query rejection sampling has a finite u32 counter and can
+  panic on exhaustion (basecase.rs:98-112); OS randomness can fail. Perfect
+  mathematical completeness and executable completeness need a stated coupling
+  or operational failure allowance, not silent identification.
+- IOPContract currently has honest-verifier ZK and arbitrary-time extractor and
+  simulator functions. Efficient extraction/simulation and stronger deployed
+  threat models are additional obligations; the interface record alone proves none.
+- The generic frontend has no ML-DSA relation, SHAKE sponge statement, credential
+  relation or native-q cross-domain link. Application encoding/composition remain
+  independent, essential obligations.
+
+No source implementation was changed by this audit.

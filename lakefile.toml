@@ -1,0 +1,48 @@
+name = "bizook"
+version = "0.1.0"
+defaultTargets = ["Review", "Upstreaming", "Zook", "Bizook", "Bizook.ScheduleTests", "Review.EIDPolicyTests", "Review.EIDStructuredTests"]
+
+[leanOptions]
+autoImplicit = false
+relaxedAutoImplicit = false
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.35.0"
+
+[[require]]
+name = "credential_policy"
+path = "../anonymous_credentials/shared/credential-policy"
+
+# G01 (proposed): one CompPoly for z-lean and ArkLib. z-lean d6202f1f asks for the
+# CompPoly tag v4.35.0 (06686e4c); ArkLib 51a35e41 needs a1ac8925 (7 commits later,
+# same Lean/Mathlib). The root require overrides the inherited one.
+[[require]]
+name = "CompPoly"
+git = "https://github.com/Verified-zkEVM/CompPoly"
+rev = "a1ac8925bde72472724e978d7aa9b94bef3149d9"
+
+[[require]]
+name = "sumcheck"
+git = "https://github.com/z-tech/z-lean"
+rev = "d6202f1fd5d51d001158313e20a66bc26a0be414"
+
+# G01 (proposed): last ArkLib commit on Lean v4.35.0 / Mathlib 56a00585
+# (parent of 608f550b, the v4.36.0 bump). Package name is "Arklib".
+[[require]]
+name = "Arklib"
+git = "https://github.com/Verified-zkEVM/ArkLib"
+rev = "51a35e417c2ebbace76e4fff746d3f521bf1f812"
+
+[[lean_lib]]
+name = "Review"
+
+[[lean_lib]]
+name = "Upstreaming"
+
+[[lean_lib]]
+name = "Zook"
+
+[[lean_lib]]
+name = "Bizook"

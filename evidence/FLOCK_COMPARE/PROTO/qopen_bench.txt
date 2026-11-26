@@ -1,0 +1,164 @@
+##### run 1, Mon Nov 23 16:09:49 CET 2026, uptime before: 16:09  up 2 days,  1:59, 4 users, load averages: 13.39 10.74 9.68
+qopen_bench: design_q_interfaces_0.3 | threads 1 | reps 7 | claims 2
+standalone lane-bank statistic pass (four-Russians, per claim; NOT in the opening: the front end must capture S^AB, S^C): [0.481728708, 0.481100834] s
+stand-in built (untimed: message 402 MB, level-0 oracle + forest 2 roots, statistics): 2.26 s
+  rep 0 (warm-up): total 0.1676 s (cpu 0.1677; phases sum 0.1674) proof 470032 B
+  rep 1: total 0.1522 s (cpu 0.1525; phases sum 0.1521) proof 465648 B
+  rep 2: total 0.1484 s (cpu 0.1487; phases sum 0.1482) proof 464384 B
+  rep 3: total 0.1446 s (cpu 0.1460; phases sum 0.1445) proof 467408 B
+  rep 4: total 0.1472 s (cpu 0.1497; phases sum 0.1471) proof 466896 B
+  rep 5: total 0.1435 s (cpu 0.1455; phases sum 0.1434) proof 466592 B
+  rep 6: total 0.1463 s (cpu 0.1488; phases sum 0.1462) proof 465696 B
+  rep 7: total 0.1448 s (cpu 0.1466; phases sum 0.1447) proof 468512 B
+
+MEDIAN over 7 runs (single thread):
+  W2 encode + commit                                                             0.0003 s
+  L0 Gram matrices                                                               0.0048 s
+  L0 round messages + challenges                                                 0.0000 s
+  L0 witness fold (v), K0 x m0 mul-adds                                          0.0200 s
+  L0 folded kernel (byte tables)                                                 0.0128 s
+  L1 LAY-DP columns                                                              0.0014 s
+  L1 encode (16 lanes, n = 262144)                                               0.0269 s
+  L1 salts                                                                       0.0047 s
+  L1 salted leaves + Merkle tree                                                 0.0411 s
+  grind 16 bits before Q_0                                                       0.0005 s
+  O_0 query answers (rows, salts, multiproofs)                                   0.0004 s
+  L1 kernel update (transposed transform of 271 query rows) + LAY-DP             0.0162 s
+  L1 fold stage (49286 rows x 16 lanes)                                          0.0062 s
+  L2 LAY-DP columns                                                              0.0001 s
+  L2 encode (16 lanes, n = 16384)                                                0.0014 s
+  L2 salts                                                                       0.0003 s
+  L2 salted leaves + Merkle tree                                                 0.0024 s
+  grind 16 bits before Q_1                                                       0.0004 s
+  O_1 query answers (rows, salts, multiproofs)                                   0.0001 s
+  L2 kernel update (transposed transform of 116 query rows) + LAY-DP             0.0019 s
+  L2 fold stage (3199 rows x 16 lanes)                                           0.0004 s
+  L3 LAY-DP columns                                                              0.0000 s
+  L3 encode (16 lanes, n = 2048)                                                 0.0002 s
+  L3 salts                                                                       0.0000 s
+  L3 salted leaves + Merkle tree                                                 0.0003 s
+  grind 16 bits before Q_2                                                       0.0005 s
+  O_2 query answers (rows, salts, multiproofs)                                   0.0000 s
+  L3 kernel update (transposed transform of 118 query rows) + LAY-DP             0.0001 s
+  L3 fold stage (371 rows x 16 lanes)                                            0.0000 s
+  terminal: G_a, G2 encode + commit, mu'                                         0.0007 s
+  grind 16 bits before Q_3                                                       0.0006 s
+  terminal query answers (O_{S-1}, G_a, G2, W2)                                  0.0000 s
+  sum of the phase medians                                                       0.1450 s
+TOTAL opening (W2 + prove): median 0.1463 s | min 0.1435 s | max 0.1522 s | cpu median 0.1487 s
+
+PROOF (opening part), bytes:
+  roots O_1..O_{S-1}, W2, G_a, G2                                                            192
+  fold messages (c0, c2)                                                                     544
+  mu' + u_a + u2                                                                             10336
+  proof-of-work nonces                                                                       32
+  O_0 openings: 138752 B cells + 4336 B salts + 99648 B siblings                             242736
+  O_1 openings: 29696 B cells + 1856 B salts + 37920 B siblings                              69472
+  O_2 openings: 30208 B cells + 1888 B salts + 23648 B siblings                              55744
+  O_3 openings: 28928 B cells + 1808 B salts + 12320 B siblings                              43056
+  G_a openings                                                                               15936
+  G2 openings                                                                                15232
+  W2 openings                                                                                15232
+  TOTAL opening part 468512 B (level 0's forest has 2 roots, the byte model counts 1; front-end messages 1,248 B and W1 roots are not included)
+INTERFACES.md 0.3 estimate for the WHOLE proof (incl. 162 front cells, 2 W1 roots, z_sq): 471,747 B
+        3.68 real         3.26 user         0.20 sys
+          1996554240  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+              127159  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                   0  voluntary context switches
+                2236  involuntary context switches
+         54021804794  instructions retired
+         10800842396  cycles elapsed
+          1996375840  peak memory footprint
+##### uptime after: 16:09  up 2 days,  1:59, 4 users, load averages: 12.56 10.61 9.64
+##### run 2, Mon Nov 23 16:10:02 CET 2026, uptime before: 16:10  up 2 days,  1:59, 4 users, load averages: 11.39 10.42 9.58
+qopen_bench: design_q_interfaces_0.3 | threads 1 | reps 7 | claims 2
+standalone lane-bank statistic pass (four-Russians, per claim; NOT in the opening: the front end must capture S^AB, S^C): [0.481974625, 0.480992041] s
+stand-in built (untimed: message 402 MB, level-0 oracle + forest 2 roots, statistics): 2.26 s
+  rep 0 (warm-up): total 0.1641 s (cpu 0.1643; phases sum 0.1640) proof 470032 B
+  rep 1: total 0.1496 s (cpu 0.1503; phases sum 0.1495) proof 465648 B
+  rep 2: total 0.1458 s (cpu 0.1466; phases sum 0.1457) proof 464384 B
+  rep 3: total 0.1459 s (cpu 0.1466; phases sum 0.1457) proof 467408 B
+  rep 4: total 0.1468 s (cpu 0.1491; phases sum 0.1467) proof 466896 B
+  rep 5: total 0.1477 s (cpu 0.1486; phases sum 0.1476) proof 466592 B
+  rep 6: total 0.1466 s (cpu 0.1491; phases sum 0.1465) proof 465696 B
+  rep 7: total 0.1466 s (cpu 0.1475; phases sum 0.1464) proof 468512 B
+
+MEDIAN over 7 runs (single thread):
+  W2 encode + commit                                                             0.0003 s
+  L0 Gram matrices                                                               0.0049 s
+  L0 round messages + challenges                                                 0.0000 s
+  L0 witness fold (v), K0 x m0 mul-adds                                          0.0198 s
+  L0 folded kernel (byte tables)                                                 0.0132 s
+  L1 LAY-DP columns                                                              0.0013 s
+  L1 encode (16 lanes, n = 262144)                                               0.0272 s
+  L1 salts                                                                       0.0048 s
+  L1 salted leaves + Merkle tree                                                 0.0415 s
+  grind 16 bits before Q_0                                                       0.0004 s
+  O_0 query answers (rows, salts, multiproofs)                                   0.0001 s
+  L1 kernel update (transposed transform of 271 query rows) + LAY-DP             0.0162 s
+  L1 fold stage (49286 rows x 16 lanes)                                          0.0062 s
+  L2 LAY-DP columns                                                              0.0001 s
+  L2 encode (16 lanes, n = 16384)                                                0.0013 s
+  L2 salts                                                                       0.0003 s
+  L2 salted leaves + Merkle tree                                                 0.0025 s
+  grind 16 bits before Q_1                                                       0.0004 s
+  O_1 query answers (rows, salts, multiproofs)                                   0.0001 s
+  L2 kernel update (transposed transform of 116 query rows) + LAY-DP             0.0020 s
+  L2 fold stage (3199 rows x 16 lanes)                                           0.0004 s
+  L3 LAY-DP columns                                                              0.0000 s
+  L3 encode (16 lanes, n = 2048)                                                 0.0002 s
+  L3 salts                                                                       0.0000 s
+  L3 salted leaves + Merkle tree                                                 0.0003 s
+  grind 16 bits before Q_2                                                       0.0005 s
+  O_2 query answers (rows, salts, multiproofs)                                   0.0000 s
+  L3 kernel update (transposed transform of 118 query rows) + LAY-DP             0.0002 s
+  L3 fold stage (371 rows x 16 lanes)                                            0.0001 s
+  terminal: G_a, G2 encode + commit, mu'                                         0.0007 s
+  grind 16 bits before Q_3                                                       0.0006 s
+  terminal query answers (O_{S-1}, G_a, G2, W2)                                  0.0000 s
+  sum of the phase medians                                                       0.1457 s
+TOTAL opening (W2 + prove): median 0.1466 s | min 0.1458 s | max 0.1496 s | cpu median 0.1486 s
+
+PROOF (opening part), bytes:
+  roots O_1..O_{S-1}, W2, G_a, G2                                                            192
+  fold messages (c0, c2)                                                                     544
+  mu' + u_a + u2                                                                             10336
+  proof-of-work nonces                                                                       32
+  O_0 openings: 138752 B cells + 4336 B salts + 99648 B siblings                             242736
+  O_1 openings: 29696 B cells + 1856 B salts + 37920 B siblings                              69472
+  O_2 openings: 30208 B cells + 1888 B salts + 23648 B siblings                              55744
+  O_3 openings: 28928 B cells + 1808 B salts + 12320 B siblings                              43056
+  G_a openings                                                                               15936
+  G2 openings                                                                                15232
+  W2 openings                                                                                15232
+  TOTAL opening part 468512 B (level 0's forest has 2 roots, the byte model counts 1; front-end messages 1,248 B and W1 roots are not included)
+INTERFACES.md 0.3 estimate for the WHOLE proof (incl. 162 front cells, 2 W1 roots, z_sq): 471,747 B
+        3.47 real         3.26 user         0.20 sys
+          1996963840  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+              127182  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                   0  voluntary context switches
+                2391  involuntary context switches
+         54044647048  instructions retired
+         10799685473  cycles elapsed
+          1996785440  peak memory footprint
+##### uptime after: 16:10  up 2 days,  1:59, 4 users, load averages: 10.95 10.35 9.56

@@ -1,0 +1,7 @@
+threads=1
+NTT interleaved forward k=20 lanes=64 (67108864 cells, 671088640 butterflies) median wall   0.8926 s  cpu   0.8923 s  (min 0.8861)
+   -> 1.330 ns/butterfly
+NTT interleaved forward k=23 lanes=16 (134217728 cells, 1543503872 butterflies) median wall   2.5424 s  cpu   2.5207 s  (min 2.5167)
+   -> 1.647 ns/butterfly
+NTT interleaved forward k=22 lanes=16 (67108864 cells, 738197504 butterflies) median wall   1.2020 s  cpu   1.2018 s  (min 1.2002)
+   -> 1.628 ns/butterfly

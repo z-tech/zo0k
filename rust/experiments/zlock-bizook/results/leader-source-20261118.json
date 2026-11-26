@@ -1,0 +1,13 @@
+{
+  "id": "c0202046-90ff-42ed-a173-10ed4e40c34b",
+  "solverUsername": "kshitij-hash",
+  "officialScore": 2273514.80958644,
+  "submissionCommitSha": "5382d65cbabe2e17df916593eeaebcea2df1f7b3",
+  "promotedSourceRef": "5382d65cbabe2e17df916593eeaebcea2df1f7b3",
+  "scorePublishedAt": "2026-11-17T01:17:07.154Z",
+  "leaderboard": "https://www.yukon.org/flock",
+  "repository": "https://github.com/Layr-Labs/flock-challenge-multi",
+  "archive_sha256": "5631d39b79b3f1e77a8556dd080c7d90c134abbe1a500983b662d02e92430869",
+  "workload": "262144 BLAKE3 compressions, dedicated 16 vCPU x86 runner",
+  "retrieved_date": "2026-11-18"
+}

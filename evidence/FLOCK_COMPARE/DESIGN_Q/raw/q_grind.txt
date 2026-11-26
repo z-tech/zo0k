@@ -1,0 +1,15 @@
+# q_grind: Flock's FsChallenger::grind_pow, BLAKE3 transcript, env1t.sh (RAYON_NUM_THREADS=1), M1 Pro, 2026-11-23
+bits=10 trials=200 mean_s=0.00002 median_s=0.00002 p90_s=0.00005 max_s=0.00022 mean_nonce=918 (2^bits=1024) scan_rate=38.00 M hashes/s
+bits=12 trials=200 mean_s=0.00007 median_s=0.00005 p90_s=0.00016 max_s=0.00036 mean_nonce=3509 (2^bits=4096) scan_rate=52.55 M hashes/s
+bits=14 trials=200 mean_s=0.00017 median_s=0.00014 p90_s=0.00040 max_s=0.00081 mean_nonce=14700 (2^bits=16384) scan_rate=84.15 M hashes/s
+bits=16 trials=200 mean_s=0.00063 median_s=0.00046 p90_s=0.00139 max_s=0.00447 mean_nonce=71614 (2^bits=65536) scan_rate=112.90 M hashes/s
+bits=19 trials=60 mean_s=0.00942 median_s=0.00692 p90_s=0.02088 max_s=0.04075 mean_nonce=570545 (2^bits=524288) scan_rate=60.59 M hashes/s
+# second run under /usr/bin/time -p (wall vs cpu):
+bits=16 trials=100 mean_s=0.00062 median_s=0.00048 p90_s=0.00136 max_s=0.00268 mean_nonce=68823 (2^bits=65536) scan_rate=111.87 M hashes/s
+real 0.06
+user 0.12
+sys 0.00
+bits=19 trials=100 mean_s=0.00820 median_s=0.00580 p90_s=0.02034 max_s=0.04321 mean_nonce=499594 (2^bits=524288) scan_rate=60.95 M hashes/s
+real 0.82
+user 0.80
+sys 0.01

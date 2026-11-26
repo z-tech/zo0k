@@ -1,0 +1,21 @@
+# build: aarch64 macOS, rustc 1.100.0-nightly (787af2b8c 2026-08-25), release, target-cpu=native; cargo invoked from rust/zlock
+# blake3_compressions=64 padded_slots=256 m=22 threads=1 repeats=5
+# both: Secure Ligerito profile, BLAKE3 Merkle, real FS, fused A/B projections, block-major folds
+# shared_setup_ms=229.277 zk_preprocessing_extra_ms=469.038 witness_ms=0.430; proof bytes include commitment
+# circuit satisfiability only; no caller-public input/output statement is bound
+# one verified warmup per system_ms=506.865
+# end_to_end_ms = shared witness_ms + prove_ms; setup and verification excluded
+system,iteration,prove_ms,end_to_end_ms,verify_ms,proof_bytes
+flock,0,14.964,15.393,1.522,377200
+zlock,0,44.066,44.495,17.072,435576
+flock,1,14.479,14.909,1.514,377200
+zlock,1,43.430,43.859,16.203,435320
+flock,2,13.774,14.203,1.520,377200
+zlock,2,43.561,43.991,16.237,433848
+flock,3,13.936,14.366,1.474,377200
+zlock,3,43.059,43.489,16.522,434840
+flock,4,13.855,14.285,1.520,377200
+zlock,4,42.856,43.286,17.534,434680
+# median flock: prove_ms=13.936 verify_ms=1.520 proof_bytes=377200
+# median zlock: prove_ms=43.430 verify_ms=16.522 proof_bytes=434840
+# zlock/flock proving_ratio=3.116

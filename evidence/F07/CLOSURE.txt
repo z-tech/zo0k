@@ -1,0 +1,118 @@
+F07 CLOSURE NOTE — Audit and lift foundational adapters to generic parameters
+Date 2026-11-19. Status: proved (integration pending coordinator). No needs-resolution item.
+No security theorem is claimed: every transfer theorem takes the source model's property as a premise.
+
+FILES (only these were written)
+  Bizook/Capstone/Work/F07.lean   module Bizook.Capstone.Work.F07, namespace Bizook.Capstone.F07
+      sha256 ad5115dd737bc1ee9f307087aa4309606a5da8878923ea848fa7503bd8873967
+      imports Bizook.Capstone.Work.F05 (re-exports F03, F02, Targets, GenericTargets, Field) and
+      Mathlib.FieldTheory.Finite.Basic. It does not import I00, z-lean InteractiveProtocol or ArkLib OracleReduction.
+  evidence/F07/AUDIT.md           the requested table: result -> generic status -> hypotheses -> consumable -> lift
+  evidence/F07/Audit.lean/.out    #check + #print axioms of all 104 delivered declarations
+  evidence/F07/FrozenCheck.lean/.out (empty = success)   hand-written exact types closed by the theorems
+  No edits to GenericTargets/Targets/Field, F02/F03/F05, Review/, lakefile, manifest, aggregators, tasks.json.
+
+SOURCES (sha256, unchanged by F07)
+  GenericTargets.lean d296361465b0f7abb17ddad008da03488b2b7367a5db5d7bdc605c13c7d1cf69
+  Targets.lean        c7be603f6b859d29a455f8b12ba8ae7603dee33d6f32154b24a3932fd957aa3b
+                      (this differs from the F02-recorded 4f1f60dd…. That is the F06 edit adding the GenericTargets import;
+                       F02/F03/F05 still build unchanged on it)
+  Field.lean          2999f609d8a3fa4aa0e329028c7e114029edfcc090defc1a3c90e9dfb5554444
+  F02 900a6e43…, F03 74cf96cb…, F05 365ae626… (same as their closures)
+  Review/ProofTargets 207dedc4…, Review/IOPContract 1d8c608a…, Review/R1CS 3599be44…
+  Toolchain leanprover/lean4:v4.35.0, Mathlib v4.35.0, ArkLib 51a35e41 (import only).
+
+REUSE TIER
+  Tier 1 Mathlib: FiniteField.card, Finset.card_eq_three, Finset.card_le_univ, Nat.pow_lt_pow_iff_right,
+    div_le_div_of_nonneg_right, Finset.card_le_card. GaloisField's CharP instance gives field128_charP.
+  Tier 2 z-lean: not needed. No field restriction exists in the I00/I01/M00/M06 z-lean-staged layers.
+  Tier 3 ArkLib: only through the F02/F03 bridges (relation_embed_iff etc.).
+  Reused Bizook proofs, not re-proved: every generic_* theorem is a one-line application of the
+    F02/F03/F05 generic theorem. Only the new adapters (transport, non-bit iff, char-2 card) have new proofs.
+
+DELIVERED (exact types: Audit.out; hand-written: FrozenCheck.lean)
+ 1. Target layer (rfl): field128_charP : CharP Field128 2; field128_two_lt_card : 2 < Fintype.card Field128;
+    constraintSystem_eq_generic p q : ConstraintSystem p q = Generic.ConstraintSystem Field128 p q;
+    candidate_eq_generic cs : Candidate cs = Generic.Candidate Field128 cs;
+    {completeness,knowledge,privacy,queries,budgets,capstone}For_eq_generic m :
+      Targets.xFor m = Generic.Targets.xFor (F := Field128) m.
+ 2. Generic bridges ({F} [Field F] only, at cs : Generic.ConstraintSystem F p q):
+    generic_relation_iff, generic_sat_of_relation, generic_relation_of_sat, generic_padded_relation_iff
+    (sz hm hx hw), generic_pow2_relation_iff, generic_sat_iff_cubeResidual, generic_sat_iff_residualMLE_eq_zero,
+    generic_sat_withOne_iff (cs : Generic.ConstraintSystem F (p+1) q), and the new
+    generic_pow2_language_iff : (∃ w, cs.Sat v w) ↔ ∃ wit, R1CS.relation F (pow2Size p q) (pow2Statement v) (pow2Matrices cs) wit.
+    Specialization: capstone_X_eq_generic : @R1CSBridge/R1CSIndex.capstone_X = @generic_X Field128 _ := rfl
+    for all 8 F02/F03 capstone_* wrappers.
+ 3. Field size and F05:
+    exists_non_bit_iff_two_lt_card (F) [Field F] [Fintype F] : (∃ g : F, g ≠ 0 ∧ g ≠ 1) ↔ 2 < Fintype.card F
+    charTwo_card_eq_two_pow (F) [Field F] [Fintype F] [CharP F 2] : ∃ n, 0 < n ∧ Fintype.card F = 2 ^ n
+    charTwo_exists_non_bit_iff (F) … [CharP F 2] : (∃ g : F, g ≠ 0 ∧ g ≠ 1) ↔ ∃ n, 1 < n ∧ Fintype.card F = 2 ^ n
+    zmod_two_no_non_bit : ¬ ∃ g : ZMod 2, g ≠ 0 ∧ g ≠ 1
+    accepts_nonboolean_witness_iff (F) [Field F] : (∃ g, g≠0 ∧ g≠1 ∧ (exSys F).Sat (withOne fun _ => g) ![0,g]) ↔ ∃ g : F, g≠0 ∧ g≠1
+    generic_target_accepts_nonboolean_witness / generic_ark_relation_accepts_nonboolean_witness /
+      generic_pow2_relation_accepts_nonboolean_witness (F) [Field F] [Fintype F] (hcard : 2 < Fintype.card F)
+    generic_target_public_binding, generic_ark_public_binding (F) [Field F] (x x') (hne : x' ≠ x);
+    generic_target_unpinned_accepts_wrong (F) [Field F] (x) (hx : x ≠ 0)
+    zmod_two_rejects_nonboolean : ¬ ∃ g : ZMod 2, g≠0 ∧ g≠1 ∧ (exSys (ZMod 2)).Sat (withOne fun _ => g) ![0,g]
+    Specialization (rfl): field128_exists_non_bit_eq_generic, target_accepts_nonboolean_witness_eq_generic,
+      ark_relation_…_eq_generic, pow2_relation_…_eq_generic, target_sat_iff_eq_generic (= exSys_sat_withOne_iff),
+      target_public_binding_eq_generic, ark_public_binding_eq_generic, target_unpinned_accepts_wrong_eq_generic.
+ 4. Transport (field-independent):
+    condProb_mono (h : ∀ ω, e ω → c ω → e' ω) : condProb e c ≤ condProb e' c
+    pullbackIOP π s enc (rounds/verifier at s x, prover at (s x, enc w)); pullbackState; pullbackIOP_decision (rfl)
+    complete_pullback       (hR : ∀ x w, R x w → R' (s x) (enc w)) : π.Complete R' → (pullbackIOP π s enc).Complete R
+    knowledgeSound_pullback (dec) (hdec : ∀ x w', R' (s x) w' → R x (dec w')) :
+        π.KnowledgeSound R' κ → (pullbackIOP π s enc).KnowledgeSound R (fun n x => κ n (s x))
+        (extractor dec ∘ E, same state function read at s x, same C; arbitrary Decidable instances)
+    zeroKnowledge_pullback  (hR) : π.ZeroKnowledge R' ζ → … ZeroKnowledge R (fun x => ζ (s x))
+        (simulator replaces the statement component by x; same C)
+    queryComplexity_pullback : π.QueryComplexity qb → … QueryComplexity (fun j x => qb j (s x))
+    pullbackModel m R s enc : ProofTargets.Model F Stmt Wit R (classical relation decidability; bounds/budgets ∘ s);
+      pullbackModel_{rounds,knowledgeError,privacyError,queries} (rfl);
+      completeness_/knowledgeSoundness_/honestVerifierZK_/queryBound_/boundsValid_/capstone_pullbackModel.
+ 5. Candidate adapters ([Field F] [CharP F 2]):
+    pow2Rel cs, paddedRel sz cs, squareRel cs (defs: the ArkLib relations)
+    candidateOfPow2 cs m : Generic.Candidate F cs   (m : Model F (Fin p → F) (R1CS.Witness F (pow2Size p q)) (pow2Rel cs))
+    candidateOfPadded sz cs m, candidateOfSquare cs m
+    {completeness,knowledge,privacy,queries,budgets,capstone}For_candidateOf{Pow2,Padded,Square}
+      (padded: hm hx hw); candidateOfPow2_{knowledgeError,privacyError,queries,rounds} (rfl: errors identical)
+    pow2Rel_enc/_dec, paddedRel_enc/_dec, squareRel_enc/_dec (any field)
+    affineModelOfCandidate S m, capstone_affineModelOfCandidate (Candidate for S.toR1CS ⇒ affine model at
+      withOne statements. The converse is impossible in general by F03 pin_required)
+    GF128 corollary: capstone_capstoneFor_candidateOfPow2 (cs : ConstraintSystem p q) … : Targets.capstoneFor (candidateOfPow2 cs m),
+      capstone_capstoneFor_candidateOfPow2_eq_generic (rfl).
+
+PROOF OUTLINE
+  Wrappers are re-instantiations of the already-generic F02/F03/F05 theorems. The equality-of-proofs bridges are rfl
+  (proof irrelevance), and they elaborate only because the statements coincide definitionally. Non-bit iff:
+  {0,1,g} has 3 elements and is ≤ |F|; the converse is F05 exists_non_bit. The char-2 card is Mathlib FiniteField.card.
+  Transport: the pulled-back IOP has definitionally the same rounds, decision, honest transcript and view
+  (up to the statement component). Completeness/ZK/queries follow pointwise. For knowledge soundness, the bad
+  event for R at dec ∘ E is contained in the bad event for R' at E (by hdec), under the same conditioning event.
+  condProb_mono then gives the bound.
+
+VALIDATION (repo root)
+  lake build Bizook.Capstone.Work.F07           -> Build completed successfully (2137 jobs); only the generic
+                                                   "designed for use with the module system" import warnings
+  lake env lean Bizook/Capstone/Work/F07.lean    -> no output
+  lake env lean evidence/F07/Audit.lean          -> exit 0; 104 declarations; 101 ⊆ [propext, Classical.choice, Quot.sound],
+                                                   3 (pullbackIOP, pullbackState, pullbackIOP_decision) no axioms; 0 sorryAx
+  lake env lean evidence/F07/FrozenCheck.lean    -> exit 0, empty output
+  grep sorry|admit|native_decide|axiom|unsafe F07.lean -> none
+
+REMAINING ASSUMPTIONS: NONE for the delivered statements. Explicit hypotheses are 2 < Fintype.card F (non-Boolean
+  examples, proved necessary), hm/hx/hw (padded adapter), and the source model's own properties (transfer premises).
+  Registered lifts not done here (see AUDIT.md): F07a (home of the transport layer, coordinator), F07b
+  (card = 2^finrank (ZMod 2) F generically), F08 (rectangular→square re-encoding, only if G05 needs it),
+  G05 requirement [Fintype F] [DecidableEq F] + field-size admissibility.
+
+DISCREPANCIES / COUNTEREXAMPLES
+  F05 non-Boolean acceptance does NOT generalize to all char-2 finite fields: false for GF(2) (zmod_two_rejects_nonboolean).
+  Affine model ⇒ Candidate is not a valid adapter direction (pin_required).
+
+SUGGESTED IMPORTS / CONSUMERS
+  G05 may `import Bizook.Capstone.Work.F07` (it re-exports F05/F03/F02/Targets/GenericTargets). It is co-importable with
+  I00/I01/M00/M06 (no InteractiveProtocol/OracleReduction).
+  Use: generic_* bridges at Generic.ConstraintSystem; candidateOf{Pow2,Padded,Square} + *For_candidateOf* to deliver a
+  Generic.Candidate from a protocol proved for the ArkLib relation; charTwo_exists_non_bit_iff / exists_non_bit_iff_two_lt_card
+  for admissibility; *_eq_generic and capstone_capstoneFor_candidateOfPow2 for the GF128 corollary layer.

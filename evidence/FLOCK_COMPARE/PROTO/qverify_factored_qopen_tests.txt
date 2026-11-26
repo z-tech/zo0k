@@ -1,0 +1,23 @@
+uptime: 16:25  up 2 days,  2:15, 4 users, load averages: 8.43 7.65 7.86
+test qopen_bridge::tests::params_agree_with_qverify_design_q_and_reduced_shapes ... ok
+test qopen_code::tests::domain_numbering ... ok
+test qopen_fold::tests::dense_stage_chain_ends_at_stage_polynomial ... ok
+test qopen_fold::tests::bit_transpose_is_an_involution_and_matches_definition ... ok
+test qopen_fold::tests::lay_dp_reshape_map_rule1_and_rule2 ... ok
+test qopen_fold::tests::mask_sums_to_zero_over_the_cube_and_coeffs_match_direct_formula ... ok
+test qopen_code::tests::bas_combination_matches_naive ... ok
+test qopen_merkle::tests::forest_openings_across_trees ... ok
+test qopen_merkle::tests::matches_qverify_merkle_leaves_trees_and_siblings ... ok
+test qopen_params::tests::shapes_are_consistent ... ok
+test qopen_merkle::tests::openings_verify_and_tampering_fails ... ok
+test qopen_code::tests::upper_half_fast_ref_naive_agree ... ok
+test qopen_bridge::tests::qverify_accepts_qopen_proofs_at_reduced_sizes_and_rejects_tampering ... ok
+test qopen_code::tests::sixteenths_equal_full_ambient_transform ... ok
+test qopen_ref::tests::proof_size_breakdown_is_reported ... ok
+test qopen_leaf::tests::kernel_and_parents_match_the_vendored_tree ... ok
+test qopen_ref::tests::tampered_proofs_and_wrong_claims_are_rejected ... ok
+test qopen_fold::tests::stage0_from_statistics_equals_dense_stage ... ok
+test qopen_ref::tests::repeated_queries_are_handled ... ok
+test qopen_code::tests::design_q_later_level_shapes_fast_equals_ref ... ok
+test qopen_ref::tests::honest_openings_verify_at_reduced_sizes ... ok
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 56 filtered out; finished in 0.19s

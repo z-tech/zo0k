@@ -1,0 +1,185 @@
+BIZOOK / Z-LEAN OWNERSHIP AND UPSTREAMING PLAN
+2026-11-19
+
+Execution and reuse priority (user decision): Scaffold/README.txt and its task
+ledger take precedence. Use z-lean where applicable/low effort, otherwise
+ArkLib; if neither supports reusable theory, add it in z-lean. Concrete
+Bizook construction stays here. This is not a request to move existing ArkLib
+results to z-lean. Task ownership below is eventual ownership, not current status.
+
+Boundary
+--------
+z-lean owns reusable mathematical/protocol libraries. This repository owns the
+particular Bizook construction and its security theorem. Generality is judged
+by a declaration's statement and dependencies, not its present folder/name.
+Existing Mathlib results stay in Mathlib and are imported, never duplicated.
+Existing ArkLib/VCVio results likewise stay upstream. See ARKLIB_REUSE.txt:
+ArkLib already supplies significant R1CS, sumcheck, composition and proximity
+theory. "z-lean owns reusable libraries" below applies to missing extensions
+and our contributions; it does not mean reimplement or relocate ArkLib results.
+
+Dependency direction: Mathlib/CompPoly -> z-lean -> Bizook.
+With ArkLib reuse, allow Mathlib/VCVio -> ArkLib -> z-lean adapters/extensions
+and/or Bizook imports, subject to a compatible pinned dependency graph. Exact
+integration is not yet selected; no reverse dependency on Bizook is allowed.
+An upstream z-lean module must not import Bizook, Zook, or this repo's Review.
+Protocol-specific specializations may depend on generic upstream results;
+generic results must never depend on their Bizook specializations.
+
+These are ownership decisions and a migration queue, NOT a claim that the
+files have already been moved, merged upstream or changed in the dependency.
+Only documentation was changed to establish this plan.
+
+What belongs in z-lean
+---------------------
+U01. Finite probability and fresh-challenge infrastructure.
+     Uniform finite probabilities, conditional counting, independent-product
+     bounds, polynomial root bounds on arbitrary injective challenge domains,
+     with correct handling of conditioning events of probability zero.
+     Current source: generic portion of Model/ChallengeSoundness.lean,
+     from card_event_product through fresh_nonzero_polynomial_bound.
+     Reconcile with existing z-lean probability definitions first; port or
+     prove adapters rather than create another incompatible probability API.
+
+U02. Uniform masks and distributions of joint observations.
+     Bijection invariance, surjective additive-map uniformity, translated
+     observations and triangular/adaptively chosen linear observation maps.
+     Current source: Model/PadPrivacy.lean (prob_bijective,
+     prob_surjective_addHom, prob_masked_surjective, prob_joint_mask,
+     prob_adaptive_joint_mask and their generic definitions).
+     Split off the current Bizook.Proofs.Joint2 import. A generic distribution
+     lemma must not depend on the joint terminal that applies it.
+
+U03. Polynomial encodings, novel bases, transforms, rank and distance.
+     Current sources: all Upstreaming/NovelBasis*.lean and
+     Upstreaming/InterleavedDistance.lean.
+     Destination area: existing z-lean LinearCodes library.
+     Keep field/basis/domain/normalizer parameters general. Rust parameter
+     values and statements that a particular Bizook round uses these objects
+     belong downstream. Reconcile NovelBasis with its existing unmerged
+     upstream work; do not introduce two competing definitions.
+
+U04. Query-limited privacy of generic padded encodings.
+     Generic monomial padding map/rank/distribution lemmas from
+     Model/PadPrivacy.lean and the mathematical paddingEvaluation ingredients
+     currently under JointTargets/Proofs.Joint2.
+     Generic novel-basis privacy and repeated-position correlation results
+     from Model/NovelPadPrivacy.lean and Model/NovelPadQueries.lean.
+     Destination area: LinearCodes, built on U02 and U03.
+     Current namespace Bizook.Model does not make these protocol-specific.
+     Concrete query-schedule/coin-independence instantiations stay in Bizook.
+
+U05. Parameterized sumcheck constructions and their security/completeness.
+     Check ArkLib's complete RBR sumcheck as well as pinned z-lean; do not
+     rebuild an existing result merely to place it under the z-lean namespace.
+     First reuse existing SumcheckProtocol code; extend it only for missing
+     variants. A reusable characteristic-two compressed quadratic or masked
+     sumcheck belongs here if its full interface is independently specified.
+     Candidate source: the generic recursion/invariants in
+     Model/SumcheckProtocol.lean and algebra in Model/FoldRound.lean.
+     Its two-stage Bizook wiring and sampled-form obligations stay downstream.
+     Do not relocate a protocol-specific algorithm just by adding parameters.
+
+U06. General IOP/IOR interfaces, encodings and security composition.
+     ArkLib already proves generic completeness/knowledge/RBR composition.
+     Prefer its interfaces/results plus explicit compatibility bridges over
+     creating an independent hierarchy in z-lean. HVZK remains a separate gap
+     in the inspected ArkLib revision. See ARKLIB_REUSE A03/A06.
+     Current generic candidates: Review/IOPContract.lean,
+     Review/Encoding.lean, Upstreaming/Lift.lean and generic composition work
+     still to be proved. The generic Bounds/Model/assembly definitions in
+     Review/ProofTargets.lean can be library infrastructure when stable.
+     Destination area: z-lean InteractiveProtocol (exact paths to follow its
+     existing API conventions, not a second independent protocol hierarchy).
+     FIRST compare security definitions and query-view semantics. Keep local
+     compatibility wrappers and explicit equivalence/transfer lemmas during
+     migration. Do not silently weaken the capstone by changing contracts.
+     Generic probability -> interface -> transfer/composition is the order.
+
+U07. R1CS relation and genuinely generic reduction facts.
+     ArkLib already has R1CS embedding and a Spartan reduction with security
+     proofs. Compare/reuse those before adding new generic definitions/proofs.
+     Review/R1CS.lean's public/private arbitrary-field satisfaction relation
+     is generic despite its Zook namespace. Reuse an existing upstream relation
+     or add the neutral definition there with a downstream compatibility lemma.
+     Generic matrix/MLE/row-padding and semantics-preserving circuit encodings
+     also belong upstream when absent. The chosen Bizook R1CS-to-IOP reduction,
+     its masks and its state transitions stay here.
+
+U08. General commitment impossibility lemma, if upstreamed.
+     The injectivity/cardinality argument in Model/CommitmentBoundary.lean is
+     generic once separated from Model/Scheme.lean's CodeCommit interface.
+     Destination area: z-lean VectorCommitment or existing finite-cardinality
+     infrastructure. The GF128/256-bit numerical counterexample and audit of
+     Bizook's old commitment interface remain in this repository.
+     This is a low-priority cleanup, not a dependency of the ideal-IOP capstone.
+
+What stays in this repository
+-----------------------------
+B01. The agreed Bizook general-R1CS capstone and its public statement boundary.
+     A specialization to GF(2^128), admissible parameter family and explicit
+     knowledge/privacy/query budget choices. The abstract field itself is
+     reused from Mathlib; no mandatory Rust coefficient or byte convention.
+B02. Bizook's actual honest prover, message/oracle layout, challenge order,
+     explicit Query verifier and complete observed transcript.
+B03. Its R1CS reduction and linking constraints, including public-input binding
+     and all arbitrary-field witness/extraction obligations.
+B04. The selected characteristic-two masking strategy as wired into Bizook;
+     its full-view simulator, knowledge state function and extractor.
+B05. Instantiation of generic sumcheck, proximity, masks, code encodings and
+     composition results at this protocol's real conditional events.
+B06. Product/square/batch forgery corollaries in ChallengeSoundness.lean that
+     name Bizook residuals or message formulas; twoStage_complete and other
+     claims connecting this protocol's two stages and query forms.
+B07. Exact parameter arithmetic, query counts and the final capstone proof.
+B08. Protocol regression cases, source/version ledger, research scaffold and
+     evidence explaining which model the final theorem actually covers.
+     Existing Zook/Bizook-specific proof files remain here; isolate reusable
+     sublemmas only where there is a real independent library interface.
+
+Do not require an upstream migration of every historical module before doing
+the new capstone. The old Boolean frontend is reusable historical material,
+not a mandatory dependency chain for general field-witness R1CS.
+
+Ownership of the research scaffold's obligations
+------------------------------------------------
+R01 field:          Mathlib owns theory; Bizook owns GF128 specialization.
+R02 relation:       z-lean owns generic R1CS; Bizook owns chosen instance/target.
+R03 reduction:      Bizook owns construction; general algebra helpers upstream.
+R04 sumcheck:       z-lean owns reusable protocol; Bizook owns its application.
+R05 proximity:      z-lean owns code/MCA theorems; Bizook owns code/event bridges.
+R06 masking:        z-lean owns generic mask/sumcheck lemmas; Bizook owns full
+                    protocol simulator and characteristic-two instantiation.
+R07 composition:    z-lean owns generic theorems; Bizook owns discharge of their
+                    hypotheses for its concrete model and contract adapters.
+R08 capstone:       Bizook owns budgets/query theorem/assembly; reusable
+                    arithmetic and assembly combinators may live upstream.
+
+Every new scaffold task should record: mathematical owner, current file,
+eventual library area, import dependencies and bridge/specialization owner.
+A mixed theorem group is split into generic lemma + downstream application;
+do not give a whole mixed file one misleading owner.
+
+Migration order and completion criteria
+---------------------------------------
+1. Reuse Mathlib and already-pinned z-lean results immediately. No copying.
+2. Upstream the self-contained code/basis results (U03), after reconciling the
+   existing novel-basis definitions. These need no protocol-interface redesign.
+3. Extract probability/mask cores (U01/U02), reconcile probability semantics,
+   then upstream generic pad privacy (U04). Leave application corollaries here.
+4. Reconcile protocol/R1CS interfaces and migrate generic transfer/composition
+   work (U06/U07). Extend reusable sumcheck (U05) only for identified gaps.
+5. Pin the reviewed z-lean revision in this repository, switch imports, prove
+   any compatibility adapters, and remove duplicate local proof bodies.
+
+For each upstream batch: build it in z-lean without this repo on the import
+path, check the exact theorem types and axiom dependencies, preserve source
+attribution/license, and verify downstream Bizook after changing the pin.
+Do not edit .lake/packages as if it were an upstream checkout; those are cached
+dependencies. Changes belong in the real z-lean source checkout/branch.
+
+Until an upstream batch is available, Upstreaming/ may stage portable proofs
+with provenance and intended owner. A file that still imports Review is a
+staged adapter awaiting the interface migration, not yet standalone upstream
+code. After migration, any compatibility file should be a thin wrapper, not
+a second maintained copy of the proof.

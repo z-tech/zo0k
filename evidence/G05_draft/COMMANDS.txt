@@ -1,0 +1,5 @@
+# run from the lake root /Users/zitek/Documents/GitHub/bizook (existing oleans; nothing rebuilt)
+lake env lean evidence/G05_draft/Interfaces.lean > evidence/G05_draft/Interfaces.out 2>&1; echo "exit=$?" >> evidence/G05_draft/Interfaces.out
+grep -c sorryAx evidence/G05_draft/Interfaces.out        # expect 0
+grep -nE "\bsorry\b|admit|native_decide|^axiom" evidence/G05_draft/Interfaces.lean   # expect no output
+# target: evidence/G03/SPEC.md v3.2 sha256 425ca711a5cbd16d8416ce87fb273ba5eb1bdfcccf4d3df1bbb8ae4a266d991a

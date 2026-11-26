@@ -1,0 +1,9 @@
+m=30 threads=1 mode=r34 zk=0
+run 1: witness 0.095 commit 0.472 front(ab+zc+lc x3) 0.859 total 1.426 s  cpu 1.411 ratio 0.99
+run 2: witness 0.095 commit 0.450 front(ab+zc+lc x3) 0.923 total 1.468 s  cpu 1.405 ratio 0.96
+run 3: witness 0.099 commit 0.448 front(ab+zc+lc x3) 0.895 total 1.442 s  cpu 1.393 ratio 0.97
+run 4: witness 0.095 commit 0.452 front(ab+zc+lc x3) 0.866 total 1.413 s  cpu 1.395 ratio 0.99
+run 5: witness 0.095 commit 0.449 front(ab+zc+lc x3) 0.861 total 1.405 s  cpu 1.389 ratio 0.99
+run 6: witness 0.095 commit 0.481 front(ab+zc+lc x3) 0.921 total 1.497 s  cpu 1.400 ratio 0.94
+run 7: witness 0.095 commit 0.453 front(ab+zc+lc x3) 0.857 total 1.405 s  cpu 1.389 ratio 0.99
+MEDIAN witness 0.095 commit 0.452 front 0.866 TOTAL 1.426 s (cpu 1.395)   MIN total 1.405

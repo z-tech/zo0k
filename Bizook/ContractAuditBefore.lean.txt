@@ -1,0 +1,52 @@
+import Review.IOPContract
+
+/-!
+Historical regression against the IOP contract before nonempty randomness guards.
+This is a counterexample to that specification, NOT a security theorem for BiZo0k.
+The deliberately unsound one-round verifier accepts the impossible relation.
+An empty extractor coin type nevertheless satisfies the old knowledge predicate
+with zero error, because its conditional probabilities reduce to 0 / 0 = 0.
+
+This module is expected to stop compiling once the upstream contract requires
+nonempty extractor coins. Keep its source as a record of the rejected old model;
+do not weaken the repaired contract to make this old counterexample compile.
+-/
+namespace BiZo0k.ContractAudit
+open IOPContract
+
+abbrev Sym (_ : Nat) := Unit
+abbrev Len (_ : Nat) := 0
+abbrev Rand (_ : Nat) := Unit
+
+def alwaysAccept : IOP Unit Unit Sym Len Rand Unit where
+  rounds := 1
+  prover := fun _ _ _ _ _ => fun i => Fin.elim0 i
+  verifier := fun _ _ => .done true
+
+def impossible (_ _ : Unit) : Prop := False
+
+instance (x w : Unit) : Decidable (impossible x w) := inferInstanceAs (Decidable False)
+
+def bogusState : IOP.StateFunction alwaysAccept where
+  afterVerifier := fun _ i _ _ => decide (0 < i)
+  afterProver := fun _ _ _ _ => false
+  empty := by intros; rfl
+  proverMoves := by intros; rfl
+  full := by intro x pf rho h; simp [alwaysAccept] at h
+
+/-- The old specification admits a zero-error "extractor" that can never run. -/
+theorem empty_extractor_false_zero_soundness :
+    alwaysAccept.KnowledgeSound impossible (fun _ _ => 0) := by
+  refine ⟨Empty, inferInstance, (fun _ _ c => nomatch c), bogusState, ?_⟩
+  intro x n hn T instT Aux P1 P2
+  simp [condProb]
+
+/-- An actual transcript is accepted even though no valid witness exists. -/
+theorem accepts_impossible :
+    (∃ pf rho, alwaysAccept.decision () pf rho = true) ∧ ¬ ∃ w, impossible () w := by
+  constructor
+  · exact ⟨(fun _ i => Fin.elim0 i), (fun _ => ()), rfl⟩
+  · simp [impossible]
+
+#print axioms empty_extractor_false_zero_soundness
+end BiZo0k.ContractAudit

@@ -1,0 +1,32 @@
+lam 87 n0 1310720 B0 786432
+lm 25.0
+S 4.0
+NS 318.0
+K2 149.0
+n2 1024.0
+t2 109.0
+kap2 111.0
+total 2.1643018422346304e-26
+length 46436932.0
+oracle 46436352.0
+reads 15084.0
+rounds 51.0
+explicit 580.0
+coins 14994.0
+0 {'m': 32, 'mu': 5, 'a': 786432, 'kappa': 271, 'K': 786703, 'n': 1310720, 'delta': 0.199896240234375, 't': 271, 'B': 786432, 'C': 0}
+1 {'m': 16, 'mu': 4, 'a': 49169, 'kappa': 116, 'K': 49285, 'n': 262144, 'delta': 0.4059944152832031, 't': 116, 'B': 49152, 'C': 17}
+2 {'m': 16, 'mu': 4, 'a': 3081, 'kappa': 118, 'K': 3199, 'n': 16384, 'delta': 0.40234375, 't': 118, 'B': 3072, 'C': 9}
+3 {'m': 16, 'mu': 4, 'a': 200, 'kappa': 118, 'K': 318, 'n': 2048, 'delta': 0.42236328125, 't': 110, 'B': 192, 'C': 8}
+MODEL L0 opened cells (t0*64*16)                         138752.0
+MODEL L0 salts (t0*16)                                     4336.0
+MODEL L0 siblings                                         98572.8
+MODEL later levels+W2+G2+G_a cells                        93312.0
+MODEL later salts                                         10752.0
+MODEL later siblings                                     104123.2
+MODEL roots (S+3)*hb                                        224.0
+MODEL front sumcheck/zero/lincheck msgs 3lm+3 cells        1248.0
+MODEL fold msgs 2*sum_mu cells                              544.0
+MODEL 1 cell                                                 16.0
+MODEL terminal N_S cells                                   5088.0
+MODEL W2 explicit K2 cells                                 2384.0
+MODEL total 459384.0

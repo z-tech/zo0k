@@ -1,0 +1,9 @@
+m=30 threads=1 mode=r06 zk=1 lanes=32
+run 1: witness 0.093 commit 0.739 (fill 0.043 ntt 0.321 merkle 0.295 salts 0.025) front(ab+zc+lc x3) 0.847 total 1.678 s  cpu 1.653 ratio 0.99
+run 2: witness 0.090 commit 0.682 (fill 0.042 ntt 0.299 merkle 0.286 salts 0.023) front(ab+zc+lc x3) 0.830 total 1.602 s  cpu 1.599 ratio 1.00
+run 3: witness 0.090 commit 0.672 (fill 0.045 ntt 0.292 merkle 0.283 salts 0.023) front(ab+zc+lc x3) 0.847 total 1.609 s  cpu 1.604 ratio 1.00
+run 4: witness 0.093 commit 0.693 (fill 0.043 ntt 0.303 merkle 0.287 salts 0.023) front(ab+zc+lc x3) 0.842 total 1.628 s  cpu 1.621 ratio 1.00
+run 5: witness 0.091 commit 0.678 (fill 0.040 ntt 0.293 merkle 0.287 salts 0.023) front(ab+zc+lc x3) 0.845 total 1.615 s  cpu 1.608 ratio 1.00
+run 6: witness 0.092 commit 0.681 (fill 0.042 ntt 0.297 merkle 0.285 salts 0.023) front(ab+zc+lc x3) 0.841 total 1.613 s  cpu 1.610 ratio 1.00
+run 7: witness 0.092 commit 0.677 (fill 0.041 ntt 0.294 merkle 0.286 salts 0.023) front(ab+zc+lc x3) 0.838 total 1.607 s  cpu 1.605 ratio 1.00
+MEDIAN lanes 32 r06 zk=1 witness 0.092 commit 0.681 front 0.842 TOTAL 1.613 s (cpu 1.608)   MIN total 1.602

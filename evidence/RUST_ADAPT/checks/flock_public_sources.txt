@@ -1,0 +1,50 @@
+FLOCK PUBLIC SOURCES — access date 2026-11-21 (all entries). Read with WebFetch (public pages) and the GitHub
+REST API via `gh api` (public repository metadata, tree listing and code search). No page or file was stored in the
+repository; therefore no content hashes are recorded, only commit SHAs reported by GitHub. No bot check was
+circumvented: two ePrint URLs returned HTTP 403 and were not retried by other routes.
+
+1. arXiv abstract page  https://arxiv.org/abs/2607.27491
+   Title "Flock: Fast Proving for Batch Boolean Computations"; authors Benedikt Bünz, Ron D. Rothblum, William Wang;
+   cs.CR; v1 submitted 29 Jul 2026 (only version); comment points to https://eprint.iacr.org/2026/1329 as the
+   up-to-date version. Abstract does not mention zero-knowledge or hiding.
+2. arXiv HTML full text  https://arxiv.org/html/2607.27491v1  (read in three windows: offsets 0, 100000, 200000)
+   - §1.1 Limitations: "the system currently only offers succinctness and not zero-knowledge"
+   - §1.1 Limitations: "we expect that zero-knowledge could be added at a relatively low cost"
+   - §5 Evaluation: "Binius64, Vega-MC support zero-knowledge." / "The other systems, including Flock, currently do not."
+   - §5: "Our prototype Rust implementation of Flock and benchmarking scripts are available online"
+     with link https://github.com/succinctlabs/flock
+   - §5: machine "a single Apple M4 Max"; "We target 100-bits of security by default" (HTML extraction
+     read "100100\-bits"; normalized here) and a 120-bit variant in Table 4
+   - Affiliations: Bünz (NYU; Espresso Systems), Rothblum (Succinct), Wang (NYU).
+   - No occurrence of hiding / blinding / mask as a Flock feature.
+3. IACR ePrint landing page  https://eprint.iacr.org/2026/1329  (HTTP 200)
+   Same title and authors; received 2026-06-28, revised 2026-09-19; publication info "Preprint"; no code link;
+   no mention of zero-knowledge or hiding on the landing page.
+   https://eprint.iacr.org/2026/1329.pdf and https://eprint.iacr.org/archive/versions/2026/1329: HTTP 403
+   (Cloudflare). NOT OBTAINED. The 2026-09-19 revision's full text is therefore unread.
+4. Succinct blog  https://blog.succinct.xyz/introducing-flock/  (2026-06-25, by Ron Rothblum)
+   Links code https://github.com/succinctlabs/flock and paper .../blob/main/paper/flock-paper.pdf
+   (that path now returns 404 on main). No statement that Flock is or will be zero-knowledge.
+5. GitHub succinctlabs/flock  https://github.com/succinctlabs/flock
+   gh api repos/succinctlabs/flock: fork=false, default_branch main, license Apache-2.0 (README: dual MIT/Apache),
+   created 2026-06-25T17:46:41Z. HEAD of main: a03beba7087f3e910db01535b092773fb4ab5303 (2026-11-20T20:16:02Z,
+   "Merge pull request #76 from succinctlabs/affine-fold-f128"). No tags, no releases.
+   README: "A Rust implementation of the Flock proving system" for "R1CS-over-GF(2) statements".
+   Code search (default branch only; GitHub indexes default branches): "zero-knowledge" 0 hits; "blinding" 0 hits;
+   "hiding" 6 hits, all about latency/page-fault hiding or transcript shape (no hiding commitment);
+   "zk" 13 hits, all "zk.golf" circuit-record or "binius-zk/binius64" URL references.
+   Branch list page (first page, 20 branches): no name mentions zk/hiding/blind/mask/privacy; further pages unread.
+   Commit 85fc0e7cc002e7ca4dffdff805ba89976e9a5293 exists in this repo (2026-07-17T19:40:41Z,
+   "benchmarks: extend throughput sweep (#18)").
+6. GitHub Layr-Labs/flock-challenge-multi  https://github.com/Layr-Labs/flock-challenge-multi
+   gh api: fork=false (no parent), created 2026-08-14T03:33:59Z, default main.
+   Pinned commit 5382d65cbabe2e17df916593eeaebcea2df1f7b3: 2026-11-17T00:56:23Z, author yukon-autoresearch[bot],
+   "Validate submission c0202046-90ff-42ed-a173-10ed4e40c34b".
+   README: a BLAKE3 proving benchmark/challenge; trusted verifier built from reviewed commit 7b3c050…, whose Flock
+   tree "matches upstream Flock commit 85fc0e7…" (local copy rust/zlock/README.md:173-177).
+   Code search: "zero-knowledge" 0; "blinding" 0; "hiding" 1 (page-fault comment); "zk" 5 (binius64 URL comments).
+   Tree at 5382d65 (crates/flock-core/src/pcs, crates/flock-prover/src): no zk.rs, hiding.rs, HIDING.md,
+   zk_relations.rs or zk_mask.rs. Full blob comparison: zlock_vs_upstream_5382d65.txt.
+7. Cargo/LICENSE metadata of the checkout (local, V): rust/zlock/Cargo.toml:15
+   authors = ["Succinct Labs", "Benedikt Bunz", "William Wang"]; LICENSE-MIT "Copyright (c) 2026 Succinct Labs,
+   Benedikt Bunz, and William Wang".

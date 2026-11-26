@@ -1,0 +1,13 @@
+m=30 threads=1 mode=seq
+warm-up done: 528 MiB parked and touched
+run 1: front x3 0.860 s  cpu 0.850 ratio 0.99  minor faults 0 peak rss 2588 MiB  
+run 2: front x3 0.857 s  cpu 0.849 ratio 0.99  minor faults 0 peak rss 2588 MiB  
+run 3: front x3 0.859 s  cpu 0.849 ratio 0.99  minor faults 1 peak rss 2588 MiB  
+run 4: front x3 0.858 s  cpu 0.846 ratio 0.99  minor faults 1 peak rss 2588 MiB  
+run 5: front x3 0.886 s  cpu 0.854 ratio 0.96  minor faults 0 peak rss 2588 MiB  
+run 6: front x3 0.865 s  cpu 0.852 ratio 0.98  minor faults 1 peak rss 2588 MiB  
+run 7: front x3 0.861 s  cpu 0.851 ratio 0.99  minor faults 0 peak rss 2588 MiB  
+run 8: front x3 0.861 s  cpu 0.851 ratio 0.99  minor faults 0 peak rss 2588 MiB  
+run 9: front x3 0.859 s  cpu 0.850 ratio 0.99  minor faults 1 peak rss 2588 MiB  
+run 10: front x3 0.859 s  cpu 0.850 ratio 0.99  minor faults 0 peak rss 2588 MiB  
+MEDIAN seq front x3 0.860 s (cpu 0.850)  MIN 0.857

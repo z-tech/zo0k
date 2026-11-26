@@ -1,0 +1,5 @@
+Read-only re-run of the SPEC generators (2026-11-21), outputs written to the session scratchpad, then diffed:
+cd evidence/G03/checks && python3 -I -B g03_params.py           -> exit 0; byte-identical to g03_params.out (defa15f91943f856...)
+cd evidence/G03/checks && python3 -I -B g03_admissible_sweep.py -> exit 0; byte-identical to g03_admissible_sweep.out (5a314d9c1673dbdc...)
+Last lines: SUMMARY: ALL PROFILE CHECKS PASSED / SUMMARY: ALL SWEEP CHECKS PASSED
+SPEC.md sha256 at reading: 35819ee03e4ddddb779b272fbd649b21d60d234bacca0ab2650c691559d819c0 (v3.4, PROPOSED)

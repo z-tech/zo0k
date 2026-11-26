@@ -1,0 +1,77 @@
+S00 CLOSURE — Discharge component guards and oracle-state premises (route R2 structural premises)
+Captured 2026-11-20. Worker: S00 proof worker. Status: proved (integrated pending coordinator).
+
+TARGET (frozen, unchanged; Bizook/Capstone/TargetsRev2.lean rev 6, lines 1927-1942)
+  G06R2.S00.Target (F := F) (p := p) (q := q) sh
+    := S00.inv1 ∧ S00.inv4 ∧ S00.inv4σ1 ∧ I02.order (ell p q) sh
+  Context of the frozen defs: {F : Type} [Field F] {p q : ℕ} (only `Field F` is used by these defs).
+
+DELIVERED
+  Bizook/Capstone/Work/S00.lean  (module Bizook.Capstone.Work.S00, namespace Bizook.Capstone.S00)
+    sha256 df81473669df888eec631b3171663a20d0cf11cf0f62ee8f28de921f5c12928b
+    Imports: Bizook.Capstone.Work.I02 only (which imports Bizook.Capstone.TargetsRev2).
+
+  MAIN  theorem target {F : Type} [Field F] {p q : ℕ} (sh : Shape) :
+          G06R2.S00.Target (F := F) (p := p) (q := q) sh
+        — for EVERY field F, p, q and EVERY sh : Shape. No admissibility premise is needed
+        (none is missing from the frozen statement: each conjunct is unconditionally true).
+  Components:
+    inv1_holds   : G06R2.S00.inv1 (F := F) (p := p) (q := q)
+                   (∀ sh pub i, i < κ2 ∨ κ2+4 ≤ i → sigma2Init pub sh i = 0)
+    inv4_holds   : G06R2.S00.inv4 (F := F)
+                   (∀ b l l' k' t Q ζ c j, switchKernel b l l' k' Q ζ c (padPos l' j) = 0)
+    inv4σ1_holds : G06R2.S00.inv4σ1 (F := F) (p := p) (q := q)
+                   (∀ cs pub l0 c j, sigma1 cs pub l0 c (padPos l0 j) = 0)
+    I02.order    : reused Bizook.Capstone.I02.order_all (ell p q) sh  (integrated I02 closure)
+  Helper lemmas (general, reusable):
+    placeNext_padPos   (prev l) (v) (pads) (c) (j) : placeNext prev l v pads c (padPos l j) = pads c j
+    placeLevel0_padPos (l0) (msg1) (pads) (c) (j)  : placeLevel0 l0 msg1 pads c (padPos l0 j) = pads c j
+      (the latter needs no Field instance)
+
+PROOF OUTLINE
+  inv1: unfold sigma2Init; the four aux-cell guards `i = κ2 + 0..3` are refuted by omega from
+  `i < κ2 ∨ κ2 + 4 ≤ i`, so the nested ite reduces to the final `0`.
+  inv4 / inv4σ1: both switchKernel and sigma1 are LAY-DP placements (placeNext / placeLevel0) with the
+  constant-zero pad function; the frozen interface lemma `layoutCol_padPos` (InterfacesRev2) says the
+  pad block of a LAY-DP column holds exactly the pads, hence 0.
+  order: verbatim reuse of the integrated I02 theorem.
+
+REUSE
+  Frozen interface: Bizook.Bsm2.layoutCol_padPos (InterfacesRev2.lean).
+  Integrated closure: Bizook.Capstone.I02.order_all (Work/I02.lean).
+  Core/Mathlib tactics only (omega, simp). No z-lean / ArkLib protocol layers.
+
+VALIDATION
+  lake build Bizook.Capstone.Work.S00                 -> Build completed successfully (3688 jobs);
+                                                         no warnings in S00.lean (remaining warnings
+                                                         are pre-existing, in TargetsRev2.lean)
+  lake env lean evidence/S00/FrozenCheck.lean         -> rc 0 (FrozenCheck.out)
+     `example : G06R2.S00.Target (F := F) (p := p) (q := q) sh := Bizook.Capstone.S00.target sh`,
+     each conjunct separately, and the GF8/shapeN12 sanity instance.
+  lake env lean evidence/S00/Audit.lean               -> rc 0 (Audit.out)
+  grep sorry|admit|native_decide|axiom in S00.lean    -> none
+
+AXIOMS (transitive, every delivered declaration)
+  [propext, Classical.choice, Quot.sound]  (standard; no custom axioms)
+
+REMAINING ASSUMPTIONS
+  NONE.
+
+DISCREPANCIES / SCOPE NOTES (no counterexample: the frozen target is true for every shape)
+  * Admissibility: not needed. The frozen target's free `sh` is correct as stated; no `Adm` premise
+    is missing.
+  * Card text vs frozen target: tasks.json card S00 ("pure-output, guarded-verifier and
+    shared-oracle-state conditions ... ArkLib composition") predates G06; per G06 §S00 and
+    TargetsRev2 rev 6 the acceptance target is the structural conjunction above, which is what is
+    proved. No ArkLib composition premise is part of the frozen S00.Target.
+  * The task description mentions "pads/reshape tail" for INV-4; the frozen `inv4` quantifies only
+    over the pad block `padPos l' j` (j < κ'). Carried/body cells of switchKernel are NOT zero in
+    general (they hold the reshaped kernel), so no stronger reading is true; the frozen statement
+    is the right one.
+  * inv4 is non-vacuous: it quantifies over all codes, levels, kernels, queries and coefficients;
+    pads are present whenever κ' ≥ 1 (LevelAdm forces 1 ≤ t ≤ κ).
+
+SUGGESTED IMPORTS / NEWLY ENABLED
+  Coordinator: add `import Bizook.Capstone.Work.S00` to the Work aggregator.
+  Consumers of the INV-1/INV-4/INV-3 structural premises (P04, S03/S04 code-stage leaves, M-series
+  privacy where σ1/σ2 pad-zeroness is used) can now cite Bizook.Capstone.S00.target / components.
