@@ -1,52 +1,30 @@
-pub mod algebra;
-pub mod ark_serde;
-pub mod bits;
-pub mod buffer;
-pub mod cmdline_utils;
-pub mod engines;
-pub mod ecdsa_bridge;
-pub mod hash;
-pub mod parameters;
-pub mod protocols;
-pub mod transcript;
-pub mod type_info;
-pub mod type_map;
-pub mod utils; // Utils in general
-
-#[cfg(test)]
-mod tests {
-    use std::sync::Once;
-
-    pub fn init() {
-        static INIT: Once = Once::new();
-
-        #[cfg(not(feature = "tracing"))]
-        INIT.call_once(|| {});
-
-        #[cfg(feature = "tracing")]
-        INIT.call_once(|| {
-            use tracing_subscriber::{fmt, fmt::format::FmtSpan, EnvFilter};
-
-            // Respect RUST_LOG if set, otherwise default for tests.
-            let filter =
-                EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("debug"));
-
-            // Create a writer compatible with the testing harnesses
-            fmt()
-                .with_env_filter(filter)
-                .with_span_events(FmtSpan::ENTER)
-                .with_test_writer()
-                .init();
-
-            tracing::debug!("Initialized test logger");
-        });
-    }
-}
-
-pub mod mldsa_q6;
-
-pub mod mldsa_bridge;
-
-pub mod mldsa_ffi;
-
-pub mod mldsa_ntt;
+//! zook-pk: prototype of packed Zook (B^pk) on a tight BLAKE3 layout.
+//! UNPROVED: the packed protocol, the tight layout, the zero-column commitment and the masked-C opening have no proof.
+pub mod tight;
+pub mod commit0;
+pub mod coset;
+pub mod open_sigma;
+pub mod coset_aff;
+pub mod open_stat;
+pub mod zc_fused;
+pub mod open_lincheck;
+pub mod qverify_code;
+pub mod qverify_params;
+pub mod qverify_merkle;
+pub mod qverify_transcript;
+pub mod qverify_proof;
+pub mod qverify_fold;
+pub mod qverify_ref;
+pub mod qverify_size;
+pub mod qopen_code;
+pub mod qopen_merkle;
+pub mod qopen_params;
+pub mod qopen_fold;
+pub mod qopen_prover;
+pub mod qopen_ref;
+pub mod qopen_standin;
+pub mod qopen_leaf;
+pub mod qopen_bridge;
+pub mod qopen_front_adapter;
+pub mod qverify_factored;
+pub mod qverify_fbridge;
