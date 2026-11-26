@@ -1,4 +1,0 @@
-U []
-Ur feasible points 6
-BEST PROOF: [Urate|F128|s128|UUU|2,8,8|o0] beta=None lam=104 err=2^-100.050 reads=11346 bytes=735424 | t=[251, 114, 115, 116, 115] n=2^[23, 22, 18, 14, 12] reg=UUUUU L=[1, 1, 1, 1, 1] W2(2^11,t117,L1) zk=0
-BEST READS: [Urate|F128|s128|UUU|2,8,8|o0] beta=None lam=104 err=2^-100.050 reads=11346 bytes=735424 | t=[251, 114, 115, 116, 115] n=2^[23, 22, 18, 14, 12] reg=UUUUU L=[1, 1, 1, 1, 1] W2(2^11,t117,L1) zk=0

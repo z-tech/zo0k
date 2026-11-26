@@ -1,6 +1,0 @@
-N=2^26 matched U2x(4,4,4): (10358, 784832, 102)
- cap None best-bytes: reads=4995 bytes=414656 lam=102 err=2^-100.64 t=[69, 52, 52, 52, 61] L=[74474907, 262975905, 1066059, 13883, 13984] rates/cfg=L2x|F256|s128|LLU|8,8,8|o1 | vs matched: proof x0.528 cost x1.475
- cap 1048576 best-bytes: reads=6196 bytes=495168 lam=102 err=2^-100.71 t=[69, 69, 69, 71, 96] L=[245676, 431881, 45640, 5205, 495] rates/cfg=L2x|F256|s128|LLU|8,4,8|o1 | vs matched: proof x0.631 cost x1.353
- cap 4096 best-bytes: reads=9385 bytes=736448 lam=103 err=2^-100.99 t=[125, 113, 113, 115, 113] L=[2, 2, 2, 2, 2] rates/cfg=L2x|F256|s128|LLU|8,8,8|o1 | vs matched: proof x0.938 cost x1.515
- cap 256 best-bytes: reads=9385 bytes=736448 lam=103 err=2^-100.99 t=[125, 113, 113, 115, 113] L=[2, 2, 2, 2, 2] rates/cfg=L2x|F256|s128|LLU|8,8,8|o1 | vs matched: proof x0.938 cost x1.515
- cap 32 best-bytes: reads=9385 bytes=736448 lam=103 err=2^-100.99 t=[125, 113, 113, 115, 113] L=[2, 2, 2, 2, 2] rates/cfg=L2x|F256|s128|LLU|8,8,8|o1 | vs matched: proof x0.938 cost x1.515

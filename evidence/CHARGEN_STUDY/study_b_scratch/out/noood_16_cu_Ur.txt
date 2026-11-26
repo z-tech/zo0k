@@ -1,5 +1,0 @@
-U ['[Urate|F128|s128|UUU|4,4,4|o0] beta=None lam=101 err=2^-100.428 reads=5637 bytes=336016 | t=[152, 137] n=2^[14, 11] reg=UU L=[1, 1] W2(2^10,t127,L1) zk=0']
-Ur feasible points 24
-BEST PROOF: [Urate|F128|s128|UUU|8,8,8|o0] beta=None lam=101 err=2^-100.314 reads=4747 bytes=302928 | vs U: proof x0.9015 cost x1.5327 | t=[123, 116] n=2^[15, 12] reg=UU L=[1, 1] W2(2^11,t112,L1) zk=0
-BEST READS: [Urate|F128|s128|UUU|8,8,8|o0] beta=None lam=101 err=2^-100.314 reads=4747 bytes=302928 | vs U: proof x0.9015 cost x1.5327 | t=[123, 116] n=2^[15, 12] reg=UU L=[1, 1] W2(2^11,t112,L1) zk=0
-BEST COST : [Urate|F128|s128|UUU|2,4,4|o0] beta=None lam=101 err=2^-100.282 reads=7438 bytes=406848 | vs U: proof x1.2108 cost x0.7631 | t=[263, 138] n=2^[13, 11] reg=UU L=[1, 1] W2(2^10,t127,L1) zk=0

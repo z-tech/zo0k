@@ -1,2 +1,0 @@
-U ['[Urate|F128|s128|UUU|4,4,4|o0] beta=None lam=102 err=2^-100.100 reads=9654 bytes=576064 | t=[151, 123, 124, 138] n=2^[22, 19, 15, 11] reg=UUUU L=[1, 1, 1, 1] W2(2^10,t131,L1) zk=0']
-L0s feasible points 0
