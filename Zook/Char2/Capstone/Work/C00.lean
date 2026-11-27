@@ -173,20 +173,12 @@ def assemble (l : LevelShape) (s : Fin l.body ⊕ Fin l.carried → F) (r : Fin 
 omit [Field F] in
 theorem assemble_bodyPos (l : LevelShape) (s : Fin l.body ⊕ Fin l.carried → F) (r : Fin l.κ → F)
     (j : Fin l.body) : assemble l s r (bodyPos l j) = s (Sum.inl j) := by
-  have hv : (bodyPos l j : ℕ) = j := rfl
-  have hj := j.isLt
-  unfold assemble
-  rw [dite_eq_left (by omega)]
-  exact congrArg (fun k => s (Sum.inl k)) (Fin.ext hv)
+  simp_all [assemble, Zook.Char2.Bsm2.bodyPos]
 
 omit [Field F] in
 theorem assemble_padPos (l : LevelShape) (s : Fin l.body ⊕ Fin l.carried → F) (r : Fin l.κ → F)
     (j : Fin l.κ) : assemble l s r (padPos l j) = r j := by
-  have hv : (padPos l j : ℕ) = l.body + j := rfl
-  have hj := j.isLt
-  unfold assemble
-  rw [dite_eq_right (by omega), dite_eq_left (by omega)]
-  exact congrArg r (Fin.ext (by show (padPos l j : ℕ) - l.body = j; omega))
+  simp_all [assemble, Zook.Char2.Bsm2.padPos]
 
 omit [Field F] in
 theorem assemble_carriedPos (l : LevelShape) (s : Fin l.body ⊕ Fin l.carried → F)
@@ -262,11 +254,7 @@ def auxAssemble (sh : Shape) (s : Fin (auxSrc sh) → F) (r : Fin sh.aux.κ2 →
 omit [Field F] in
 theorem auxAssemble_w2PadPos (sh : Shape) (s : Fin (auxSrc sh) → F) (r : Fin sh.aux.κ2 → F)
     (j : Fin sh.aux.κ2) : auxAssemble sh s r (w2PadPos sh j) = r j := by
-  have hv : (w2PadPos sh j : ℕ) = j := rfl
-  have hj := j.isLt
-  unfold auxAssemble
-  rw [dite_eq_left (by omega)]
-  exact congrArg r (Fin.ext hv)
+  simp_all [auxAssemble, Zook.Char2.Bsm2.w2PadPos, Zook.Char2.Capstone.C00.auxSrc]
 
 omit [Field F] in
 theorem auxAssemble_auxSrcPos (sh : Shape) (s : Fin (auxSrc sh) → F) (r : Fin sh.aux.κ2 → F)

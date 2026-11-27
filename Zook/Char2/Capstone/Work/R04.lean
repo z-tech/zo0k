@@ -409,13 +409,8 @@ variable {F : Type} [Field F]
 
 /-- after all `ℓ` rounds the partial sum is the polynomial at the challenge point -/
 theorem frontSumAfter_full {ℓ : ℕ} (G : (Fin ℓ → F) → F) (α : Fin ℓ → F) :
-    frontSumAfter G α ℓ = G α := by
-  unfold frontSumAfter
-  rw [Finset.sum_eq_single (0 : Fin ℓ → Fin 2)]
-  · simp only [Pi.zero_apply, implies_true, ite_true, Fin.is_lt]
-  · intro b _ hb
-    refine ite_eq_right fun h => hb (funext fun i => h i i.isLt)
-  · intro h; exact absurd (Finset.mem_univ _) h
+    frontSumAfter G α ℓ = G α :=
+  R00.frontSumAfter_full G α
 
 /-- **all-round invariant**: on messages satisfying `R04.front`, the verifier's running value
 after every round `j ≤ ℓ` is the TRUE partial sum at the challenge prefix -/

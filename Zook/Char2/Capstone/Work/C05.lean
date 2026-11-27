@@ -79,15 +79,6 @@ theorem encInter_lin (cf : CodeFam F) (n : ℕ+) (K w : ℕ) (v0 v1 : Fin w → 
       α * encInter cf n K w v0 x c + β * encInter cf n K w v1 x c := by
   simp only [encInter, enc, add_mul, Finset.sum_add_distrib, Finset.mul_sum, mul_assoc]
 
-omit [DecidableEq F] in
-/-- the record's interleaved encoder is the interface `encInter` (definitional) -/
-theorem levelCode_encI (cf : CodeFam F) (l : LevelShape) (w : ℕ) (v : Fin w → Fin l.K → F)
-    (x : Fin l.n) (c : Fin w) : (levelCode cf l).encI w v x c = encInter cf l.n l.K w v x c := rfl
-
-omit [DecidableEq F] in
-theorem codeAt_encI (cf : CodeFam F) (n : ℕ+) (K rad w : ℕ) (v : Fin w → Fin K → F) (x : Fin n)
-    (c : Fin w) : (codeAt cf n K rad).encI w v x c = encInter cf n K w v x c := rfl
-
 /-! ## 1. Fold rounds (C05.1, C05.2) -/
 
 theorem two_pow_succ_eq (r : ℕ) : 2 ^ (r + 1) = 2 ^ r + 2 ^ r := by

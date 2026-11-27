@@ -79,10 +79,7 @@ theorem levelAdm_last (P : Params F p q) : LevelAdm P.shape.last :=
 
 theorem levelAt_mem (P : Params F p q) {s : ℕ} (hs : s < P.shape.S) :
     P.shape.levelAt s ∈ P.shape.levels := by
-  unfold Shape.levelAt
-  unfold Shape.S at hs
-  rw [List.getD_eq_getElem _ _ hs]
-  exact List.getElem_mem hs
+  simp_all [Zook.Char2.Bsm2.Shape.S, Zook.Char2.Bsm2.Shape.levelAt]
 
 theorem levelAdm_levelAt (P : Params F p q) {s : ℕ} (hs : s < P.shape.S) :
     LevelAdm (P.shape.levelAt s) := levelAdm_of_mem P (levelAt_mem P hs)

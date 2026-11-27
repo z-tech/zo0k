@@ -77,25 +77,6 @@ instance instNonemptyChals : Nonempty (Chals F p q sh) :=
 instance instNonemptySimRand : Nonempty (SimRand F p q sh) :=
   ⟨(Classical.arbitrary (Chals F p q sh), Classical.arbitrary (SimCoins F (ell p q) sh))⟩
 
-theorem card_simRand_pos : 0 < Fintype.card (SimRand F p q sh) := Fintype.card_pos
-
-/-- `|SimRand| = |Chals| · |F|^simDim` (finitely many fresh uniform coordinates) -/
-theorem card_simRand :
-    Fintype.card (SimRand F p q sh) =
-      Fintype.card (Chals F p q sh) * Fintype.card F ^ M02.simDim (ell p q) sh := by
-  rw [Fintype.card_prod, M02.card_simCoins]
-
-/-- the challenge half of the simulator coins has exactly the verifier's (uniform) challenge law -/
-theorem prob_chals (ev : Chals F p q sh → Bool) :
-    prob (fun ρy : SimRand F p q sh => ev ρy.1) = prob ev := by
-  unfold prob
-  have hf : (Finset.univ.filter fun ρy : SimRand F p q sh => ev ρy.1 = true) =
-      (Finset.univ.filter fun ρ => ev ρ = true) ×ˢ (Finset.univ : Finset (SimCoins F (ell p q) sh)) := by
-    ext ⟨ρ, y⟩; simp
-  have hB : (0 : ℚ) < Fintype.card (SimCoins F (ell p q) sh) := by exact_mod_cast Fintype.card_pos
-  rw [hf, Finset.card_product, Finset.card_univ, Fintype.card_prod (Chals F p q sh)
-    (SimCoins F (ell p q) sh), Nat.cast_mul, Nat.cast_mul, mul_div_mul_right _ _ (ne_of_gt hB)]
-
 end Coins
 
 /-! ## 2. The SPEC §7.4 algorithm and the simulator -/
@@ -137,37 +118,6 @@ theorem sim_eq_steps (b : CodeFam F) (cs : Zook.Char2.Capstone.Generic.Constrain
 variable (b : CodeFam F) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
   (verifier : QueryFn F p q sh)
 
-/-- totality: an output for EVERY statement (satisfiable or not) and every coin value; no
-rejection, no failure branch -/
-theorem sim_total (x : Fin p → F) (ρy : SimRand F p q sh) : ∃ v, sim b cs verifier x ρy = v :=
-  ⟨_, rfl⟩
-
-theorem sim_stmt (x : Fin p → F) (ρy : SimRand F p q sh) : (sim b cs verifier x ρy).1 = x := rfl
-
-theorem sim_chals (x : Fin p → F) (ρy : SimRand F p q sh) :
-    (sim b cs verifier x ρy).2.1 = ρy.1 := rfl
-
-/-- canonicalization is invisible to the output (`Ψ` reads first slots only, `M02.psi_canon`) -/
-theorem sim_answers (x : Fin p → F) (ρ : Chals F p q sh) (y : SimCoins F (ell p q) sh) :
-    (sim b cs verifier x (ρ, y)).2.2 = ((verifier x ρ).run (psi b cs x ρ y)).2 := by
-  simp only [sim, G06R2.M03.simOf, M02.psi_canon]
-
-theorem sim_canon (x : Fin p → F) (ρ : Chals F p q sh) (y : SimCoins F (ell p q) sh) :
-    sim b cs verifier x (ρ, canon ρ y) = sim b cs verifier x (ρ, y) := by
-  simp only [sim, G06R2.M03.simOf, M02.canon_idem]
-
-/-- the virtual proof carries exactly the canonical uniform core vector in its core cells
-(the `Y`-cells of SPEC §9 are uniform coordinates, not functions of a witness) -/
-theorem coreOf_virtual (x : Fin p → F) (ρ : Chals F p q sh) (y : SimCoins F (ell p q) sh) :
-    coreOf ρ (psi b cs x ρ (canon ρ y)) = canon ρ y := by
-  rw [M02.coreOf_psi, M02.canon_idem]
-
-/-- unread (never revealed) cells of the virtual proof are not simulated: they are `0` -/
-theorem virtual_hidden (hne : sh.levels ≠ []) (x : Fin p → F) (ρ : Chals F p q sh)
-    (y : SimCoins F (ell p q) sh) (j : Fin (roundsOf p q sh)) (pos : Fin (len p q sh (j.val + 1)))
-    (hpos : pos.val ∈ hidden ρ (j.val + 1)) : psi b cs x ρ (canon ρ y) j pos = 0 :=
-  M02.psi_hidden _ _ _ _ _ hne j pos ((M02.mem_hidden ρ j pos).1 hpos)
-
 /-- the output is the M02 history projection of the virtual proof (premise: the verifier reads
 within `M02.readList`, producer P01 `reads`) -/
 theorem sim_eq_projectView [CharP F 2]
@@ -196,25 +146,6 @@ def chalPrefix (v : SimView F p q sh) (i : ℕ) (h : i ≤ roundsOf p q sh) : Se
 /-- challenge prefixes reachable by the simulator at statement `x` -/
 def reachablePrefix (x : Fin p → F) (i : ℕ) (h : i ≤ roundsOf p q sh) : Set (Seq (Rand F p q sh) i) :=
   {π | ∃ v ∈ support b cs verifier x, chalPrefix v i h = π}
-
-theorem support_stmt (x : Fin p → F) {v : SimView F p q sh} (hv : v ∈ support b cs verifier x) :
-    v.1 = x := by
-  obtain ⟨ρy, rfl⟩ := hv; rfl
-
-/-- every full challenge sequence occurs in the simulated view, at every statement -/
-theorem sim_chals_surjective (x : Fin p → F) :
-    Function.Surjective (fun ρy : SimRand F p q sh => (sim b cs verifier x ρy).2.1) :=
-  fun ρ => ⟨(ρ, Classical.arbitrary _), rfl⟩
-
-/-- **every challenge prefix is reachable** (fresh challenges; no conditioning, no rejection) -/
-theorem reachablePrefix_eq_univ (x : Fin p → F) (i : ℕ) (h : i ≤ roundsOf p q sh) :
-    reachablePrefix b cs verifier x i h = Set.univ := by
-  refine Set.eq_univ_of_forall fun π => ?_
-  let ρ : Chals F p q sh := Seq.glue π (fun _ _ => Classical.arbitrary _)
-  refine ⟨sim b cs verifier x (ρ, Classical.arbitrary _), ⟨_, rfl⟩, ?_⟩
-  funext j
-  simp only [chalPrefix, Seq.take, sim, G06R2.M03.simOf, ρ, Seq.glue]
-  exact dite_eq_left_of_eq_true (eq_true (show j.val < i from j.isLt))
 
 end Support
 

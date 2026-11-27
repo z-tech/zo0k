@@ -120,40 +120,6 @@ variable {F : Type} [Field F] [DecidableEq F] {p q : ℕ}
 theorem codeAt_U_of_levelCode [Fintype F] {b : CodeFam F} {l : LevelShape} (hU : (levelCode b l).U) :
     (G06R2.codeAt b l.n l.K l.rad).U := hU
 
-omit [Field F] [DecidableEq F] in
-/-- `firstWord` of the whole transcript is `firstWordOf` of its first string (definitional) -/
-theorem firstWord_eq_firstWordOf (sh : Shape)
-    (pf : Seq (ProofString (fun _ => F) (len p q sh)) (roundsOf p q sh)) :
-    firstWord p q sh pf = G06R2.firstWordOf (pf ⟨0, roundsOf_pos p q sh⟩) := rfl
-
-/-- `D_B` unfolded: the explicit core on the reshaped first string; the statement is ignored -/
-theorem db_apply {sh : Shape} (b : CodeFam F) (decCol : G06R2.ColDecoder F sh.level0.n sh.level0.K)
-    (x : Fin p → F) (s : ProofString (fun _ => F) (len p q sh) 1) :
-    G06R2.DB b decCol x s =
-      G06R2.extractCore decCol (enc b sh.level0.n sh.level0.K) (sh.level0.n - sh.level0.rad)
-        (wpart sh.level0 q) 0 (G06R2.firstWordOf s) := rfl
-
-/-- **Factorization**: `E_B x Π c = D_B x' Π₁` for ANY statement `x'` — `E_B` is `D_B` composed
-with the projection onto the first proof string. -/
-theorem eb_eq_db {sh : Shape} (b : CodeFam F) (decCol : G06R2.ColDecoder F sh.level0.n sh.level0.K)
-    (prover : G06R2.ProverFn F p q sh) (verifier : G06R2.QueryFn F p q sh) (x x' : Fin p → F)
-    (pf : G06R2.Proofs F p q sh) (c : Unit) :
-    G06R2.EB b decCol prover verifier x pf c = G06R2.DB b decCol x' (pf ⟨0, roundsOf_pos p q sh⟩) :=
-  rfl
-
-/-- `E_B` unfolded on the whole transcript -/
-theorem eb_apply {sh : Shape} (b : CodeFam F) (decCol : G06R2.ColDecoder F sh.level0.n sh.level0.K)
-    (prover : G06R2.ProverFn F p q sh) (verifier : G06R2.QueryFn F p q sh) (x : Fin p → F)
-    (pf : G06R2.Proofs F p q sh) (c : Unit) :
-    G06R2.EB b decCol prover verifier x pf c =
-      G06R2.extractCore decCol (enc b sh.level0.n sh.level0.K) (sh.level0.n - sh.level0.rad)
-        (wpart sh.level0 q) 0 (firstWord p q sh pf) := rfl
-
-/-- `E_B` does not depend on the prover or verifier slots (only on code, decoder, `Π₁`) -/
-theorem eb_indep {sh : Shape} (b : CodeFam F) (decCol : G06R2.ColDecoder F sh.level0.n sh.level0.K)
-    (prover prover' : G06R2.ProverFn F p q sh) (verifier verifier' : G06R2.QueryFn F p q sh) :
-    G06R2.EB b decCol prover verifier = G06R2.EB b decCol prover' verifier' := rfl
-
 /-- **`D_B` agreement** on a single (arbitrary, possibly malformed) first string — the form used
 by the native state `nativeState … (DB P.code decCol) …` (I05/S05/S06). -/
 theorem db_agree [Fintype F] {sh : Shape} (b : CodeFam F) (decCol : G06R2.ColDecoder F sh.level0.n sh.level0.K)
@@ -163,16 +129,6 @@ theorem db_agree [Fintype F] {sh : Shape} (b : CodeFam F) (decCol : G06R2.ColDec
       (decSpec b sh.level0.n sh.level0.K sh.level0.m sh.level0.rad (G06R2.firstWordOf s)).elim 0
         (wpart sh.level0 q) :=
   extractCore_eq_decSpec hDC (codeAt_U_of_levelCode hU) _ _ _
-
-/-- AGR for `E_B` (DC alone): `decSpec(W1) = some V → E_B = wpart V` -/
-theorem eb_of_decSpec_some {sh : Shape} (b : CodeFam F)
-    (decCol : G06R2.ColDecoder F sh.level0.n sh.level0.K)
-    (hDC : G06R2.C07.DC b sh.level0.n sh.level0.K sh.level0.rad decCol)
-    (prover : G06R2.ProverFn F p q sh) (verifier : G06R2.QueryFn F p q sh) (x : Fin p → F)
-    (pf : G06R2.Proofs F p q sh) (c : Unit) {V : Fin sh.level0.m → Fin sh.level0.K → F}
-    (h : decSpec b sh.level0.n sh.level0.K sh.level0.m sh.level0.rad (firstWord p q sh pf) = some V) :
-    G06R2.EB b decCol prover verifier x pf c = wpart sh.level0 q V :=
-  extractCore_of_decSpec_some hDC _ _ h
 
 end Assembly
 

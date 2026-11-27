@@ -1,3 +1,4 @@
+import Upstreaming.Folding
 import Zook.Char2.Capstone.Work.I03
 import Zook.Char2.Capstone.Work.F04
 
@@ -53,8 +54,8 @@ namespace Zook.Char2.Capstone.M02
 section Adapters
 variable {F : Type}
 
-/-- total cell reader on a string of statically unknown length (`0` outside) -/
-def cellD [Zero F] {L : ℕ} (s : Fin L → F) (i : ℕ) : F := if h : i < L then s ⟨i, h⟩ else 0
+/- total cell reader on a string of statically unknown length (`0` outside) -/
+export Upstreaming.Folding (cellD)
 
 theorem cellD_fin [Zero F] {L : ℕ} (s : Fin L → F) (i : Fin L) : cellD s i.val = s i := by
   simp [cellD, i.isLt]
@@ -70,9 +71,6 @@ theorem fitQ_self (t : ℕ) (n : ℕ+) (Q : QueryTuple t n) : fitQ t n Q = Q := 
 /-- a scalar vector fitted to the statically known length `t` (zero-extended) -/
 def fitV [Zero F] (t : ℕ) {t' : ℕ} (v : Fin t' → F) : Fin t → F :=
   fun u => if h : u.val < t' then v ⟨u.val, h⟩ else 0
-
-theorem fitV_self [Zero F] (t : ℕ) (v : Fin t → F) : fitV t v = v := by
-  funext u; simp [fitV, u.isLt]
 
 /-- query tuple of a switch (`Q_s`) or terminal (`Q_{S−1}`) challenge, fitted to `(t, n)` -/
 def qOfChal (t : ℕ) (n : ℕ+) : (k : RoundKind) → k.Chal F → QueryTuple t n
@@ -125,9 +123,6 @@ theorem firstOcc_spec (Q : Fin t → α) (i : Fin t) : Q (firstOcc Q i) = Q i :=
   have h := Finset.min'_mem (Finset.univ.filter fun i' => Q i' = Q i) ⟨i, by simp⟩
   rw [Finset.mem_filter] at h
   exact h.2
-
-theorem firstOcc_le (Q : Fin t → α) (i : Fin t) : firstOcc Q i ≤ i :=
-  Finset.min'_le _ _ (by simp)
 
 theorem firstOcc_congr (Q : Fin t → α) {i i' : Fin t} (h : Q i = Q i') :
     firstOcc Q i = firstOcc Q i' := by
@@ -303,10 +298,6 @@ def honestOf (prover : ProverFn F p q sh) (x : Fin p → F) (w : Fin q → F) (c
     (ρ : Chals F p q sh) : Proofs F p q sh :=
   fun j => prover x w c j.val (ρ.take j.val (le_of_lt j.isLt))
 
-theorem honestOf_eq (prover : ProverFn F p q sh) (verifier : QueryFn F p q sh) (x : Fin p → F)
-    (w : Fin q → F) (c : Coins F p q sh) (ρ : Chals F p q sh) :
-    honestOf prover x w c ρ = (mkIOP prover verifier).honest x w c ρ := rfl
-
 /-- **SLOT `obs`**: the real core vector of an honest execution = the core projection of the
 honest transcript. Defined for EVERY prover slot (P00 supplies the honest one). -/
 def obsOf (prover : ProverFn F p q sh) : G06R2.M02.ObsFn F p q sh :=
@@ -408,18 +399,7 @@ theorem readY_canon (ρ : Chals F p q sh) (y : SimCoins F (ell p q) sh) :
 
 /-! ### The verifier's own recomputation from `(x, ρ, Y)` (SPEC §7.2; no witness, no coin) -/
 
-/-- one top-bit fold of ℕ-indexed columns, `half` columns after the fold (`foldOnce` pattern) -/
-def foldN {W : Type} [Add W] [SMul F W] (θ : F) (half : ℕ) (g : ℕ → W) : ℕ → W :=
-  fun c => g c + θ • (g c + g (c + half))
-
-/-- `j` folds of a stage with `μ` column bits; `θ i` is `θ_i` (`1 ≤ i ≤ j`) -/
-def foldsN {W : Type} [Add W] [SMul F W] (μ : ℕ) (θ : ℕ → F) : ℕ → (ℕ → W) → ℕ → W
-  | 0, g => g
-  | j + 1, g => foldN (θ (j + 1)) (2 ^ (μ - (j + 1))) (foldsN μ θ j g)
-
-/-- a typed `m × K` matrix as ℕ-indexed data (zero outside) -/
-def natOf2 {m K : ℕ} (k : Fin m → Fin K → F) : ℕ → ℕ → F :=
-  fun c i => if h : c < m ∧ i < K then k ⟨c, h.1⟩ ⟨i, h.2⟩ else 0
+export Upstreaming.Folding (foldN foldsN natOf2)
 
 variable (ρ : Chals F p q sh)
 
@@ -754,12 +734,6 @@ theorem coreOf_psi : coreOf ρ (psi b cs x ρ y) = canon ρ y := by
     (Prod.ext (funext fun i => core_w2 b cs x ρ y i)
     (Prod.ext (funext fun i => core_ua b cs x ρ y i) (funext fun i => core_u2 b cs x ρ y i))))))
 
-/-- **(★, core part)**: `Ψ` applied to the real history reproduces every core cell of the honest
-transcript: `coreOf ρ (Ψ(obs)) = obs` (P04 adds the derived cells `G_a, G2, µ'`). -/
-theorem coreOf_psi_obs (prover : ProverFn F p q sh) (w : Fin q → F) (c : Coins F p q sh) :
-    coreOf ρ (psi b cs x ρ (obsOf prover x w c ρ)) = obsOf prover x w c ρ := by
-  rw [coreOf_psi, obsOf, canon_coreOf]
-
 end CoreLemmas
 
 /-! ## 7. Read list, revealed and hidden cells, the full observable history -/
@@ -863,13 +837,6 @@ theorem mem_readList (ρ : Chals F p q sh) (j : Fin (roundsOf p q sh))
 theorem mem_hidden (ρ : Chals F p q sh) (j : Fin (roundsOf p q sh))
     (pos : Fin (len p q sh (j.val + 1))) : pos.val ∈ hidden ρ (j.val + 1) ↔ pos ∉ readList ρ j := by
   simp [hidden, readList, pos.isLt]
-
-/-- every cell of a genuine round is revealed XOR hidden -/
-theorem revealed_hidden_partition (ρ : Chals F p q sh) (r : ℕ) :
-    Disjoint (revealed ρ r) (hidden ρ r) ∧
-      revealed ρ r ∩ Finset.range (len p q sh r) ∪ hidden ρ r = Finset.range (len p q sh r) := by
-  refine ⟨Finset.disjoint_sdiff, ?_⟩
-  ext i; simp only [hidden, Finset.mem_union, Finset.mem_inter, Finset.mem_sdiff]; tauto
 
 /-- **every revealed position is a genuine cell** of its round (I03 lengths) -/
 theorem revealed_sub (ρ : Chals F p q sh) (hne : sh.levels ≠ []) (r : ℕ) :
@@ -1001,25 +968,6 @@ theorem history_length (ρ : Chals F p q sh) (pf : Proofs F p q sh) :
   rw [← Fin.sum_univ_def, Finset.sum_add_distrib]
   simp
 
-/-- **history length = Σ I03 cell counts of the scalar rounds + distinct read cells of the
-oracle rounds + `k` challenges** -/
-theorem history_length_cells (ρ : Chals F p q sh) (pf : Proofs F p q sh) (hne : sh.levels ≠ []) :
-    (history ρ pf).length =
-      (∑ j ∈ Finset.univ.filter (fun j : Fin (roundsOf p q sh) =>
-          IsScalar (roundKind (ell p q) sh (j.val + 1)) = true), len p q sh (j.val + 1)) +
-      (∑ j ∈ Finset.univ.filter (fun j : Fin (roundsOf p q sh) =>
-          ¬ IsScalar (roundKind (ell p q) sh (j.val + 1)) = true), (revealed ρ (j.val + 1)).card) +
-      roundsOf p q sh := by
-  rw [history_length]
-  simp only [card_readList ρ hne]
-  rw [← Finset.sum_filter_add_sum_filter_not Finset.univ
-    (fun j : Fin (roundsOf p q sh) => IsScalar (roundKind (ell p q) sh (j.val + 1)) = true)]
-  congr 2
-  refine Finset.sum_congr rfl fun j hj => ?_
-  rw [Finset.mem_filter] at hj
-  rw [revealed, readsOfKind_scalar ρ _ hj.2, Finset.card_range]
-  rfl
-
 theorem mem_history_cell (ρ : Chals F p q sh) (pf : Proofs F p q sh) (j : Fin (roundsOf p q sh))
     (pos : Fin (len p q sh (j.val + 1))) (v : F) :
     Entry.cell j pos v ∈ history ρ pf ↔ pos ∈ readList ρ j ∧ v = pf j pos := by
@@ -1146,17 +1094,6 @@ theorem view_eq_projectView (prover : ProverFn F p q sh) (verifier : QueryFn F p
   rw [← this]
   rfl
 
-/-- the decision bit is the same projection's bit -/
-theorem decision_eq_project (prover : ProverFn F p q sh) (verifier : QueryFn F p q sh)
-    (hreads : ∀ x ρ, ReadsWithin (readList ρ) (verifier x ρ)) (x : Fin p → F)
-    (pf : Proofs F p q sh) (ρ : Chals F p q sh) :
-    (mkIOP prover verifier).decision x pf ρ =
-      ((verifier x ρ).run (fillOf (answersOfHistory (history ρ pf)))).1 := by
-  have := run_history verifier hreads x ρ pf
-  simp only [IOP.decision]
-  rw [← this]
-  rfl
-
 /-- the simulator form `M03.simOf` is the same projection, of the history of `Ψ(canon y)` -/
 theorem simOf_eq_projectView [CharP F 2] (verifier : QueryFn F p q sh)
     (hreads : ∀ x ρ, ReadsWithin (readList ρ) (verifier x ρ)) (Psi : G06R2.M02.PsiFn F p q sh)
@@ -1248,13 +1185,6 @@ theorem coreOf_congr (ρ : Chals F p q sh) {pf pf' : Proofs F p q sh}
     simp only [revealed, I02.roundKind_term, readsOfKind, Finset.mem_range]
     omega
 
-/-- the real history determines the real core vector: `obs = coreOf ρ (fill(history))` -/
-theorem obsOf_of_history (prover : ProverFn F p q sh) (x : Fin p → F) (w : Fin q → F)
-    (c : Coins F p q sh) (ρ : Chals F p q sh) :
-    obsOf prover x w c ρ =
-      coreOf ρ (fillOf (answersOfHistory (history ρ (honestOf prover x w c ρ)))) :=
-  coreOf_congr ρ (agreeOn_fill ρ _)
-
 end Project
 
 /-! ## 8. Leakage ledger -/
@@ -1289,9 +1219,6 @@ def ledger (p q : ℕ) (sh : Shape) : List LedgerRow :=
     ⟨i + 1, roundKind (ell p q) sh (i + 1), len p q sh (i + 1),
       queriesOf sh (roundKind (ell p q) sh (i + 1)), budgetOfKind sh (roundKind (ell p q) sh (i + 1))⟩
 
-theorem ledger_length (p q : ℕ) (sh : Shape) : (ledger p q sh).length = roundsOf p q sh := by
-  simp [ledger]
-
 variable [CharP F 2]
 
 /-- the declared reveals respect the pad budgets under the frozen admissibility (`t_s ≤ κ_s`,
@@ -1325,11 +1252,6 @@ theorem queriesOf_le_budget (P : Params F p q) (k : RoundKind) :
   | terminal c t n t2 n2 => exact le_rfl
   | barrier => exact le_rfl
 
-/-- **every round's revealed cells are within its pad budget** -/
-theorem card_revealed_le_budget (P : Params F p q) (ρ : Chals F p q P.shape) (r : ℕ) :
-    (revealed ρ r).card ≤ budgetOfKind P.shape (roundKind (ell p q) P.shape r) :=
-  (card_revealed_le_queries ρ r).trans (queriesOf_le_budget P _)
-
 /-- distinct revealed rows of `O_s` (for `s = S−1` also of `G_a`): `|set Q_s| ≤ t_s ≤ κ_s` -/
 theorem card_qSet_le_kappa (P : Params F p q) (ρ : Chals F p q P.shape) {s : ℕ}
     (hs : s < P.shape.S) : (qSet ρ s).card ≤ (P.shape.levelAt s).κ :=
@@ -1352,10 +1274,6 @@ def simDim (ℓ : ℕ) (sh : Shape) : ℕ :=
 
 /-- read slots that are derived (functions of `(x, ρ, Y)`): `G_a` (`t_{S−1}`), `G2` (`t2`), `µ'` -/
 def derivedCells (sh : Shape) : ℕ := sh.last.t + sh.aux.t2 + 1
-
-/-- **the slot-counted read bound splits as fresh coordinates + derived cells** -/
-theorem readBound_eq (ℓ : ℕ) (sh : Shape) : readBound ℓ sh = simDim ℓ sh + derivedCells sh := by
-  simp only [readBound, simDim, derivedCells]; ring
 
 theorem card_simCoins {F : Type} [Field F] [Fintype F] [DecidableEq F] (ℓ : ℕ) (sh : Shape) :
     Fintype.card (SimCoins F ℓ sh) = Fintype.card F ^ simDim ℓ sh := by
@@ -1388,21 +1306,6 @@ theorem muPrime_check (ρ : Chals F p q sh) (V : VCore F) (b : CodeFam F)
       (∑ i : Fin sh.K2, V.u2 i.val * σ2End ρ (stageIn ρ V b cs x (sh.S - 1)) (sh.S - 1) i) =
       muPrime ρ V b cs x + gammaOf ρ * runEnd ρ V (stageIn ρ V b cs x (sh.S - 1)) (sh.S - 1) := by
   unfold muPrime; ring
-
-/-- **M02 contains no privacy conclusion**: for a (dishonest) prover slot that writes `w 0` into
-every cell, the history `obsOf` separates witnesses. Privacy of `Y` is a property of the P00
-prover, proved by M04/M05 — never assumed by these definitions. -/
-theorem obsOf_separates (hq : 0 < q) (x : Fin p → F) (c : Coins F p q sh) (ρ : Chals F p q sh) :
-    obsOf (fun _ w _ _ _ _ => w ⟨0, hq⟩) x (fun _ => 0) c ρ ≠
-      obsOf (fun _ w _ _ _ _ => w ⟨0, hq⟩) x (fun _ => 1) c ρ := by
-  intro h
-  have hk := roundsOf_eq p q sh
-  have hT := congrArg (fun y : SimCoins F (ell p q) sh => y.2.1.1) h
-  have hl : 0 < len p q sh (ell p q + 3 + 1) := by rw [I03.len_gadget]; omega
-  simp only [obsOf, coreOf] at hT
-  rw [cellAt_succ _ (by omega), cellAt_succ _ (by omega)] at hT
-  simp only [cellD, hl, ↓reduceDIte, honestOf] at hT
-  exact zero_ne_one hT
 
 end Sanity
 

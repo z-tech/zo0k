@@ -192,14 +192,6 @@ theorem native_afterVerifier_snoc (x : Stmt) (n : ℕ) (pf : Seq (ProofString Sy
       simpa [hρ] using hj
     · exact ⟨Nat.succ_pos n, Or.inr ⟨Fin.last n, hb⟩⟩
 
-/-- monotonicity: a true state stays true across a verifier challenge -/
-theorem native_afterVerifier_snoc_of_afterProver (x : Stmt) (n : ℕ)
-    (pf : Seq (ProofString Sym len) (n + 1)) (ρ : Seq Rand n) (r : Rand (n + 1))
-    (h : (nativeState π R D bad hk hterm).afterProver x n pf ρ = true) :
-    (nativeState π R D bad hk hterm).afterVerifier x (n + 1) pf (ρ.snoc r) = true := by
-  rw [native_afterVerifier_snoc, h]
-  simp
-
 /-- **Conditional-event reduction**: on the conditioning event (previous state `false`), the
 KnowledgeSound integrand "invalid decoded witness AND state flips" is exactly "invalid decoded
 witness AND the fresh bad event `bad n`". -/
@@ -255,16 +247,6 @@ theorem afterProver_zero (x : Fin p → F) (pf : Seq (ProofString (fun _ => F) (
     (nativeState (mkIOP prover verifier) cs.Sat (DB b decCol) (chainBad C) (roundsOf_pos p q sh)
       hterm).afterProver x 0 pf ρ = false := rfl
 
-/-- causality: a prover move never changes the actual state (every index, every string) -/
-theorem afterProver_snoc (x : Fin p → F) (i : ℕ)
-    (pf : Seq (ProofString (fun _ => F) (len p q sh)) i) (ρ : Seq (Rand F p q sh) i)
-    (s : ProofString (fun _ => F) (len p q sh) (i + 1)) :
-    (nativeState (mkIOP prover verifier) cs.Sat (DB b decCol) (chainBad C) (roundsOf_pos p q sh)
-      hterm).afterProver x i (pf.snoc s) ρ =
-    (nativeState (mkIOP prover verifier) cs.Sat (DB b decCol) (chainBad C) (roundsOf_pos p q sh)
-      hterm).afterVerifier x i pf ρ :=
-  native_afterProver_snoc _ _ _ _ _ _ x i pf ρ s
-
 /-- the actual state, characterized: `[0 < i] ∧ (Sat(x, D_B Π₁) ∨ ∃ j < i, chainBad C j)` -/
 theorem afterVerifier_eq_true_iff (x : Fin p → F) (i : ℕ)
     (pf : Seq (ProofString (fun _ => F) (len p q sh)) i) (ρ : Seq (Rand F p q sh) i) :
@@ -274,28 +256,6 @@ theorem afterVerifier_eq_true_iff (x : Fin p → F) (i : ℕ)
         ∃ j : Fin i, chainBad C j.val x (pf.take (j.val + 1) j.isLt) (ρ.take (j.val + 1) j.isLt) =
           true :=
   native_afterVerifier_eq_true_iff _ _ _ _ _ _ x i pf ρ
-
-/-- the actual state after a prover message, characterized -/
-theorem afterProver_eq_true_iff (x : Fin p → F) (i : ℕ)
-    (pf : Seq (ProofString (fun _ => F) (len p q sh)) (i + 1)) (ρ : Seq (Rand F p q sh) i) :
-    (nativeState (mkIOP prover verifier) cs.Sat (DB b decCol) (chainBad C) (roundsOf_pos p q sh)
-      hterm).afterProver x i pf ρ = true ↔
-      ∃ _ : 0 < i, cs.Sat x (DB b decCol x (pf ⟨0, Nat.succ_pos i⟩)) ∨
-        ∃ j : Fin i, chainBad C j.val x (pf.take (j.val + 1) (Nat.le_succ_of_le j.isLt))
-          (ρ.take (j.val + 1) j.isLt) = true :=
-  native_afterProver_eq_true_iff _ _ _ _ _ _ x i pf ρ
-
-/-- the actual challenge transition law -/
-theorem afterVerifier_snoc (x : Fin p → F) (n : ℕ)
-    (pf : Seq (ProofString (fun _ => F) (len p q sh)) (n + 1)) (ρ : Seq (Rand F p q sh) n)
-    (r : Rand F p q sh (n + 1)) :
-    (nativeState (mkIOP prover verifier) cs.Sat (DB b decCol) (chainBad C) (roundsOf_pos p q sh)
-      hterm).afterVerifier x (n + 1) pf (ρ.snoc r) =
-      ((decide (cs.Sat x (DB b decCol x (pf ⟨0, Nat.succ_pos n⟩))) ||
-          (nativeState (mkIOP prover verifier) cs.Sat (DB b decCol) (chainBad C)
-            (roundsOf_pos p q sh) hterm).afterProver x n pf ρ) ||
-        chainBad C n x pf (ρ.snoc r)) :=
-  native_afterVerifier_snoc _ _ _ _ _ _ x n pf ρ r
 
 /-- **`full`** for the actual state, from the given terminal law `hterm` (S05's content) -/
 theorem full (x : Fin p → F) (pf : Proofs F p q sh) (ρ : Chals F p q sh)
@@ -314,25 +274,6 @@ theorem eb_glue (x x' : Fin p → F) (n : ℕ) (pf : Seq (ProofString (fun _ => 
   show DB b decCol x ((pf.glue rest) ⟨0, roundsOf_pos p q sh⟩) = _
   rw [glue_apply_lt pf rest ⟨0, roundsOf_pos p q sh⟩ (Nat.succ_pos n)]
   rfl
-
-/-- **the exact KnowledgeSound integrand** (`event && cond` of `KnowledgeSoundWith` for `E_B` and
-the actual state), for every prefix, every continuation and every challenge: it is "invalid decoded
-witness AND fresh chain bad event `chainBad C n`" on the conditioning event -/
-theorem event_eq (x : Fin p → F) (n : ℕ)
-    (pf : Seq (ProofString (fun _ => F) (len p q sh)) (n + 1)) (ρ : Seq (Rand F p q sh) n)
-    (r : Rand F p q sh (n + 1))
-    (rest : (j : Fin (mkIOP prover verifier).rounds) → n + 1 ≤ j.val →
-      ProofString (fun _ => F) (len p q sh) (j.val + 1)) (c : Unit) :
-    ((!decide (cs.Sat x (EB b decCol prover verifier x (pf.glue rest) c)) &&
-        (nativeState (mkIOP prover verifier) cs.Sat (DB b decCol) (chainBad C)
-          (roundsOf_pos p q sh) hterm).afterVerifier x (n + 1) pf (ρ.snoc r)) &&
-      !(nativeState (mkIOP prover verifier) cs.Sat (DB b decCol) (chainBad C)
-          (roundsOf_pos p q sh) hterm).afterProver x n pf ρ) =
-    ((!decide (cs.Sat x (DB b decCol x (pf ⟨0, Nat.succ_pos n⟩))) && chainBad C n x pf (ρ.snoc r)) &&
-      !(nativeState (mkIOP prover verifier) cs.Sat (DB b decCol) (chainBad C)
-          (roundsOf_pos p q sh) hterm).afterProver x n pf ρ) := by
-  rw [eb_glue b decCol prover verifier x x n pf rest c]
-  exact native_event_eq _ _ _ _ _ _ x n pf ρ r
 
 end Actual
 

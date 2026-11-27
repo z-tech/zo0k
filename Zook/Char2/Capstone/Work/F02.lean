@@ -93,9 +93,6 @@ def statementEquiv (R : Type) (p q : ℕ) :
   left_inv := ofArkStatement_toArkStatement
   right_inv := toArkStatement_ofArkStatement
 
-theorem toArkStatement_injective : Function.Injective (toArkStatement (R := R) (p := p) (q := q)) :=
-  (statementEquiv R p q).injective
-
 /-- Private witness as an ArkLib witness (the types agree after unfolding `squareSize`). -/
 def toArkWitness (w : Fin q → R) : R1CS.Witness R (squareSize p q) := w
 
@@ -294,10 +291,6 @@ statement. -/
   funext i
   simp [unpadStatement, padStatement, R1CS.embedStatement, ofArkStatement, toArkStatement,
     Fin.rightpad]
-
-theorem padStatement_injective {p q : ℕ} (sz : R1CS.Size) (hx : p ≤ sz.n_x) :
-    Function.Injective (padStatement (F := F) p q sz) :=
-  Function.LeftInverse.injective (unpadStatement_padStatement (q := q) sz hx)
 
 end Padded
 

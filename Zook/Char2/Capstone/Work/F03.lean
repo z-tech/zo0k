@@ -44,11 +44,6 @@ def sqResidual {F : Type} [CommRing F] {n0 ℓ : Type} [Fintype n0] [Fintype ℓ
     (cs : Zook.R1CS F n0 ℓ) (v : n0 → F) (w : ℓ → F) : n0 ⊕ ℓ → F :=
   fun i => (cs.A *ᵥ Sum.elim v w) i * (cs.B *ᵥ Sum.elim v w) i - (cs.C *ᵥ Sum.elim v w) i
 
-theorem sat_iff_sqResidual_eq_zero {F : Type} [Field F] {n0 ℓ : Type} [Fintype n0] [Fintype ℓ]
-    (cs : Zook.R1CS F n0 ℓ) (v : n0 → F) (w : ℓ → F) :
-    cs.Sat v w ↔ sqResidual cs v w = 0 := by
-  simp only [Zook.R1CS.Sat, funext_iff, sqResidual, Pi.zero_apply, sub_eq_zero]
-
 /-- Residual vector of ArkLib's rectangular relation. -/
 def arkResidual {R : Type} [CommRing R] (sz : R1CS.Size) (stmt : R1CS.Statement R sz)
     (M : ∀ idx, R1CS.OracleStatement R sz idx) (wit : R1CS.Witness R sz) : Fin sz.m → R :=
@@ -74,22 +69,6 @@ theorem toArkMatrices_apply (cs : Zook.R1CS R (Fin p) (Fin q)) (idx : R1CS.Matri
     toArkMatrices cs idx (finSumFinEquiv s) (finSumFinEquiv t) = selectMatrix cs idx s t := by
   simp [toArkMatrices]
 
-theorem toArkMatrices_mulVec_apply [CommSemiring R] (cs : Zook.R1CS R (Fin p) (Fin q))
-    (idx : R1CS.MatrixIdx) (x : R1CS.Statement R (squareSize p q))
-    (wit : R1CS.Witness R (squareSize p q)) (s : Fin p ⊕ Fin q) :
-    (toArkMatrices cs idx *ᵥ R1CS.𝕫 x wit) (finSumFinEquiv s) =
-      (selectMatrix cs idx *ᵥ Sum.elim (ofArkStatement x) (ofArkWitness wit)) s := by
-  rw [toArkMatrices_mulVec']; simp
-
-theorem arkResidual_toArk [CommRing R] (cs : Zook.R1CS R (Fin p) (Fin q))
-    (x : R1CS.Statement R (squareSize p q)) (wit : R1CS.Witness R (squareSize p q)) :
-    arkResidual (squareSize p q) x (toArkMatrices cs) wit =
-      sqResidual cs (ofArkStatement x) (ofArkWitness wit) ∘ finSumFinEquiv.symm := by
-  funext j
-  simp only [arkResidual]
-  rw [toArkMatrices_mulVec', toArkMatrices_mulVec', toArkMatrices_mulVec']
-  rfl
-
 end Concat
 
 /-! ## 3. Generic ArkLib padding: residuals (any coefficient ring, arbitrary enlarged witness) -/
@@ -97,29 +76,6 @@ end Concat
 section EmbedResidual
 
 variable {R : Type} [CommRing R]
-
-/-- The enlarged residual is the original residual (of the pulled-back witness) on the original
-rows and `0` on padded rows, for EVERY witness of the enlarged instance. -/
-theorem embed_arkResidual (sz₁ sz₂ : R1CS.Size) (hx : sz₁.n_x ≤ sz₂.n_x)
-    (hw : sz₁.n_w ≤ sz₂.n_w) (stmt : R1CS.Statement R sz₁)
-    (M : ∀ idx, R1CS.OracleStatement R sz₁ idx) (wit : R1CS.Witness R sz₂) :
-    arkResidual sz₂ (R1CS.embedStatement R sz₁ sz₂ stmt) (R1CS.embedMatrices R sz₁ sz₂ M) wit =
-      Fin.rightpad sz₂.m 0 (arkResidual sz₁ stmt M (R1CS.pullbackWitness R sz₁ sz₂ hw wit)) := by
-  funext i
-  simp only [arkResidual, R1CS.embedMatrices, R1CS.embedMatrix_mulVec R sz₁ sz₂ hx hw]
-  by_cases hi : i.val < sz₁.m
-  · simp [Fin.rightpad_apply_lt _ _ _ _ hi, arkResidual]
-  · simp [Fin.rightpad_apply_ge _ _ _ _ (not_lt.1 hi)]
-
-/-- Padded witness coordinates are irrelevant to every enlarged matrix-vector product. -/
-theorem embed_mulVec_congr (sz₁ sz₂ : R1CS.Size) (hx : sz₁.n_x ≤ sz₂.n_x)
-    (hw : sz₁.n_w ≤ sz₂.n_w) (stmt : R1CS.Statement R sz₁)
-    (M : ∀ idx, R1CS.OracleStatement R sz₁ idx) (idx : R1CS.MatrixIdx)
-    (wit wit' : R1CS.Witness R sz₂)
-    (h : R1CS.pullbackWitness R sz₁ sz₂ hw wit = R1CS.pullbackWitness R sz₁ sz₂ hw wit') :
-    R1CS.embedMatrices R sz₁ sz₂ M idx *ᵥ R1CS.𝕫 (R1CS.embedStatement R sz₁ sz₂ stmt) wit =
-      R1CS.embedMatrices R sz₁ sz₂ M idx *ᵥ R1CS.𝕫 (R1CS.embedStatement R sz₁ sz₂ stmt) wit' := by
-  simp only [R1CS.embedMatrices, R1CS.embedMatrix_mulVec R sz₁ sz₂ hx hw, h]
 
 end EmbedResidual
 
@@ -149,17 +105,6 @@ variable {sz}
 @[simp] theorem rowIndex_inr_val (hm : p + q ≤ sz.m) (k : Fin q) :
     (rowIndex sz hm (Sum.inr k)).val = p + k.val := by
   simp [rowIndex]
-
-theorem rowIndex_injective (hm : p + q ≤ sz.m) : Function.Injective (rowIndex sz hm) :=
-  fun _ _ h => finSumFinEquiv.injective (Fin.castLE_injective hm h)
-
-theorem exists_rowIndex_iff (hm : p + q ≤ sz.m) (i : Fin sz.m) :
-    (∃ s, rowIndex sz hm s = i) ↔ i.val < p + q := by
-  constructor
-  · rintro ⟨s, rfl⟩
-    exact (finSumFinEquiv s).isLt
-  · intro hi
-    exact ⟨finSumFinEquiv.symm ⟨i.val, hi⟩, Fin.ext (by simp [rowIndex])⟩
 
 @[simp] theorem colIndex_inl_val (hx : p ≤ sz.n_x) (hw : q ≤ sz.n_w) (j : Fin p) :
     (colIndex sz hx hw (Sum.inl j)).val = j.val := by
@@ -207,17 +152,6 @@ theorem z_pad_colIndex (hx : p ≤ sz.n_x) (hw : q ≤ sz.n_w) (v : Fin p → F)
     rw [z_natAdd]
     rfl
 
-/-- Padded public coordinates of the statement are `0`. -/
-theorem z_pad_public_pad (v : Fin p → F) (wit : R1CS.Witness F sz) (c : Fin sz.n)
-    (h1 : p ≤ c.val) (h2 : c.val < sz.n_x) :
-    R1CS.𝕫 (padStatement p q sz v) wit c = 0 := by
-  have hc : c = Fin.cast sz.n_eq_n_x_add_n_w.symm (Fin.castAdd sz.n_w ⟨c.val, h2⟩) :=
-    Fin.ext rfl
-  rw [hc, z_castAdd]
-  have : ¬ (⟨c.val, h2⟩ : Fin sz.n_x).val < (squareSize p q).n_x := by
-    rw [squareSize_n_x]; simpa using h1
-  simp only [padStatement, R1CS.embedStatement, Fin.rightpad_apply_ge _ _ _ _ (not_lt.1 this)]
-
 /-- Entry law: the padded matrix at (`rowIndex s`, `colIndex t`) is the original entry. -/
 theorem padMatrices_rowIndex_colIndex (hm : p + q ≤ sz.m) (hx : p ≤ sz.n_x) (hw : q ≤ sz.n_w)
     (cs : Zook.R1CS F (Fin p) (Fin q)) (idx : R1CS.MatrixIdx) (s t : Fin p ⊕ Fin q) :
@@ -238,12 +172,6 @@ theorem padMatrices_rowIndex_colIndex (hm : p + q ≤ sz.m) (hx : p ≤ sz.n_x) 
       Fin.append_right, Fin.rightpad_apply_lt _ _ _ _ hk]
     convert toArkMatrices_apply cs idx s (Sum.inr k) using 2
     exact Fin.ext (by simp)
-
-/-- Padded rows are zero. -/
-theorem padMatrices_row_eq_zero (cs : Zook.R1CS F (Fin p) (Fin q)) (idx : R1CS.MatrixIdx)
-    (i : Fin sz.m) (hi : p + q ≤ i.val) : padMatrices sz cs idx i = 0 := by
-  have : ¬ i.val < (squareSize p q).m := by simpa using hi
-  simp only [padMatrices, R1CS.embedMatrices, R1CS.embedMatrix, this, ↓reduceDIte]
 
 /-- Columns that hold no original variable (padded public or padded witness columns) are zero, so
 the values a prover puts in padded witness coordinates never enter a product. -/
@@ -294,12 +222,6 @@ theorem padMatrices_mulVec_rowIndex (hm : p + q ≤ sz.m) (hx : p ≤ sz.n_x) (h
   simp only [Function.comp_apply]
   congr 1
   exact finSumFinEquiv.symm_apply_eq.2 (Fin.ext rfl)
-
-theorem padMatrices_mulVec_of_le (hx : p ≤ sz.n_x) (hw : q ≤ sz.n_w)
-    (cs : Zook.R1CS F (Fin p) (Fin q)) (idx : R1CS.MatrixIdx) (v : Fin p → F)
-    (wit : R1CS.Witness F sz) (i : Fin sz.m) (hi : p + q ≤ i.val) :
-    (padMatrices sz cs idx *ᵥ R1CS.𝕫 (padStatement p q sz v) wit) i = 0 := by
-  rw [padMatrices_mulVec hx hw, Fin.rightpad_apply_ge _ _ _ _ hi]
 
 /-- Padded products depend on the enlarged witness only through its unpadded part. -/
 theorem padMatrices_mulVec_congr (hx : p ≤ sz.n_x) (hw : q ≤ sz.n_w)
@@ -356,15 +278,12 @@ abbrev pow2Params (p q : ℕ) : Spartan.PublicParams :=
 /-- Power-of-two ArkLib size: `m = 2^ℓ_m`, `n = 2^ℓ_n`, `n_w = 2^ℓ_w`. -/
 abbrev pow2Size (p q : ℕ) : R1CS.Size := (pow2Params p q).toSizeR1CS
 
-theorem pow2Params_ℓ_m (p q : ℕ) : (pow2Params p q).ℓ_m = Nat.clog 2 (p + q) := rfl
-
 theorem pow2Params_ℓ_w (p q : ℕ) : (pow2Params p q).ℓ_w = Nat.clog 2 (max p q) := by
   simp [pow2Params, Spartan.PublicParams.forSize, squareSize_n_x]
 
 theorem pow2Params_ℓ_n (p q : ℕ) : (pow2Params p q).ℓ_n = Nat.clog 2 (max p q) + 1 := by
   simp [pow2Params, Spartan.PublicParams.forSize, squareSize_n_x]
 
-theorem pow2Size_m (p q : ℕ) : (pow2Size p q).m = 2 ^ (pow2Params p q).ℓ_m := rfl
 theorem pow2Size_n (p q : ℕ) : (pow2Size p q).n = 2 ^ (pow2Params p q).ℓ_n := rfl
 theorem pow2Size_n_w (p q : ℕ) : (pow2Size p q).n_w = 2 ^ (pow2Params p q).ℓ_w := rfl
 
@@ -384,12 +303,6 @@ theorem pow2_hx (p q : ℕ) : p ≤ (pow2Size p q).n_x := by
 /-- Private inputs fit. -/
 theorem pow2_hw (p q : ℕ) : q ≤ (pow2Size p q).n_w :=
   (Spartan.PublicParams.forSize_bounds (squareSize p q)).2.2
-
-/-- No dimension is empty, for any `p q` (including `0`): no admissibility hypothesis needed. -/
-theorem pow2Size_pos (p q : ℕ) :
-    0 < (pow2Size p q).m ∧ 0 < (pow2Size p q).n_x ∧ 0 < (pow2Size p q).n_w := by
-  refine ⟨Nat.two_pow_pos _, ?_, Nat.two_pow_pos _⟩
-  rw [pow2Size_n_x]; exact Nat.two_pow_pos _
 
 /-- Degenerate example: the empty system still gets one row, one public and one witness slot. -/
 example : pow2Size 0 0 = { m := 1, n := 2, n_w := 1 } := by
@@ -413,20 +326,6 @@ def pow2Witness (w : Fin q → F) : R1CS.Witness F (pow2Size p q) :=
 /-- Original witness read from ANY padded witness. -/
 def pow2Unpad (wit : R1CS.Witness F (pow2Size p q)) : Fin q → F :=
   unpadWitness p q (pow2Size p q) (pow2_hw p q) wit
-
-/-- These are exactly ArkLib Spartan's embeddings of the F02 square-to-rectangular encoding. -/
-theorem pow2Statement_eq_spartan (v : Fin p → F) :
-    pow2Statement (q := q) v = Spartan.embedStatement (squareSize p q) (toArkStatement v) := rfl
-
-theorem pow2Matrices_eq_spartan (cs : Zook.R1CS F (Fin p) (Fin q)) :
-    pow2Matrices cs = Spartan.embedMatrices (squareSize p q) (toArkMatrices cs) := rfl
-
-theorem pow2Witness_eq_spartan (w : Fin q → F) :
-    pow2Witness (p := p) w = Spartan.embedWitness (squareSize p q) (toArkWitness w) := rfl
-
-omit [Field F] in
-theorem pow2Unpad_eq_spartan (wit : R1CS.Witness F (pow2Size p q)) :
-    pow2Unpad wit = ofArkWitness (Spartan.pullbackWitness (squareSize p q) wit) := rfl
 
 @[simp] theorem pow2Unpad_pow2Witness (w : Fin q → F) : pow2Unpad (pow2Witness (p := p) w) = w :=
   unpadWitness_padWitness _ _ w

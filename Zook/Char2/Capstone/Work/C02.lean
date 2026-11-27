@@ -66,32 +66,6 @@ end Hamming
 namespace LevelCodeFacts
 variable {F : Type} [Field F] [DecidableEq F] (L : LevelCode F)
 
-/-- the frozen record `Close` as ArkLib's Hamming distance (row alphabet) -/
-theorem close_iff_hammingDist (w : ℕ) (v : Fin w → Fin L.K → F) (y : Fin L.n → Fin w → F) :
-    L.Close w v y ↔ hammingDist (L.encI w v) y ≤ L.rad := by
-  unfold LevelCode.Close
-  rw [disagreeRows_eq_hammingDist]
-
-/-- `JointlyClose` as Hamming distance of the stacked pair (row alphabet `Fin w → F × F`) -/
-theorem jointlyClose_iff_hammingDist (w : ℕ) (u0 u1 : Fin L.n → Fin w → F) :
-    L.JointlyClose w u0 u1 ↔ ∃ v0 v1 : Fin w → Fin L.K → F,
-      hammingDist (fun x c => (L.encI w v0 x c, L.encI w v1 x c)) (fun x c => (u0 x c, u1 x c))
-        ≤ L.rad := by
-  unfold LevelCode.JointlyClose hammingDist
-  refine exists_congr fun v0 => exists_congr fun v1 => ?_
-  have : (Finset.univ.filter fun x => ∃ c, L.encI w v0 x c ≠ u0 x c ∨ L.encI w v1 x c ≠ u1 x c) =
-      Finset.univ.filter fun x => (fun c => (L.encI w v0 x c, L.encI w v1 x c)) ≠
-        (fun c => (u0 x c, u1 x c)) := by
-    ext x
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, ne_eq, funext_iff, not_forall,
-      Prod.ext_iff, not_and_or]
-  rw [this]
-
-omit [DecidableEq F] in
-/-- the interleaved encoder at column `c` is the row encoder -/
-theorem encI_col (w : ℕ) (v : Fin w → Fin L.K → F) (c : Fin w) :
-    (fun x => L.encI w v x c) = L.enc (v c) := rfl
-
 /-! ## 2. U ⇔ distance of the row code exceeds `2·rad` -/
 
 /-- **U ⇔ row-code distance** (one differing column suffices): every interleaving uniquely
@@ -120,20 +94,6 @@ theorem u_of_inj_dist (hinj : L.Inj) (hd : 2 * L.rad < ‖(Set.range L.enc)‖�
   intro a b hab
   exact lt_of_lt_of_le hd
     (Code.pairDist_ge_code_mindist_of_ne ⟨a, rfl⟩ ⟨b, rfl⟩ fun h => hab (hinj h))
-
-/-- conversely, U gives `2·rad < ‖range enc‖₀` whenever the code has two distinct messages -/
-theorem dist_of_u (hU : L.U) (hK : 0 < L.K) : 2 * L.rad < ‖(Set.range L.enc)‖₀ := by
-  rw [u_iff_row] at hU
-  unfold Code.dist
-  have hne : {d | ∃ u ∈ Set.range L.enc, ∃ v ∈ Set.range L.enc, u ≠ v ∧ hammingDist u v ≤ d}.Nonempty := by
-    refine ⟨L.n, L.enc 0, ⟨0, rfl⟩, L.enc (fun _ => 1), ⟨_, rfl⟩, ?_, hammingDist_le_card_fintype.trans
-      (by simp)⟩
-    intro h
-    have := hU 0 (fun _ => 1) (fun h' => by simpa using congrFun h' ⟨0, hK⟩)
-    rw [h, hammingDist_self] at this
-    omega
-  obtain ⟨u, ⟨a, rfl⟩, v, ⟨b, rfl⟩, huv, hle⟩ := Nat.sInf_mem hne
-  exact lt_of_lt_of_le (hU a b fun h => huv (h ▸ rfl)) hle
 
 end LevelCodeFacts
 

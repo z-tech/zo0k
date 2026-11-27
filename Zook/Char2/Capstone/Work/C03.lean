@@ -66,18 +66,6 @@ theorem relRad_coe (L : LevelCode F) :
   push_cast
   rfl
 
-/-- for a level code, `relRad` is the cast of `LevelShape.δ` -/
-theorem relRad_levelCode (C : CodeFam F) (l : LevelShape) :
-    ((relRad (levelCode C l) : ℝ≥0) : ℝ) = ((l.δ : ℚ) : ℝ) := by
-  rw [relRad_coe]
-  rfl
-
-/-- for the aux code `W2`, `relRad` is the cast of `Shape.δ2` -/
-theorem relRad_auxCode (C : CodeFam F) (sh : Shape) :
-    ((relRad (auxCode C sh) : ℝ≥0) : ℝ) = ((sh.δ2 : ℚ) : ℝ) := by
-  rw [relRad_coe]
-  rfl
-
 theorem relRad_pos (L : LevelCode F) (h : 0 < L.rad) : 0 < relRad L := by
   unfold relRad
   have hn : (0 : ℝ≥0) < ((L.n : ℕ) : ℝ≥0) := by exact_mod_cast L.n.pos

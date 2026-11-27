@@ -57,29 +57,12 @@ theorem prob_eq_sum (e : Ω → Bool) :
     prob e = ∑ _ω ∈ Finset.univ.filter (fun ω => e ω = true), (Fintype.card Ω : ℚ)⁻¹ := by
   rw [Finset.sum_const, nsmul_eq_mul, prob_eq_card_div, div_eq_mul_inv]
 
-/-- Finite-sum form over all coins with a `0/1` indicator. -/
-theorem prob_eq_sum_indicator (e : Ω → Bool) :
-    prob e = ∑ ω, (if e ω = true then (Fintype.card Ω : ℚ)⁻¹ else 0) := by
-  rw [prob_eq_sum, Finset.sum_filter]
-
 /-- Denominator positivity on a nonempty coin space. -/
 theorem card_pos_rat [Nonempty Ω] : (0 : ℚ) < Fintype.card Ω := by
   exact_mod_cast Fintype.card_pos
 
 theorem prob_nonneg (e : Ω → Bool) : 0 ≤ prob e :=
   div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)
-
-theorem prob_le_one (e : Ω → Bool) : prob e ≤ 1 := by
-  unfold prob
-  rcases Nat.eq_zero_or_pos (Fintype.card Ω) with h | h
-  · simp [h]
-  · rw [div_le_one (by exact_mod_cast h)]
-    exact_mod_cast (Finset.card_filter_le _ _).trans_eq Finset.card_univ
-
-/-- Degenerate empty coin space: every event has probability `0`. The contract excludes this
-case by requiring `Nonempty` coin spaces. -/
-theorem prob_of_isEmpty [IsEmpty Ω] (e : Ω → Bool) : prob e = 0 := by
-  simp [prob, Fintype.card_eq_zero]
 
 /-- Zero probability iff no coin satisfies the event (no nonemptiness needed). -/
 theorem prob_eq_zero_iff (e : Ω → Bool) : prob e = 0 ↔ ∀ ω, e ω = false := by
@@ -101,12 +84,6 @@ theorem prob_eq_one_iff [Nonempty Ω] (e : Ω → Bool) : prob e = 1 ↔ ∀ ω,
   rw [div_eq_one_iff_eq (ne_of_gt card_pos_rat), Nat.cast_inj, ← Finset.card_univ,
     Finset.card_filter_eq_iff]
   simp
-
-/-- Counting form of an upper bound on a nonempty coin space. -/
-theorem prob_le_iff_card_le [Nonempty Ω] (e : Ω → Bool) (q : ℚ) :
-    prob e ≤ q ↔
-      ((Finset.univ.filter fun ω => e ω = true).card : ℚ) ≤ q * Fintype.card Ω := by
-  rw [prob_eq_card_div, div_le_iff₀ card_pos_rat]
 
 end Contract
 
@@ -137,34 +114,10 @@ theorem condProb_eq_zero_of_forall_false (e c : Ω → Bool) (h : ∀ ω, c ω =
     condProb e c = 0 :=
   condProb_eq_zero_of_prob_eq_zero e c ((prob_eq_zero_iff c).2 h)
 
-theorem condProb_nonneg (e c : Ω → Bool) : 0 ≤ condProb e c :=
-  div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)
-
-theorem condProb_le_one (e c : Ω → Bool) : condProb e c ≤ 1 := by
-  unfold condProb
-  rcases Nat.eq_zero_or_pos (Finset.univ.filter fun ω => c ω = true).card with h | h
-  · simp [h]
-  · rw [div_le_one (by exact_mod_cast h)]
-    exact_mod_cast Finset.card_le_card (Finset.monotone_filter_right _
-      (fun ω _ hω => by simp only [Bool.and_eq_true] at hω; exact hω.2))
-
-/-- Conditioning on the sure event gives the unconditional probability. -/
-theorem condProb_true (e : Ω → Bool) : condProb e (fun _ => true) = prob e := by
-  simp [condProb, prob]
-
 /-- Upper-bound transfer for a condition of positive mass. -/
 theorem condProb_le_iff_of_prob_pos (e c : Ω → Bool) (hc : 0 < prob c) (q : ℚ) :
     condProb e c ≤ q ↔ prob (fun ω => e ω && c ω) ≤ q * prob c := by
   rw [condProb_eq_prob_div, div_le_iff₀ hc]
-
-/-- Upper-bound transfer with the zero-mass case kept explicit: a nonnegative bound on
-`Pr[e ∧ c] ≤ q · Pr[c]` bounds the conditional probability in every case. -/
-theorem condProb_le_of_prob_and_le (e c : Ω → Bool) {q : ℚ} (hq : 0 ≤ q)
-    (h : prob (fun ω => e ω && c ω) ≤ q * prob c) : condProb e c ≤ q := by
-  rcases (prob_nonneg c).eq_or_lt with h0 | hpos
-  · rw [condProb_eq_zero_of_prob_eq_zero e c h0.symm]
-    exact hq
-  · exact (condProb_le_iff_of_prob_pos e c hpos q).2 h
 
 end Conditional
 
@@ -189,11 +142,6 @@ theorem prob_eq_seedProb (e : Ω → Bool) :
     prob e = LinearCodes.seedProb (fun ω => e ω = true) := by
   rw [seedProb_eq_prob]
   simp
-
-/-- Inequality transfer from a z-lean `seedProb` bound to the contract. -/
-theorem prob_le_of_seedProb_le (e : Ω → Bool) {q : ℚ}
-    (h : LinearCodes.seedProb (fun ω => e ω = true) ≤ q) : prob e ≤ q := by
-  rwa [prob_eq_seedProb]
 
 end SeedProb
 
@@ -230,25 +178,6 @@ theorem prEvent_uniformSample_eq_ofReal_seedProb (p : Ω → Prop) :
     Pr{let ω ← $ᵗ Ω}[p ω] = ENNReal.ofReal ((LinearCodes.seedProb p : ℚ) : ℝ) := by
   rw [@prEvent_uniformSample_eq_ofReal_prob_decide _ _ _ p (Classical.decPred p),
     @seedProb_eq_prob _ _ p (Classical.decPred p)]
-
-/-- The contract probability is the real part of the VCVio probability. -/
-theorem prob_cast_eq_toReal (e : Ω → Bool) :
-    ((prob e : ℚ) : ℝ) = (Pr{let ω ← $ᵗ Ω}[e ω = true]).toReal := by
-  rw [prEvent_uniformSample_eq_ofReal_prob, ENNReal.toReal_ofReal]
-  exact_mod_cast prob_nonneg e
-
-/-- Exact inequality transfer for a nonnegative rational bound. -/
-theorem prEvent_le_ofReal_iff_prob_le (e : Ω → Bool) {q : ℚ} (hq : 0 ≤ q) :
-    Pr{let ω ← $ᵗ Ω}[e ω = true] ≤ ENNReal.ofReal (q : ℝ) ↔ prob e ≤ q := by
-  rw [prEvent_uniformSample_eq_ofReal_prob, ENNReal.ofReal_le_ofReal_iff (by exact_mod_cast hq)]
-  exact Rat.cast_le
-
-/-- Exact inequality transfer for an `ℝ≥0` error (ArkLib's error type). The conclusion keeps the
-contract probability rational and compares its real cast with the real error. -/
-theorem prEvent_le_coe_iff_prob_le (e : Ω → Bool) (ε : ℝ≥0) :
-    Pr{let ω ← $ᵗ Ω}[e ω = true] ≤ (ε : ℝ≥0∞) ↔ ((prob e : ℚ) : ℝ) ≤ ε := by
-  rw [prEvent_uniformSample_eq_ofReal_prob, ← ENNReal.ofReal_coe_nnreal,
-    ENNReal.ofReal_le_ofReal_iff ε.coe_nonneg]
 
 /-- `ℝ≥0` inequality transfer for an arbitrary `Prop` event, through z-lean `seedProb`. -/
 theorem prEvent_le_coe_iff_seedProb_le (p : Ω → Prop) (ε : ℝ≥0) :

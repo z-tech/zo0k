@@ -165,14 +165,6 @@ theorem target_named (P : Params F p q) (idx : SparseIndex F p q) (mode : G4Mode
       (P05.zookLedger P mode) :=
   target P idx _
 
-/-- the unfolded contract form (`IOPContract.IOP.Complete`, completeness error `0`) for the named
-model -/
-theorem complete_zookModel (P : Params F p q) (idx : SparseIndex F p q) (mode : G4Mode)
-    (x : Fin p → F) (w : Fin q → F) (hsat : idx.denote.Sat x w) :
-    prob (fun cρ : Coins F p q P.shape × Chals F p q P.shape =>
-        (P05.zookIOP P idx).decision x ((P05.zookIOP P idx).honest x w cρ.1 cρ.2) cρ.2) = 1 :=
-  completeness_zookModel P idx mode x w hsat
-
 end Main
 
 /-! ## 4. The GF(2^128) instance -/

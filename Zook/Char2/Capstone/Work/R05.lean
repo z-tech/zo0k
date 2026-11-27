@@ -58,13 +58,6 @@ variable {F : Type} [Field F] [CharP F 2]
 
 private theorem two_zero' : (2 : F) = 0 := CharTwo.two_eq_zero
 
-/-- the verifier's step IS the reconstructed polynomial (definitional) -/
-theorem frontStep_eq_frontHat (run : F) (msg : FrontMsg F) (Y : F) :
-    frontStep run msg Y = R05.frontHat run msg Y := rfl
-
-theorem foldStep_eq_foldHat (run : F) (msg : FoldMsg F) (Y : F) :
-    foldStep run msg Y = R05.foldHat run msg Y := rfl
-
 /-- every compressed front message reconstructs a cubic with endpoint sum `run` -/
 theorem frontHat_endpoints (run : F) (msg : FrontMsg F) :
     R05.frontHat run msg 0 + R05.frontHat run msg 1 = run := by
@@ -82,22 +75,6 @@ theorem frontStep_endpoints (run : F) (msg : FrontMsg F) :
 
 theorem foldStep_endpoints (run : F) (msg : FoldMsg F) :
     foldStep run msg 0 + foldStep run msg 1 = run := foldHat_endpoints run msg
-
-/-- zero challenge: the reconstructed value is the transmitted constant coefficient -/
-theorem frontStep_zero (run : F) (msg : FrontMsg F) : frontStep run msg 0 = msg.1 := by
-  simp [frontStep]
-
-theorem foldStep_zero (run : F) (msg : FoldMsg F) : foldStep run msg 0 = msg.1 := by
-  simp [foldStep]
-
-/-- one challenge: the reconstructed value is `run + c0` -/
-theorem frontStep_one (run : F) (msg : FrontMsg F) : frontStep run msg 1 = run + msg.1 := by
-  simp only [frontStep]
-  linear_combination (msg.2.1 + msg.2.2) * (two_zero' (F := F))
-
-theorem foldStep_one (run : F) (msg : FoldMsg F) : foldStep run msg 1 = run + msg.1 := by
-  simp only [foldStep]
-  linear_combination msg.2 * (two_zero' (F := F))
 
 /-- explicit coefficient formula: if `(c0, c2, c3)` were sent and `run = h(0) + h(1)` for
 `h = Σ c_e Y^e`, the verifier's value at ANY challenge is `h(Y)` (`c1` recovered as
@@ -333,11 +310,5 @@ theorem target_zmod2 : R05.Target (F := ZMod 2) := target
 /-! ## 4. Documented controls: the bijections fail over GF(2) -/
 
 private theorem zmod2_small : ¬ ∃ a : ZMod 2, a ≠ 0 ∧ a ≠ 1 := by decide
-
-theorem not_frontBij_zmod2 : ¬ R05.frontBij (F := ZMod 2) := fun h =>
-  zmod2_small (frontBij_iff.1 h)
-
-theorem not_foldBij_zmod2 : ¬ R05.foldBij (F := ZMod 2) := fun h =>
-  zmod2_small (foldBij_iff.1 h)
 
 end Zook.Char2.Capstone.R05

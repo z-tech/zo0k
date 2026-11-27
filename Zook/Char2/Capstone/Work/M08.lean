@@ -80,16 +80,6 @@ theorem zeroKnowledgeWith_zero_iff (π : IOP Stmt Wit Sym len Rand Coins) [Finty
   · intro h x w hR test
     rw [h x w hR test, sub_self, abs_zero]
 
-/-- **The contract's `IOP.ZeroKnowledge` from a given simulator.** A finite NONEMPTY simulator coin
-type `C` and a simulator `S` meeting the frozen `ZeroKnowledgeWith` body at error `ζ` witness the
-contract's existential (Def. 23.1.8). -/
-theorem zeroKnowledge_of_with (π : IOP Stmt Wit Sym len Rand Coins) [Fintype Coins]
-    [Nonempty Coins] [∀ j, Fintype (Rand j)] [∀ j, Nonempty (Rand j)] (R : Stmt → Wit → Prop)
-    (ζ : Stmt → ℚ) (C : Type) [Fintype C] [Nonempty C]
-    (S : Stmt → C → View Stmt Sym len Rand π.rounds) (h : ZeroKnowledgeWith π R ζ C S) :
-    π.ZeroKnowledge R ζ :=
-  ⟨C, inferInstance, inferInstance, S, h⟩
-
 end GenericIOP
 
 section GenericModel
@@ -112,11 +102,6 @@ end GenericModel
 
 section FromM07
 variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q : ℕ}
-
-/-- the frozen model's privacy error is identically `0` (frozen `mkModel`, `privacyBudget = 0`) -/
-theorem mkModel_privacyError (P : Params F p q) (idx : SparseIndex F p q)
-    (prover : ProverFn F p q P.shape) (verifier : QueryFn F p q P.shape) (κ : Ledger F p)
-    (x : Fin p → F) : (mkModel P idx prover verifier κ).bounds.privacyError x = 0 := rfl
 
 /-- **`privacyWithFor` at the frozen model IS exact law equality** (error `0`): for any slots, the
 named-simulator ZK predicate of `mkModel P idx prover verifier κ` holds iff, for every satisfying

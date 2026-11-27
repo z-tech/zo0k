@@ -64,14 +64,6 @@ theorem bit_coordinate_boolean (v w : Fin 2 → F) (h : (exSys F).Sat v w) :
     w 0 = 0 ∨ w 0 = 1 :=
   (bit_iff _).1 ((exSys_sat_iff v w).1 h).1
 
-/-- Non-Boolean value `g` (`g ≠ 0, 1`) in the bit slot is rejected. -/
-theorem nonbit_in_bit_slot_rejected (g x : F) (hg0 : g ≠ 0) (hg1 : g ≠ 1) (y : F) :
-    ¬ (exSys F).Sat (withOne (fun _ : Fin 1 => x)) ![g, y] := by
-  intro h
-  have := bit_coordinate_boolean _ _ h
-  simp at this
-  tauto
-
 /-- The free coordinate `y` is unrestricted: EVERY field element (Boolean or not) is accepted,
 paired with the bound public value `x = y` and a bit `b ∈ {0,1}`. -/
 theorem free_coordinate_arbitrary (y : F) (b : F) (hb : b = 0 ∨ b = 1) :
@@ -93,11 +85,6 @@ theorem public_binding (x x' b y : F) (hne : x' ≠ x)
 theorem unpinned_loses_binding (x : F) :
     (exSys F).Sat ![0, x] ![0, 0] := by
   rw [exSys_sat_iff]; simp
-
-/-- The affine reading of the example (F03): `b*b = b` and `x = y` as affine constraints. -/
-theorem exSys_affine_sat_iff (x : F) (w : Fin 2 → F) :
-    (AffineR1CS.ofR1CS (exSys F)).Sat (fun _ : Fin 1 => x) w ↔ (w 0 = 0 ∨ w 0 = 1) ∧ w 1 = x := by
-  rw [← sat_withOne_iff, exSys_sat_withOne_iff]
 
 end Generic
 

@@ -72,16 +72,6 @@ open Zook.Char2.Capstone.I01.FiberConditioning
 
 variable {F : Type*} [Field F]
 
-/-- Two DISTINCT polynomials of `natDegree ≤ d` agree on at most `d` points of `F` (zero
-included); any event forcing agreement has at most `d` elements. -/
-theorem card_agree_le [Fintype F] (p q : F[X]) (d : ℕ) (hp : p.natDegree ≤ d)
-    (hq : q.natDegree ≤ d) (hne : p ≠ q) (event : F → Prop) [DecidablePred event]
-    (hagree : ∀ Y, event Y → p.eval Y = q.eval Y) :
-    (univ.filter event).card ≤ d :=
-  (card_fiber_le_natDegree id Function.injective_id (p - q) (sub_ne_zero.mpr hne) event
-    fun Y hY => by simp only [id, eval_sub, hagree Y hY, sub_self]).trans
-    ((natDegree_sub_le p q).trans (max_le hp hq))
-
 /-- **Difference polynomial of two round functions.** If `h`, `g : F → F` are evaluations of
 polynomials of `natDegree ≤ d`, there is ONE polynomial `D` of `natDegree ≤ d` with
 `D(Y) = h(Y) − g(Y)` for every `Y`, and `D ≠ 0` as soon as the endpoint sums differ. -/
@@ -108,33 +98,6 @@ theorem card_agree_le_of_endpoints [Fintype F] (h g : F → F) (d : ℕ)
   obtain ⟨D, hD, hDe, hDne⟩ := diff_poly h g d hh hg
   exact (card_fiber_le_natDegree id Function.injective_id D (hDne hsum) event
     fun Y hY => by simp only [id, hDe, hagree Y hY, sub_self]).trans hD
-
-/-- Ratio form of `card_agree_le_of_endpoints` (uniform challenge on all of `F`). -/
-theorem ratio_agree_le_of_endpoints [Fintype F] (h g : F → F) (d : ℕ)
-    (hh : ∃ p : F[X], p.natDegree ≤ d ∧ ∀ Y, h Y = p.eval Y)
-    (hg : ∃ q : F[X], q.natDegree ≤ d ∧ ∀ Y, g Y = q.eval Y)
-    (hsum : h 0 + h 1 ≠ g 0 + g 1) (event : F → Prop) [DecidablePred event]
-    (hagree : ∀ Y, event Y → h Y = g Y) :
-    ((univ.filter event).card : ℚ) / Fintype.card F ≤ (d : ℚ) / Fintype.card F :=
-  div_le_div_of_nonneg_right
-    (by exact_mod_cast card_agree_le_of_endpoints h g d hh hg hsum event hagree)
-    (Nat.cast_nonneg _)
-
-/-- **Conditional round agreement** on the uniform product `P × F`. The two round functions
-`h p`, `g p` are fixed by the prior coins `p` (never by the fresh challenge); the condition
-depends on `p` only; the bad event may adapt to the challenge but forces agreement. -/
-theorem condRatio_agree_le_of_endpoints [Fintype F] {P : Type*} [Fintype P] (h g : P → F → F)
-    (d : ℕ) (cond : P → Prop) [DecidablePred cond] (bad : P → F → Prop)
-    [∀ p Y, Decidable (bad p Y)]
-    (hh : ∀ p, cond p → ∃ q : F[X], q.natDegree ≤ d ∧ ∀ Y, h p Y = q.eval Y)
-    (hg : ∀ p, cond p → ∃ q : F[X], q.natDegree ≤ d ∧ ∀ Y, g p Y = q.eval Y)
-    (hsum : ∀ p, cond p → h p 0 + h p 1 ≠ g p 0 + g p 1)
-    (hagree : ∀ p Y, cond p → bad p Y → h p Y = g p Y) :
-    ((univ.filter fun z : P × F => bad z.1 z.2 ∧ cond z.1).card : ℚ) /
-      (univ.filter fun z : P × F => cond z.1).card ≤ (d : ℚ) / Fintype.card F :=
-  condRatio_le_of_fiber_card cond bad d fun p hp =>
-    card_agree_le_of_endpoints (h p) (g p) d (hh p hp) (hg p hp) (hsum p hp) (bad p)
-      fun Y hY => hagree p Y hp hY
 
 /-- **Line with nonzero slope.** `ε ↦ ε·a + b` with `a ≠ 0` takes the value `c` at most once;
 any event forcing that equation has at most one element (the root of `C a * X + C (b − c)`). -/
@@ -413,18 +376,6 @@ theorem foldRoot_holds [Fintype F] [DecidableEq F] (μ j r K : ℕ) :
   intro hμ v k M θs c' run msg hlen hne
   exact card_fold_le μ j r K hμ v k M θs hlen c' run msg hne _ fun _ h => h
 
-/-- probability form of the fold close case: `≤ 2/|F|`, `θ` uniform on all of `F` -/
-theorem prob_foldRoot_le [Fintype F] [DecidableEq F] (μ j r K : ℕ) (hμ : j + 1 + r = μ)
-    (v k : Fin (2 ^ (r + 1)) → Fin K → F) (M : Fin (2 * μ) → F) (θs : List F)
-    (hlen : θs.length = j) (c' run : F) (msg : FoldMsg F)
-    (hne : PS μ j (r + 1) K v k M θs c' ≠ run) :
-    prob (fun θ : F => decide (PS μ (j + 1) r K (foldCols θ v) (foldCols θ k) M (θs ++ [θ]) c' =
-      foldStep run msg θ)) ≤ 2 / (Fintype.card F : ℚ) := by
-  have h := prob_le_of_card (fun θ : F => decide (PS μ (j + 1) r K (foldCols θ v) (foldCols θ k) M
-      (θs ++ [θ]) c' = foldStep run msg θ)) 2
-    (card_fold_le μ j r K hμ v k M θs hlen c' run msg hne _ fun _ h => of_decide_eq_true h)
-  simpa using h
-
 end Fold
 
 /-! ### The frozen closure -/
@@ -448,74 +399,6 @@ type; the condition depends on `(t, e)`; the event may adapt to the challenge bu
 section Conditional
 variable {F : Type} [Field F] [Fintype F]
 variable {T E Prefix : Type} [Fintype T] [Fintype E]
-
-/-- **ε round, conditional form**: `Pr[event | cond] ≤ 1/|F|`. -/
-theorem condProb_eps_le (ℓ : ℕ) (history : T → Prefix) (τOf αOf : Prefix → E → Fin ℓ → F)
-    (azOf bzOf czOf : Prefix → E → (Fin ℓ → Fin 2) → F) (MOf : Prefix → E → Fin (3 * ℓ + 1) → F)
-    (μtOf : Prefix → E → F) (cond : T → E → Bool) (event : T → F → E → Bool)
-    (hres : ∀ t e, cond t e = true →
-      mleEval (fun b => azOf (history t) e b * bzOf (history t) e b + czOf (history t) e b)
-        (τOf (history t) e) ≠ 0)
-    (hroot : ∀ t ε e, cond t e = true → event t ε e = true →
-      frontSumAfter (Qfront ℓ ε (τOf (history t) e) (azOf (history t) e) (bzOf (history t) e)
-        (czOf (history t) e) (MOf (history t) e)) (αOf (history t) e) 0 = μtOf (history t) e) :
-    condProb (Ω := T × F × E) (fun ω => event ω.1 ω.2.1 ω.2.2) (fun ω => cond ω.1 ω.2.2) ≤
-      1 / (Fintype.card F : ℚ) := by
-  have h := condProb_triple_fresh_field_polynomial_le history
-    (fun pre e => epsPoly ℓ (τOf pre e) (αOf pre e) (azOf pre e) (bzOf pre e) (czOf pre e)
-      (MOf pre e) (μtOf pre e)) cond event 1
-    (fun t e hc => epsPoly_ne_zero _ _ _ _ _ _ _ _ (hres t e hc))
-    (fun t e _ => epsPoly_natDegree_le _ _ _ _ _ _ _ _)
-    (fun t ε e hc hev => by rw [epsPoly_eval, hroot t ε e hc hev, sub_self])
-  simpa using h
-
-/-- **α_j round, conditional form** (characteristic two): `Pr[event | cond] ≤ 3/|F|`. -/
-theorem condProb_alpha_le [CharP F 2] (ℓ : ℕ) (j : Fin ℓ) (history : T → Prefix)
-    (εOf : Prefix → E → F) (τOf αOf : Prefix → E → Fin ℓ → F)
-    (azOf bzOf czOf : Prefix → E → (Fin ℓ → Fin 2) → F) (MOf : Prefix → E → Fin (3 * ℓ + 1) → F)
-    (runOf : Prefix → E → F) (msgOf : Prefix → E → FrontMsg F)
-    (cond : T → E → Bool) (event : T → F → E → Bool)
-    (hne : ∀ t e, cond t e = true →
-      frontSumAfter (Qfront ℓ (εOf (history t) e) (τOf (history t) e) (azOf (history t) e)
-        (bzOf (history t) e) (czOf (history t) e) (MOf (history t) e)) (αOf (history t) e) j.val ≠
-          runOf (history t) e)
-    (hagree : ∀ t Y e, cond t e = true → event t Y e = true →
-      frontSumAfter (Qfront ℓ (εOf (history t) e) (τOf (history t) e) (azOf (history t) e)
-        (bzOf (history t) e) (czOf (history t) e) (MOf (history t) e))
-          (Function.update (αOf (history t) e) j Y) (j.val + 1) =
-        frontStep (runOf (history t) e) (msgOf (history t) e) Y) :
-    condProb (Ω := T × F × E) (fun ω => event ω.1 ω.2.1 ω.2.2) (fun ω => cond ω.1 ω.2.2) ≤
-      3 / (Fintype.card F : ℚ) := by
-  have h := condProb_triple_fresh_field_polynomial_le history
-    (fun pre e => alphaPoly ℓ j (εOf pre e) (τOf pre e) (azOf pre e) (bzOf pre e) (czOf pre e)
-      (MOf pre e) (αOf pre e) (runOf pre e) (msgOf pre e)) cond event 3
-    (fun t e hc => alphaPoly_ne_zero _ _ _ _ _ _ _ _ _ _ _ (hne t e hc))
-    (fun t e _ => alphaPoly_natDegree_le _ _ _ _ _ _ _ _ _ _ _)
-    (fun t Y e hc hev => by rw [alphaPoly_eval, hagree t Y e hc hev, sub_self])
-  simpa using h
-
-/-- **Fold close case, conditional form** (characteristic two): `Pr[event | cond] ≤ 2/|F|`. -/
-theorem condProb_foldRoot_le [CharP F 2] (μ j r K : ℕ) (hμ : j + 1 + r = μ) (history : T → Prefix)
-    (vOf kOf : Prefix → E → Fin (2 ^ (r + 1)) → Fin K → F) (MOf : Prefix → E → Fin (2 * μ) → F)
-    (θsOf : Prefix → E → List F) (hlen : ∀ pre e, (θsOf pre e).length = j)
-    (c'Of runOf : Prefix → E → F) (msgOf : Prefix → E → FoldMsg F)
-    (cond : T → E → Bool) (event : T → F → E → Bool)
-    (hne : ∀ t e, cond t e = true →
-      PS μ j (r + 1) K (vOf (history t) e) (kOf (history t) e) (MOf (history t) e)
-        (θsOf (history t) e) (c'Of (history t) e) ≠ runOf (history t) e)
-    (hagree : ∀ t θ e, cond t e = true → event t θ e = true →
-      PS μ (j + 1) r K (foldCols θ (vOf (history t) e)) (foldCols θ (kOf (history t) e))
-        (MOf (history t) e) (θsOf (history t) e ++ [θ]) (c'Of (history t) e) =
-        foldStep (runOf (history t) e) (msgOf (history t) e) θ) :
-    condProb (Ω := T × F × E) (fun ω => event ω.1 ω.2.1 ω.2.2) (fun ω => cond ω.1 ω.2.2) ≤
-      2 / (Fintype.card F : ℚ) := by
-  have h := condProb_triple_fresh_field_polynomial_le history
-    (fun pre e => foldPoly μ j r K hμ (vOf pre e) (kOf pre e) (MOf pre e) (θsOf pre e)
-      (hlen pre e) (c'Of pre e) (runOf pre e) (msgOf pre e)) cond event 2
-    (fun t e hc => foldPoly_ne_zero _ _ _ _ _ _ _ _ _ _ _ _ _ (hne t e hc))
-    (fun t e _ => foldPoly_natDegree_le _ _ _ _ _ _ _ _ _ _ _ _ _)
-    (fun t θ e hc hev => by rw [foldPoly_eval, hagree t θ e hc hev, sub_self])
-  simpa using h
 
 end Conditional
 

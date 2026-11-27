@@ -321,14 +321,7 @@ theorem mkLevelOut_ok {lam μ B C : ℕ} {nsize : Option ℕ} {L : LevelShape}
 
 theorem pick_ok {r fb : Out LevelShape} {L : LevelShape} (h : pick r fb = .ok L) :
     (r = .ok L ∧ L.κ ≤ L.body) ∨ fb = .ok L := by
-  cases r with
-  | ok L' =>
-    simp only [pick] at h
-    split_ifs at h with hk
-    · cases h; exact Or.inl ⟨rfl, hk⟩
-    · exact Or.inr h
-  | no => exact Or.inr h
-  | abort => simp [pick] at h
+  aesop (add simp [pick])
 
 /-- an accepted switch level: a candidate `μ_s`, exact body reshape `m_s B_s = B_{s−1}`, carried
 `C_s = ⌈(K_{s−1} − B_{s−1})/m_s⌉`, `κ_s ≤ B_s`, rate ≤ 1/4 domain, and the stop facts -/
@@ -473,33 +466,15 @@ theorem gridAll : ∀ k, 6 ≤ k → k ≤ 24 → ∀ i < 29,
   interval_cases k <;> decide +kernel
 
 theorem verdict_false {lam p q : ℕ} (h : verdict lam p q = some false) : genAt lam p q = .no := by
-  unfold verdict at h
-  rcases hg : genAt lam p q with sh | _ | _
-  · rw [hg] at h
-    by_cases hA : RS.RSAdmissible p q sh <;> simp [hA] at h
-  · rfl
-  · rw [hg] at h
-    simp at h
+  aesop (add simp [verdict, G06R2.RS.RSAdmissible])
 
 theorem verdict_true {lam p q : ℕ} (h : verdict lam p q = some true) :
     ∃ sh, genAt lam p q = .ok sh ∧ RS.RSAdmissible p q sh := by
-  unfold verdict at h
-  rcases hg : genAt lam p q with sh | _ | _
-  · rw [hg] at h
-    by_cases hA : RS.RSAdmissible p q sh
-    · exact ⟨sh, rfl, hA⟩
-    · simp [hA] at h
-  · rw [hg] at h
-    simp at h
-  · rw [hg] at h
-    simp at h
+  aesop (add simp [verdict, G06R2.RS.RSAdmissible])
 
 theorem verdict_ne_abort {lam p q : ℕ} {b : Bool} (h : verdict lam p q = some b) :
     genAt lam p q ≠ .abort := by
-  intro hg
-  unfold verdict at h
-  rw [hg] at h
-  simp at h
+  aesop (add simp [verdict])
 
 /-- the generator never aborts on the grid (no fuel artefact anywhere) -/
 theorem noAbort {k : ℕ} (h6 : 6 ≤ k) (h24 : k ≤ 24) :
@@ -566,10 +541,7 @@ def admissibleNAll (rule : ℕ → ℕ → Shape) : Prop :=
 /-- `admissibleNAll` is the FROZEN `RS.admissibleN` with `exps := allExps` -/
 theorem admissibleNAll_iff (rule : ℕ → ℕ → Shape) :
     admissibleNAll rule ↔ RS.admissibleN rule allExps := by
-  unfold admissibleNAll RS.admissibleN
-  refine forall_congr' fun k => imp_congr_right fun _ => imp_congr_right fun h24 => ?_
-  rw [mem_allExps]
-  exact iff_congr Iff.rfl ⟨fun h => ⟨h, h24⟩, fun h => h.1⟩
+  aesop (add simp [admissibleNAll, mem_allExps, G06R2.RS.admissibleN])
 
 /-- **`admissibleNAll` for the SPEC v3.4 rule** -/
 theorem admissibleNAll_allRule : admissibleNAll allRule := by

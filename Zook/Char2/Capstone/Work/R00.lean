@@ -1,3 +1,4 @@
+import Upstreaming.Folding
 import Zook.Char2.Capstone.TargetsRev2
 
 /-!
@@ -60,8 +61,8 @@ namespace Zook.Char2.Capstone.R00
 section Adapters
 variable {F : Type}
 
-/-- total cell reader on a string of statically unknown length (`0` outside) -/
-def cellD [Zero F] {L : ℕ} (s : Fin L → F) (i : ℕ) : F := if h : i < L then s ⟨i, h⟩ else 0
+/- total cell reader on a string of statically unknown length (`0` outside) -/
+export Upstreaming.Folding (cellD)
 
 /-- `τ` fitted to the statically known `ℓ` (zero-extended; identity when the lengths agree) -/
 def fitTau [Zero F] (ℓ : ℕ) : Option (Σ ℓ' : ℕ, Fin ℓ' → F) → Fin ℓ → F
@@ -82,26 +83,11 @@ theorem fitTau_self [Zero F] (ℓ : ℕ) (c : Fin ℓ → F) : fitTau ℓ (some 
 
 theorem fitSwitch_self [Zero F] (t : ℕ) (n : ℕ+) (Q : QueryTuple t n) (ζ : Fin t → F) :
     fitSwitch t n (some ⟨t, n, Q, ζ⟩) = (Q, ζ) := by
-  simp only [fitSwitch, Prod.mk.injEq]
-  constructor
-  · funext u
-    simp [u.isLt, (Q _).isLt]
-  · funext u; simp [u.isLt]
+  aesop (add simp [fitSwitch, Prod.mk.injEq, Zook.Char2.Bsm2.QueryTuple])
 
 variable [Field F]
 
-/-- one top-bit fold of ℕ-indexed columns, `half` columns after the fold (`foldOnce` pattern) -/
-def foldN {W : Type} [Add W] [SMul F W] (θ : F) (half : ℕ) (g : ℕ → W) : ℕ → W :=
-  fun c => g c + θ • (g c + g (c + half))
-
-/-- `j` folds of a stage with `μ` column bits; `θ i` is `θ_i` (`1 ≤ i ≤ j`) -/
-def foldsN {W : Type} [Add W] [SMul F W] (μ : ℕ) (θ : ℕ → F) : ℕ → (ℕ → W) → ℕ → W
-  | 0, g => g
-  | j + 1, g => foldN (θ (j + 1)) (2 ^ (μ - (j + 1))) (foldsN μ θ j g)
-
-/-- a typed `m × K` matrix as ℕ-indexed data (zero outside) -/
-def natOf2 {m K : ℕ} (k : Fin m → Fin K → F) : ℕ → ℕ → F :=
-  fun c i => if h : c < m ∧ i < K then k ⟨c, h.1⟩ ⟨i, h.2⟩ else 0
+export Upstreaming.Folding (foldN foldsN natOf2)
 
 theorem natOf2_restrict {m K : ℕ} (k : Fin m → Fin K → F) :
     (fun (c : Fin m) (i : Fin K) => natOf2 k c.val i.val) = k := by
@@ -739,13 +725,7 @@ omit [Fintype F] [DecidableEq F] in
 /-- `frontSumAfter G α j` reads only `α_{<j}` (the round-`j` claim is prefix-fixed) -/
 theorem frontSumAfter_congr {ℓ : ℕ} (G : (Fin ℓ → F) → F) (α α' : Fin ℓ → F) (j : ℕ)
     (h : ∀ i : Fin ℓ, i.val < j → α i = α' i) : frontSumAfter G α j = frontSumAfter G α' j := by
-  unfold frontSumAfter
-  refine Finset.sum_congr rfl fun b _ => ?_
-  split_ifs with hb
-  · congr 1; funext i; split_ifs with hi
-    · exact h i hi
-    · rfl
-  · rfl
+  aesop (add simp [frontSumAfter])
 
 omit [Fintype F] [DecidableEq F] in
 /-- the `j = ℓ` endpoint: `Σ_{b ∈ {0,1}^0} G(α, b) = G(α)` (the λ row's premise form) -/

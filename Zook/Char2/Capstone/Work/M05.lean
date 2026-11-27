@@ -1,3 +1,4 @@
+import Upstreaming.CodeSampling
 import Zook.Char2.Capstone.Work.M04
 import Zook.Char2.Capstone.Work.C08
 
@@ -116,29 +117,16 @@ theorem canon_zero (ρ : Chals F p q sh) : M02.canon ρ (0 : SimCoins F (ell p q
 (`y ↦ (canon y, y − canon y)` is a bijection onto `CanonSim ρ × ker canon`). -/
 theorem canon_law (ρ : Chals F p q sh) (ev : CanonSim ρ → Bool) :
     prob (fun y : SimCoins F (ell p q) sh => ev ⟨M02.canon ρ y, M02.canon_idem ρ y⟩) = prob ev := by
-  have hT : ∀ y : SimCoins F (ell p q) sh, M02.canon ρ (y - M02.canon ρ y) = 0 := fun y => by
-    rw [canon_sub, M02.canon_idem, sub_self]
-  have : Nonempty (CanonKer ρ) := ⟨⟨0, canon_zero ρ⟩⟩
-  let Ψ : SimCoins F (ell p q) sh → CanonSim ρ × CanonKer ρ :=
-    fun y => (⟨M02.canon ρ y, M02.canon_idem ρ y⟩, ⟨y - M02.canon ρ y, hT y⟩)
-  let Θ : CanonSim ρ × CanonKer ρ → SimCoins F (ell p q) sh :=
-    fun z => z.1.1 + z.2.1
-  have hΨ : Function.Injective Ψ := by
-    intro y y' h
-    simp only [Ψ, Prod.mk.injEq, Subtype.mk.injEq] at h
-    obtain ⟨h1, h2⟩ := h
-    rw [h1] at h2
-    exact sub_left_inj.mp h2
-  have hΘ : Function.Injective Θ := by
-    rintro ⟨⟨z, hz⟩, ⟨d, hd⟩⟩ ⟨⟨z', hz'⟩, ⟨d', hd'⟩⟩ h
-    simp only [Θ] at h
-    have hc := congrArg (M02.canon ρ) h
-    rw [canon_add, canon_add, hz, hz', hd, hd', add_zero, add_zero] at hc
-    subst hc
-    have hdd : d = d' := add_left_cancel h
-    subst hdd
-    rfl
-  exact law_of_split Ψ hΨ Θ hΘ ev
+  let e : SimCoins F (ell p q) sh ≃ CanonSim ρ × CanonKer ρ := {
+    toFun y := (⟨M02.canon ρ y, M02.canon_idem ρ y⟩,
+      ⟨y - M02.canon ρ y, by rw [canon_sub, M02.canon_idem, sub_self]⟩)
+    invFun z := z.1.1 + z.2.1
+    left_inv y := by dsimp only; rw [add_comm, sub_add_cancel]
+    right_inv := by
+      rintro ⟨⟨z, hz⟩, ⟨d, hd⟩⟩
+      apply Prod.ext <;> apply Subtype.ext <;> simp [canon_add, hz, hd] }
+  let : Nonempty (CanonKer ρ) := ⟨⟨0, canon_zero ρ⟩⟩
+  exact (M00.prob_bijective e e.bijective (fun z => ev z.1)).trans (C04.prob_prod_fst ev)
 
 end Canon
 
@@ -181,17 +169,11 @@ theorem padRows_surj (b : CodeFam F) (l : LevelShape) (hPAD : (levelCode b l).PA
       Function.Surjective (fun pads : Fin l.κ → F =>
         fun i => ∑ j, pads j * (levelCode b l).genAt (rows i) (l.body + j)) :=
     fun r rows hinj hr => hPAD r rows hinj hr
-  have hex := fun c : Fin l.m =>
-    C08.exists_shift (fun x (j : Fin l.κ) => (levelCode b l).genAt x (l.body + j)) hsurj Q hQ
-      (fun x => if h : ∃ i, Q i = x then Y h.choose c else 0)
-  choose δ hδ using hex
-  refine ⟨δ, funext fun i => funext fun c => ?_⟩
-  have h : ∃ i', Q i' = Q i := ⟨i, rfl⟩
-  have e := hδ c i
-  simp only [h, ↓reduceDIte] at e
-  simp only [C08.padRows]
-  rw [e]
-  exact congrFun (hY _ _ h.choose_spec) c
+  choose δ hδ using fun c : Fin l.m =>
+    LinearCodes.Sampling.exists_sample
+      (fun x (j : Fin l.κ) => (levelCode b l).genAt x (l.body + j)) hsurj Q hQ
+      (fun i => Y i c) (fun i i' h => congrFun (hY i i' h) c)
+  exact ⟨δ, funext fun i => funext fun c => hδ c i⟩
 
 /-- the `W2` pad map at a read tuple (pads first, `[0, κ2)`) -/
 def w2Pad (b : CodeFam F) (sh : Shape) {t : ℕ} (S : QueryTuple t sh.aux.n2)
@@ -230,15 +212,9 @@ theorem w2Pad_surj (b : CodeFam F) (sh : Shape) (hPAD : (auxCode b sh).PAD) {t :
         fun i => ∑ j : Fin sh.aux.κ2, pads j * (auxCode b sh).genAt (rows i) (0 + j)) :=
       hPAD r rows hinj hr
     simpa only [zero_add] using h
-  obtain ⟨δ, hδ⟩ := C08.exists_shift (fun x (j : Fin sh.aux.κ2) => (auxCode b sh).genAt x j)
-    hsurj S hS (fun x => if h : ∃ i, S i = x then Y h.choose else 0)
-  refine ⟨δ, funext fun i => ?_⟩
-  have h : ∃ i', S i' = S i := ⟨i, rfl⟩
-  have e := hδ i
-  simp only [h, ↓reduceDIte] at e
-  simp only [w2Pad]
-  rw [e]
-  exact hY _ _ h.choose_spec
+  obtain ⟨δ, hδ⟩ := LinearCodes.Sampling.exists_sample
+    (fun x (j : Fin sh.aux.κ2) => (auxCode b sh).genAt x j) hsurj S hS Y hY
+  exact ⟨δ, funext hδ⟩
 
 end Pad
 

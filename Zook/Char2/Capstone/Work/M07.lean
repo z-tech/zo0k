@@ -83,16 +83,6 @@ theorem seedProb_joint_of_fiber {R C Y Z : Type*} [Fintype R] [Fintype C] [Finty
     _ = LinearCodes.seedProb (fun ρy : R × Y => test ρy.1 (simu ρy.1 ρy.2)) :=
         (seedProb_product (fun ρ y => test ρ (simu ρ y))).symm
 
-/-- **Pullback along a projection, `seedProb` form.** VERBATIM copy of the staged
-`LinearCodes.FiberLaw.seedProb_map_eq`. -/
-theorem seedProb_map_eq {Ω Ω' H V : Type*} [Fintype Ω] [Fintype Ω'] (h : Ω → H) (h' : Ω' → H)
-    (hlaw : ∀ T : H → Prop,
-      LinearCodes.seedProb (fun ω => T (h ω)) = LinearCodes.seedProb (fun ω' => T (h' ω')))
-    (proj : H → V) (test : V → Prop) :
-    LinearCodes.seedProb (fun ω => test (proj (h ω))) =
-      LinearCodes.seedProb (fun ω' => test (proj (h' ω'))) :=
-  hlaw (fun H => test (proj H))
-
 end SeedProb
 
 /-- **Fibrewise law ⇒ joint law** (contract `prob` form; the same proof as
@@ -118,14 +108,6 @@ theorem prob_joint_of_fiber {R C Y Z : Type} [Fintype R] [Fintype C] [Fintype Y]
         exact Finset.sum_congr rfl fun ρ _ => hfib ρ (test ρ)
     _ = prob (fun ρy : R × Y => test ρy.1 (simu ρy.1 ρy.2)) :=
         (C04.prob_prod_eq_sum_div (fun ρ y => test ρ (simu ρ y))).symm
-
-/-- **Pullback along a projection.** An all-test law equality on histories gives an all-test law
-equality on any projection of them (here: the contract `View`). -/
-theorem prob_map_eq {Ω Ω' H V : Type} [Fintype Ω] [Fintype Ω'] (h : Ω → H) (h' : Ω' → H)
-    (hlaw : ∀ T : H → Bool, prob (fun ω => T (h ω)) = prob (fun ω' => T (h' ω')))
-    (proj : H → V) (test : V → Bool) :
-    prob (fun ω => test (proj (h ω))) = prob (fun ω' => test (proj (h' ω'))) :=
-  hlaw (fun H => test (proj H))
 
 end Generic
 

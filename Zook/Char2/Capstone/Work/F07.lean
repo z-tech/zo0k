@@ -38,19 +38,10 @@ open IOPContract Zook.Char2.Capstone.R1CSBridge Zook.Char2.Capstone.R1CSIndex
 
 section TargetBridge
 
-/-- `Field128` satisfies the generic interface's characteristic hypothesis (Mathlib instance). -/
-theorem field128_charP : CharP Field128 2 := inferInstance
-
 theorem field128_two_lt_card : 2 < Fintype.card Field128 := by
   rw [field128_fintype_card]; norm_num
 
 variable {p q : ℕ}
-
-theorem constraintSystem_eq_generic (p q : ℕ) :
-    ConstraintSystem p q = Generic.ConstraintSystem Field128 p q := rfl
-
-theorem candidate_eq_generic (cs : ConstraintSystem p q) :
-    Candidate cs = Generic.Candidate Field128 cs := rfl
 
 theorem completenessFor_eq_generic {cs : ConstraintSystem p q} (m : Candidate cs) :
     Targets.completenessFor m = Generic.Targets.completenessFor (F := Field128) m := rfl
@@ -191,15 +182,6 @@ theorem charTwo_card_eq_two_pow (F : Type) [Field F] [Fintype F] [CharP F 2] :
   obtain ⟨n, -, hn⟩ := FiniteField.card F 2
   exact ⟨n, n.pos, hn⟩
 
-/-- Characteristic two: a non-bit element exists iff `F` is not GF(2), i.e. `|F| = 2^n`, `n > 1`. -/
-theorem charTwo_exists_non_bit_iff (F : Type) [Field F] [Fintype F] [CharP F 2] :
-    (∃ g : F, g ≠ 0 ∧ g ≠ 1) ↔ ∃ n : ℕ, 1 < n ∧ Fintype.card F = 2 ^ n := by
-  rw [exists_non_bit_iff_two_lt_card]
-  have key : ∀ n : ℕ, 2 < 2 ^ n ↔ 1 < n := fun n => by
-    simpa using Nat.pow_lt_pow_iff_right (a := 2) (n := 1) (m := n) (by norm_num)
-  obtain ⟨n, -, hn⟩ := charTwo_card_eq_two_pow F
-  exact ⟨fun h => ⟨n, (key n).1 (hn ▸ h), hn⟩, fun ⟨m, hm, hm'⟩ => hm' ▸ (key m).2 hm⟩
-
 /-- The size hypothesis cannot be dropped in characteristic two: GF(2) has no non-bit. -/
 theorem zmod_two_no_non_bit : ¬ ∃ g : ZMod 2, g ≠ 0 ∧ g ≠ 1 := by decide
 
@@ -277,30 +259,15 @@ theorem zmod_two_rejects_nonboolean :
 
 section ExampleSpecialization
 
-theorem field128_exists_non_bit_eq_generic :
-    field128_exists_non_bit = (exists_non_bit_iff_two_lt_card Field128).2 field128_two_lt_card :=
-  rfl
-
 theorem target_accepts_nonboolean_witness_eq_generic :
     target_accepts_nonboolean_witness =
       generic_target_accepts_nonboolean_witness Field128 field128_two_lt_card := rfl
-
-theorem ark_relation_accepts_nonboolean_witness_eq_generic :
-    ark_relation_accepts_nonboolean_witness =
-      generic_ark_relation_accepts_nonboolean_witness Field128 field128_two_lt_card := rfl
-
-theorem pow2_relation_accepts_nonboolean_witness_eq_generic :
-    pow2_relation_accepts_nonboolean_witness =
-      generic_pow2_relation_accepts_nonboolean_witness Field128 field128_two_lt_card := rfl
 
 theorem target_sat_iff_eq_generic :
     @target_sat_iff = @exSys_sat_withOne_iff Field128 _ := rfl
 
 theorem target_public_binding_eq_generic :
     @target_public_binding = @generic_target_public_binding Field128 _ := rfl
-
-theorem ark_public_binding_eq_generic :
-    @ark_public_binding = @generic_ark_public_binding Field128 _ := rfl
 
 theorem target_unpinned_accepts_wrong_eq_generic :
     @target_unpinned_accepts_wrong = @generic_target_unpinned_accepts_wrong Field128 _ := rfl
@@ -338,11 +305,6 @@ def pullbackState (π : IOP Stmt' Wit' Sym len Rand Coins) (s : Stmt → Stmt') 
   empty x := st.empty (s x)
   proverMoves x := st.proverMoves (s x)
   full x := st.full (s x)
-
-theorem pullbackIOP_decision (π : IOP Stmt' Wit' Sym len Rand Coins) (s : Stmt → Stmt')
-    (enc : Wit → Wit') (x : Stmt) (pf : Seq (ProofString Sym len) π.rounds)
-    (ρ : Seq Rand π.rounds) :
-    (pullbackIOP π s enc).decision x pf ρ = π.decision (s x) pf ρ := rfl
 
 theorem complete_pullback [Fintype Coins] [Nonempty Coins] [∀ j, Fintype (Rand j)]
     [∀ j, Nonempty (Rand j)] (π : IOP Stmt' Wit' Sym len Rand Coins) (s : Stmt → Stmt')
@@ -411,18 +373,6 @@ noncomputable def pullbackModel (m : ProofTargets.Model F Stmt' Wit' R')
 
 variable (m : ProofTargets.Model F Stmt' Wit' R') (R : Stmt → Wit → Prop) (s : Stmt → Stmt')
   (enc : Wit → Wit')
-
-theorem pullbackModel_rounds : (pullbackModel m R s enc).protocol.rounds = m.protocol.rounds :=
-  rfl
-
-theorem pullbackModel_knowledgeError (n : ℕ) (x : Stmt) :
-    (pullbackModel m R s enc).bounds.knowledgeError n x = m.bounds.knowledgeError n (s x) := rfl
-
-theorem pullbackModel_privacyError (x : Stmt) :
-    (pullbackModel m R s enc).bounds.privacyError x = m.bounds.privacyError (s x) := rfl
-
-theorem pullbackModel_queries (n : ℕ) (x : Stmt) :
-    (pullbackModel m R s enc).bounds.queries n x = m.bounds.queries n (s x) := rfl
 
 theorem completeness_pullbackModel (hR : ∀ x w, R x w → R' (s x) (enc w))
     (h : m.Completeness) : (pullbackModel m R s enc).Completeness := by
@@ -529,18 +479,6 @@ omit [CharP F 2] in
 theorem pow2Rel_dec (v : Fin p → F) (wit : R1CS.Witness F (pow2Size p q))
     (h : pow2Rel cs (id v) wit) : cs.Sat v (pow2Unpad wit) :=
   (pow2_relation_iff cs v wit).1 h
-
-theorem candidateOfPow2_knowledgeError :
-    (candidateOfPow2 cs m).bounds.knowledgeError = m.bounds.knowledgeError := rfl
-
-theorem candidateOfPow2_privacyError :
-    (candidateOfPow2 cs m).bounds.privacyError = m.bounds.privacyError := rfl
-
-theorem candidateOfPow2_queries :
-    (candidateOfPow2 cs m).bounds.queries = m.bounds.queries := rfl
-
-theorem candidateOfPow2_rounds :
-    (candidateOfPow2 cs m).protocol.rounds = m.protocol.rounds := rfl
 
 theorem completenessFor_candidateOfPow2 (h : m.Completeness) :
     Generic.Targets.completenessFor (candidateOfPow2 cs m) :=

@@ -174,11 +174,7 @@ def frontMsgsFn (ℓ : ℕ) (ε : F) (τ : Fin ℓ → F) (az bz cz : (Fin ℓ �
 
 theorem frontPt_congr {ℓ : ℕ} {α α' : Fin ℓ → F} {j : ℕ} (h : ∀ i : Fin ℓ, i.val < j → α i = α' i)
     (y : F) (b : Fin ℓ → Fin 2) : frontPt α j y b = frontPt α' j y b := by
-  funext i
-  unfold frontPt
-  split
-  · rename_i hi; exact h i hi
-  · rfl
+  aesop (add simp [frontPt])
 
 /-- the front message of round `j` reads only `α_{<j}` -/
 theorem frontMsgOf_congr (ℓ : ℕ) (ε : F) (τ : Fin ℓ → F) (az bz cz : (Fin ℓ → Fin 2) → F)

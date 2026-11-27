@@ -244,15 +244,6 @@ theorem run_readThenDecide_snd (R : (j : Fin k) → Finset (Fin (len (j.val + 1)
     ((readThenDecide R dec).run pf).2 j pos = if pos ∈ R j then some (pf j pos) else none := by
   rw [V00.run_snd_eq, readSet_readThenDecide]
 
-/-- the record of a run is `pf` on `R` and `0` off `R` -/
-theorem overlay_posList (R : (j : Fin k) → Finset (Fin (len (j.val + 1))))
-    (pf : Seq (ProofString (fun _ => F) len) k) :
-    overlay pf (posList R) (fun _ _ => 0) = fun j pos => if pos ∈ R j then pf j pos else 0 := by
-  funext j pos
-  split_ifs with h
-  · exact overlay_of_InL pf _ _ ((InL_posList R j pos).2 h)
-  · exact overlay_of_not_InL pf _ _ (fun hh => h ((InL_posList R j pos).1 hh))
-
 /-- **decision bit**: on an ARBITRARY proof sequence, a `dec` that only depends on the cells of
 `R` is computed exactly -/
 theorem run_readThenDecide_fst (R : (j : Fin k) → Finset (Fin (len (j.val + 1))))

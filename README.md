@@ -22,8 +22,7 @@ Reproduce:
 
 ```
 lake build
-lake env lean -c 'import Zook.Char2.Capstone.Work.H04All
-#print axioms Zook.Char2.Capstone.H04All.corollary_profileAll'
+lake env lean scripts/CheckAxioms.lean
 ```
 
 Expected: the build completes, and the axiom report is exactly
@@ -31,12 +30,29 @@ Expected: the build completes, and the axiom report is exactly
 
 ## Layout
 
-- [`Zook/Char2/`](Zook/Char2/): the Lean formalization (`Capstone/` = the capstone, `Model/` = the
-  backend model). [`Review/`](Review/) and [`Upstreaming/`](Upstreaming/) are its shared dependencies
+- [`Zook/Char2/`](Zook/Char2/): the Lean formalization (`Capstone/` contains the construction and its proofs). [`Review/`](Review/) and [`Upstreaming/`](Upstreaming/) are its shared dependencies
   (the IOP contract, R1CS relation, transfer lemmas).
 - [`rust/zook/`](rust/zook/): the Rust implementation benchmarked against Flock.
 - [`evidence/FLOCK_COMPARE/`](evidence/FLOCK_COMPARE/): the benchmark — `DESIGN_Q/e2e/NOTES.md` has the
   end-to-end result, `BAR.md` the measurement bar, `challenge_page/` the Flock reference.
+
+## Reusable proof components
+
+The component diagram maps to the existing formalization as follows:
+
+| Component | Lean implementation |
+|---|---|
+| Interactive oracle proof and security interfaces | `Review/IOPContract.lean`, `Review/ProofTargets.lean` |
+| Relations and constraint systems | `Review/R1CS.lean`, `Capstone/GenericTargets.lean` |
+| Linear codes, low-degree bounds and padded sampling | `Upstreaming/NovelBasis*.lean`, `InterleavedDistance.lean`, `CodeSampling.lean` |
+| Sumcheck folding and mask algebra | `Upstreaming/Folding.lean`, `SuffixMask.lean` |
+| Uniform masking and privacy laws | `Upstreaming/UniformMask.lean` |
+| Binary-field instantiation and concrete security profiles | `Capstone/Field.lean`, `TargetsProfiles.lean`, `Work/V04All.lean` |
+
+The `Upstreaming` modules import no Zook protocol. The capstone modules instantiate
+these results at the concrete schedule, prover, verifier and simulator. Compatibility
+exports retain the original fold and mask names. Vector/polynomial commitments,
+Fiat–Shamir, PCD and DPC are not supplied by this ideal-IOP formalization.
 
 ## Out of scope of the verified theorem
 

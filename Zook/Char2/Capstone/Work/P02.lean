@@ -73,10 +73,7 @@ theorem AgrP.symm {m : ℕ} {V V' : R00.TView F p q sh} (h : AgrP m V V') : AgrP
   fun r h0 hr => (h r h0 hr).symm
 
 theorem agrC_trunc (V : R00.TView F p q sh) (m : ℕ) : AgrC m (V.trunc m) V := by
-  refine ⟨fun r h0 hr => ?_, fun r h0 hr => ?_, fun h0 => ?_⟩
-  · simp [R00.TView.trunc, h0, hr]
-  · funext t n; simp [R00.TView.trunc, h0, hr]
-  · simp [R00.TView.trunc, h0]
+  aesop (add simp [Zook.Char2.Capstone.P02.AgrC, Zook.Char2.Capstone.R00.TView.trunc])
 
 theorem agrP_trunc (V : R00.TView F p q sh) (m : ℕ) : AgrP m (V.trunc m) V := by
   intro r h0 hr
@@ -165,14 +162,8 @@ theorem theta_congr {m : ℕ} {V V' : R00.TView F p q sh} (h : AgrC m V V') (s j
 
 omit [Fintype F] [DecidableEq F] in
 theorem foldsN_congr {W : Type} [Add W] [SMul F W] (μ : ℕ) (θ θ' : ℕ → F) (g : ℕ → W) :
-    ∀ j, (∀ i, 1 ≤ i → i ≤ j → θ i = θ' i) → R00.foldsN μ θ j g = R00.foldsN μ θ' j g := by
-  intro j
-  induction j with
-  | zero => intro _; rfl
-  | succ j ih =>
-    intro h
-    simp only [R00.foldsN]
-    rw [ih (fun i h1 h2 => h i h1 (by omega)), h (j + 1) (by omega) le_rfl]
+    ∀ j, (∀ i, 1 ≤ i → i ≤ j → θ i = θ' i) → R00.foldsN μ θ j g = R00.foldsN μ θ' j g :=
+  Upstreaming.Folding.foldsN_congr μ θ θ' g
 
 /-- the thetas of stage `s` up to fold `j` agree -/
 theorem thetas_congr {m : ℕ} {V V' : R00.TView F p q sh} (h : AgrC m V V') (s j : ℕ)
@@ -479,10 +470,6 @@ theorem Qp_H (hL0 : Level0Adm (N1 p q) sh.level0) (V : R00.TView F p q sh) :
   unfold R00.Qp; rw [wpart_w1 w c hL0, fmask_w1 w c hL0]
 
 theorem muT_H (hne : sh.levels ≠ []) : R00.muT (HV b cs verifier x w c ρ) = frontObsMu (ell p q) c.1 := by
-  have hk := rounds_ge (p := p) (q := q) hne
-  have hlen : 0 < len p q sh 2 := by simp [len, I02.roundKind_two, RoundKind.cells]
-  simp only [R00.muT]
-  rw [honest_cell' b cs verifier x w c ρ 2 0 (by norm_num) (by omega) hlen, I02.roundKind_two]
   rfl
 
 theorem fmsg_H (hne : sh.levels ≠ []) :

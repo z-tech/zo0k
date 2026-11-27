@@ -24,7 +24,7 @@ Results (namespace `Zook.Char2.Capstone.C04`):
   the joint pass event `∀ i, P₁ (Q i) ∧ P₂ (Q i)` has probability `(|{x | P₁ x ∧ P₂ x}|/n)^t`
   (exact: the correlation through the shared tuple is retained, NOT the product of the two
   marginals), hence `≤ min((|P₁|/n)^t, (|P₂|/n)^t)`;
-* `card_affine_fiber`, `prob_affine_eq_inv`: for a coefficient vector with a nonzero entry,
+* `prob_affine_eq_inv`: for a coefficient vector with a nonzero entry,
   `Pr_ζ[a + Σ ζ_i c_i = 0] = 1/|F|` exactly (uniform `ζ`; zero challenges counted);
 * `prob_zeta_eq` (exact switch value): with `Z = {x | r x = 0}`, `p = (|Z|/n)^t`,
   `Pr_{(Q,ζ)}[a + Σ ζ_i r(Q_i) = 0] = p·([a = 0] − 1/|F|) + 1/|F|`; repeated positions `Q_i = Q_j`
@@ -36,12 +36,9 @@ Results (namespace `Zook.Char2.Capstone.C04`):
   `Pr[event | cond] ≤ (b/n)^t`;
 * `target : ∀ F, G06R2.C04.Target F`.
 
-Reuse: Mathlib (`Fintype.piFinset`, `AddMonoidHom.card_fiber_eq_of_mem_range`,
-`Finset.card_eq_sum_card_fiberwise`); integrated I01 (`FiberConditioning.card_filter_prod_eq_sum`,
-`condProb_triple_queries_le`) and I00 (`prob_decide`). Pinned z-lean (`d6202f1`) has no query
-law over `IOPContract.prob`; the staged z-lean `seedProb_comp_surjective_addHom` (branch
-`z-tech/generic-probability`, not pinned) is the `seedProb` analogue of `card_affine_fiber` and
-is not importable here, so the Mathlib fiber lemma is used directly. Nothing new is staged.
+Reuse: Mathlib product counting, I01's finite conditioning, and the uniform-mask law
+in `Upstreaming.UniformMask` through M00. Uniform affine challenges are now a direct
+instance of surjective additive masking, without a separate fiber-counting proof.
 -/
 
 namespace Zook.Char2.Capstone.C04
@@ -130,33 +127,18 @@ theorem linForm_surjective (c : ι → F) {i₀ : ι} (h : c i₀ ≠ 0) :
   rw [linForm_apply, sum_eq_single i₀ (fun i _ hi => by simp [hi])
     (fun h' => absurd (mem_univ _) h'), Pi.single_eq_same, div_mul_cancel₀ _ h]
 
-/-- Exact count: a nonzero coefficient makes `a + Σ ζ_i c_i` uniform, so
-`|F| · #{ζ | a + Σ ζ_i c_i = 0} = |F| ^ |ι|`. -/
-theorem card_affine_fiber (a : F) (c : ι → F) {i₀ : ι} (h : c i₀ ≠ 0) :
-    Fintype.card F * (univ.filter fun ζ : ι → F => a + ∑ i, ζ i * c i = 0).card =
-      Fintype.card F ^ Fintype.card ι := by
-  have hs := linForm_surjective c h
-  have hfib : ∀ v : F, (univ.filter fun ζ : ι → F => linForm c ζ = v).card =
-      (univ.filter fun ζ : ι → F => linForm c ζ = -a).card := fun v =>
-    AddMonoidHom.card_fiber_eq_of_mem_range (linForm c) (hs v) (hs (-a))
-  have htot : Fintype.card (ι → F) =
-      ∑ v : F, (univ.filter fun ζ : ι → F => linForm c ζ = v).card :=
-    card_eq_sum_card_fiberwise (s := univ) (t := univ) fun _ _ => mem_univ _
-  have hev : (univ.filter fun ζ : ι → F => a + ∑ i, ζ i * c i = 0) =
-      univ.filter fun ζ : ι → F => linForm c ζ = -a :=
-    filter_congr fun ζ _ => by
-      rw [linForm_apply]
-      constructor <;> intro h' <;> linear_combination h'
-  rw [hev, ← Fintype.card_fun, htot, sum_congr rfl fun v _ => hfib v, sum_const, card_univ,
-    smul_eq_mul]
-
 /-- `Pr_ζ[a + Σ ζ_i c_i = 0] = 1/|F|` whenever some coefficient is nonzero. -/
 theorem prob_affine_eq_inv (a : F) (c : ι → F) {i₀ : ι} (h : c i₀ ≠ 0) :
     prob (fun ζ : ι → F => decide (a + ∑ i, ζ i * c i = 0)) = 1 / (Fintype.card F : ℚ) := by
-  rw [I00.prob_decide, Fintype.card_fun]
-  have hq : (Fintype.card F : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero
-  rw [div_eq_div_iff (by simp [hq]) hq, one_mul, mul_comm]
-  exact_mod_cast card_affine_fiber a c h
+  calc
+    _ = prob (fun y : F => decide (y = 0)) := by
+      simpa only [linForm_apply, add_comm] using
+        M00.prob_masked_surjective (linForm c) (linForm_surjective c h) a
+          (fun y : F => decide (y = 0))
+    _ = _ := by
+      have hz : (univ.filter fun y : F => decide (y = 0) = true) = {0} := by ext; simp
+      simp only [prob, hz, card_singleton, Nat.cast_one]
+
 
 end Affine
 

@@ -112,33 +112,6 @@ theorem quadPoly_ne_zero {a b c : F} (h : a ≠ 0 ∨ b ≠ 0 ∨ c ≠ 0) : qua
   · exact h (h0' 1)
   · exact h (h0' 2)
 
-/-- **Quadratic batch.** `a + bx + cx² = 0` with `(a, b, c) ≠ 0` for at most two `x ∈ F`. -/
-theorem card_quad_le [Fintype F] (a b c : F) (h : a ≠ 0 ∨ b ≠ 0 ∨ c ≠ 0)
-    (event : F → Prop) [DecidablePred event] (hroot : ∀ x, event x → a + b * x + c * x ^ 2 = 0) :
-    (univ.filter event).card ≤ 2 :=
-  (card_fiber_le_natDegree id Function.injective_id _ (quadPoly_ne_zero h) event
-    fun x hx => by rw [id, quadPoly_eval]; exact hroot x hx).trans (quadPoly_natDegree_le a b c)
-
-/-- Ratio form of `card_batch_le` (uniform challenge on all of `F`). -/
-theorem ratio_batch_le [Fintype F] {d : ℕ} (e : Fin (d + 1) → F) (he : e ≠ 0)
-    (event : F → Prop) [DecidablePred event]
-    (hroot : ∀ x, event x → ∑ i : Fin (d + 1), e i * x ^ (i : ℕ) = 0) :
-    ((univ.filter event).card : ℚ) / Fintype.card F ≤ (d : ℚ) / Fintype.card F :=
-  div_le_div_of_nonneg_right (by exact_mod_cast card_batch_le e he event hroot)
-    (Nat.cast_nonneg _)
-
-/-- **Conditional batch roots** on the uniform product `P × F`: the coefficient list `e p` is
-fixed by the prior coins `p` (never by the fresh challenge) and nonzero under the condition; the
-bad event may adapt to the challenge but forces the aggregation to vanish. -/
-theorem condRatio_batch_le [Fintype F] {P : Type*} [Fintype P] {d : ℕ} (e : P → Fin (d + 1) → F)
-    (cond : P → Prop) [DecidablePred cond] (bad : P → F → Prop) [∀ p x, Decidable (bad p x)]
-    (hne : ∀ p, cond p → e p ≠ 0)
-    (hroot : ∀ p x, cond p → bad p x → ∑ i : Fin (d + 1), e p i * x ^ (i : ℕ) = 0) :
-    ((univ.filter fun z : P × F => bad z.1 z.2 ∧ cond z.1).card : ℚ) /
-      (univ.filter fun z : P × F => cond z.1).card ≤ (d : ℚ) / Fintype.card F :=
-  condRatio_le_of_fiber_card cond bad d fun p hp =>
-    card_batch_le (e p) (hne p hp) (bad p) fun x hx => hroot p x hp hx
-
 end Zook.Char2.Capstone.R08.BatchRoots
 
 /-! ## Zook.Char2 instances -/
@@ -256,10 +229,6 @@ noncomputable def etaPoly (w : Fin q → F) (M : Fin (3 * ell p q + 1) → F) (a
 theorem etaPoly_natDegree_le (w : Fin q → F) (M : Fin (3 * ell p q + 1) → F)
     (aux : F × F × F × F) : (etaPoly cs pub w M aux).natDegree ≤ 2 :=
   quadPoly_natDegree_le _ _ _
-
-/-- `etaPoly` does not depend on the η field of the record (it is fixed before η). -/
-theorem etaPoly_eta (w : Fin q → F) (M : Fin (3 * ell p q + 1) → F) (aux : F × F × F × F)
-    (E : F) : etaPoly cs { pub with η := E } w M aux = etaPoly cs pub w M aux := rfl
 
 variable [CharP F 2]
 

@@ -451,10 +451,7 @@ theorem S_pos (hne : sh.levels ≠ []) : 0 < sh.S := by
   | cons _ _ => simp
 
 theorem blind_succ : blindIdx (ell p q) sh + 1 = roundsOf p q sh := by
-  have h := roundsOf_pos p q sh
-  unfold roundsOf at h ⊢
-  unfold blindIdx
-  omega
+  rfl
 
 theorem term_eq : termIdx (ell p q) sh = roundsOf p q sh := rfl
 

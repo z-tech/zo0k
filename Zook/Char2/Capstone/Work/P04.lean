@@ -59,11 +59,7 @@ section Twins
 variable {F : Type} [Field F] [Fintype F] [DecidableEq F]
 
 theorem foldsN_eq {W : Type} [Add W] [SMul F W] (μ : ℕ) (θ : ℕ → F) :
-    ∀ (j : ℕ) (g : ℕ → W), M02.foldsN μ θ j g = R00.foldsN μ θ j g
-  | 0, _ => rfl
-  | j + 1, g => by
-    simp only [M02.foldsN, R00.foldsN, foldsN_eq μ θ j g]
-    rfl
+    ∀ (j : ℕ) (g : ℕ → W), M02.foldsN μ θ j g = R00.foldsN μ θ j g := fun _ _ => rfl
 
 theorem natOf2_eq {m K : ℕ} (k : Fin m → Fin K → F) : M02.natOf2 k = R00.natOf2 k := rfl
 
@@ -235,7 +231,7 @@ variable {ρ pf}
 theorem kerAt_eq {s : ℕ} {stM : M02.StageIn F sh.K2} {stR : R00.StageIn F sh.K2}
     (hk : stM.ker = stR.ker) (j : ℕ) :
     M02.kerAt ρ stM s j = R00.kerAt (R00.viewOf pf ρ) stR s j := by
-  simp only [M02.kerAt, R00.kerAt, hk, theta_eq ρ pf, foldsN_eq]
+  simp only [M02.kerAt, R00.kerAt, hk, theta_eq ρ pf]
 
 theorem kEnd_eq {s : ℕ} {stM : M02.StageIn F sh.K2} {stR : R00.StageIn F sh.K2}
     (hk : stM.ker = stR.ker) :
@@ -265,7 +261,7 @@ theorem runEnd_eq {s : ℕ} {stM : M02.StageIn F sh.K2} {stR : R00.StageIn F sh.
 theorem zAt_eq {s : ℕ} {stR : R00.StageIn F sh.K2} (l : LevelShape) (y : Fin l.n)
     (hw : ∀ c < (sh.levelAt s).m, (M02.readY ρ (M02.coreOf ρ pf)).row s y.val c = stR.word y.val c) :
     M02.zAt ρ (M02.readY ρ (M02.coreOf ρ pf)) s y.val = R00.FEnd (R00.viewOf pf ρ) stR l s y := by
-  simp only [M02.zAt, R00.FEnd, R00.wordAt, theta_eq ρ pf, foldsN_eq]
+  simp only [M02.zAt, R00.FEnd, R00.wordAt, theta_eq ρ pf]
   exact P01.foldsN_congr _ _ (fun c hc => hw c hc) _ le_rfl 0 (by simp)
 
 theorem oracleRound_zero : M02.oracleRound p q sh 0 = 1 := rfl
@@ -282,7 +278,6 @@ theorem stage_eq (b : CodeFam F) (cs : Zook.Char2.Capstone.Generic.ConstraintSys
   | 0, h0 => by
     refine ⟨?_, ?_, ?_, ?_⟩
     · simp only [M02.stageIn, M02.start0, R00.stageIn, R00.start0, pub_eq ρ pf x]
-      rfl
     · simp only [M02.stageIn, M02.start0, R00.stageIn, R00.start0, pub_eq ρ pf x]
     · simp only [M02.stageIn, M02.start0, R00.stageIn, R00.start0, pub_eq ρ pf x]
     · intro y hy c hc
@@ -297,7 +292,6 @@ theorem stage_eq (b : CodeFam F) (cs : Zook.Char2.Capstone.Generic.ConstraintSys
     refine ⟨?_, ?_, ?_, ?_⟩
     · simp only [M02.stageIn, M02.switchStep, R00.stageIn, R00.switchStep]
       rw [kEnd_eq hk, hsw]
-      rfl
     · exact σ2End_eq hσ
     · simp only [M02.stageIn, M02.switchStep, R00.stageIn, R00.switchStep]
       rw [runEnd_eq hr, hsw]
@@ -704,13 +698,6 @@ theorem honest_u2 (i : ℕ) (hi : i < shE.K2) :
   simp [c0]
 
 theorem gamma_ρ0 : M02.gammaOf (ρ0 (F := F)) = 1 := by
-  have h5 : blindIdx (ell 0 0) shE = 4 + 1 := by rw [blindIdx_shE]
-  unfold M02.gammaOf M02.fch
-  rw [h5, ite_eq_right (by omega)]
-  simp only [Nat.add_sub_cancel, M02.chalAt,
-    dite_eq_left (show 4 < roundsOf 0 0 shE by rw [rounds_shE]; norm_num), M02.fieldOfChal]
-  show (ChalView.asField (roundKind (ell 0 0) shE 5) (chalOf (roundKind (ell 0 0) shE 5))).getD 0 = 1
-  rw [asField_chalOf, kind5]
   rfl
 
 /-- `Ψ`'s `µ'` at the control instance is `−1` -/

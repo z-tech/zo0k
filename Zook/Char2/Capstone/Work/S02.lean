@@ -234,9 +234,6 @@ variable {F : Type} [Field F] [Fintype F] [DecidableEq F] {p q : ℕ} {sh : Shap
 def pfCell {j : ℕ} (pf : Seq (ProofString (fun _ => F) (len p q sh)) j) : ℕ → ℕ → F :=
   fun r i => if h : 0 < r ∧ r ≤ j then R00.cellD (pf ⟨r - 1, by omega⟩) i else 0
 
-theorem viewOf_cell {j : ℕ} (pf : Seq (ProofString (fun _ => F) (len p q sh)) j)
-    (ρ : Seq (Rand F p q sh) j) : (R00.viewOf pf ρ).cell = pfCell pf := rfl
-
 /-- challenges after the prefix read as `0` -/
 theorem viewOf_fch_gt {j : ℕ} (pf : Seq (ProofString (fun _ => F) (len p q sh)) j)
     (ρ : Seq (Rand F p q sh) j) (r : ℕ) (h : j < r) : (R00.viewOf pf ρ).fch r = 0 := by

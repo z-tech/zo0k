@@ -209,11 +209,8 @@ theorem foldMsg_eq (h : Agree m V V') {s j : ℕ} (hm : foldIdx (ell p q) sh s j
 
 omit [Fintype F] [DecidableEq F] in
 theorem foldsN_congr' {W : Type} [Add W] [SMul F W] (μ : ℕ) {θ θ' : ℕ → F} (g : ℕ → W) :
-    ∀ j, (∀ i, 1 ≤ i → i ≤ j → θ i = θ' i) → R00.foldsN μ θ j g = R00.foldsN μ θ' j g
-  | 0, _ => rfl
-  | j + 1, h => by
-    simp only [R00.foldsN]
-    rw [foldsN_congr' μ g j (fun i h1 h2 => h i h1 (by omega)), h (j + 1) (by omega) le_rfl]
+    ∀ j, (∀ i, 1 ≤ i → i ≤ j → θ i = θ' i) → R00.foldsN μ θ j g = R00.foldsN μ θ' j g :=
+  Upstreaming.Folding.foldsN_congr μ θ θ' g
 
 theorem kerAt_eq (h : Agree m V V') (st : R00.StageIn F sh.K2) (s j : ℕ)
     (hm : foldIdx (ell p q) sh s j ≤ m) : R00.kerAt V st s j = R00.kerAt V' st s j := by
@@ -1207,15 +1204,7 @@ def ceRho (F : Type) [Field F] (p q : ℕ) (sh : Shape) (j : ℕ) : Seq (Rand F 
 
 theorem cell_ce {j : ℕ} (ρ : Seq (Rand F p q sh) j) {r : ℕ} (hr : r ≠ 2) (i : ℕ) :
     (R00.viewOf (cePf (F := F) (p := p) (q := q) (sh := sh) j) ρ).cell r i = 0 := by
-  show (if h : 0 < r ∧ r ≤ j then R00.cellD (cePf (F := F) (p := p) (q := q) (sh := sh) j
-    ⟨r - 1, by omega⟩) i else 0) = 0
-  split_ifs with h
-  · unfold R00.cellD
-    split_ifs with h'
-    · show (if r - 1 = 1 then (1 : F) else 0) = 0
-      rw [ite_eq_right (by omega)]
-    · rfl
-  · rfl
+  aesop (add simp [ite_eq_right, IOPContract.Seq, Upstreaming.Folding.cellD, Zook.Char2.Bsm2.Rand, Zook.Char2.Capstone.I06.cePf, Zook.Char2.Capstone.R00.viewOf])
 
 theorem cell_ce_two {j : ℕ} (ρ : Seq (Rand F p q sh) j) (hj : 2 ≤ j) :
     (R00.viewOf (cePf (F := F) (p := p) (q := q) (sh := sh) j) ρ).cell 2 0 = 1 := by

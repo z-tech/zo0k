@@ -79,15 +79,6 @@ theorem card_filter_prod_and_fst (cond : P → Prop) [DecidablePred cond] (bad :
   · simp [hp]
   · simp [hp]
 
-/-- Zero conditioning mass: the conditional ratio is `0`. -/
-theorem condRatio_eq_zero_of_mass_zero (cond : P → Prop) [DecidablePred cond]
-    (bad : P → R → Prop) [∀ p r, Decidable (bad p r)] (h : ∀ p, ¬ cond p) :
-    ((univ.filter fun z : P × R => bad z.1 z.2 ∧ cond z.1).card : ℚ) /
-      (univ.filter fun z : P × R => cond z.1).card = 0 := by
-  have : (univ.filter fun z : P × R => cond z.1) = ∅ :=
-    filter_eq_empty_iff.mpr fun z _ => h z.1
-  rw [this, card_empty, Nat.cast_zero, div_zero]
-
 /-- **Fiber bounds lift to the exact conditional probability.** If at every selected prefix
 `p` the fresh-challenge probability of `bad p` is at most `ε`, then
 `Pr[bad | cond] ≤ ε` over the product of uniform finite coins. `0 ≤ ε` is needed for the
@@ -155,20 +146,6 @@ theorem card_fiber_le_natDegree (embed : R → F) (hinj : Function.Injective emb
     _ ≤ Multiset.card p.roots := Multiset.toFinset_card_le _
     _ ≤ p.natDegree := Polynomial.card_roots' p
 
-/-- Conditional fresh-root bound. `polynomial p` is fixed by the prior coins `p` (it cannot
-depend on the fresh challenge); the bad event may adapt to the challenge but implies a root. -/
-theorem condRatio_le_of_fresh_polynomial {P : Type*} [Fintype P] (embed : R → F)
-    (hinj : Function.Injective embed) (polynomial : P → Polynomial F)
-    (cond : P → Prop) [DecidablePred cond] (bad : P → R → Prop) [∀ p r, Decidable (bad p r)]
-    (d : ℕ) (hne : ∀ p, cond p → polynomial p ≠ 0)
-    (hdeg : ∀ p, cond p → (polynomial p).natDegree ≤ d)
-    (hroot : ∀ p r, cond p → bad p r → (polynomial p).eval (embed r) = 0) :
-    ((univ.filter fun z : P × R => bad z.1 z.2 ∧ cond z.1).card : ℚ) /
-      (univ.filter fun z : P × R => cond z.1).card ≤ (d : ℚ) / Fintype.card R :=
-  condRatio_le_of_fiber_card cond bad d fun p hp =>
-    (card_fiber_le_natDegree embed hinj _ (hne p hp) _ fun r hr => hroot p r hp hr).trans
-      (hdeg p hp)
-
 end Roots
 
 section Queries
@@ -185,19 +162,6 @@ theorem card_queries_le (B : ι → Finset R₀) (b : ℕ) (hB : ∀ i, (B i).ca
     _ = ∏ i, (B i).card := Fintype.card_piFinset B
     _ ≤ b ^ (univ : Finset ι).card := prod_le_pow_card _ _ _ fun i _ => hB i
     _ = b ^ Fintype.card ι := by rw [card_univ]
-
-/-- Conditional bound for `|ι|` independent fresh queries whose bad sets `B p i` (size `≤ b`)
-are fixed by the prior coins `p`: `Pr[bad | cond] ≤ (b/|R₀|)^|ι|`. -/
-theorem condRatio_le_of_queries {P : Type*} [Fintype P] (B : P → ι → Finset R₀) (b : ℕ)
-    (cond : P → Prop) [DecidablePred cond] (bad : P → (ι → R₀) → Prop)
-    [∀ p r, Decidable (bad p r)] (hB : ∀ p, cond p → ∀ i, (B p i).card ≤ b)
-    (hit : ∀ p r, cond p → bad p r → ∀ i, r i ∈ B p i) :
-    ((univ.filter fun z : P × (ι → R₀) => bad z.1 z.2 ∧ cond z.1).card : ℚ) /
-      (univ.filter fun z : P × (ι → R₀) => cond z.1).card ≤
-        ((b : ℚ) / Fintype.card R₀) ^ Fintype.card ι := by
-  have h := condRatio_le_of_fiber_card cond bad (b ^ Fintype.card ι) fun p hp =>
-    card_queries_le (B p) b (hB p hp) (bad p) fun r hr => hit p r hp hr
-  rwa [Fintype.card_fun, Nat.cast_pow, Nat.cast_pow, ← div_pow] at h
 
 end Queries
 
@@ -249,15 +213,6 @@ theorem condProb_prod_le_of_fiber (cond : P → Bool) (event : P → R → Bool)
   rw [condProb_prod_eq_condRatio]
   exact FiberConditioning.condRatio_le_of_fiber (fun p => cond p = true)
     (fun p r => event p r = true) hε h
-
-/-- Counting form; generalizes `ChallengeSoundness.condProb_product_le_of_fiber_count`
-(no `Nonempty R` needed). -/
-theorem condProb_prod_le_of_fiber_card (cond : P → Bool) (event : P → R → Bool) (d : ℕ)
-    (h : ∀ p, cond p = true → (univ.filter fun r => event p r = true).card ≤ d) :
-    condProb (fun z : P × R => event z.1 z.2) (fun z => cond z.1) ≤ (d : ℚ) / Fintype.card R := by
-  rw [condProb_prod_eq_condRatio]
-  exact FiberConditioning.condRatio_le_of_fiber_card (fun p => cond p = true)
-    (fun p r => event p r = true) d h
 
 /-- Zero mass cannot be bounded by a negative `ε` even though every fiber hypothesis is
 vacuous: the `0 ≤ ε` hypothesis of the lifts is necessary. -/
@@ -320,21 +275,6 @@ theorem condProb_triple_fresh_polynomial_le {F Prefix : Type} [CommRing F] [IsDo
   refine div_le_div_of_nonneg_right ?_ (Nat.cast_nonneg _)
   exact_mod_cast (FiberConditioning.card_fiber_le_natDegree embed hinj _ (hne t e hc)
     (fun r => event t r e = true) fun r hr => hroot t r e hc hr).trans (hdeg t e hc)
-
-/-- Nonzero challenges `Fˣ`: denominator `|F| - 1`, not `|F|`. -/
-theorem condProb_triple_fresh_nonzero_polynomial_le {F Prefix : Type} [Field F] [Fintype F]
-    [DecidableEq F]
-    (history : T → Prefix) (polynomial : Prefix → E → Polynomial F) (cond : T → E → Bool)
-    (event : T → Fˣ → E → Bool) (d : ℕ)
-    (hne : ∀ t e, cond t e = true → polynomial (history t) e ≠ 0)
-    (hdeg : ∀ t e, cond t e = true → (polynomial (history t) e).natDegree ≤ d)
-    (hroot : ∀ t r e, cond t e = true → event t r e = true →
-      (polynomial (history t) e).eval (r : F) = 0) :
-    condProb (Ω := T × Fˣ × E) (fun ω => event ω.1 ω.2.1 ω.2.2) (fun ω => cond ω.1 ω.2.2) ≤
-      (d : ℚ) / (Fintype.card F - 1 : ℕ) := by
-  simpa only [Fintype.card_units] using
-    condProb_triple_fresh_polynomial_le (fun c : Fˣ => (c : F)) Units.val_injective history
-      polynomial cond event d hne hdeg hroot
 
 /-- Full-field challenges (zero included): denominator `|F|`. -/
 theorem condProb_triple_fresh_field_polynomial_le {F Prefix : Type} [Field F] [Fintype F]

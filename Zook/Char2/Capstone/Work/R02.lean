@@ -85,20 +85,6 @@ theorem card_event_ratio_le_of_multilinear (P : MvPolynomial (Fin n) F) (hP : P 
     ((univ.filter event).card : ℚ) / Fintype.card (Fin n → F) ≤ (n : ℚ) / Fintype.card F :=
   card_event_ratio_le P hP n (totalDegree_le_of_degreeOf_le_one P hml) event hroot
 
-/-- **Conditional fresh-point bound** on the uniform product `P' × (Fin n → F)`. The polynomial
-`polynomial p` is fixed by the prior coins `p` (never by `τ`); the condition depends on `p` only;
-the bad event may adapt to `τ` but forces a root. -/
-theorem condRatio_le_of_fresh_mvPolynomial {P' : Type*} [Fintype P']
-    (polynomial : P' → MvPolynomial (Fin n) F) (cond : P' → Prop) [DecidablePred cond]
-    (bad : P' → (Fin n → F) → Prop) [∀ p τ, Decidable (bad p τ)] (d : ℕ)
-    (hne : ∀ p, cond p → polynomial p ≠ 0) (hdeg : ∀ p, cond p → (polynomial p).totalDegree ≤ d)
-    (hroot : ∀ p τ, cond p → bad p τ → eval τ (polynomial p) = 0) :
-    ((univ.filter fun z : P' × (Fin n → F) => bad z.1 z.2 ∧ cond z.1).card : ℚ) /
-      (univ.filter fun z : P' × (Fin n → F) => cond z.1).card ≤ (d : ℚ) / Fintype.card F :=
-  I01.FiberConditioning.condRatio_le_of_fiber cond bad
-    (div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)) fun p hp =>
-      card_event_ratio_le _ (hne p hp) d (hdeg p hp) (bad p) fun τ h => hroot p τ hp h
-
 end Zook.Char2.Capstone.R02.SchwartzZippelFiber
 
 /-! ## Contract adapters and the frozen target -/

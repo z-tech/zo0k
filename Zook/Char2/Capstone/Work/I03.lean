@@ -71,14 +71,6 @@ theorem len_blind : len p q sh (blindIdx (ell p q) sh) = sh.last.n + sh.n2 + 1 :
 theorem len_term : len p q sh (termIdx (ell p q) sh) = sh.NS + sh.K2 := by
   rw [len_eq, I02.roundKind_term]; rfl
 
-/-- out of range (low): round `0` carries no cells -/
-theorem len_zero : len p q sh 0 = 0 := by
-  rw [len_eq, I02.roundKind_zero]; rfl
-
-/-- out of range (high): rounds past `k` carry no cells -/
-theorem len_gt_length {r : ℕ} (h : (schedule (ell p q) sh).length < r) : len p q sh r = 0 := by
-  rw [len_eq, I02.roundKind_gt_length _ _ h]; rfl
-
 theorem lens_all : I03.lens p q sh :=
   ⟨len_maskSum p q sh, fun _ h1 h2 => len_front p q sh h1 h2, len_commitW2 p q sh,
     len_gadget p q sh, fun _ _ hs h1 h2 => len_fold p q sh hs h1 h2,
@@ -102,11 +94,6 @@ def cellIdxEquiv {r n m : ℕ} (h : len p q sh r = n * m) : Fin n × Fin m ≃ F
 theorem cellIdxEquiv_apply {r n m : ℕ} (h : len p q sh r = n * m) (x : Fin n) (c : Fin m) :
     cellIdxEquiv h (x, c) = cellIdx h x c := rfl
 
-/-- row-major: word cell `(x, c)` is string position `x·m + c` -/
-theorem cellIdx_val {r n m : ℕ} (h : len p q sh r = n * m) (x : Fin n) (c : Fin m) :
-    (cellIdx h x c).val = x.val * m + c.val := by
-  simp [cellIdx, finProdFinEquiv, Nat.mul_comm, Nat.add_comm]
-
 theorem wordOf_apply {r n m : ℕ} (h : len p q sh r = n * m)
     (s : ProofString (fun _ => F) (len p q sh) r) (x : Fin n) (c : Fin m) :
     wordOf h s x c = s (cellIdx h x c) := rfl
@@ -115,11 +102,6 @@ theorem cellIdx_injective {r n m : ℕ} (h : len p q sh r = n * m) {x x' : Fin n
     (he : cellIdx h x c = cellIdx h x' c') : x = x' ∧ c = c' := by
   have := (cellIdxEquiv h).injective (a₁ := (x, c)) (a₂ := (x', c')) he
   exact Prod.mk.inj this
-
-theorem cellIdx_surjective {r n m : ℕ} (h : len p q sh r = n * m) (pos : Fin (len p q sh r)) :
-    ∃ x c, cellIdx h x c = pos :=
-  let ⟨⟨x, c⟩, he⟩ := (cellIdxEquiv h).surjective pos
-  ⟨x, c, he⟩
 
 /-- `wordOf` as an equivalence of the string with its `n × m` word -/
 def wordEquiv {r n m : ℕ} (h : len p q sh r = n * m) :
@@ -130,12 +112,6 @@ theorem wordEquiv_apply {r n m : ℕ} (h : len p q sh r = n * m)
     (s : ProofString (fun _ => F) (len p q sh) r) : wordEquiv h s = wordOf h s := by
   funext x c
   simp [wordEquiv, Equiv.arrowCongr, wordOf_apply, cellIdxEquiv_apply]
-
-/-- the inverse of `wordOf` is `flatten` (transported along `len r = n * m`) -/
-theorem wordEquiv_symm_apply {r n m : ℕ} (h : len p q sh r = n * m) (y : Fin n → Fin m → F)
-    (pos : Fin (len p q sh r)) :
-    (wordEquiv h).symm y pos = flatten y (Fin.cast h pos) := by
-  simp [wordEquiv, Equiv.arrowCongr, cellIdxEquiv, flatten]
 
 theorem wordOf_bijective {r n m : ℕ} (h : len p q sh r = n * m) :
     Function.Bijective (wordOf (F := F) h) := by
@@ -154,11 +130,6 @@ theorem cellsEquiv_apply {r N : ℕ} (h : len p q sh r = N)
     (s : ProofString (fun _ => F) (len p q sh) r) : cellsEquiv h s = cellsOf h s := by
   funext i; simp [cellsEquiv, Equiv.arrowCongr, cellsOf]
 
-theorem cellsOf_bijective {r N : ℕ} (h : len p q sh r = N) :
-    Function.Bijective (cellsOf (F := F) h) := by
-  have : (cellsOf (F := F) h) = cellsEquiv h := funext fun s => (cellsEquiv_apply h s).symm
-  rw [this]; exact (cellsEquiv h).bijective
-
 /-! ### Rows are exactly `m` field cells -/
 
 /-- the `m` string positions holding row `x` -/
@@ -168,32 +139,6 @@ def rowCells {r n m : ℕ} (h : len p q sh r = n * m) (x : Fin n) : Finset (Fin 
 theorem mem_rowCells {r n m : ℕ} (h : len p q sh r = n * m) (x : Fin n)
     (pos : Fin (len p q sh r)) : pos ∈ rowCells h x ↔ ∃ c, cellIdx h x c = pos := by
   simp [rowCells]
-
-/-- reading row `x` costs exactly `m` distinct field cells -/
-theorem card_rowCells {r n m : ℕ} (h : len p q sh r = n * m) (x : Fin n) :
-    (rowCells h x).card = m := by
-  rw [rowCells, Finset.card_image_of_injective _ (fun c c' he => (cellIdx_injective h he).2),
-    Finset.card_univ, Fintype.card_fin]
-
-theorem disjoint_rowCells {r n m : ℕ} (h : len p q sh r = n * m) {x x' : Fin n} (hx : x ≠ x') :
-    Disjoint (rowCells h x) (rowCells h x') := by
-  rw [Finset.disjoint_left]
-  intro pos h1 h2
-  obtain ⟨c, rfl⟩ := (mem_rowCells h x _).1 h1
-  obtain ⟨c', he⟩ := (mem_rowCells h x' _).1 h2
-  exact hx (cellIdx_injective h he).1.symm
-
-/-- a row answer is determined by, and determines, its `m` field cells -/
-theorem wordOf_row_eq_iff {r n m : ℕ} (h : len p q sh r = n * m)
-    (s s' : ProofString (fun _ => F) (len p q sh) r) (x : Fin n) :
-    wordOf h s x = wordOf h s' x ↔ ∀ pos ∈ rowCells h x, s pos = s' pos := by
-  constructor
-  · intro he pos hp
-    obtain ⟨c, rfl⟩ := (mem_rowCells h x _).1 hp
-    exact congrFun he c
-  · intro ha
-    funext c
-    exact ha _ ((mem_rowCells h x _).2 ⟨c, rfl⟩)
 
 end Cells
 
