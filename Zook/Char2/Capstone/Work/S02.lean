@@ -2,6 +2,7 @@ import Zook.Char2.Capstone.Work.R09
 import Zook.Char2.Capstone.Work.R06
 import Zook.Char2.Capstone.Work.I02
 import Zook.Char2.Capstone.Work.I04
+import IOPKnowledge.Conditioning
 
 /-!
 # S02 — row randomization and front sumcheck stage certificates (Review rounds `1 .. ℓ+2`)
@@ -178,32 +179,10 @@ end Rounds
 
 section ProbAdapters
 
-/-- monotonicity of `prob` under event inclusion -/
-theorem prob_mono {Ω : Type} [Fintype Ω] {E E' : Ω → Bool} (h : ∀ ω, E ω = true → E' ω = true) :
-    prob E ≤ prob E' := by
-  unfold prob
-  refine div_le_div_of_nonneg_right ?_ (Nat.cast_nonneg _)
-  exact_mod_cast Finset.card_le_card fun ω hω => by
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hω ⊢
-    exact h ω hω
+/-! The generic `prob` adapters now live in `IOPKnowledge.Conditioning`; these are compatibility
+aliases (the duplicated proof bodies have been removed). -/
 
-/-- `prob` is invariant under relabelling the uniform sample space by a bijection -/
-theorem prob_comp_equiv {Ω Ω' : Type} [Fintype Ω] [Fintype Ω'] (e : Ω ≃ Ω') (E : Ω' → Bool) :
-    prob (fun ω => E (e ω)) = prob E := by
-  unfold prob
-  rw [Fintype.card_congr e]
-  congr 2
-  exact Finset.card_equiv e (by simp)
-
-theorem prob_false {Ω : Type} [Fintype Ω] : prob (fun _ : Ω => false) = 0 := by
-  simp [prob]
-
-/-- an impossible event has probability `0`, hence is bounded by any nonnegative row -/
-theorem prob_le_of_false {Ω : Type} [Fintype Ω] {E : Ω → Bool} (h : ∀ ω, E ω = false) {κ : ℚ}
-    (hκ : 0 ≤ κ) : prob E ≤ κ := by
-  calc prob E ≤ prob (fun _ : Ω => false) := prob_mono fun ω hω => by rw [h ω] at hω; exact hω
-    _ = 0 := prob_false
-    _ ≤ κ := hκ
+export IOPKnowledge.Conditioning (prob_mono prob_comp_equiv prob_false prob_le_of_false)
 
 variable {F : Type}
 
