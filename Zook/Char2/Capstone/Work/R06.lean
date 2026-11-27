@@ -1,6 +1,7 @@
 import Zook.Char2.Capstone.Work.R05
 import Zook.Char2.Capstone.Work.I01
 import Upstreaming.SumcheckAgreement
+import IOPKnowledge.RoundReduction
 
 /-!
 # R06 — actual sumcheck round certificates (ε, α_j, fold close case)
@@ -71,52 +72,11 @@ open scoped BigOperators
 
 namespace Zook.Char2.Capstone.R06.RoundAgreement
 
-open Zook.Char2.Capstone.I01.FiberConditioning
+/-! The function-level round-agreement core (difference polynomial, endpoint agreement bound,
+affine root bound) now lives in the reusable z-lean component `IOPKnowledge.RoundReduction`;
+re-exported here (compatibility aliases, duplicated bodies removed). -/
 
-variable {F : Type*} [Field F]
-
-/-- **Difference polynomial of two round functions.** If `h`, `g : F → F` are evaluations of
-polynomials of `natDegree ≤ d`, there is ONE polynomial `D` of `natDegree ≤ d` with
-`D(Y) = h(Y) − g(Y)` for every `Y`, and `D ≠ 0` as soon as the endpoint sums differ. -/
-theorem diff_poly (h g : F → F) (d : ℕ)
-    (hh : ∃ p : F[X], p.natDegree ≤ d ∧ ∀ Y, h Y = p.eval Y)
-    (hg : ∃ q : F[X], q.natDegree ≤ d ∧ ∀ Y, g Y = q.eval Y) :
-    ∃ D : F[X], D.natDegree ≤ d ∧ (∀ Y, D.eval Y = h Y - g Y) ∧
-      (h 0 + h 1 ≠ g 0 + g 1 → D ≠ 0) := by
-  obtain ⟨p, hp, hpe⟩ := hh
-  obtain ⟨q, hq, hqe⟩ := hg
-  refine ⟨p - q, (natDegree_sub_le p q).trans (max_le hp hq), fun Y => by
-    rw [eval_sub, hpe, hqe], fun hsum hD => hsum ?_⟩
-  have hpq : p = q := sub_eq_zero.mp hD
-  rw [hpe 0, hpe 1, hqe 0, hqe 1, hpq]
-
-/-- **Round agreement (sumcheck form).** Two round functions of degree `≤ d` with DIFFERENT
-endpoint sums `h(0) + h(1) ≠ g(0) + g(1)` agree on at most `d` challenges of `F`. -/
-theorem card_agree_le_of_endpoints [Fintype F] (h g : F → F) (d : ℕ)
-    (hh : ∃ p : F[X], p.natDegree ≤ d ∧ ∀ Y, h Y = p.eval Y)
-    (hg : ∃ q : F[X], q.natDegree ≤ d ∧ ∀ Y, g Y = q.eval Y)
-    (hsum : h 0 + h 1 ≠ g 0 + g 1) (event : F → Prop) [DecidablePred event]
-    (hagree : ∀ Y, event Y → h Y = g Y) :
-    (univ.filter event).card ≤ d := by
-  classical
-  obtain ⟨p, hp, hpe⟩ := hh
-  obtain ⟨q, hq, hqe⟩ := hg
-  apply Upstreaming.SumcheckAgreement.card_agree_le p q d
-    (fun hpq => hsum (by rw [hpe 0, hpe 1, hqe 0, hqe 1, hpq]))
-    ((natDegree_sub_le p q).trans (max_le hp hq)) event
-  intro Y hY
-  rw [← hpe, ← hqe]
-  exact hagree Y hY
-
-/-- **Line with nonzero slope.** `ε ↦ ε·a + b` with `a ≠ 0` takes the value `c` at most once;
-any event forcing that equation has at most one element (the root of `C a * X + C (b − c)`). -/
-theorem card_affine_eq_le_one [Fintype F] (a b c : F) (ha : a ≠ 0) (event : F → Prop)
-    [DecidablePred event] (hroot : ∀ ε, event ε → ε * a + b = c) :
-    (univ.filter event).card ≤ 1 := by
-  refine Finset.card_le_one.mpr fun x hx y hy => ?_
-  have hx' := hroot x (mem_filter.mp hx).2
-  have hy' := hroot y (mem_filter.mp hy).2
-  exact mul_right_cancel₀ ha (add_right_cancel (hx'.trans hy'.symm))
+export IOPKnowledge.RoundReduction (diff_poly card_agree_le_of_endpoints card_affine_eq_le_one)
 
 end Zook.Char2.Capstone.R06.RoundAgreement
 
@@ -273,28 +233,20 @@ theorem alphaPoly_ne_zero (ℓ : ℕ) (j : Fin ℓ) (ε : F) (τ : Fin ℓ → F
     alphaPoly ℓ j ε τ az bz cz M α run msg ≠ 0 :=
   (Classical.choose_spec (alpha_diff_poly ℓ j ε τ az bz cz M α run msg)).2.2 hne
 
-/-- α_j-round fiber count: at most THREE challenges `Y` make the true round function agree with
-the reconstruction of the sent message, when the running claim is false. -/
-theorem card_alpha_le [Fintype F] (ℓ : ℕ) (j : Fin ℓ) (ε : F) (τ : Fin ℓ → F)
-    (az bz cz : (Fin ℓ → Fin 2) → F) (M : Fin (3 * ℓ + 1) → F) (α : Fin ℓ → F) (run : F)
-    (msg : FrontMsg F) (hne : frontSumAfter (Qfront ℓ ε τ az bz cz M) α j.val ≠ run)
-    (event : F → Prop) [DecidablePred event]
-    (hagree : ∀ Y, event Y → frontSumAfter (Qfront ℓ ε τ az bz cz M) (Function.update α j Y)
-      (j.val + 1) = frontStep run msg Y) :
-    (univ.filter event).card ≤ 3 := by
-  apply RoundAgreement.card_agree_le_of_endpoints _ _ 3
-    (R03.round_poly ℓ ε τ az bz cz M α j) (R05.frontStep_poly run msg) _ event hagree
-  rw [R03.partialSum ℓ _ α j, R05.frontStep_endpoints]
-  exact hne
-
 /-- **R06.2 (frozen `G06R2.R06.alpha ℓ j`)**: a false running claim survives the fresh `α_j`
 with probability `≤ 3/|F|`, whatever compressed message was sent (characteristic two). -/
 theorem alpha_holds [Fintype F] [DecidableEq F] (ℓ : ℕ) (j : Fin ℓ) :
     G06R2.R06.alpha (F := F) ℓ j := by
   intro ε τ az bz cz M α run msg hne
-  have h := prob_le_of_card (fun Y : F => decide (frontSumAfter (Qfront ℓ ε τ az bz cz M)
-      (Function.update α j Y) (j.val + 1) = frontStep run msg Y)) 3
-    (card_alpha_le ℓ j ε τ az bz cz M α run msg hne _ fun Y hY => of_decide_eq_true hY)
+  -- live consumer of the z-lean reusable one-round reduction component
+  have h := IOPKnowledge.RoundReduction.round_reduction_prob
+    (fun Y => frontSumAfter (Qfront ℓ ε τ az bz cz M) (Function.update α j Y) (j.val + 1))
+    (fun Y => frontStep run msg Y) 3
+    (R03.round_poly ℓ ε τ az bz cz M α j) (R05.frontStep_poly run msg)
+    (by rw [R03.partialSum ℓ _ α j, R05.frontStep_endpoints]; exact hne)
+    (fun Y : F => decide (frontSumAfter (Qfront ℓ ε τ az bz cz M)
+      (Function.update α j Y) (j.val + 1) = frontStep run msg Y))
+    (fun Y hY => of_decide_eq_true hY)
   simpa using h
 
 end Alpha
@@ -365,18 +317,22 @@ theorem foldPoly_ne_zero (μ j r K : ℕ) (hμ : j + 1 + r = μ)
     foldPoly μ j r K hμ v k M θs hlen c' run msg ≠ 0 :=
   (Classical.choose_spec (fold_diff_poly μ j r K hμ v k M θs hlen c' run msg)).2.2 hne
 
-/-- fold close-case fiber count, any event forcing agreement: at most TWO challenges `θ` -/
-theorem card_fold_le [Fintype F] (μ j r K : ℕ) (hμ : j + 1 + r = μ)
+/-- fold close-case fiber count, any event forcing agreement: at most TWO challenges `θ`.
+Live consumer of the z-lean reusable round-agreement component (quadratic fold messages, `≤ 2`). -/
+theorem card_fold_le [Fintype F] [DecidableEq F] (μ j r K : ℕ) (hμ : j + 1 + r = μ)
     (v k : Fin (2 ^ (r + 1)) → Fin K → F) (M : Fin (2 * μ) → F) (θs : List F)
     (hlen : θs.length = j) (c' run : F) (msg : FoldMsg F)
     (hne : PS μ j (r + 1) K v k M θs c' ≠ run) (event : F → Prop) [DecidablePred event]
     (hagree : ∀ θ, event θ →
       PS μ (j + 1) r K (foldCols θ v) (foldCols θ k) M (θs ++ [θ]) c' = foldStep run msg θ) :
-    (univ.filter event).card ≤ 2 :=
-  (FiberConditioning.card_fiber_le_natDegree id Function.injective_id _
-    (foldPoly_ne_zero μ j r K hμ v k M θs hlen c' run msg hne) event
-    fun θ hθ => by simp only [id, foldPoly_eval, hagree θ hθ, sub_self]).trans
-    (foldPoly_natDegree_le μ j r K hμ v k M θs hlen c' run msg)
+    (univ.filter event).card ≤ 2 := by
+  apply RoundAgreement.card_agree_le_of_endpoints _ _ 2
+    (foldRound_poly μ j r K hμ v k M θs hlen c') (R05.foldStep_poly run msg) _ event hagree
+  show PS μ (j + 1) r K (foldCols 0 v) (foldCols 0 k) M (θs ++ [0]) c' +
+      PS μ (j + 1) r K (foldCols 1 v) (foldCols 1 k) M (θs ++ [1]) c' ≠
+        foldStep run msg 0 + foldStep run msg 1
+  rw [← R04.fold_partial μ j r K hμ v k M θs hlen c', R05.foldStep_endpoints]
+  exact hne
 
 /-- **R06.3 (frozen `G06R2.R06.foldRoot μ j r K`)**: in the fold close case a false claim
 `PS_j ≠ run` survives at most TWO fresh challenges `θ` (characteristic two). -/
