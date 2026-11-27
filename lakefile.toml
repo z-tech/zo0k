@@ -22,9 +22,9 @@ rev = "a1ac8925bde72472724e978d7aa9b94bef3149d9"
 
 # z-lean now owns the generic round-by-round knowledge-soundness library `IOPKnowledge`
 # (Contract / Security / Conditioning / ClaimChain / RoundReduction + Examples). Reproducible commit:
-# z-tech/z-lean @ 26e6e14eeb076b27c2ad0f415ab092873f062a1f (branch z-tech/iop-knowledge).
+# z-tech/z-lean @ 3fe5c10c40ff52e81f3cac70d019f54fa8e6dbe8 (branch z-tech/iop-knowledge).
 # Local path override during development; switch to the git rev once that commit is pushed:
-#   git = "https://github.com/z-tech/z-lean", rev = "26e6e14eeb076b27c2ad0f415ab092873f062a1f"
+#   git = "https://github.com/z-tech/z-lean", rev = "3fe5c10c40ff52e81f3cac70d019f54fa8e6dbe8"
 [[require]]
 name = "sumcheck"
 path = "../z-lean"
