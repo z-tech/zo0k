@@ -20,10 +20,14 @@ name = "CompPoly"
 git = "https://github.com/Verified-zkEVM/CompPoly"
 rev = "a1ac8925bde72472724e978d7aa9b94bef3149d9"
 
+# z-lean now owns the generic round-by-round knowledge-soundness library `IOPKnowledge`
+# (Contract / Security / Conditioning / ClaimChain). Reproducible commit:
+# z-tech/z-lean @ cdd6a0a3a904cd5aea8eae18b69f3d2fc16066c3 (branch z-tech/iop-knowledge).
+# Local path override during development; switch to the git rev once that commit is pushed:
+#   git = "https://github.com/z-tech/z-lean", rev = "cdd6a0a3a904cd5aea8eae18b69f3d2fc16066c3"
 [[require]]
 name = "sumcheck"
-git = "https://github.com/z-tech/z-lean"
-rev = "d6202f1fd5d51d001158313e20a66bc26a0be414"
+path = "../z-lean"
 
 # G01 (proposed): last ArkLib commit on Lean v4.35.0 / Mathlib 56a00585
 # (parent of 608f550b, the v4.36.0 bump). Package name is "Arklib".

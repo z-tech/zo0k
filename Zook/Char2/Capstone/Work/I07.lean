@@ -1,6 +1,7 @@
 import Zook.Char2.Capstone.Work.I05
 import Zook.Char2.Capstone.Work.I06
 import Zook.Char2.Capstone.Work.P05
+import IOPKnowledge.ClaimChain
 
 /-!
 # I07 — transfer the stage certificates to the Review conditional bounds (named extractor)
@@ -70,80 +71,13 @@ namespace Zook.Char2.Capstone.I07
 section Generic
 variable {Stmt Wit Coins : Type} {Sym : ℕ → Type} {len : ℕ → ℕ} {Rand : ℕ → Type}
 
-/-- `Pr` over `A × Unit` of an event of the first coordinate is `Pr` over `A` -/
-theorem prob_prod_unit {A : Type} [Fintype A] (e : A → Bool) :
-    prob (fun rc : A × Unit => e rc.1) = prob e :=
-  S02.prob_comp_equiv (Equiv.prodPUnit A) e
-
-/-- the first-message extractor applied to ANY glued continuation reads the prefix's first string -/
-theorem firstMessageExtractor_glue (π : IOP Stmt Wit Sym len Rand Coins)
-    (D : Stmt → ProofString Sym len 1 → Wit) (hk : 0 < π.rounds) (x : Stmt) {n : ℕ}
-    (pf : Seq (ProofString Sym len) (n + 1))
-    (rest : (j : Fin π.rounds) → n + 1 ≤ j.val → ProofString Sym len (j.val + 1)) (c : Unit) :
-    firstMessageExtractor π D hk x (pf.glue rest) c = D x (pf ⟨0, Nat.succ_pos n⟩) := by
-  show D x ((pf.glue rest) ⟨0, hk⟩) = _
-  rw [glue_apply_lt pf rest ⟨0, hk⟩ (Nat.succ_pos n)]
-
-/-- **Fixed-prefix fiber bound.** Fix the prefix `(pf, ρ) = (Π_{≤n+1}, ρ_{≤n})` (the malicious
-`P₁` at one prior coin) with native state `false`, and ANY adaptive continuation `rest` (the
-malicious `P₂` at that coin's auxiliary state). Then the KnowledgeSound integrand
-"extractor output invalid AND state flips" has probability `≤ κ (n+1) x` over the fresh challenge
-`ρ_{n+1}` (its FULL type) and the `Unit` extractor coins. -/
-theorem fiber_bound [∀ j, Fintype (Rand j)] (π : IOP Stmt Wit Sym len Rand Coins)
-    (R : Stmt → Wit → Prop) [∀ x w, Decidable (R x w)] (D : Stmt → ProofString Sym len 1 → Wit)
-    (hk : 0 < π.rounds) (C : (j : ℕ) → Stmt → Seq (ProofString Sym len) j → Seq Rand j → Bool)
-    (κ : ℕ → Stmt → ℚ) (hterm : TerminalLaw π R D (chainBad C) hk)
-    (hκ : ∀ x n, n < π.rounds → 0 ≤ κ (n + 1) x)
-    (h1 : ∀ x (pf : Seq (ProofString Sym len) 1) (ρ : Seq Rand 0),
-      ¬ R x (D x (pf ⟨0, Nat.succ_pos 0⟩)) → prob (fun r : Rand 1 => C 1 x pf (ρ.snoc r)) ≤ κ 1 x)
-    (hstep : ∀ x n, n + 1 < π.rounds → ∀ (pf : Seq (ProofString Sym len) (n + 2)) (ρ : Seq Rand (n + 1)),
-      C (n + 1) x (pf.take (n + 1) (Nat.le_succ _)) ρ = false →
-        prob (fun r : Rand (n + 2) => C (n + 2) x pf (ρ.snoc r)) ≤ κ (n + 2) x)
-    (x : Stmt) (n : ℕ) (hn : n < π.rounds) (pf : Seq (ProofString Sym len) (n + 1)) (ρ : Seq Rand n)
-    (rest : Rand (n + 1) → (j : Fin π.rounds) → n + 1 ≤ j.val → ProofString Sym len (j.val + 1))
-    (ht : (nativeState π R D (chainBad C) hk hterm).afterProver x n pf ρ = false) :
-    prob (fun rc : Rand (n + 1) × Unit =>
-      !decide (R x (firstMessageExtractor π D hk x (pf.glue (rest rc.1)) rc.2)) &&
-        (nativeState π R D (chainBad C) hk hterm).afterVerifier x (n + 1) pf (ρ.snoc rc.1)) ≤
-      κ (n + 1) x := by
-  -- on the conditioning event the integrand is "decoded first message invalid ∧ chainBad C n"
-  have hev : ∀ rc : Rand (n + 1) × Unit,
-      (!decide (R x (firstMessageExtractor π D hk x (pf.glue (rest rc.1)) rc.2)) &&
-        (nativeState π R D (chainBad C) hk hterm).afterVerifier x (n + 1) pf (ρ.snoc rc.1)) =
-      (!decide (R x (D x (pf ⟨0, Nat.succ_pos n⟩))) && chainBad C n x pf (ρ.snoc rc.1)) := by
-    intro rc
-    rw [firstMessageExtractor_glue,
-      I05.native_afterVerifier_snoc π R D (chainBad C) hk hterm x n pf ρ rc.1, ht]
-    cases decide (R x (D x (pf ⟨0, Nat.succ_pos n⟩))) <;> simp
-  by_cases hR : R x (D x (pf ⟨0, Nat.succ_pos n⟩))
-  · -- valid decoded first message: the event is impossible (zero mass, `0 ≤ κ`)
-    exact S02.prob_le_of_false (fun rc => by rw [hev rc, decide_eq_true hR]; rfl) (hκ x n hn)
-  · -- invalid: bounded by the fresh chain bad event `chainBad C n` at the fixed prefix
-    refine le_trans (S02.prob_mono (E' := fun rc : Rand (n + 1) × Unit => chainBad C n x pf (ρ.snoc rc.1))
-      fun rc hrc => ?_) ?_
-    · rw [hev rc, decide_eq_false hR] at hrc
-      simpa using hrc
-    rw [prob_prod_unit (fun r : Rand (n + 1) => chainBad C n x pf (ρ.snoc r))]
-    rcases n with _ | m
-    · -- round 1: `chainBad C 0 = C 1`, the extraction bound
-      exact h1 x pf ρ hR
-    · -- round `m + 2`: `chainBad C (m+1) = ¬C (m+1)(prefix) ∧ C (m+2)`, the local step bound
-      have hρ : ∀ r : Rand (m + 2), (ρ.snoc r).take (m + 1) (Nat.le_succ _) = ρ := fun r =>
-        take_snoc_of_le ρ r le_rfl
-      by_cases hc : C (m + 1) x (pf.take (m + 1) (Nat.le_succ _)) ρ = true
-      · refine S02.prob_le_of_false (fun r => ?_) (hκ x (m + 1) hn)
-        simp only [chainBad, hρ r, hc, Bool.not_true, Bool.false_and]
-      · have hc' : C (m + 1) x (pf.take (m + 1) (Nat.le_succ _)) ρ = false := by simpa using hc
-        refine le_trans (S02.prob_mono (E' := fun r : Rand (m + 2) => C (m + 2) x pf (ρ.snoc r))
-          fun r hr => ?_) (hstep x m hn pf ρ hc')
-        simp only [chainBad, hρ r, Bool.and_eq_true] at hr
-        exact hr.2
-
-/-- **The generic lift, for EVERY terminal-law witness.** Ledger nonnegativity, the round-1
-extraction bound and the local step bounds give the NAMED knowledge-soundness target (the body of
-the Review contract's `KnowledgeSound`) for the first-message extractor (coins `Unit`) and the
-native chain state. Quantifier order is the contract's: every `x`, round `n+1 ≤ k`, malicious
-`(T, Aux, P₁, P₂)` with `T` finite nonempty, no restriction beyond their types. -/
+/-- **The generic lift, for EVERY terminal-law witness.** Thin wrapper over z-lean's
+`IOPKnowledge.ClaimChain.knowledgeSoundWith_of_claimChain_of_terminal`: ledger nonnegativity, the
+round-1 extraction bound and the local step bounds give the NAMED knowledge-soundness target for
+the first-message extractor (coins `Unit`) and the native chain state. The library theorem is
+stated over the `IOPKnowledge` copies of the generic security definitions; those are definitionally
+equal to the frozen `G06R2` ones (identical `def` bodies over the shared `IOPContract` interface,
+`StateFunction` fields closed under proof irrelevance), so the transport is by `rfl`. -/
 theorem knowledgeSoundWith_of_claimChain_of_terminal [∀ j, Fintype (Rand j)]
     (π : IOP Stmt Wit Sym len Rand Coins) (R : Stmt → Wit → Prop) [∀ x w, Decidable (R x w)]
     (D : Stmt → ProofString Sym len 1 → Wit) (hk : 0 < π.rounds)
@@ -156,11 +90,9 @@ theorem knowledgeSoundWith_of_claimChain_of_terminal [∀ j, Fintype (Rand j)]
       C (n + 1) x (pf.take (n + 1) (Nat.le_succ _)) ρ = false →
         prob (fun r : Rand (n + 2) => C (n + 2) x pf (ρ.snoc r)) ≤ κ (n + 2) x) :
     KnowledgeSoundWith π R κ Unit (firstMessageExtractor π D hk)
-      (nativeState π R D (chainBad C) hk hterm) := by
-  intro x n hn T _ _ Aux P₁ P₂
-  exact Zook.Char2.Capstone.I01.rbr_round_condProb_le_of_fiber π R (firstMessageExtractor π D hk)
-    (nativeState π R D (chainBad C) hk hterm) x n P₁ P₂ (hκ x n hn) fun t ht =>
-      fiber_bound π R D hk C κ hterm hκ h1 hstep x n hn (P₁ t).1 (P₁ t).2.1 (P₂ (P₁ t).2.2) ht
+      (nativeState π R D (chainBad C) hk hterm) :=
+  IOPKnowledge.ClaimChain.knowledgeSoundWith_of_claimChain_of_terminal
+    π R D hk C κ hterm hκ h1 hstep
 
 /-- **The generic lift** at the canonical terminal-law witness of a claim chain whose last claim is
 the decision bit (I05 `terminalLaw_of_chain`). -/
