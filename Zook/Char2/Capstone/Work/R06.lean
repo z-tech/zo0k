@@ -1,5 +1,6 @@
 import Zook.Char2.Capstone.Work.R05
 import Zook.Char2.Capstone.Work.I01
+import Upstreaming.SumcheckAgreement
 
 /-!
 # R06 — actual sumcheck round certificates (ε, α_j, fold close case)
@@ -54,10 +55,12 @@ integrated I01 (`FiberConditioning.card_fiber_le_natDegree`, `condRatio_le_of_fi
 `prob_fiber_eq`, `condProb_triple_fresh_field_polynomial_le`), R03 (`round_poly`, `partialSum`,
 `frontSumAfter_add`, `frontSumAfter_zero`, `mleEval_bits`, `sum_eq_mleEval_comm`), R04 (`fold_rep`,
 `fold_partial`), R05 (`frontStep_poly`, `foldStep_poly`, `frontStep_endpoints`,
-`foldStep_endpoints`). z-lean `SumcheckProtocol.soundness_per_round` / `agreement_set_card_le` are
-stated for z-lean's `CMvPolynomial` prover/transcript types (uncompressed messages, no masks); the
-frozen targets are function-level and char-2-compressed, so a bridge would cost more than the
-Mathlib root count (not imported). No `sorry`, no `axiom`, no `native_decide`.
+`foldStep_endpoints`). The live `card_alpha_le` uses z-lean's
+`agreement_set_card_le` through `Upstreaming.SumcheckAgreement`: Mathlib round
+polynomials are converted to `CMvPolynomial` messages with evaluation and degree
+preserved. The top-level transcript soundness theorem is not used: this local
+bound does not assume acceptance of the remaining transcript. No `sorry`, no
+`axiom`, no `native_decide`.
 -/
 
 
@@ -95,9 +98,15 @@ theorem card_agree_le_of_endpoints [Fintype F] (h g : F → F) (d : ℕ)
     (hsum : h 0 + h 1 ≠ g 0 + g 1) (event : F → Prop) [DecidablePred event]
     (hagree : ∀ Y, event Y → h Y = g Y) :
     (univ.filter event).card ≤ d := by
-  obtain ⟨D, hD, hDe, hDne⟩ := diff_poly h g d hh hg
-  exact (card_fiber_le_natDegree id Function.injective_id D (hDne hsum) event
-    fun Y hY => by simp only [id, hDe, hagree Y hY, sub_self]).trans hD
+  classical
+  obtain ⟨p, hp, hpe⟩ := hh
+  obtain ⟨q, hq, hqe⟩ := hg
+  apply Upstreaming.SumcheckAgreement.card_agree_le p q d
+    (fun hpq => hsum (by rw [hpe 0, hpe 1, hqe 0, hqe 1, hpq]))
+    ((natDegree_sub_le p q).trans (max_le hp hq)) event
+  intro Y hY
+  rw [← hpe, ← hqe]
+  exact hagree Y hY
 
 /-- **Line with nonzero slope.** `ε ↦ ε·a + b` with `a ≠ 0` takes the value `c` at most once;
 any event forcing that equation has at most one element (the root of `C a * X + C (b − c)`). -/
@@ -272,11 +281,11 @@ theorem card_alpha_le [Fintype F] (ℓ : ℕ) (j : Fin ℓ) (ε : F) (τ : Fin �
     (event : F → Prop) [DecidablePred event]
     (hagree : ∀ Y, event Y → frontSumAfter (Qfront ℓ ε τ az bz cz M) (Function.update α j Y)
       (j.val + 1) = frontStep run msg Y) :
-    (univ.filter event).card ≤ 3 :=
-  (FiberConditioning.card_fiber_le_natDegree id Function.injective_id _
-    (alphaPoly_ne_zero ℓ j ε τ az bz cz M α run msg hne) event
-    fun Y hY => by simp only [id, alphaPoly_eval, hagree Y hY, sub_self]).trans
-    (alphaPoly_natDegree_le ℓ j ε τ az bz cz M α run msg)
+    (univ.filter event).card ≤ 3 := by
+  apply RoundAgreement.card_agree_le_of_endpoints _ _ 3
+    (R03.round_poly ℓ ε τ az bz cz M α j) (R05.frontStep_poly run msg) _ event hagree
+  rw [R03.partialSum ℓ _ α j, R05.frontStep_endpoints]
+  exact hne
 
 /-- **R06.2 (frozen `G06R2.R06.alpha ℓ j`)**: a false running claim survives the fresh `α_j`
 with probability `≤ 3/|F|`, whatever compressed message was sent (characteristic two). -/

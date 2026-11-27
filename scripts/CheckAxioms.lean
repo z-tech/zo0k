@@ -12,7 +12,9 @@ run_cmd do
     ``LinearCodes.Uniform.seedProb_adaptive_joint_mask,
     ``LinearCodes.SuffixMask.cube_sufMask,
     ``LinearCodes.Sampling.exists_sample,
-    ``Upstreaming.Folding.foldsN_congr]
+    ``Upstreaming.Folding.foldsN_congr,
+    ``Upstreaming.SumcheckAgreement.card_agree_le,
+    ``Zook.Char2.Capstone.R06.alpha_holds]
   for name in names do
     let axioms ← Lean.collectAxioms name
     unless axioms.all (fun a => #[``propext, ``Classical.choice, ``Quot.sound].contains a) do

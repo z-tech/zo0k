@@ -1,3 +1,4 @@
+import Upstreaming.SumcheckAgreement
 import Upstreaming.Folding
 import Upstreaming.UniformMask
 import Upstreaming.SuffixMask
@@ -24,6 +25,7 @@ the `Upstream` library in the `sumcheck` (z-lean) dependency.)
 | `NovelBasis`, `NovelBasisDegree`, `NovelBasisFFT` | LCH14 degree, domain and forward-transform correctness, including zero padding | z-lean |
 | `InterleavedDistance` | row minimum distance and unique decoding without a column-count loss | z-lean |
 | `NovelBasisRank`, `NovelBasisPad` | prefix evaluation rank, actual aligned-pad factor and affine nonvanishing | z-lean |
+| `SumcheckAgreement` | Mathlib round-function adapter to z-lean’s existing sumcheck agreement bound | z-lean sumcheck API |
 | `Folding` | shared scalar/vector folds, challenge congruence, total readers | sumcheck / IOP implementations |
 | `UniformMask` | uniform finite laws for additive, dependent and adaptive masks | IOP privacy proofs |
 | `SuffixMask` | characteristic-two sumcheck mask identities and cube reindexing | sumcheck algebra |

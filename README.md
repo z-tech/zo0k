@@ -45,7 +45,7 @@ The component diagram maps to the existing formalization as follows:
 | Interactive oracle proof and security interfaces | `Review/IOPContract.lean`, `Review/ProofTargets.lean` |
 | Relations and constraint systems | `Review/R1CS.lean`, `Capstone/GenericTargets.lean` |
 | Linear codes, low-degree bounds and padded sampling | `Upstreaming/NovelBasis*.lean`, `InterleavedDistance.lean`, `CodeSampling.lean` |
-| Sumcheck folding and mask algebra | `Upstreaming/Folding.lean`, `SuffixMask.lean` |
+| Sumcheck round agreement, folding and mask algebra | `Upstreaming/SumcheckAgreement.lean` (z-lean adapter), `Folding.lean`, `SuffixMask.lean` |
 | Uniform masking and privacy laws | `Upstreaming/UniformMask.lean` |
 | Binary-field instantiation and concrete security profiles | `Capstone/Field.lean`, `TargetsProfiles.lean`, `Work/V04All.lean` |
 
@@ -53,6 +53,15 @@ The `Upstreaming` modules import no Zook protocol. The capstone modules instanti
 these results at the concrete schedule, prover, verifier and simulator. Compatibility
 exports retain the original fold and mask names. Vector/polynomial commitments,
 Fiat–Shamir, PCD and DPC are not supplied by this ideal-IOP formalization.
+
+The front sumcheck round bound (`R06.alpha_holds`, at `3 / |F|`) uses z-lean's
+`agreement_set_card_le` through the representation adapter in `SumcheckAgreement`.
+This reuses the agreement lemma underlying z-lean's per-round soundness proof;
+it does not yet reuse its full protocol or provide a protocol-equivalence theorem.
+The adapter preserves evaluation and bounds the degree of the difference polynomial.
+Zook's prefix conditioning, knowledge extractor and simulator remain local.
+`lake env lean scripts/CheckSumcheckReuse.lean` checks that both the live round
+bound and the final capstone depend transitively on z-lean's agreement theorem.
 
 ## Out of scope of the verified theorem
 
