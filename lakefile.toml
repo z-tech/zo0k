@@ -21,10 +21,10 @@ git = "https://github.com/Verified-zkEVM/CompPoly"
 rev = "a1ac8925bde72472724e978d7aa9b94bef3149d9"
 
 # z-lean now owns the generic round-by-round knowledge-soundness library `IOPKnowledge`
-# (Contract / Security / Conditioning / ClaimChain + a standalone Example). Reproducible commit:
-# z-tech/z-lean @ 0adf687bed35772c474c124bf79a0b7859fe1603 (branch z-tech/iop-knowledge).
+# (Contract / Security / Conditioning / ClaimChain + trivial & two-round Examples). Reproducible commit:
+# z-tech/z-lean @ e12335e3feb010421834ea7f77c96e36fbb0d87b (branch z-tech/iop-knowledge).
 # Local path override during development; switch to the git rev once that commit is pushed:
-#   git = "https://github.com/z-tech/z-lean", rev = "0adf687bed35772c474c124bf79a0b7859fe1603"
+#   git = "https://github.com/z-tech/z-lean", rev = "e12335e3feb010421834ea7f77c96e36fbb0d87b"
 [[require]]
 name = "sumcheck"
 path = "../z-lean"
