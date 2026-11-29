@@ -845,4 +845,155 @@ theorem foldsN_congr_cols (μ : ℕ) (θ : ℕ → F) {g g' : ℕ → F} (hg : �
 
 end FoldCols
 
+section Congruence
+variable {F : Type} [Field F] [Fintype F] [DecidableEq F] {p q : ℕ} {sh : Shape}
+
+/-- what the front end and the fold recurrence read of two views: challenges, switch challenges,
+`µ̃` and the front message cells, `(T, U)` and the fold messages `(c0, c2)` of every fold `(s, j)`,
+`1 ≤ j ≤ μ_s`. Nothing about any oracle (see `RowsAgree`) and nothing about the blind or terminal
+rounds. -/
+structure ObsAgree (V V' : TView F p q sh) : Prop where
+  fch : ∀ r, V.fch r = V'.fch r
+  tau : V.tau = V'.tau
+  sw : ∀ r t n, V.sw r t n = V'.sw r t n
+  muT : V.cell 2 0 = V'.cell 2 0
+  front : ∀ i : Fin (ell p q), fmsg V i = fmsg V' i
+  tu0 : V.cell (ell p q + 4) 0 = V'.cell (ell p q + 4) 0
+  tu1 : V.cell (ell p q + 4) 1 = V'.cell (ell p q + 4) 1
+  fold : ∀ s j, 1 ≤ j → j ≤ (sh.levelAt s).μ → foldMsg V s j = foldMsg V' s j
+
+/-- the two views carry the same cells of the oracle `O_s` on the rows `y` with `Y s y`, in every
+column `< m_s`, in the round that holds `O_s` (`W1` in round 1 for `s = 0`; the switch round
+`switchIdx (s-1)` for `s ≥ 1`) -/
+def RowsAgree (V V' : TView F p q sh) (Y : ℕ → ℕ → Prop) : Prop :=
+  (∀ y, Y 0 y → ∀ c < (sh.levelAt 0).m,
+      V.cell 1 (y * (sh.levelAt 0).m + c) = V'.cell 1 (y * (sh.levelAt 0).m + c)) ∧
+    ∀ s y, Y (s + 1) y → ∀ c < (sh.levelAt (s + 1)).m,
+      V.cell (switchIdx (ell p q) sh s) (y * (sh.levelAt (s + 1)).m + c) =
+        V'.cell (switchIdx (ell p q) sh s) (y * (sh.levelAt (s + 1)).m + c)
+
+/-- stage-`s` inputs agree: kernel, `σ2`, running claim, and the oracle `O_s` on the rows `Y s`
+(columns `< m_s`) -/
+def StageAgree (Y : ℕ → ℕ → Prop) (s : ℕ) (st st' : StageIn F sh.K2) : Prop :=
+  st.ker = st'.ker ∧ st.σ2 = st'.σ2 ∧ st.run = st'.run ∧
+    ∀ y, Y s y → ∀ c < (sh.levelAt s).m, st.word y c = st'.word y c
+
+variable {V V' : TView F p q sh}
+
+theorem ObsAgree.theta (h : ObsAgree V V') : R00.theta V = R00.theta V' := by
+  funext s j; exact h.fch _
+
+theorem ObsAgree.thetaVec (h : ObsAgree V V') (s : ℕ) : R00.thetaVec V s = R00.thetaVec V' s := by
+  funext i; exact h.fch _
+
+theorem ObsAgree.swChal (h : ObsAgree V V') (s : ℕ) : R00.swChal V s = R00.swChal V' s := by
+  simp only [R00.swChal, h.sw]
+
+theorem ObsAgree.pub (h : ObsAgree V V') (x : Fin p → F) : R00.pub V x = R00.pub V' x := by
+  have hα : R00.alpha V = R00.alpha V' := funext fun i => h.fch _
+  have hmu : R00.muT V = R00.muT V' := h.muT
+  have hfm : R00.fmsg V = R00.fmsg V' := funext h.front
+  have he : R00.eps V = R00.eps V' := h.fch 2
+  unfold R00.pub
+  rw [hα, hmu, hfm, he, h.tau, h.fch (ell p q + 3), h.fch (ell p q + 4), h.tu0, h.tu1]
+
+theorem ObsAgree.runAt (h : ObsAgree V V') {s : ℕ} {st st' : StageIn F sh.K2}
+    (hrun : st.run = st'.run) :
+    ∀ j, j ≤ (sh.levelAt s).μ → R00.runAt V st s j = R00.runAt V' st' s j
+  | 0, _ => hrun
+  | j + 1, hj => by
+    simp only [R00.runAt]
+    rw [ObsAgree.runAt h hrun j (by omega), h.fold s (j + 1) (by omega) hj, h.theta]
+
+theorem ObsAgree.kerAt (h : ObsAgree V V') {s : ℕ} {st st' : StageIn F sh.K2}
+    (hk : st.ker = st'.ker) (j : ℕ) : R00.kerAt V st s j = R00.kerAt V' st' s j := by
+  simp only [R00.kerAt, hk, h.theta]
+
+theorem ObsAgree.kEnd (h : ObsAgree V V') {s : ℕ} {st st' : StageIn F sh.K2}
+    (hk : st.ker = st'.ker) (l : LevelShape) : R00.kEnd V st l s = R00.kEnd V' st' l s := by
+  funext i; simp only [R00.kEnd, h.kerAt hk]
+
+theorem ObsAgree.σ2End (h : ObsAgree V V') {s : ℕ} {st st' : StageIn F sh.K2}
+    (hσ : st.σ2 = st'.σ2) : R00.σ2End V st s = R00.σ2End V' st' s := by
+  simp only [R00.σ2End, hσ, h.thetaVec]
+
+theorem ObsAgree.runEnd (h : ObsAgree V V') {s : ℕ} {st st' : StageIn F sh.K2}
+    (hrun : st.run = st'.run) : R00.runEnd V st s = R00.runEnd V' st' s :=
+  h.runAt hrun _ le_rfl
+
+/-- the folded word `F_s` agrees at a row on which the unfolded words agree in the first `m_s`
+columns -/
+theorem ObsAgree.FEnd (h : ObsAgree V V') {s : ℕ} {st st' : StageIn F sh.K2} (l : LevelShape)
+    (y : Fin l.n) (hw : ∀ c < (sh.levelAt s).m, st.word y.val c = st'.word y.val c) :
+    R00.FEnd V st l s y = R00.FEnd V' st' l s y := by
+  simp only [R00.FEnd, R00.wordAt, h.theta]
+  exact foldsN_congr_cols _ _ (fun c hc => hw c hc) _ le_rfl 0 (by simp)
+
+variable (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (b : CodeFam F) (x : Fin p → F)
+
+theorem start0_agree (h : ObsAgree V V') {Y : ℕ → ℕ → Prop} (hY : RowsAgree V V' Y) :
+    StageAgree Y 0 (R00.start0 V cs x) (R00.start0 V' cs x) := by
+  have hp := h.pub x
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · simp only [R00.start0, hp]
+  · simp only [R00.start0, hp]
+  · simp only [R00.start0, hp]
+  · intro y hy c hc
+    have := hY.1 y hy c hc
+    rw [levelAt_zero] at this
+    simpa only [R00.start0] using this
+
+theorem switchStep_agree (h : ObsAgree V V') {Y : ℕ → ℕ → Prop} (hY : RowsAgree V V' Y) {s : ℕ}
+    (hQ : ∀ u, Y s ((R00.swChal V s).1 u).val) {st st' : StageIn F sh.K2}
+    (hst : StageAgree Y s st st') :
+    StageAgree Y (s + 1) (R00.switchStep V st b s) (R00.switchStep V' st' b s) := by
+  obtain ⟨hk, hσ, hr, hw⟩ := hst
+  have hsw := h.swChal s
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · simp only [R00.switchStep, h.kEnd hk, hsw]
+  · simp only [R00.switchStep, h.σ2End hσ]
+  · simp only [R00.switchStep]
+    rw [← hsw, h.runEnd hr]
+    congr 1
+    refine Finset.sum_congr rfl fun u _ => ?_
+    rw [h.FEnd (sh.levelAt s) ((R00.swChal V s).1 u) (hw _ (hQ u))]
+  · intro y hy c hc
+    exact hY.2 s y hy c hc
+
+/-- **The stage congruence law.** If `V` and `V'` agree on the challenges, switch challenges and
+front/fold message cells (`ObsAgree`) and on the oracle rows `Y s` (`RowsAgree`), and every queried
+row `Q_s[u]` of `swChal V s` lies in `Y s`, then the stage inputs of the two views agree at every
+stage: kernel, `σ2`, running claim, and the stage oracle `O_s` on the rows `Y s` (columns `< m_s`).
+No whole-oracle equality is assumed or implied; nothing about the blind or terminal round is read. -/
+theorem stageIn_congr (h : ObsAgree V V') {Y : ℕ → ℕ → Prop} (hY : RowsAgree V V' Y)
+    (hQ : ∀ s u, Y s ((R00.swChal V s).1 u).val) :
+    ∀ s, StageAgree Y s (R00.stageIn V cs b x s) (R00.stageIn V' cs b x s)
+  | 0 => start0_agree cs x h hY
+  | s + 1 => switchStep_agree b h hY (hQ s) (stageIn_congr h hY hQ s)
+
+/-- queried-rows form: `Y s y` is "`y` is a row `Q_s[u]` of `V`'s switch challenge `s`" -/
+theorem stageIn_congr_queried (h : ObsAgree V V')
+    (hY : RowsAgree V V' fun s y => ∃ u, ((R00.swChal V s).1 u).val = y) :
+    ∀ s, StageAgree (fun s y => ∃ u, ((R00.swChal V s).1 u).val = y) s (R00.stageIn V cs b x s)
+      (R00.stageIn V' cs b x s) :=
+  stageIn_congr cs b x h hY fun _ u => ⟨u, rfl⟩
+
+/-- stage-end objects: running claim, `σ2` update and kernel agree at every stage -/
+theorem stageEnd_congr (h : ObsAgree V V') {Y : ℕ → ℕ → Prop} (hY : RowsAgree V V' Y)
+    (hQ : ∀ s u, Y s ((R00.swChal V s).1 u).val) (s : ℕ) :
+    R00.runEnd V (R00.stageIn V cs b x s) s = R00.runEnd V' (R00.stageIn V' cs b x s) s ∧
+      R00.σ2End V (R00.stageIn V cs b x s) s = R00.σ2End V' (R00.stageIn V' cs b x s) s ∧
+      ∀ l, R00.kEnd V (R00.stageIn V cs b x s) l s = R00.kEnd V' (R00.stageIn V' cs b x s) l s := by
+  obtain ⟨hk, hσ, hr, -⟩ := stageIn_congr cs b x h hY hQ s
+  exact ⟨h.runEnd hr, h.σ2End hσ, fun l => h.kEnd hk l⟩
+
+/-- the folded stage word `F_s` agrees on every row of `Y s` -/
+theorem FEnd_stageIn_congr (h : ObsAgree V V') {Y : ℕ → ℕ → Prop} (hY : RowsAgree V V' Y)
+    (hQ : ∀ s u, Y s ((R00.swChal V s).1 u).val) (s : ℕ) (l : LevelShape) (y : Fin l.n)
+    (hy : Y s y.val) :
+    R00.FEnd V (R00.stageIn V cs b x s) l s y = R00.FEnd V' (R00.stageIn V' cs b x s) l s y :=
+  h.FEnd l y ((stageIn_congr cs b x h hY hQ s).2.2.2 y.val hy)
+
+end Congruence
+
 end Zook.Char2.Capstone.R00
