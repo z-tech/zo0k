@@ -962,37 +962,40 @@ theorem switchStep_agree (h : ObsAgree V V') {Y : ℕ → ℕ → Prop} (hY : Ro
 
 /-- **The stage congruence law.** If `V` and `V'` agree on the challenges, switch challenges and
 front/fold message cells (`ObsAgree`) and on the oracle rows `Y s` (`RowsAgree`), and every queried
-row `Q_s[u]` of `swChal V s` lies in `Y s`, then the stage inputs of the two views agree at every
-stage: kernel, `σ2`, running claim, and the stage oracle `O_s` on the rows `Y s` (columns `< m_s`).
-No whole-oracle equality is assumed or implied; nothing about the blind or terminal round is read. -/
-theorem stageIn_congr (h : ObsAgree V V') {Y : ℕ → ℕ → Prop} (hY : RowsAgree V V' Y)
-    (hQ : ∀ s u, Y s ((R00.swChal V s).1 u).val) :
-    ∀ s, StageAgree Y s (R00.stageIn V cs b x s) (R00.stageIn V' cs b x s)
-  | 0 => start0_agree cs x h hY
-  | s + 1 => switchStep_agree b h hY (hQ s) (stageIn_congr h hY hQ s)
+row `Q_s[u]` of `swChal V s` with `s < n` lies in `Y s`, then the stage inputs of the two views agree
+at stage `n`: kernel, `σ2`, running claim, and the stage oracle `O_n` on the rows `Y n` (columns
+`< m_n`). Stage `n` is built by the switches `s < n` only, so no condition is placed on later
+switches. No whole-oracle equality is assumed or implied; nothing about the blind or terminal round
+is read. -/
+theorem stageIn_congr (h : ObsAgree V V') {Y : ℕ → ℕ → Prop} (hY : RowsAgree V V' Y) :
+    ∀ n, (∀ s, s < n → ∀ u, Y s ((R00.swChal V s).1 u).val) →
+      StageAgree Y n (R00.stageIn V cs b x n) (R00.stageIn V' cs b x n)
+  | 0, _ => start0_agree cs x h hY
+  | s + 1, hQ => switchStep_agree b h hY (hQ s (Nat.lt_succ_self s))
+      (stageIn_congr h hY s fun s' hs' => hQ s' (Nat.lt_succ_of_lt hs'))
 
 /-- queried-rows form: `Y s y` is "`y` is a row `Q_s[u]` of `V`'s switch challenge `s`" -/
 theorem stageIn_congr_queried (h : ObsAgree V V')
     (hY : RowsAgree V V' fun s y => ∃ u, ((R00.swChal V s).1 u).val = y) :
     ∀ s, StageAgree (fun s y => ∃ u, ((R00.swChal V s).1 u).val = y) s (R00.stageIn V cs b x s)
       (R00.stageIn V' cs b x s) :=
-  stageIn_congr cs b x h hY fun _ u => ⟨u, rfl⟩
+  fun s => stageIn_congr cs b x h hY s fun _ _ u => ⟨u, rfl⟩
 
-/-- stage-end objects: running claim, `σ2` update and kernel agree at every stage -/
-theorem stageEnd_congr (h : ObsAgree V V') {Y : ℕ → ℕ → Prop} (hY : RowsAgree V V' Y)
-    (hQ : ∀ s u, Y s ((R00.swChal V s).1 u).val) (s : ℕ) :
+/-- stage-end objects: running claim, `σ2` update and kernel agree at stage `s` -/
+theorem stageEnd_congr (h : ObsAgree V V') {Y : ℕ → ℕ → Prop} (hY : RowsAgree V V' Y) (s : ℕ)
+    (hQ : ∀ s', s' < s → ∀ u, Y s' ((R00.swChal V s').1 u).val) :
     R00.runEnd V (R00.stageIn V cs b x s) s = R00.runEnd V' (R00.stageIn V' cs b x s) s ∧
       R00.σ2End V (R00.stageIn V cs b x s) s = R00.σ2End V' (R00.stageIn V' cs b x s) s ∧
       ∀ l, R00.kEnd V (R00.stageIn V cs b x s) l s = R00.kEnd V' (R00.stageIn V' cs b x s) l s := by
-  obtain ⟨hk, hσ, hr, -⟩ := stageIn_congr cs b x h hY hQ s
+  obtain ⟨hk, hσ, hr, -⟩ := stageIn_congr cs b x h hY s hQ
   exact ⟨h.runEnd hr, h.σ2End hσ, fun l => h.kEnd hk l⟩
 
 /-- the folded stage word `F_s` agrees on every row of `Y s` -/
 theorem FEnd_stageIn_congr (h : ObsAgree V V') {Y : ℕ → ℕ → Prop} (hY : RowsAgree V V' Y)
-    (hQ : ∀ s u, Y s ((R00.swChal V s).1 u).val) (s : ℕ) (l : LevelShape) (y : Fin l.n)
-    (hy : Y s y.val) :
+    (s : ℕ) (hQ : ∀ s', s' < s → ∀ u, Y s' ((R00.swChal V s').1 u).val) (l : LevelShape)
+    (y : Fin l.n) (hy : Y s y.val) :
     R00.FEnd V (R00.stageIn V cs b x s) l s y = R00.FEnd V' (R00.stageIn V' cs b x s) l s y :=
-  h.FEnd l y ((stageIn_congr cs b x h hY hQ s).2.2.2 y.val hy)
+  h.FEnd l y ((stageIn_congr cs b x h hY s hQ).2.2.2 y.val hy)
 
 end Congruence
 
