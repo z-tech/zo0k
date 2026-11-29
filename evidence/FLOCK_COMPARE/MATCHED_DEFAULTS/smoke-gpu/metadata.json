@@ -1,0 +1,24 @@
+{
+  "threads": 6,
+  "warm_pairs": 0,
+  "pairs": 1,
+  "poll_seconds": 0.0001,
+  "sandbox": false,
+  "diagnostics": true,
+  "log2": 18,
+  "timing": "before seed delivery through immutable proof capture",
+  "binaries": {
+    "stock": {
+      "path": "/private/tmp/flock-optimize/stock-target/challenge/flock-benchmark-worker",
+      "sha256": "acc9b485221a33b736adc2afcd37db7aa02639fa054ad196d3c1310e4915a4b0"
+    },
+    "zook": {
+      "path": "/private/tmp/zook-matched-target/challenge/examples/qe2e_matched_gpu",
+      "sha256": "4f69e6583e894e1256a3d844978176fa494a25858aae2dbb22cca31217722b4b"
+    },
+    "stock_verify": {
+      "path": "/private/tmp/flock-optimize/stock-target/challenge/flock-stock-postverify",
+      "sha256": "75ce9868afc0f6a9893e948d98bc41a6c587a7d78ef6b44a12d1e957b36d395b"
+    }
+  }
+}

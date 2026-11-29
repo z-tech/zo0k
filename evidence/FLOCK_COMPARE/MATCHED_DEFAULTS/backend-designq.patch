@@ -1,0 +1,1059 @@
+diff --git a/crates/flock-core/src/lib.rs b/crates/flock-core/src/lib.rs
+index 4dddedbe..d6143670 100755
+--- a/crates/flock-core/src/lib.rs
++++ b/crates/flock-core/src/lib.rs
+@@ -497,3 +497,13 @@ fn linux_physical_cores() -> Option<usize> {
+     }
+     (!cores.is_empty()).then_some(cores.len())
+ }
++
++
++/// EXPERIMENT (zook-3b scratch): widen the ranked-shape gates from `m == 32`
++/// to the sizes listed in `FLOCK_WIDE_M` (comma separated), default only 32.
++pub fn ranked_m(m: usize) -> bool {
++    static SET: std::sync::LazyLock<Vec<usize>> = std::sync::LazyLock::new(|| {
++        std::env::var("FLOCK_WIDE_M").ok().map(|v| v.split(',').filter_map(|x| x.trim().parse().ok()).collect()).unwrap_or_default()
++    });
++    m == 32 || SET.contains(&m)
++}
+diff --git a/crates/flock-core/src/lincheck.rs b/crates/flock-core/src/lincheck.rs
+index 6e252477..557e76f0 100755
+--- a/crates/flock-core/src/lincheck.rs
++++ b/crates/flock-core/src/lincheck.rs
+@@ -970,7 +970,7 @@ fn ranked_lincheck_eq_pair_enabled(
+         lincheck_eq_pair_value_enabled(std::env::var_os(ENV_NO_LINCHECK_EQ_PAIR).as_deref())
+     });
+     cfg!(target_feature = "aes")
+-        && m == 32
++        && crate::ranked_m(m)
+         && k_log == 14
+         && k_skip == 6
+         && useful_bits == 15_409
+@@ -988,7 +988,7 @@ fn ranked_lincheck_eq_pair_enabled(
+ fn ranked_lincheck_fold_gpu_shape(m: usize, k_log: usize) -> bool {
+     // `cfg!(test)` widens the gate so end-to-end oracles can drive the arm
+     // at a small shape. Production is the ranked shape only.
+-    (cfg!(test) || (m == 32 && k_log == 14))
++    (cfg!(test) || (crate::ranked_m(m) && k_log == 14))
+         && m >= k_log + 6
+         && !FOLD_IBLOCK.load(std::sync::atomic::Ordering::Relaxed)
+ }
+@@ -1038,7 +1038,7 @@ fn build_z_fold_eq_table(
+ /// skipped prefix claims (launch failure ⇒ the whole fold stays on the
+ /// incumbent path) — slower, still exact.
+ #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+-fn partial_fold_packed_z_best_gpu_split(
++pub fn partial_fold_packed_z_best_gpu_split(
+     z_packed: &[u8],
+     m: usize,
+     k_log: usize,
+@@ -1089,7 +1089,7 @@ fn partial_fold_packed_z_best_gpu_split(
+ }
+ 
+ #[cfg(not(all(target_os = "macos", target_arch = "aarch64")))]
+-fn partial_fold_packed_z_best_gpu_split(
++pub fn partial_fold_packed_z_best_gpu_split(
+     z_packed: &[u8],
+     m: usize,
+     k_log: usize,
+@@ -1852,7 +1852,7 @@ pub fn prove_padded_capture_fold8_with_canonical<Ch: Challenger>(
+ }
+ 
+ fn fold8_capture_selected(m: usize, k_log: usize, k_skip: usize, par_min: usize) -> bool {
+-    m == 32 && k_log == 14 && k_skip == 6 && par_min == usize::MAX
++    crate::ranked_m(m) && k_log == 14 && k_skip == 6 && par_min == usize::MAX
+ }
+ 
+ #[allow(clippy::too_many_arguments)]
+diff --git a/crates/flock-core/src/lincheck/kernels/aarch64.rs b/crates/flock-core/src/lincheck/kernels/aarch64.rs
+index 9ab1e4e9..40b2ff5f 100755
+--- a/crates/flock-core/src/lincheck/kernels/aarch64.rs
++++ b/crates/flock-core/src/lincheck/kernels/aarch64.rs
+@@ -1608,7 +1608,7 @@ pub(crate) fn oblock_padded_tiled<const TILE_T: usize>(
+     claim_hi: usize,
+ ) -> Vec<F128> {
+     let block16 = TILE_T == 8
+-        && m == 32
++        && crate::ranked_m(m)
+         && k_log == 14
+         // 11_313 / 11_249 = the ranked BLAKE3 root stripe widths
+         // (`lincheck::RootStripe`; 11_249 also drops the fixed block_len/flags
+diff --git a/crates/flock-core/src/merkle.rs b/crates/flock-core/src/merkle.rs
+index 3251da37..5b1ccb46 100755
+--- a/crates/flock-core/src/merkle.rs
++++ b/crates/flock-core/src/merkle.rs
+@@ -867,6 +867,118 @@ fn merkle_tree_into_subtrees_impl(
+     merkle_tree_from_prehashed_level(tree, num_leaves, kind, sub_log)
+ }
+ 
++/// SCRATCH (zook-3b): BLAKE3 Merkle tree over `num_leaves` leaves of `leaf_size` bytes (a multiple of 64, at most 960), each
++/// leaf hashed as the single chunk `row || salt` when `salts` is given (16 bytes per leaf) or `row` otherwise, through the
++/// sixteen-leaf NEON kernel. `num_leaves` must be a power of two and at least 16. Apple AArch64 only.
++#[cfg(all(target_arch = "aarch64", target_os = "macos"))]
++pub fn merkle_tree_leafn(data: &[u8], num_leaves: usize, salts: Option<&[u8]>) -> Vec<Hash> {
++    merkle_tree_leafn_with(data, num_leaves, salts, true)
++}
++
++/// As [`merkle_tree_leafn`]; `two_state = false` selects the four-state intrinsics kernel (comparison only).
++#[cfg(all(target_arch = "aarch64", target_os = "macos"))]
++pub fn merkle_tree_leafn_with(data: &[u8], num_leaves: usize, salts: Option<&[u8]>, two_state: bool) -> Vec<Hash> {
++    use rayon::prelude::*;
++    assert!(num_leaves.is_power_of_two() && num_leaves >= 16);
++    assert_eq!(data.len() % num_leaves, 0);
++    let leaf_size = data.len() / num_leaves;
++    assert!(leaf_size % 64 == 0 && leaf_size >= 64 && leaf_size + 64 <= 1024);
++    let nb = leaf_size / 64;
++    let mut tree: Vec<Hash> = crate::alloc_uninit_vec(2 * num_leaves - 1);
++    const CH: usize = 16 * 64;
++    match salts {
++        Some(sl) => {
++            assert_eq!(sl.len(), num_leaves * 16);
++            tree[..num_leaves]
++                .par_chunks_mut(CH)
++                .zip(data.par_chunks(CH * leaf_size))
++                .zip(sl.par_chunks(CH * 16))
++                .for_each(|((o, d), s)| {
++                    let done = if two_state { blake3_neon_apple::hash_complete_leafn8_groups(d, nb, Some(s), o) } else { blake3_neon_apple::hash_complete_leafn_groups(d, nb, Some(s), o) };
++                    assert_eq!(done, o.len());
++                });
++        }
++        None => {
++            tree[..num_leaves]
++                .par_chunks_mut(CH)
++                .zip(data.par_chunks(CH * leaf_size))
++                .for_each(|(o, d)| {
++                    let done = if two_state { blake3_neon_apple::hash_complete_leafn8_groups(d, nb, None, o) } else { blake3_neon_apple::hash_complete_leafn_groups(d, nb, None, o) };
++                    assert_eq!(done, o.len());
++                });
++        }
++    }
++    merkle_tree_from_prehashed_leaves(tree, num_leaves, HashKind::Blake3)
++}
++
++/// SCRATCH (zook-3b): scalar reference for one leaf of [`merkle_tree_leafn`] (test oracle).
++pub fn leafn_reference(row: &[u8], salt: Option<&[u8; 16]>) -> Hash {
++    const IV: [u32; 8] = [0x6A09E667, 0xBB67AE85, 0x3C6EF372, 0xA54FF53A, 0x510E527F, 0x9B05688C, 0x1F83D9AB, 0x5BE0CD19];
++    const SCHED: [[usize; 16]; 7] = [
++        [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
++        [2, 6, 3, 10, 7, 0, 4, 13, 1, 11, 12, 5, 9, 14, 15, 8],
++        [3, 4, 10, 12, 13, 2, 7, 14, 6, 5, 9, 0, 11, 15, 8, 1],
++        [10, 7, 12, 9, 14, 3, 13, 15, 4, 0, 11, 2, 5, 8, 1, 6],
++        [12, 13, 9, 11, 15, 10, 14, 8, 7, 2, 5, 3, 0, 1, 6, 4],
++        [9, 14, 11, 5, 8, 12, 15, 1, 13, 3, 0, 10, 2, 6, 4, 7],
++        [11, 15, 5, 0, 1, 9, 8, 6, 14, 10, 2, 12, 3, 4, 7, 13],
++    ];
++    fn g(s: &mut [u32; 16], a: usize, b: usize, c: usize, d: usize, x: u32, y: u32) {
++        s[a] = s[a].wrapping_add(s[b]).wrapping_add(x);
++        s[d] = (s[d] ^ s[a]).rotate_right(16);
++        s[c] = s[c].wrapping_add(s[d]);
++        s[b] = (s[b] ^ s[c]).rotate_right(12);
++        s[a] = s[a].wrapping_add(s[b]).wrapping_add(y);
++        s[d] = (s[d] ^ s[a]).rotate_right(8);
++        s[c] = s[c].wrapping_add(s[d]);
++        s[b] = (s[b] ^ s[c]).rotate_right(7);
++    }
++    assert!(row.len() % 64 == 0 && !row.is_empty());
++    let nb = row.len() / 64;
++    let total = nb + usize::from(salt.is_some());
++    let mut cv = IV;
++    for k in 0..total {
++        let mut block = [0u8; 64];
++        let len = if k == nb {
++            block[..16].copy_from_slice(salt.unwrap());
++            16u32
++        } else {
++            block.copy_from_slice(&row[k * 64..(k + 1) * 64]);
++            64u32
++        };
++        let mut m = [0u32; 16];
++        for (i, w) in m.iter_mut().enumerate() {
++            *w = u32::from_le_bytes(block[4 * i..4 * i + 4].try_into().unwrap());
++        }
++        let mut flags = 0u32;
++        if k == 0 {
++            flags |= 1;
++        }
++        if k + 1 == total {
++            flags |= 2;
++        }
++        let mut s = [cv[0], cv[1], cv[2], cv[3], cv[4], cv[5], cv[6], cv[7], IV[0], IV[1], IV[2], IV[3], 0, 0, len, flags];
++        for sch in SCHED.iter() {
++            g(&mut s, 0, 4, 8, 12, m[sch[0]], m[sch[1]]);
++            g(&mut s, 1, 5, 9, 13, m[sch[2]], m[sch[3]]);
++            g(&mut s, 2, 6, 10, 14, m[sch[4]], m[sch[5]]);
++            g(&mut s, 3, 7, 11, 15, m[sch[6]], m[sch[7]]);
++            g(&mut s, 0, 5, 10, 15, m[sch[8]], m[sch[9]]);
++            g(&mut s, 1, 6, 11, 12, m[sch[10]], m[sch[11]]);
++            g(&mut s, 2, 7, 8, 13, m[sch[12]], m[sch[13]]);
++            g(&mut s, 3, 4, 9, 14, m[sch[14]], m[sch[15]]);
++        }
++        for i in 0..8 {
++            cv[i] = s[i] ^ s[i + 8];
++        }
++    }
++    let mut out = [0u8; 32];
++    for i in 0..8 {
++        out[4 * i..4 * i + 4].copy_from_slice(&cv[i].to_le_bytes());
++    }
++    out
++}
++
+ /// Compute the full Merkle tree (flat layout, see module docs) for `data`
+ /// split into `num_leaves` equal-sized leaves, hashed under `kind`.
+ pub fn merkle_tree(data: &[u8], num_leaves: usize, kind: HashKind) -> Vec<Hash> {
+diff --git a/crates/flock-core/src/merkle/blake3_neon_apple.rs b/crates/flock-core/src/merkle/blake3_neon_apple.rs
+index 81179b44..48779808 100755
+--- a/crates/flock-core/src/merkle/blake3_neon_apple.rs
++++ b/crates/flock-core/src/merkle/blake3_neon_apple.rs
+@@ -20,6 +20,36 @@ unsafe extern "C" {
+     fn flock_blake3_hash8_neon_1024(data: *const u8, out: *mut u8, groups: usize);
+ }
+ 
++// SCRATCH (zook-3b): the same two-state kernel generalised to `nb`-block leaves with an optional 16-byte salt block
++// (source: zook_blake3_leafn_codegen.c, compiled with Apple clang 21 -O3 -mcpu=apple-m1, local labels renamed).
++core::arch::global_asm!(include_str!("zook_blake3_leafn_macos.S"), options(raw));
++
++unsafe extern "C" {
++    fn zook_blake3_hash8_neon_leafn(data: *const u8, salts: *const u8, out: *mut u8, groups: usize, nb: usize);
++}
++
++/// Hash complete groups of eight contiguous `nb`-block leaves (optionally salted, 16 bytes per leaf) with the two-state
++/// kernel. Returns the number of leaves written.
++pub(super) fn hash_complete_leafn8_groups(data: &[u8], nb: usize, salts: Option<&[u8]>, out: &mut [[u8; 32]]) -> usize {
++    debug_assert_eq!(data.len(), out.len() * 64 * nb);
++    let groups = out.len() / 8;
++    if groups == 0 {
++        return 0;
++    }
++    let sp = match salts {
++        Some(s) => {
++            debug_assert_eq!(s.len(), out.len() * 16);
++            s.as_ptr()
++        }
++        None => core::ptr::null(),
++    };
++    // SAFETY: each group reads exactly 8 * 64 * nb data bytes (and 8 * 16 salt bytes when present) and writes 8 * 32 bytes.
++    unsafe {
++        zook_blake3_hash8_neon_leafn(data.as_ptr(), sp, out.as_mut_ptr().cast(), groups, nb);
++    }
++    groups * 8
++}
++
+ /// Hash as many complete groups of eight 1 KiB leaves as fit in `out`.
+ ///
+ /// Returns the number of leaves written. The caller handles the tail through
+@@ -796,6 +826,133 @@ pub(super) fn hash_complete_leaf128_groups(data: &[u8], out: &mut [[u8; 32]]) ->
+     groups * 16
+ }
+ 
++/// SCRATCH (zook-3b): hash complete groups of sixteen contiguous leaves of `nb` 64-byte blocks each, every leaf one BLAKE3
++/// chunk (counter zero, `CHUNK_START` on block zero, `CHUNK_END` on the last block, no `ROOT`), i.e. the chaining value upstream
++/// `hash_many::<{64 * nb}>` returns. With `salts = Some(s)` (16 bytes per leaf, contiguous), each leaf is the chunk
++/// `row || salt`: the salt is a final 16-byte block (block length 16, zero padded) and carries `CHUNK_END` instead.
++/// Same four-state sixteen-leaf kernel as [`hash_complete_leaf128_groups`]. Returns the number of outputs written.
++pub(super) fn hash_complete_leafn_groups(data: &[u8], nb: usize, salts: Option<&[u8]>, out: &mut [[u8; 32]]) -> usize {
++    debug_assert!(nb >= 1);
++    debug_assert_eq!(data.len(), out.len() * 64 * nb);
++    if let Some(sl) = salts {
++        debug_assert_eq!(sl.len(), out.len() * 16);
++    }
++    let groups = out.len() / 16;
++    if groups == 0 {
++        return 0;
++    }
++    let leaf = 64 * nb;
++    unsafe {
++        let zero = vdupq_n_u32(0);
++        let iv = [
++            vdupq_n_u32(IV[0]),
++            vdupq_n_u32(IV[1]),
++            vdupq_n_u32(IV[2]),
++            vdupq_n_u32(IV[3]),
++            vdupq_n_u32(IV[4]),
++            vdupq_n_u32(IV[5]),
++            vdupq_n_u32(IV[6]),
++            vdupq_n_u32(IV[7]),
++        ];
++        let len64 = vdupq_n_u32(64);
++        let len16 = vdupq_n_u32(16);
++        let salted = salts.is_some();
++        for group in 0..groups {
++            let input = data.as_ptr().add(group * 16 * leaf);
++            let mut m0 = [zero; 16];
++            let mut m1 = [zero; 16];
++            let mut m2 = [zero; 16];
++            let mut m3 = [zero; 16];
++            let mut v0 = [zero; 16];
++            let mut v1 = [zero; 16];
++            let mut v2 = [zero; 16];
++            let mut v3 = [zero; 16];
++            let total_blocks = nb + usize::from(salted);
++            for k in 0..total_blocks {
++                let is_salt = k == nb;
++                let mut flags = 0u32;
++                if k == 0 {
++                    flags |= 1;
++                }
++                if k + 1 == total_blocks {
++                    flags |= 2;
++                }
++                let fl = vdupq_n_u32(flags);
++                let bl = if is_salt { len16 } else { len64 };
++                // chaining value in, then IV, counter zero, block length, flags
++                let start = |v: &[uint32x4_t; 16]| -> [uint32x4_t; 16] {
++                    if k == 0 {
++                        [iv[0], iv[1], iv[2], iv[3], iv[4], iv[5], iv[6], iv[7], iv[0], iv[1], iv[2], iv[3], zero, zero, bl, fl]
++                    } else {
++                        [
++                            veorq_u32(v[0], v[8]),
++                            veorq_u32(v[1], v[9]),
++                            veorq_u32(v[2], v[10]),
++                            veorq_u32(v[3], v[11]),
++                            veorq_u32(v[4], v[12]),
++                            veorq_u32(v[5], v[13]),
++                            veorq_u32(v[6], v[14]),
++                            veorq_u32(v[7], v[15]),
++                            iv[0],
++                            iv[1],
++                            iv[2],
++                            iv[3],
++                            zero,
++                            zero,
++                            bl,
++                            fl,
++                        ]
++                    }
++                };
++                v0 = start(&v0);
++                v1 = start(&v1);
++                v2 = start(&v2);
++                v3 = start(&v3);
++                if is_salt {
++                    let sp = salts.unwrap().as_ptr().add(group * 16 * 16);
++                    let load4 = |base: *const u8, m: &mut [uint32x4_t; 16]| {
++                        let mut rows = [
++                            vreinterpretq_u32_u8(vld1q_u8(base)),
++                            vreinterpretq_u32_u8(vld1q_u8(base.add(16))),
++                            vreinterpretq_u32_u8(vld1q_u8(base.add(32))),
++                            vreinterpretq_u32_u8(vld1q_u8(base.add(48))),
++                        ];
++                        transpose4(&mut rows);
++                        *m = [zero; 16];
++                        m[0] = rows[0];
++                        m[1] = rows[1];
++                        m[2] = rows[2];
++                        m[3] = rows[3];
++                    };
++                    load4(sp, &mut m0);
++                    load4(sp.add(64), &mut m1);
++                    load4(sp.add(128), &mut m2);
++                    load4(sp.add(192), &mut m3);
++                } else {
++                    let off = k * 64;
++                    transpose_block4_strided(input.add(off), leaf, &mut m0);
++                    transpose_block4_strided(input.add(4 * leaf + off), leaf, &mut m1);
++                    transpose_block4_strided(input.add(8 * leaf + off), leaf, &mut m2);
++                    transpose_block4_strided(input.add(12 * leaf + off), leaf, &mut m3);
++                }
++                round4::<true>(&mut v0, &mut v1, &mut v2, &mut v3, &m0, &m1, &m2, &m3, &LEAF_MSG_SCHEDULE[0]);
++                round4::<true>(&mut v0, &mut v1, &mut v2, &mut v3, &m0, &m1, &m2, &m3, &LEAF_MSG_SCHEDULE[1]);
++                round4::<true>(&mut v0, &mut v1, &mut v2, &mut v3, &m0, &m1, &m2, &m3, &LEAF_MSG_SCHEDULE[2]);
++                round4::<true>(&mut v0, &mut v1, &mut v2, &mut v3, &m0, &m1, &m2, &m3, &LEAF_MSG_SCHEDULE[3]);
++                round4::<true>(&mut v0, &mut v1, &mut v2, &mut v3, &m0, &m1, &m2, &m3, &LEAF_MSG_SCHEDULE[4]);
++                round4::<true>(&mut v0, &mut v1, &mut v2, &mut v3, &m0, &m1, &m2, &m3, &LEAF_MSG_SCHEDULE[5]);
++                round4::<true>(&mut v0, &mut v1, &mut v2, &mut v3, &m0, &m1, &m2, &m3, &LEAF_MSG_SCHEDULE[6]);
++            }
++            let output = out.as_mut_ptr().cast::<u8>().add(group * 16 * 32);
++            store_cv4(&mut v0, output);
++            store_cv4(&mut v1, output.add(4 * 32));
++            store_cv4(&mut v2, output.add(8 * 32));
++            store_cv4(&mut v3, output.add(12 * 32));
++        }
++    }
++    groups * 16
++}
++
+ /// Shared driver: hash complete groups of sixteen contiguous 64-byte blocks
+ /// with the given BLAKE3 domain `flags`. Returns the number of outputs
+ /// written; the caller handles the tail through upstream `hash_many`.
+diff --git a/crates/flock-core/src/ntt/additive_ntt_f128.rs b/crates/flock-core/src/ntt/additive_ntt_f128.rs
+index 095a5a7a..da8bb008 100755
+--- a/crates/flock-core/src/ntt/additive_ntt_f128.rs
++++ b/crates/flock-core/src/ntt/additive_ntt_f128.rs
+@@ -101,7 +101,7 @@ fn span_get(basis: &[F128], idx: usize) -> F128 {
+ /// Largest domain whose complete breadth-first twiddle tree is cached.
+ /// A size-2^20 domain uses just under 16 MiB; larger domains keep the compact
+ /// allocation-free fallback.
+-const MAX_PRECOMPUTED_TWIDDLE_LOG: usize = 20;
++const MAX_PRECOMPUTED_TWIDDLE_LOG: usize = 21;
+ 
+ fn precompute_twiddles(evals: &[Vec<F128>]) -> Option<Vec<F128>> {
+     let log_d = evals.len();
+@@ -1311,7 +1311,7 @@ impl AdditiveNttF128 {
+     /// Plain per-layer fused passes (fused-3 → fused-2 → single) over the
+     /// suffix slice; the suffix is a minority share sized so streaming
+     /// simplicity beats cache heroics.
+-    pub(crate) fn forward_transform_interleaved_block_range(
++    pub fn forward_transform_interleaved_block_range(
+         &self,
+         data: &mut [F128],
+         num_ntts: usize,
+@@ -2301,7 +2301,7 @@ impl AdditiveNttF128 {
+     /// The odd lead layer and the first pair run as one radix-8 pass where
+     /// [`Self::try_deep_radix8_lead`] accepts the sub-transform.
+     #[inline(always)]
+-    fn forward_transform_interleaved_deep_subtree_pairs(
++    pub fn forward_transform_interleaved_deep_subtree_pairs(
+         &self,
+         sub_data: &mut [F128],
+         num_ntts: usize,
+diff --git a/crates/flock-core/src/pcs/commit.rs b/crates/flock-core/src/pcs/commit.rs
+index a65ec0a0..1a5ece70 100755
+--- a/crates/flock-core/src/pcs/commit.rs
++++ b/crates/flock-core/src/pcs/commit.rs
+@@ -484,7 +484,7 @@ fn is_ranked_ntt_merkle_leaf_pipeline_shape(params: &PcsParams) -> bool {
+         target_os = "macos",
+         target_arch = "aarch64",
+         target_feature = "aes"
+-    )) && params.m == 32
++    )) && crate::ranked_m(params.m)
+         && params.log_inv_rate == 1
+         && params.log_batch_size == 6
+         && params.profile == crate::pcs::ligerito::LigeritoProfile::Fast
+diff --git a/crates/flock-core/src/scratch.rs b/crates/flock-core/src/scratch.rs
+index 2965130f..7c06aa6a 100755
+--- a/crates/flock-core/src/scratch.rs
++++ b/crates/flock-core/src/scratch.rs
+@@ -45,10 +45,189 @@ static LINCHECK_EQ_SCRATCH: Mutex<Option<Vec<F128>>> = Mutex::new(None);
+ static LINCHECK_Z_VEC_SCRATCH: Mutex<Option<Vec<F128>>> = Mutex::new(None);
+ static SPARSE_NTT_DATA_SCRATCH: Mutex<Option<Vec<F128>>> = Mutex::new(None);
+ 
++// ---------------------------------------------------------------------------
++// SCRATCH (zook-3b, lockstep): opt-in per-thread scratch arenas.
++//
++// A thread that never calls [`set_thread_arena`] is in arena 0, which is the
++// process-global pool set above/below, exactly as before (the only added work
++// is one thread-local read per take/give). A thread that selects arena
++// `1..=MAX_ARENAS` gets a private copy of the evictable F128 pool, the byte
++// pool and the four lincheck/sparse-NTT singletons, so several prover
++// instances that are alive at the same time each get their own buffers back
++// (the shared smallest-fit pool hands them to whichever instance asks first).
++// The pinned slots, the staged-token list and the hash-tree pool stay global.
++// ---------------------------------------------------------------------------
++
++/// Number of private arenas (ids `1..=MAX_ARENAS`).
++pub const MAX_ARENAS: usize = 8;
++
++struct Arena {
++    pool: Mutex<Vec<PoolEntry>>,
++    pool_u8: Mutex<Vec<Vec<u8>>>,
++    lincheck_acc: Mutex<Option<Vec<F128>>>,
++    lincheck_eq: Mutex<Option<Vec<F128>>>,
++    lincheck_z_vec: Mutex<Option<Vec<F128>>>,
++    sparse_ntt_data: Mutex<Option<Vec<F128>>>,
++}
++
++#[allow(clippy::declare_interior_mutable_const)]
++const EMPTY_ARENA: Arena = Arena {
++    pool: Mutex::new(Vec::new()),
++    pool_u8: Mutex::new(Vec::new()),
++    lincheck_acc: Mutex::new(None),
++    lincheck_eq: Mutex::new(None),
++    lincheck_z_vec: Mutex::new(None),
++    sparse_ntt_data: Mutex::new(None),
++};
++static ARENAS: [Arena; MAX_ARENAS] = [EMPTY_ARENA; MAX_ARENAS];
++
++std::thread_local! {
++    static THREAD_ARENA: core::cell::Cell<usize> = const { core::cell::Cell::new(0) };
++}
++
++/// Select the scratch arena of the calling thread: `0` is the shared
++/// process-global pool (the default), `1..=MAX_ARENAS` a private one.
++/// Returns the previous selection. Buffers may be taken in one thread and
++/// given in another; each call uses the arena of the thread that makes it.
++pub fn set_thread_arena(id: usize) -> usize {
++    assert!(id <= MAX_ARENAS, "scratch arena id out of range");
++    THREAD_ARENA.with(|c| c.replace(id))
++}
++
++/// The calling thread's arena id (`0` = shared default).
++pub fn thread_arena() -> usize {
++    THREAD_ARENA.with(|c| c.get())
++}
++
++#[inline]
++fn arena() -> Option<&'static Arena> {
++    match THREAD_ARENA.with(|c| c.get()) {
++        0 => None,
++        i => Some(&ARENAS[i - 1]),
++    }
++}
++#[inline]
++fn pool_f128() -> &'static Mutex<Vec<PoolEntry>> {
++    match arena() {
++        None => &POOL,
++        Some(a) => &a.pool,
++    }
++}
++#[inline]
++fn pool_u8() -> &'static Mutex<Vec<Vec<u8>>> {
++    match arena() {
++        None => &POOL_U8,
++        Some(a) => &a.pool_u8,
++    }
++}
++#[inline]
++fn lincheck_acc_slot() -> &'static Mutex<Option<Vec<F128>>> {
++    match arena() {
++        None => &LINCHECK_ACC_SCRATCH,
++        Some(a) => &a.lincheck_acc,
++    }
++}
++#[inline]
++fn lincheck_eq_slot() -> &'static Mutex<Option<Vec<F128>>> {
++    match arena() {
++        None => &LINCHECK_EQ_SCRATCH,
++        Some(a) => &a.lincheck_eq,
++    }
++}
++#[inline]
++fn lincheck_z_vec_slot() -> &'static Mutex<Option<Vec<F128>>> {
++    match arena() {
++        None => &LINCHECK_Z_VEC_SCRATCH,
++        Some(a) => &a.lincheck_z_vec,
++    }
++}
++#[inline]
++fn sparse_ntt_data_slot() -> &'static Mutex<Option<Vec<F128>>> {
++    match arena() {
++        None => &SPARSE_NTT_DATA_SCRATCH,
++        Some(a) => &a.sparse_ntt_data,
++    }
++}
++
++/// Release every buffer parked in the private arenas (arena 0 is released by
++/// [`clear`]).
++pub fn clear_arenas() {
++    for a in &ARENAS {
++        a.pool.lock().unwrap().clear();
++        a.pool_u8.lock().unwrap().clear();
++        *a.lincheck_acc.lock().unwrap() = None;
++        *a.lincheck_eq.lock().unwrap() = None;
++        *a.lincheck_z_vec.lock().unwrap() = None;
++        *a.sparse_ntt_data.lock().unwrap() = None;
++    }
++}
++
++/// Fault in every page of every buffer currently parked in the F128 and
++/// byte pools of all arenas (the shared one included), without changing any
++/// byte: one volatile read and write-back per page. For an untimed warm-up
++/// whose proves did not write every page of every buffer they parked.
++/// Returns the number of bytes covered. Never called by the prover itself.
++pub fn touch_parked() -> usize {
++    const PAGE: usize = 4096;
++    fn touch(ptr: *mut u8, bytes: usize) {
++        let mut off = 0;
++        while off < bytes {
++            // SAFETY: `off < bytes` and the allocation holds `bytes` bytes;
++            // the pool lock is held, so nothing else accesses the buffer.
++            // Stale or never-written contents are read as raw bytes and
++            // written back unchanged (the same hold-uninitialized stance as
++            // `take_f128`).
++            unsafe {
++                let p = ptr.add(off);
++                core::ptr::write_volatile(p, core::ptr::read_volatile(p));
++            }
++            off += PAGE;
++        }
++    }
++    let mut total = 0usize;
++    let f128_pools = core::iter::once(&POOL).chain(ARENAS.iter().map(|a| &a.pool));
++    for pool in f128_pools {
++        for e in pool.lock().unwrap().iter_mut() {
++            let bytes = e.buf.capacity() * core::mem::size_of::<F128>();
++            if std::env::var_os("FLOCK_SCRATCH_TRACE").is_some() { eprintln!("[parked] f128 {} KiB len {} token {:?}", bytes >> 10, e.buf.len(), e.token); }
++            touch(e.buf.as_mut_ptr().cast::<u8>(), bytes);
++            total += bytes;
++        }
++    }
++    let u8_pools = core::iter::once(&POOL_U8).chain(ARENAS.iter().map(|a| &a.pool_u8));
++    for pool in u8_pools {
++        for v in pool.lock().unwrap().iter_mut() {
++            if std::env::var_os("FLOCK_SCRATCH_TRACE").is_some() { eprintln!("[parked] u8 {} KiB", v.capacity() >> 10); }
++            touch(v.as_mut_ptr(), v.capacity());
++            total += v.capacity();
++        }
++    }
++    total
++}
++
++/// Diagnostic (`FLOCK_SCRATCH_TRACE`, any value): report every pool miss
++/// (a take that fell through to a fresh allocation) on stderr.
++#[cold]
++fn trace_miss(kind: &str, n: usize, bytes: usize) {
++    static ON: std::sync::LazyLock<bool> =
++        std::sync::LazyLock::new(|| std::env::var_os("FLOCK_SCRATCH_TRACE").is_some());
++    if *ON {
++        eprintln!(
++            "[scratch-miss] {kind} n={n} ({} KiB) arena={} thread={:?}",
++            bytes >> 10,
++            thread_arena(),
++            std::thread::current().name()
++        );
++        if std::env::var_os("FLOCK_SCRATCH_TRACE").is_some_and(|v| v == "bt") {
++            eprintln!("{}", std::backtrace::Backtrace::force_capture());
++        }
++    }
++}
++
+ /// Take an uninitialized `F128` vector of length `len` for `transpose_forward_ntt_sparse_impl`.
+ pub fn take_sparse_ntt_data(len: usize) -> Vec<F128> {
+     if len >= 65_536 {
+-        if let Ok(mut guard) = SPARSE_NTT_DATA_SCRATCH.lock() {
++        if let Ok(mut guard) = sparse_ntt_data_slot().lock() {
+             if let Some(mut v) = guard.take() {
+                 if v.capacity() >= len {
+                     unsafe { v.set_len(len) };
+@@ -58,6 +237,7 @@ pub fn take_sparse_ntt_data(len: usize) -> Vec<F128> {
+             }
+         }
+     }
++    trace_miss("sparse-ntt", len, len * 16);
+     crate::alloc_uninit_vec(len)
+ }
+ 
+@@ -67,7 +247,7 @@ pub fn give_sparse_ntt_data(mut v: Vec<F128>) {
+         return;
+     }
+     v.clear();
+-    if let Ok(mut guard) = SPARSE_NTT_DATA_SCRATCH.lock() {
++    if let Ok(mut guard) = sparse_ntt_data_slot().lock() {
+         if guard.as_ref().map_or(true, |old| v.capacity() > old.capacity()) {
+             *guard = Some(v);
+         }
+@@ -79,7 +259,7 @@ pub fn give_sparse_ntt_data(mut v: Vec<F128>) {
+ /// `LINCHECK_ACC_SCRATCH`, its `[0..len)` prefix was already zeroed when it was
+ /// returned, avoiding a per-prove heap allocation + memset.
+ pub fn take_lincheck_acc(len: usize) -> Vec<F128> {
+-    if let Ok(mut guard) = LINCHECK_ACC_SCRATCH.lock() {
++    if let Ok(mut guard) = lincheck_acc_slot().lock() {
+         if let Some(mut v) = guard.take() {
+             if v.capacity() >= len {
+                 unsafe {
+@@ -90,6 +270,7 @@ pub fn take_lincheck_acc(len: usize) -> Vec<F128> {
+             }
+         }
+     }
++    trace_miss("lincheck-acc", len, len * 16);
+     vec![F128::ZERO; len]
+ }
+ 
+@@ -102,14 +283,14 @@ pub fn give_lincheck_acc(mut v: Vec<F128>, full_len: usize) {
+     unsafe {
+         v.set_len(full_len);
+     }
+-    if let Ok(mut guard) = LINCHECK_ACC_SCRATCH.lock() {
++    if let Ok(mut guard) = lincheck_acc_slot().lock() {
+         *guard = Some(v);
+     }
+ }
+ 
+ /// Take an uninitialized `F128` vector of length `len` for `build_quirky_eq_table`.
+ pub fn take_lincheck_eq(len: usize) -> Vec<F128> {
+-    if let Ok(mut guard) = LINCHECK_EQ_SCRATCH.lock() {
++    if let Ok(mut guard) = lincheck_eq_slot().lock() {
+         if let Some(mut v) = guard.take() {
+             if v.capacity() >= len {
+                 unsafe { v.set_len(len) };
+@@ -117,6 +298,7 @@ pub fn take_lincheck_eq(len: usize) -> Vec<F128> {
+             }
+         }
+     }
++    trace_miss("lincheck-eq", len, len * 16);
+     crate::alloc_uninit_vec(len)
+ }
+ 
+@@ -126,14 +308,14 @@ pub fn give_lincheck_eq(mut v: Vec<F128>) {
+         return;
+     }
+     v.clear();
+-    if let Ok(mut guard) = LINCHECK_EQ_SCRATCH.lock() {
++    if let Ok(mut guard) = lincheck_eq_slot().lock() {
+         *guard = Some(v);
+     }
+ }
+ 
+ /// Take an uninitialized `F128` vector of length `len` for `z_vec` in Lincheck.
+ pub fn take_lincheck_z_vec(len: usize) -> Vec<F128> {
+-    if let Ok(mut guard) = LINCHECK_Z_VEC_SCRATCH.lock() {
++    if let Ok(mut guard) = lincheck_z_vec_slot().lock() {
+         if let Some(mut v) = guard.take() {
+             if v.capacity() >= len {
+                 unsafe { v.set_len(len) };
+@@ -141,6 +323,7 @@ pub fn take_lincheck_z_vec(len: usize) -> Vec<F128> {
+             }
+         }
+     }
++    trace_miss("lincheck-z", len, len * 16);
+     crate::alloc_uninit_vec(len)
+ }
+ 
+@@ -150,7 +333,7 @@ pub fn give_lincheck_z_vec(mut v: Vec<F128>) {
+         return;
+     }
+     v.clear();
+-    if let Ok(mut guard) = LINCHECK_Z_VEC_SCRATCH.lock() {
++    if let Ok(mut guard) = lincheck_z_vec_slot().lock() {
+         *guard = Some(v);
+     }
+ }
+@@ -327,6 +510,7 @@ fn take_f128_with_token_inner(n: usize, tag: Option<u64>) -> (Vec<F128>, bool) {
+         let hit = tag.is_some() && token == tag;
+         return (v, hit);
+     }
++    trace_miss("f128", n, n * 16);
+     let v = crate::alloc_uninit_vec(n);
+     purge_staged_addr(v.as_ptr() as usize);
+     (v, false)
+@@ -345,6 +529,7 @@ pub(crate) fn take_f128_unpinned(n: usize) -> Vec<F128> {
+         // parks those in their dedicated slots), so this cannot alias.
+         return v;
+     }
++    trace_miss("f128-unpinned", n, n * 16);
+     let v = crate::alloc_uninit_vec(n);
+     purge_staged_addr(v.as_ptr() as usize);
+     v
+@@ -527,7 +712,7 @@ pub(crate) fn try_take_f128(n: usize) -> Option<Vec<F128>> {
+ /// (`FLOCK_NO_SCRATCH_CONST_ELIDE=1`) no tokens are ever staged and this
+ /// policy is byte-for-byte the incumbent smallest-fit.
+ fn try_take_f128_inner(n: usize, want: Option<u64>) -> Option<(Vec<F128>, Option<u64>)> {
+-    let mut pool = POOL.lock().unwrap();
++    let mut pool = pool_f128().lock().unwrap();
+     let mut best: Option<usize> = None;
+     if let Some(want) = want {
+         for (i, e) in pool.iter().enumerate() {
+@@ -619,7 +804,7 @@ pub fn give_f128(v: Vec<F128>) {
+             return;
+         }
+     }
+-    let mut pool = POOL.lock().unwrap();
++    let mut pool = pool_f128().lock().unwrap();
+     pool.push(PoolEntry { buf: v, token });
+     if pool.len() > MAX_POOLED {
+         let smallest = pool
+@@ -687,7 +872,7 @@ pub fn prewarm_prover(m: usize) {
+         give_f128(b);
+     }
+     give_u8(stripe);
+-    if m == 32 {
++    if crate::ranked_m(m) {
+         let acc = take_lincheck_acc(16384);
+         give_lincheck_acc(acc, 16384);
+         let mut eq = take_lincheck_eq(16384);
+@@ -736,7 +921,7 @@ const MAX_POOLED_U8: usize = 4;
+ /// same as [`take_f128`]).
+ pub fn take_u8(n: usize) -> Vec<u8> {
+     {
+-        let mut pool = POOL_U8.lock().unwrap();
++        let mut pool = pool_u8().lock().unwrap();
+         let mut best: Option<usize> = None;
+         for (i, v) in pool.iter().enumerate() {
+             if v.capacity() >= n && best.is_none_or(|b| v.capacity() < pool[b].capacity()) {
+@@ -752,6 +937,7 @@ pub fn take_u8(n: usize) -> Vec<u8> {
+             return v;
+         }
+     }
++    trace_miss("u8", n, n);
+     crate::alloc_uninit_vec(n)
+ }
+ 
+@@ -761,7 +947,7 @@ pub fn give_u8(v: Vec<u8>) {
+     if v.capacity() == 0 {
+         return;
+     }
+-    let mut pool = POOL_U8.lock().unwrap();
++    let mut pool = pool_u8().lock().unwrap();
+     pool.push(v);
+     if pool.len() > MAX_POOLED_U8 {
+         let smallest = pool
+diff --git a/crates/flock-core/src/zerocheck.rs b/crates/flock-core/src/zerocheck.rs
+index 9d9d8044..2f7a18d7 100755
+--- a/crates/flock-core/src/zerocheck.rs
++++ b/crates/flock-core/src/zerocheck.rs
+@@ -572,7 +572,7 @@ fn prove_packed_padded_inner<C: Challenger>(
+     // instead of the R2-CS command buffer that binds the view. Every other
+     // prove keeps round two taking and premapping them itself.
+     #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+-    let early_anchors = if (m == 32 || cfg!(test))
++    let early_anchors = if (crate::ranked_m(m) || cfg!(test))
+         && n_mlv >= 6
+         && r[k_skip + 1] != F128::ZERO
+         && !lookahead_off()
+@@ -605,7 +605,7 @@ fn prove_packed_padded_inner<C: Challenger>(
+             "precomputed AB path currently requires s_hat_v capture"
+         );
+         if let Some(c_lincheck) = c_lincheck {
+-            assert!(m == 32 || cfg!(test), "lincheck C reuse is ranked-only");
++            assert!(crate::ranked_m(m) || cfg!(test), "lincheck C reuse is ranked-only");
+             assert_eq!(padding.k_log, 14, "lincheck C reuse fixes k_log=14");
+             assert!(
+                 crate::pcs::ranked_direct_fold4_enabled() || cfg!(test),
+@@ -764,7 +764,7 @@ fn prove_packed_padded_inner<C: Challenger>(
+                 }
+             }
+             (ab, c, capture)
+-        } else if m == 32 && crate::pcs::ranked_direct_fold4_enabled() {
++        } else if crate::ranked_m(m) && crate::pcs::ranked_direct_fold4_enabled() {
+             let (ab, c, s_hat_v_c, quad, fold4) =
+                 crate::zerocheck::univariate_skip_optimized::round1_shift_reduce_extract_c_packed_padded_with_precomputed_ab_fold4(
+                     ab_inner,
+@@ -887,7 +887,7 @@ fn prove_packed_padded_inner<C: Challenger>(
+     // parity split; that case falls back to the incumbent route, which stays
+     // in the tree as the oracle anyway.
+     let use_lookahead =
+-        (m == 32 || cfg!(test)) && n_mlv >= 6 && r[k_skip + 1] != F128::ZERO && !lookahead_off();
++        (crate::ranked_m(m) || cfg!(test)) && n_mlv >= 6 && r[k_skip + 1] != F128::ZERO && !lookahead_off();
+ 
+     // The cascade gate (see the rounds 5+6 comment below) reads only values
+     // fixed before round two, so it is decided here: a compact state that
+@@ -1088,6 +1088,9 @@ fn prove_packed_padded_inner<C: Challenger>(
+                     tri_steps > 0 && multilinear::zc_k_dead_pack_enabled(),
+                     true,
+                 );
++            let k_prefix = multilinear::materialize_interleaved_gpu_prefix(
++                k_prefix, &mut a_out, &mut b_out,
++            );
+             if tail_round_timing {
+                 eprintln!(
+                     "[zc-tail-rounds] K double fold + round4 (cascade +W', out n={n_groups}, dead_tail={}, tail_compact={}, head_compact={}, packed={packed}, bpacked={bpacked}): {:.2} ms",
+@@ -1144,6 +1147,9 @@ fn prove_packed_padded_inner<C: Challenger>(
+                     &r_next6,
+                     true,
+                 );
++                let t56_prefix = multilinear::materialize_interleaved_gpu_prefix(
++                    t56_prefix, &mut a2_out, &mut b2_out,
++                );
+                 if tail_round_timing {
+                     eprintln!(
+                         "[zc-tail-rounds] composed rounds 5+6 fold (tri +la7 +la8, out n={quarter}): {:.2} ms",
+@@ -1222,6 +1228,9 @@ fn prove_packed_padded_inner<C: Challenger>(
+                             (e1, einf, la, la2, None)
+                         }
+                     };
++                    let carried_out = multilinear::materialize_interleaved_gpu_prefix(
++                        carried_out, &mut na, &mut nb,
++                    );
+                     // Only pass 0 can carry (its GPU arm); the leading
+                     // outputs it carried were not written into `na` / `nb`.
+                     if step == 0 {
+diff --git a/crates/flock-core/src/zerocheck/multilinear.rs b/crates/flock-core/src/zerocheck/multilinear.rs
+index 5dbed361..6b945db9 100755
+--- a/crates/flock-core/src/zerocheck/multilinear.rs
++++ b/crates/flock-core/src/zerocheck/multilinear.rs
+@@ -2398,7 +2398,7 @@ pub(crate) fn uni_skip_fold_and_round_pair_compact_padded_lookahead_for(
+     };
+     compact.dead_tail = skip_dead;
+     #[cfg(target_arch = "aarch64")]
+-    let horner_weights = m == 32
++    let horner_weights = crate::ranked_m(m)
+         && lo_size == 1 << 14
+         && pair_in_block_mask == 127
+         && useful_pairs_inclusive == 121
+@@ -2419,7 +2419,7 @@ pub(crate) fn uni_skip_fold_and_round_pair_compact_padded_lookahead_for(
+     let r2_capture = crate::zerocheck::univariate_skip_optimized::r2_c_capture_take();
+     #[cfg(all(target_arch = "aarch64", target_feature = "sha3"))]
+     let pure_wanted = r2_capture.is_some()
+-        && m == 32
++        && crate::ranked_m(m)
+         && lo_size.is_multiple_of(128)
+         && skip_dead
+         && horner_weights
+@@ -2740,7 +2740,7 @@ pub(crate) fn uni_skip_fold_and_round_pair_compact_padded_lookahead_for(
+                 debug_assert_eq!(row_base * n_chunks, x_hi * chunk_ab_bytes);
+                 #[cfg(target_feature = "sha3")]
+                 let quad = rebuild.as_ref().filter(|r| {
+-                    full && m == 32 && x_hi >= rebuild_from && r2_ab_quad_enabled()
++                    full && crate::ranked_m(m) && x_hi >= rebuild_from && r2_ab_quad_enabled()
+                         && r.unit_bytes == 8192 && chunk_ab_bytes.is_multiple_of(r.unit_bytes)
+                         && periodic_padding && pair_in_block_mask == 127
+                         && useful_pairs_inclusive == 121 && pair_idx_base.is_multiple_of(128)
+@@ -3756,6 +3756,32 @@ impl KGpuPrefix {
+     }
+ }
+ 
++/// Private scratch arenas are used by interleaved Design Q sub-provers.
++/// Their challenger can yield to another sub-prover, whose next GPU pass
++/// rewrites the process-global prefix buffers. Materialize this sub-prover's
++/// prefix before any challenger call, retaining the GPU computation while
++/// giving subsequent rounds ordinary owned CPU backing. Stock arena zero
++/// retains its original zero-copy, single-prove path.
++pub(crate) fn materialize_interleaved_gpu_prefix(
++    prefix: Option<KGpuPrefix>,
++    a_out: &mut [F128],
++    b_out: &mut [F128],
++) -> Option<KGpuPrefix> {
++    if crate::scratch::thread_arena() == 0 {
++        return prefix;
++    }
++    if let Some(prefix) = prefix {
++        // SAFETY: the producing GPU job has joined, and this is called
++        // immediately on return, before a challenger can yield to another
++        // sub-prover or a subsequent GPU pass can rewrite these buffers.
++        let (a, b) = unsafe { prefix.slices() };
++        assert!(a.len() <= a_out.len() && b.len() <= b_out.len());
++        a_out[..a.len()].copy_from_slice(a);
++        b_out[..b.len()].copy_from_slice(b);
++    }
++    None
++}
++
+ /// [`fold2_compact_and_round45_into_packed`] with the K pass GPU prefix arm
+ /// when `gpu` is set (b-one-packed tail-compacted pass only). Also returns the
+ /// GPU prefix the tri pass must read in place of the leading entries of
+diff --git a/crates/flock-core/src/zerocheck/univariate_skip_optimized.rs b/crates/flock-core/src/zerocheck/univariate_skip_optimized.rs
+index 57b7b7ed..eefe240b 100755
+--- a/crates/flock-core/src/zerocheck/univariate_skip_optimized.rs
++++ b/crates/flock-core/src/zerocheck/univariate_skip_optimized.rs
+@@ -1717,9 +1717,9 @@ fn ranked_ab_pre_fast_policy_hoist_shape(
+ ) -> bool {
+     cfg!(all(target_os = "macos", target_arch = "aarch64"))
+         && enabled
+-        && m == 32
++        && crate::ranked_m(m)
+         && k_skip == K_SKIP
+-        && n_chunks == (1 << 19)
++        && n_chunks == (1 << (m - 13))
+         && k_log == 14
+         && useful_bits_per_block == 15_409
+         && main_threads == 10
+@@ -3376,7 +3376,7 @@ fn ranked_ab_bank_deferred_shape(
+         target_arch = "aarch64",
+         target_feature = "aes"
+     )) && enabled
+-        && m == 32
++        && crate::ranked_m(m)
+         && k_skip == K_SKIP
+         && n_hi == 7
+         && n_lo == 12
+@@ -4613,7 +4613,7 @@ pub(crate) fn stage_c_prelude_for_tail_fill(
+ fn ranked_c_fold_shape(m: usize, k_log: usize) -> bool {
+     // `cfg!(test)` widens the gate so the end-to-end transcript oracle can
+     // drive the arm at a small shape. Production is the ranked shape only.
+-    (cfg!(test) || (m == 32 && k_log == 14))
++    (cfg!(test) || (crate::ranked_m(m) && k_log == 14))
+         && !crate::lincheck::FOLD_IBLOCK.load(std::sync::atomic::Ordering::Relaxed)
+ }
+ 
+@@ -4962,7 +4962,7 @@ pub(crate) fn round1_c_fold8_from_lincheck_stripe(
+     let c_inner = round1_c_inner_fold(prelude, c_lincheck, m, k_log, useful_bits);
+     // Round-two C capture: only for the ranked producer whose omitted rows
+     // (identity prefix, output window) the AB message also takes from C.
+-    if r2_c_capture_enabled() && recover_identity_prefix && recover_output_window && m == 32 {
++    if r2_c_capture_enabled() && recover_identity_prefix && recover_output_window && crate::ranked_m(m) {
+         r2_c_capture_store(&c_inner);
+     }
+     let recovered_ab = recover_identity_prefix.then(|| {
+diff --git a/crates/flock-prover/src/prover.rs b/crates/flock-prover/src/prover.rs
+index 1571e35f..d8d7124b 100755
+--- a/crates/flock-prover/src/prover.rs
++++ b/crates/flock-prover/src/prover.rs
+@@ -45,7 +45,7 @@ pub const ENV_NO_ZC_AB_OUTPUT_WINDOW_OMIT: &str = "FLOCK_NO_ZC_AB_OUTPUT_WINDOW_
+ #[inline]
+ fn ranked_direct_ab_precompute_enabled(r1cs: &BlockR1cs) -> bool {
+     cfg!(all(target_os = "macos", target_arch = "aarch64"))
+-        && r1cs.m == 32
++        && flock_core::ranked_m(r1cs.m)
+         && r1cs.k_log >= pcs::LOG_PACKING + 2
+         && direct_ab_env_clear()
+ }
+@@ -125,7 +125,7 @@ fn ranked_direct_fold8_precompute_enabled(r1cs: &BlockR1cs) -> bool {
+ #[inline]
+ fn ranked_lincheck_c_reuse_enabled(r1cs: &BlockR1cs) -> bool {
+     ranked_direct_fold4_precompute_enabled(r1cs)
+-        && r1cs.m == 32
++        && flock_core::ranked_m(r1cs.m)
+         && r1cs.k_log == 14
+         && r1cs.k_skip == zerocheck::K_SKIP
+         && r1cs.useful_bits == 15_409
+@@ -191,7 +191,7 @@ fn ab_canonical_capture_selected(
+     enabled: bool,
+ ) -> bool {
+     first_bound && enabled && layout == flock_core::r1cs::WitnessLayout::RowMajor
+-        && m == 32 && k_log == 14 && k_skip == 6
++        && flock_core::ranked_m(m) && k_log == 14 && k_skip == 6
+ }
+ 
+ #[cfg(test)]
+@@ -2804,6 +2804,17 @@ fn commit_with_round1_ab_precompute(
+     let result = rayon::join(
+         || {
+             flock_core::tmark::mark("commit arm start");
++            // SCRATCH (zook-3b): Q_SKIP_L0_COMMIT replaces Flock's own level-0 commitment by a placeholder so that a
++            // caller can supply a different commitment (Design Q benchmark). Never set for a real Flock proof.
++            if std::env::var_os("Q_SKIP_L0_COMMIT").is_some() {
++                drop(commit_codeword);
++                flock_core::tmark::mark("commit arm root");
++                flock_core::tmark::mark("commit arm end");
++                return (
++                    Commitment { root: [0u8; 32], params: pcs_params.clone() },
++                    pcs::ProverData { codeword: pcs::commit::CodewordBuf::Cpu(Vec::new()), merkle_tree: pcs::commit::MerkleTreeBuf::Cpu(vec![[0u8; 32]]) },
++                );
++            }
+             let pre = match commit_codeword {
+                 CommitCodeword::Allocate => pcs::commit(z_packed, pcs_params),
+                 CommitCodeword::NeedsReplication(buf) => {
+diff --git a/crates/flock-prover/src/r1cs_hashes/blake3.rs b/crates/flock-prover/src/r1cs_hashes/blake3.rs
+index a11254b2..d78cf6a5 100755
+--- a/crates/flock-prover/src/r1cs_hashes/blake3.rs
++++ b/crates/flock-prover/src/r1cs_hashes/blake3.rs
+@@ -2454,9 +2454,9 @@ pub(crate) mod witgen_simd {
+         cfg!(target_os = "macos")
+             && ranked_worker
+             && full_shape
+-            && n_blocks_log == 18
++            && flock_core::ranked_m(n_blocks_log + 14)
+             && pcs_params.is_some_and(|p| {
+-                p.m == 32
++                flock_core::ranked_m(p.m)
+                     && p.log_inv_rate == 1
+                     && p.log_batch_size == 6
+                     && p.profile == flock_core::pcs::ligerito::LigeritoProfile::Fast
+@@ -5089,8 +5089,8 @@ fn select_deferred_ranked_lincheck_stripe(
+         && helper_pool_available
+         && !disabled
+         && !full_stripe
+-        && n_blocks_log == 18
+-        && pcs_params.m == 32
++        && flock_core::ranked_m(n_blocks_log + 14)
++        && flock_core::ranked_m(pcs_params.m)
+         && pcs_params.log_inv_rate == 1
+         && pcs_params.log_batch_size == 6
+         && pcs_params.profile == flock_core::pcs::ligerito::LigeritoProfile::Fast
+@@ -5252,7 +5252,7 @@ impl Blake3Setup {
+             target_feature = "aes"
+         )) && self.r1cs.layout == flock_core::r1cs::WitnessLayout::RowMajor
+             && self.r1cs.m == self.pcs_params.m
+-            && self.pcs_params.m == 32
++            && flock_core::ranked_m(self.pcs_params.m)
+             && self.pcs_params.log_inv_rate == 1
+             && self.pcs_params.log_batch_size == 6
+             && self.pcs_params.profile == flock_core::pcs::ligerito::LigeritoProfile::Fast
+@@ -5265,7 +5265,7 @@ impl Blake3Setup {
+     #[inline]
+     fn use_ranked_reverse_lincheck(&self) -> bool {
+         self.r1cs.layout == flock_core::r1cs::WitnessLayout::RowMajor
+-            && self.r1cs.m == 32
++            && flock_core::ranked_m(self.r1cs.m)
+             && self.r1cs.m == self.pcs_params.m
+             && self.r1cs.k_log == K_LOG
+             && self.r1cs.k_skip == K_SKIP
+@@ -5282,7 +5282,7 @@ impl Blake3Setup {
+     }
+ 
+     #[inline]
+-    fn lincheck_circuit(&self) -> &dyn flock_core::lincheck::LincheckCircuit {
++    pub fn lincheck_circuit(&self) -> &dyn flock_core::lincheck::LincheckCircuit {
+         if self.use_ranked_reverse_lincheck() {
+             &RANKED_BLAKE3_LINCHECK
+         } else {

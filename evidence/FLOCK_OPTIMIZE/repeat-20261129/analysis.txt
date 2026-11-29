@@ -1,0 +1,27 @@
+Session                 n   median s    p10–p90 s        min–max s
+1 stock                10   0.872845   0.783572–1.654179   0.752901–1.704975
+2 zmem                 10   0.858480   0.535359–1.190765   0.370086–1.315030
+3 bank4                10   0.807961   0.704238–0.959309   0.697156–1.010044
+4 bank4                10   0.967404   0.725413–1.381066   0.698102–2.288147
+5 zmem                 10   0.819986   0.623059–0.966923   0.563625–1.191691
+6 stock                10   0.901574   0.710249–1.743902   0.696700–1.910314
+
+Pooled descriptive summaries (two sessions per variant):
+stock    n=20 median=0.901574s session medians=[0.872845292, 0.9015742499999999] later/earlier=1.033
+zmem     n=20 median=0.823114s session medians=[0.8584797710000001, 0.8199863334999999] later/earlier=0.955
+bank4    n=20 median=0.871982s session medians=[0.8079606875, 0.9674035625] later/earlier=1.197
+
+Positive percentage = less proving time than stock in that round:
+zmem     round1=+1.65% round2=+9.05%: faster median in both windows; not a significance claim
+bank4    round1=+7.43% round2=-7.30%: mixed or tied direction across windows
+
+Systemwide VM counter deltas over complete sessions (page-equivalent GiB):
+1 stock    swap-in=5.717 GiB swap-out=9.842 GiB
+2 zmem     swap-in=6.814 GiB swap-out=6.980 GiB
+3 bank4    swap-in=4.323 GiB swap-out=5.179 GiB
+4 bank4    swap-in=8.246 GiB swap-out=9.666 GiB
+5 zmem     swap-in=4.485 GiB swap-out=4.847 GiB
+6 stock    swap-in=7.167 GiB swap-out=7.578 GiB
+VM includes setup, warmups, verifier and unrelated activity; no timed-proof attribution.
+
+Diagnostic only. No independent-trial significance or official score claimed.

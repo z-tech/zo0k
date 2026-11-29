@@ -1,0 +1,77 @@
+2026-11-29 — match Zook to stock Flock defaults
+
+User correction: keep stock Flock acceleration enabled. Do not turn stock into a
+CPU-only baseline. Bring Zook's build, resources and measured work up to stock.
+
+Baseline facts retained:
+- Old single-thread build A measured 17.6% less time than its paired Flock.
+- Current Zook CPU-only six-thread repetitions measured 0.7105/0.7004s; all35
+  proofs passed, but those numbers are not comparable to default Flock scores.
+- The pinned judge's retained verification buffers exceed this16GiB machine's
+  comfortable memory budget when combined with a live worker.
+
+Method prepared:
+- Pristine stock13f9 worker, Rust1.97 challenge profile, native CPU, six Rayon
+  threads, original argument shape and all default GPU/helper paths intact.
+- Zook uses that compiler/profile/primary thread count, exact challenge input
+  generator and one fixed-seed warmup in each fresh worker. Private front pools
+  also use six threads. The protocol remains current DesignQ A+B.
+- Time from before sending seed until the proof file has been captured. Includes
+  input generation, Zook OS randomness, proof work, serialization and publication.
+- Workers are killed/reaped on proof capture, just like the challenge. All proof
+  validation runs in separate processes AFTER the entire timing batch. No large
+  verifier allocation remains live during proving.
+- This lightweight Python driver is diagnostic, not the pinned judge. It has the
+  same100us polling interval and proof capture boundary, without worker sandbox.
+- Paired random seeds, alternating order, two discarded machine-warmup pairs,
+  then measured pairs. Both inputs identical within each pair.
+- VM snapshots span whole worker startup+warmup+proof, not timed proof alone.
+  They show systemwide page counters, not per-process disk traffic.
+
+Hypotheses / candidates:
+1. Removing old CPU-only environment enables existing shared GPU zerocheck,
+   grinding and efficiency-core helper paths. Fullsize proof test required.
+2. Zook's explicit z-fold can call the same GPU/CPU selector used by Flock.
+   Optional --gpu-zfold adds this with a full-vector CPU oracle in diagnostics.
+3. Stock keeps CPU/GPU warm across readiness. Adapt that lifecycle to Zook while
+   releasing the global hot pool before its private front pools become active.
+   This avoids six private workers competing with idle global spinning workers.
+
+Unmatched implementations, not settings switches:
+- Zook's custom salted level0 commitment and opening are CPU implementations;
+  stock GPU NTT/Merkle kernels have different dimensions and leaf formats.
+- Stock's seed-pipe, streamed commitment and Flock-specific scheduling remain
+  stock advantages. Equal resources do not imply identical hardware utilization.
+- Zook's statement still does not bind the exact private challenge inputs, and
+  its proof is verified by Zook, not accepted by the pinned Flock judge.
+
+Build/test/results entries are appended below as completed.
+
+Initial fullsize defaultGPU smoke: rejected before readiness by Zook selfchecks
+[false,false,false,true,true,false], despite all three GPU z-fold cell-oracles
+passing. Exact challenge input generation is NOT the cause: same input with old
+CPU settings passes. Both old and common generators use32bit counters; their seed
+mixing differs. No input truncation/change was made.
+
+GPU isolation: disabling C-fold alone fails; disabling R2 alone fails; disabling
+K alone passes warmup+measured proof and independent verification. Disabling just
+K premap still fails. Stock smoke proof independently passes commitment+proof
+validation; its3.7048s cold timing is not a performance result.
+
+Root cause confirmed by two source reviewers: KGpuPrefix borrows process-global
+GPU output buffers, documented valid until next K pass. Two challenger calls
+between production and consumption yield to Zook's other subinstances, which
+overwrite those buffers. This is a buffer-lifetime problem, not input/circuit
+geometry. Patch materializes prefixes into already-owned per-instance output
+buffers BEFORE any challenger call, only for nonzero private scratch arenas.
+Arena0 retains stock behavior. K GPU stays enabled; downstream T56/T0 zero-copy
+chaining falls back because it cannot safely retain that global buffer.
+Protection added at K, T56 and T0 producer sites; fullsize rebuild/test pending.
+
+Fixed GPU+hot worker built with Rust1.97 challenge and passed independent fullsize
+verification. Six z-fold CPU-oracle checks passed; K GPU fired. Driver process-group
+kill hit macOS EPERM after capture; changed to direct child kill, matching harness.
+Smoke proof verified separately (seed argument ignored by current Zook verifier).
+User then requested a break: driver interrupted and worker reaped; no benchmark
+processes remain. paired-defaults contains2 discarded pairs +2 measured pairs,
+deferred verification NOT run. Browser activity observed; no performance claim.

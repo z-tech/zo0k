@@ -1,0 +1,681 @@
+{
+  "protocol": {
+    "batch_size": 262144,
+    "threads": 6,
+    "warmups_per_session": 5,
+    "measured_per_session": 10,
+    "order": [
+      "stock",
+      "zmem",
+      "bank4",
+      "bank4",
+      "zmem",
+      "stock"
+    ],
+    "ranked_protocol": false
+  },
+  "sessions": [
+    {
+      "order": 1,
+      "variant": "stock",
+      "path": "evidence/FLOCK_OPTIMIZE/repeat-20261129/1-stock-score.json",
+      "n": 10,
+      "median_s": 0.872845292,
+      "min_s": 0.752901459,
+      "max_s": 1.7049755,
+      "p10_s": 0.7835716581000001,
+      "p90_s": 1.6541791994000001,
+      "p90_p10": 2.1110758439260606,
+      "iqr_s": 0.6564596464999999,
+      "mad_s": 0.0972040005,
+      "trial_seconds": [
+        0.828047209,
+        0.786979458,
+        1.648535166,
+        0.798230083,
+        0.981387459,
+        0.917643375,
+        1.7049755,
+        1.614832042,
+        0.752901459,
+        0.80535475
+      ],
+      "warmup_trial_seconds": [
+        1.220949334,
+        0.915926375,
+        1.9168032080000001,
+        0.670442416,
+        1.464452208
+      ],
+      "proof_bytes": 439695,
+      "verified": true,
+      "vm_systemwide": {
+        "available": true,
+        "page_size_bytes": 16384,
+        "before_path": "evidence/FLOCK_OPTIMIZE/repeat-20261129/1-stock-vm-before.txt",
+        "after_path": "evidence/FLOCK_OPTIMIZE/repeat-20261129/1-stock-vm-after.txt",
+        "counter_deltas": {
+          "Swapins": {
+            "pages_delta": 374688,
+            "page_equivalent_gib": 5.71728515625
+          },
+          "Swapouts": {
+            "pages_delta": 644976,
+            "page_equivalent_gib": 9.841552734375
+          },
+          "Pageins": {
+            "pages_delta": 70680,
+            "page_equivalent_gib": 1.0784912109375
+          },
+          "Pageouts": {
+            "pages_delta": 151,
+            "page_equivalent_gib": 0.0023040771484375
+          },
+          "Compressions": {
+            "pages_delta": 24188847,
+            "page_equivalent_gib": 369.09251403808594
+          },
+          "Decompressions": {
+            "pages_delta": 21010040,
+            "page_equivalent_gib": 320.5877685546875
+          }
+        },
+        "gauges": {
+          "Pages free": {
+            "before_pages": 88479,
+            "after_pages": 671629
+          },
+          "Pages active": {
+            "before_pages": 350665,
+            "after_pages": 40154
+          },
+          "Pages inactive": {
+            "before_pages": 301147,
+            "after_pages": 106759
+          },
+          "Pages wired down": {
+            "before_pages": 159033,
+            "after_pages": 148261
+          },
+          "Pages stored in compressor": {
+            "before_pages": 106681,
+            "after_pages": 84125
+          },
+          "Pages occupied by compressor": {
+            "before_pages": 55572,
+            "after_pages": 42191
+          }
+        },
+        "scope": "Systemwide entire session, including setup, all warmups, proving, verifier work, teardown and unrelated activity.",
+        "interpretation": "GiB is page-equivalent counter volume, not measured disk bytes/bandwidth or per-proof memory use. These snapshots cannot attribute paging to timed proving or prove its causal contribution to latency."
+      },
+      "first_half_median_s": 0.828047209,
+      "second_half_median_s": 0.917643375
+    },
+    {
+      "order": 2,
+      "variant": "zmem",
+      "path": "evidence/FLOCK_OPTIMIZE/repeat-20261129/2-zmem-score.json",
+      "n": 10,
+      "median_s": 0.8584797710000001,
+      "min_s": 0.370085625,
+      "max_s": 1.3150297499999999,
+      "p10_s": 0.5353588494,
+      "p90_s": 1.1907646125,
+      "p90_p10": 2.224236348823862,
+      "iqr_s": 0.31123038525,
+      "mad_s": 0.17202697899999997,
+      "trial_seconds": [
+        1.020413583,
+        0.696823084,
+        0.370085625,
+        1.3150297499999999,
+        0.806822541,
+        0.553722541,
+        0.817011,
+        1.176957375,
+        0.899948542,
+        1.040599917
+      ],
+      "warmup_trial_seconds": [
+        0.305062917,
+        1.172575333,
+        0.851209292,
+        0.733160334,
+        0.367420542
+      ],
+      "proof_bytes": 439247,
+      "verified": true,
+      "vm_systemwide": {
+        "available": true,
+        "page_size_bytes": 16384,
+        "before_path": "evidence/FLOCK_OPTIMIZE/repeat-20261129/2-zmem-vm-before.txt",
+        "after_path": "evidence/FLOCK_OPTIMIZE/repeat-20261129/2-zmem-vm-after.txt",
+        "counter_deltas": {
+          "Swapins": {
+            "pages_delta": 446541,
+            "page_equivalent_gib": 6.8136749267578125
+          },
+          "Swapouts": {
+            "pages_delta": 457419,
+            "page_equivalent_gib": 6.9796600341796875
+          },
+          "Pageins": {
+            "pages_delta": 71958,
+            "page_equivalent_gib": 1.097991943359375
+          },
+          "Pageouts": {
+            "pages_delta": 55,
+            "page_equivalent_gib": 0.0008392333984375
+          },
+          "Compressions": {
+            "pages_delta": 21302139,
+            "page_equivalent_gib": 325.0448455810547
+          },
+          "Decompressions": {
+            "pages_delta": 18902473,
+            "page_equivalent_gib": 288.42884826660156
+          }
+        },
+        "gauges": {
+          "Pages free": {
+            "before_pages": 671613,
+            "after_pages": 640094
+          },
+          "Pages active": {
+            "before_pages": 40161,
+            "after_pages": 73825
+          },
+          "Pages inactive": {
+            "before_pages": 106770,
+            "after_pages": 91325
+          },
+          "Pages wired down": {
+            "before_pages": 148261,
+            "after_pages": 151716
+          },
+          "Pages stored in compressor": {
+            "before_pages": 84124,
+            "after_pages": 104002
+          },
+          "Pages occupied by compressor": {
+            "before_pages": 42191,
+            "after_pages": 50276
+          }
+        },
+        "scope": "Systemwide entire session, including setup, all warmups, proving, verifier work, teardown and unrelated activity.",
+        "interpretation": "GiB is page-equivalent counter volume, not measured disk bytes/bandwidth or per-proof memory use. These snapshots cannot attribute paging to timed proving or prove its causal contribution to latency."
+      },
+      "first_half_median_s": 0.806822541,
+      "second_half_median_s": 0.899948542
+    },
+    {
+      "order": 3,
+      "variant": "bank4",
+      "path": "evidence/FLOCK_OPTIMIZE/repeat-20261129/3-bank4-score.json",
+      "n": 10,
+      "median_s": 0.8079606875,
+      "min_s": 0.697155875,
+      "max_s": 1.0100435,
+      "p10_s": 0.7042376744,
+      "p90_s": 0.9593088872,
+      "p90_p10": 1.3621947846191513,
+      "iqr_s": 0.20349828150000004,
+      "mad_s": 0.10687047950000006,
+      "trial_seconds": [
+        0.771083916,
+        0.94724375,
+        0.807664125,
+        0.942148041,
+        0.705024541,
+        0.80825725,
+        1.0100435,
+        0.953671708,
+        0.732934083,
+        0.697155875
+      ],
+      "warmup_trial_seconds": [
+        0.351676208,
+        1.315628542,
+        1.212105125,
+        0.784251208,
+        0.798050167
+      ],
+      "proof_bytes": 439183,
+      "verified": true,
+      "vm_systemwide": {
+        "available": true,
+        "page_size_bytes": 16384,
+        "before_path": "evidence/FLOCK_OPTIMIZE/repeat-20261129/3-bank4-vm-before.txt",
+        "after_path": "evidence/FLOCK_OPTIMIZE/repeat-20261129/3-bank4-vm-after.txt",
+        "counter_deltas": {
+          "Swapins": {
+            "pages_delta": 283334,
+            "page_equivalent_gib": 4.323333740234375
+          },
+          "Swapouts": {
+            "pages_delta": 339432,
+            "page_equivalent_gib": 5.1793212890625
+          },
+          "Pageins": {
+            "pages_delta": 88117,
+            "page_equivalent_gib": 1.3445587158203125
+          },
+          "Pageouts": {
+            "pages_delta": 67,
+            "page_equivalent_gib": 0.0010223388671875
+          },
+          "Compressions": {
+            "pages_delta": 22022200,
+            "page_equivalent_gib": 336.0321044921875
+          },
+          "Decompressions": {
+            "pages_delta": 19194694,
+            "page_equivalent_gib": 292.8877868652344
+          }
+        },
+        "gauges": {
+          "Pages free": {
+            "before_pages": 640030,
+            "after_pages": 661399
+          },
+          "Pages active": {
+            "before_pages": 73887,
+            "after_pages": 54385
+          },
+          "Pages inactive": {
+            "before_pages": 91330,
+            "after_pages": 96192
+          },
+          "Pages wired down": {
+            "before_pages": 151733,
+            "after_pages": 143703
+          },
+          "Pages stored in compressor": {
+            "before_pages": 103956,
+            "after_pages": 102563
+          },
+          "Pages occupied by compressor": {
+            "before_pages": 50256,
+            "after_pages": 53502
+          }
+        },
+        "scope": "Systemwide entire session, including setup, all warmups, proving, verifier work, teardown and unrelated activity.",
+        "interpretation": "GiB is page-equivalent counter volume, not measured disk bytes/bandwidth or per-proof memory use. These snapshots cannot attribute paging to timed proving or prove its causal contribution to latency."
+      },
+      "first_half_median_s": 0.807664125,
+      "second_half_median_s": 0.80825725
+    },
+    {
+      "order": 4,
+      "variant": "bank4",
+      "path": "evidence/FLOCK_OPTIMIZE/repeat-20261129/4-bank4-score.json",
+      "n": 10,
+      "median_s": 0.9674035625,
+      "min_s": 0.698101666,
+      "max_s": 2.288146791,
+      "p10_s": 0.7254127671999999,
+      "p90_s": 1.3810664171999996,
+      "p90_p10": 1.9038352778525507,
+      "iqr_s": 0.3626108335,
+      "mad_s": 0.206809646,
+      "trial_seconds": [
+        0.999101333,
+        1.004150958,
+        0.7945655,
+        0.750649625,
+        0.935705792,
+        1.280279709,
+        2.288146791,
+        0.698101666,
+        0.728447334,
+        1.164268917
+      ],
+      "warmup_trial_seconds": [
+        0.330545417,
+        0.730423459,
+        0.854268084,
+        0.90383275,
+        0.925103375
+      ],
+      "proof_bytes": 438767,
+      "verified": true,
+      "vm_systemwide": {
+        "available": true,
+        "page_size_bytes": 16384,
+        "before_path": "evidence/FLOCK_OPTIMIZE/repeat-20261129/4-bank4-vm-before.txt",
+        "after_path": "evidence/FLOCK_OPTIMIZE/repeat-20261129/4-bank4-vm-after.txt",
+        "counter_deltas": {
+          "Swapins": {
+            "pages_delta": 540415,
+            "page_equivalent_gib": 8.246078491210938
+          },
+          "Swapouts": {
+            "pages_delta": 633466,
+            "page_equivalent_gib": 9.665924072265625
+          },
+          "Pageins": {
+            "pages_delta": 146021,
+            "page_equivalent_gib": 2.2281036376953125
+          },
+          "Pageouts": {
+            "pages_delta": 68,
+            "page_equivalent_gib": 0.00103759765625
+          },
+          "Compressions": {
+            "pages_delta": 23033219,
+            "page_equivalent_gib": 351.4590301513672
+          },
+          "Decompressions": {
+            "pages_delta": 20173908,
+            "page_equivalent_gib": 307.82940673828125
+          }
+        },
+        "gauges": {
+          "Pages free": {
+            "before_pages": 661209,
+            "after_pages": 702348
+          },
+          "Pages active": {
+            "before_pages": 54540,
+            "after_pages": 33942
+          },
+          "Pages inactive": {
+            "before_pages": 96198,
+            "after_pages": 93082
+          },
+          "Pages wired down": {
+            "before_pages": 143703,
+            "after_pages": 144908
+          },
+          "Pages stored in compressor": {
+            "before_pages": 102550,
+            "after_pages": 75693
+          },
+          "Pages occupied by compressor": {
+            "before_pages": 53530,
+            "after_pages": 34815
+          }
+        },
+        "scope": "Systemwide entire session, including setup, all warmups, proving, verifier work, teardown and unrelated activity.",
+        "interpretation": "GiB is page-equivalent counter volume, not measured disk bytes/bandwidth or per-proof memory use. These snapshots cannot attribute paging to timed proving or prove its causal contribution to latency."
+      },
+      "first_half_median_s": 0.935705792,
+      "second_half_median_s": 1.164268917
+    },
+    {
+      "order": 5,
+      "variant": "zmem",
+      "path": "evidence/FLOCK_OPTIMIZE/repeat-20261129/5-zmem-score.json",
+      "n": 10,
+      "median_s": 0.8199863334999999,
+      "min_s": 0.563624833,
+      "max_s": 1.191691333,
+      "p10_s": 0.6230591464,
+      "p90_s": 0.9669229704999999,
+      "p90_p10": 1.551895957369096,
+      "iqr_s": 0.19875460449999993,
+      "mad_s": 0.1086803335,
+      "trial_seconds": [
+        0.810754875,
+        0.923678417,
+        1.191691333,
+        0.769446333,
+        0.70631775,
+        0.563624833,
+        0.91238275,
+        0.829217792,
+        0.941948708,
+        0.629662959
+      ],
+      "warmup_trial_seconds": [
+        0.297163833,
+        0.825093834,
+        0.890394209,
+        0.957513458,
+        0.7650745
+      ],
+      "proof_bytes": 438511,
+      "verified": true,
+      "vm_systemwide": {
+        "available": true,
+        "page_size_bytes": 16384,
+        "before_path": "evidence/FLOCK_OPTIMIZE/repeat-20261129/5-zmem-vm-before.txt",
+        "after_path": "evidence/FLOCK_OPTIMIZE/repeat-20261129/5-zmem-vm-after.txt",
+        "counter_deltas": {
+          "Swapins": {
+            "pages_delta": 293955,
+            "page_equivalent_gib": 4.4853973388671875
+          },
+          "Swapouts": {
+            "pages_delta": 317622,
+            "page_equivalent_gib": 4.846527099609375
+          },
+          "Pageins": {
+            "pages_delta": 79063,
+            "page_equivalent_gib": 1.2064056396484375
+          },
+          "Pageouts": {
+            "pages_delta": 26,
+            "page_equivalent_gib": 0.000396728515625
+          },
+          "Compressions": {
+            "pages_delta": 21354318,
+            "page_equivalent_gib": 325.8410339355469
+          },
+          "Decompressions": {
+            "pages_delta": 18757105,
+            "page_equivalent_gib": 286.21070861816406
+          }
+        },
+        "gauges": {
+          "Pages free": {
+            "before_pages": 701590,
+            "after_pages": 671942
+          },
+          "Pages active": {
+            "before_pages": 35089,
+            "after_pages": 33497
+          },
+          "Pages inactive": {
+            "before_pages": 93099,
+            "after_pages": 88059
+          },
+          "Pages wired down": {
+            "before_pages": 144908,
+            "after_pages": 143778
+          },
+          "Pages stored in compressor": {
+            "before_pages": 74735,
+            "after_pages": 147347
+          },
+          "Pages occupied by compressor": {
+            "before_pages": 34410,
+            "after_pages": 71338
+          }
+        },
+        "scope": "Systemwide entire session, including setup, all warmups, proving, verifier work, teardown and unrelated activity.",
+        "interpretation": "GiB is page-equivalent counter volume, not measured disk bytes/bandwidth or per-proof memory use. These snapshots cannot attribute paging to timed proving or prove its causal contribution to latency."
+      },
+      "first_half_median_s": 0.810754875,
+      "second_half_median_s": 0.829217792
+    },
+    {
+      "order": 6,
+      "variant": "stock",
+      "path": "evidence/FLOCK_OPTIMIZE/repeat-20261129/6-stock-score.json",
+      "n": 10,
+      "median_s": 0.9015742499999999,
+      "min_s": 0.696700042,
+      "max_s": 1.910313875,
+      "p10_s": 0.7102492792,
+      "p90_s": 1.7439015871999999,
+      "p90_p10": 2.455337355870702,
+      "iqr_s": 0.23736191674999996,
+      "mad_s": 0.15348354149999993,
+      "trial_seconds": [
+        0.920580417,
+        1.725411333,
+        0.71175475,
+        0.910564458,
+        0.991441917,
+        1.910313875,
+        0.696700042,
+        0.771542875,
+        0.892584042,
+        0.724638542
+      ],
+      "warmup_trial_seconds": [
+        0.325230084,
+        0.921882167,
+        0.918273292,
+        0.911376417,
+        1.8260818749999999
+      ],
+      "proof_bytes": 438031,
+      "verified": true,
+      "vm_systemwide": {
+        "available": true,
+        "page_size_bytes": 16384,
+        "before_path": "evidence/FLOCK_OPTIMIZE/repeat-20261129/6-stock-vm-before.txt",
+        "after_path": "evidence/FLOCK_OPTIMIZE/repeat-20261129/6-stock-vm-after.txt",
+        "counter_deltas": {
+          "Swapins": {
+            "pages_delta": 469698,
+            "page_equivalent_gib": 7.167022705078125
+          },
+          "Swapouts": {
+            "pages_delta": 496636,
+            "page_equivalent_gib": 7.57806396484375
+          },
+          "Pageins": {
+            "pages_delta": 76990,
+            "page_equivalent_gib": 1.174774169921875
+          },
+          "Pageouts": {
+            "pages_delta": 33,
+            "page_equivalent_gib": 0.0005035400390625
+          },
+          "Compressions": {
+            "pages_delta": 22516390,
+            "page_equivalent_gib": 343.5728454589844
+          },
+          "Decompressions": {
+            "pages_delta": 19911312,
+            "page_equivalent_gib": 303.822509765625
+          }
+        },
+        "gauges": {
+          "Pages free": {
+            "before_pages": 671792,
+            "after_pages": 665278
+          },
+          "Pages active": {
+            "before_pages": 33566,
+            "after_pages": 49694
+          },
+          "Pages inactive": {
+            "before_pages": 88065,
+            "after_pages": 105005
+          },
+          "Pages wired down": {
+            "before_pages": 143778,
+            "after_pages": 140170
+          },
+          "Pages stored in compressor": {
+            "before_pages": 147455,
+            "after_pages": 101031
+          },
+          "Pages occupied by compressor": {
+            "before_pages": 71411,
+            "after_pages": 48848
+          }
+        },
+        "scope": "Systemwide entire session, including setup, all warmups, proving, verifier work, teardown and unrelated activity.",
+        "interpretation": "GiB is page-equivalent counter volume, not measured disk bytes/bandwidth or per-proof memory use. These snapshots cannot attribute paging to timed proving or prove its causal contribution to latency."
+      },
+      "first_half_median_s": 0.920580417,
+      "second_half_median_s": 0.771542875
+    }
+  ],
+  "pooled_descriptive": {
+    "stock": {
+      "n": 20,
+      "median_s": 0.9015742499999999,
+      "min_s": 0.696700042,
+      "max_s": 1.910313875,
+      "p10_s": 0.7233501628,
+      "p90_s": 1.7070190833,
+      "p90_p10": 2.359879310308493,
+      "iqr_s": 0.364169136,
+      "mad_s": 0.12231308349999992,
+      "sessions": 2,
+      "session_medians_s": [
+        0.872845292,
+        0.9015742499999999
+      ],
+      "session_median_ratio_later_over_earlier": 1.0329141467145588
+    },
+    "zmem": {
+      "n": 20,
+      "median_s": 0.823114396,
+      "min_s": 0.370085625,
+      "max_s": 1.3150297499999999,
+      "p10_s": 0.5626346038,
+      "p90_s": 1.1784307708,
+      "p90_p10": 2.09448683540072,
+      "iqr_s": 0.25762084325,
+      "mad_s": 0.12256281199999997,
+      "sessions": 2,
+      "session_medians_s": [
+        0.8584797710000001,
+        0.8199863334999999
+      ],
+      "session_median_ratio_later_over_earlier": 0.9551609265583964
+    },
+    "bank4": {
+      "n": 20,
+      "median_s": 0.871981521,
+      "min_s": 0.697155875,
+      "max_s": 2.288146791,
+      "p10_s": 0.7043322535000001,
+      "p90_s": 1.1758699962,
+      "p90_p10": 1.6694819672914496,
+      "iqr_s": 0.25414299975,
+      "mad_s": 0.12964462450000003,
+      "sessions": 2,
+      "session_medians_s": [
+        0.8079606875,
+        0.9674035625
+      ],
+      "session_median_ratio_later_over_earlier": 1.1973398922333087
+    }
+  },
+  "comparisons_descriptive": {
+    "zmem": {
+      "median_time_reduction_pct_by_round": [
+        1.6458267154175088,
+        9.049494980585349
+      ],
+      "direction": "faster median in both windows; not a significance claim",
+      "pooled_median_time_reduction_pct": 8.702539363785055
+    },
+    "bank4": {
+      "median_time_reduction_pct_by_round": [
+        7.433689004763511,
+        -7.301596346612627
+      ],
+      "direction": "mixed or tied direction across windows",
+      "pooled_median_time_reduction_pct": 3.2823396409114247
+    }
+  },
+  "interpretation": [
+    "All samples retained; warmups excluded from measured statistics.",
+    "Read session medians and round directions before pooled medians.",
+    "Two sessions per variant, not twenty independent experimental replications.",
+    "Balanced average order helps with simple linear drift; it cannot remove nonlinear drift, carryover, or host interference.",
+    "No confidence intervals or p-values: within-session trials may be dependent and only two sessions per variant were run.",
+    "This diagnostic is 5+10 by default, not the full ranked 20+100 protocol or an official hardware score.",
+    "VM deltas cover each entire systemwide session, not timed proving alone. Active paging can limit extrapolation to larger-memory hardware; it does not by itself quantify or explain a candidate speedup."
+  ]
+}

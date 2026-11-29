@@ -1,0 +1,75 @@
+Flock-only optimization investigation — 2026-11-29
+Objective: minimize complete challenge-measured proving time; unchanged pinned judge.
+Base: Apple Layr-Labs/flock-challenge 13f9c4b20f0b3c30338641ef2d5d1dd12d314560.
+Isolated pristine baseline: /private/tmp/flock-optimize/stock.
+No external submission or AWS authorized or performed.
+
+Initial conditions: six performance cores, 16 GB machine; another Lean process at
+98% CPU and 3.6 GB resident; swap 11.5 GB used. Quiet baseline not yet available.
+User asked asynchronously to quiet machine; continue source review/preparation.
+
+Method correction: trusted Apple harness clears worker environment, retaining only
+RAYON_NUM_THREADS and TMPDIR. External FLOCK_NO_* flags never reached worker in
+previous pinned-verifier acceptance tests. Those acceptance results remain valid.
+Use the true default worker for acceptance/performance. Direct worker diagnostics
+can use phase flags, but timing from those is not a ranked score.
+
+Stock built successfully with Rust1.97.0, challenge profile, native CPU.
+Direct diagnostic (6 threads): warm process timed proof about 4.10 s; witness
+35 ms, commit+AB precompute 1114 ms, zerocheck 2337 ms, lincheck 247 ms, opening
+346 ms. Phase logging is diagnostic and contributes overhead. GPU/deferred
+paths confirmed active. Not a clean baseline.
+
+Candidates under source review:
+A: enable existing bank fold independent of positive worker count; original
+10-thread gate excludes local six-core configuration. No official10 benefit.
+B: process four adjacent field lanes instead of two per bank scan; shares
+weight loads and consumes full cache lines; meaningful on official10 too.
+C: memory-fed source words in z-only NEON evaluator, extending existing AB
+strategy; seeks fewer register spills, same exact witness representation.
+D: dense physical root-stripe pitch: deferred because all CPU/GPU consumers
+and fallback dimensions need coordinated API changes. Stock already avoids
+reading unused roots, so reduced allocation is NOT equivalent to 31% less work.
+Full compact-generate-then-expand route is not preferred: it bypasses stock
+reverse lincheck and deferred pipeline and adds generation/conversion work.
+
+C candidate (memory-fed z): two differential tests passed (24 input cases
+including seeded/general edge cases, plus existing reconstruction comparison).
+Pinned judge accepted 3/3 at full 262144 work, six threads. Initial serial
+stock/candidate/stock windows have enormous variance: stock-b 0.959,2.364,0.795 s;
+C 0.300,0.795,0.737 s; stock-c 0.310,1.156,1.585 s. Not a valid speedup claim.
+One test-driver edit while it was active caused a shell error AFTER the candidate
+verifier had completed and written a successful score; raw log preserved. No
+proof correctness affected, but rerun comparison with immutable driver.
+The competing Lean job was no longer active before these windows. Need 20
+machine warmups and no builds during final run to investigate remaining variance.
+
+Arithmetic test path: full core unit builds instantiate all unrelated kernel
+tests and took too long; both challenge-profile and normal unit builds were
+interrupted, NOT recorded as passing. Switched to bank_check.rs, calling the
+production field kernel against a fully reduced scalar oracle on eight cases.
+Temporarily exposed the existing module/function for this external diagnostic,
+built the core library in dev profile, ran all eight comparisons successfully,
+then restored both visibilities. The challenge-profile candidate executable was
+built BEFORE these visibility changes and preserved separately. Source audit
+confirms final candidate source contains no visibility changes. The exact
+optimized binary is now undergoing pinned-verifier acceptance tests.
+
+Final window: all compilation stopped; bank4 2 private smoke trials, then stock
+20 discarded machine warmups +5 measured, z-memory5, bank4+gate5, stock5. All
+workers retain default behavior, six threads, original Seatbelt sandbox, Rust
+1.97 challenge profile. This is a local diagnostic comparison, not full official
+20+100 protocol. Preserve all samples; do not infer ideal/global optimum.
+
+Bank4 full-size acceptance: 2/2 private trials passed with pinned verifier and
+original worker sandbox; timings 1.103 and 3.569 s are smoke diagnostics.
+Bank4 combined patch includes the thread-gate expansion for this six-core host
+and the four-lane arithmetic change. The gate alone does not improve the official
+ten-thread configuration. Bank4's isolated arithmetic gain remains unmeasured;
+its ignored microbenchmark was prepared but not run (unit binary too costly).
+The standalone scalar oracle passed all eight cases.
+
+Matched repeat completed at user request: six5+10 sessions in reversed order.
+All90 private full-size trials passed. New results and concrete verifier-parent
+memory retention diagnosis are in repeat-20261129/RESULTS.txt. Z-memory has modest
+consistent lower medians; bank4 reverses direction. No claimed official speedup.

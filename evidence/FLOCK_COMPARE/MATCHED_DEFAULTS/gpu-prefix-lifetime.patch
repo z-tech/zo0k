@@ -1,0 +1,67 @@
+--- a/crates/flock-core/src/zerocheck.rs
++++ b/crates/flock-core/src/zerocheck.rs
+@@ -1088,6 +1088,9 @@
+                     tri_steps > 0 && multilinear::zc_k_dead_pack_enabled(),
+                     true,
+                 );
++            let k_prefix = multilinear::materialize_interleaved_gpu_prefix(
++                k_prefix, &mut a_out, &mut b_out,
++            );
+             if tail_round_timing {
+                 eprintln!(
+                     "[zc-tail-rounds] K double fold + round4 (cascade +W', out n={n_groups}, dead_tail={}, tail_compact={}, head_compact={}, packed={packed}, bpacked={bpacked}): {:.2} ms",
+@@ -1143,6 +1146,9 @@
+                     &mlv_rhos[2..4],
+                     &r_next6,
+                     true,
++                );
++                let t56_prefix = multilinear::materialize_interleaved_gpu_prefix(
++                    t56_prefix, &mut a2_out, &mut b2_out,
+                 );
+                 if tail_round_timing {
+                     eprintln!(
+@@ -1222,6 +1228,9 @@
+                             (e1, einf, la, la2, None)
+                         }
+                     };
++                    let carried_out = multilinear::materialize_interleaved_gpu_prefix(
++                        carried_out, &mut na, &mut nb,
++                    );
+                     // Only pass 0 can carry (its GPU arm); the leading
+                     // outputs it carried were not written into `na` / `nb`.
+                     if step == 0 {
+--- a/crates/flock-core/src/zerocheck/multilinear.rs
++++ b/crates/flock-core/src/zerocheck/multilinear.rs
+@@ -3756,6 +3756,32 @@
+     }
+ }
+ 
++/// Private scratch arenas are used by interleaved Design Q sub-provers.
++/// Their challenger can yield to another sub-prover, whose next GPU pass
++/// rewrites the process-global prefix buffers. Materialize this sub-prover's
++/// prefix before any challenger call, retaining the GPU computation while
++/// giving subsequent rounds ordinary owned CPU backing. Stock arena zero
++/// retains its original zero-copy, single-prove path.
++pub(crate) fn materialize_interleaved_gpu_prefix(
++    prefix: Option<KGpuPrefix>,
++    a_out: &mut [F128],
++    b_out: &mut [F128],
++) -> Option<KGpuPrefix> {
++    if crate::scratch::thread_arena() == 0 {
++        return prefix;
++    }
++    if let Some(prefix) = prefix {
++        // SAFETY: the producing GPU job has joined, and this is called
++        // immediately on return, before a challenger can yield to another
++        // sub-prover or a subsequent GPU pass can rewrite these buffers.
++        let (a, b) = unsafe { prefix.slices() };
++        assert!(a.len() <= a_out.len() && b.len() <= b_out.len());
++        a_out[..a.len()].copy_from_slice(a);
++        b_out[..b.len()].copy_from_slice(b);
++    }
++    None
++}
++
+ /// [`fold2_compact_and_round45_into_packed`] with the K pass GPU prefix arm
+ /// when `gpu` is set (b-one-packed tail-compacted pass only). Also returns the
+ /// GPU prefix the tri pass must read in place of the leading entries of

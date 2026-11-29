@@ -1,0 +1,11 @@
+{
+  "tag": "01-stock",
+  "kind": "stock",
+  "measured": false,
+  "seed": 14516139246071703677,
+  "seconds": 1.770109000033699,
+  "ready_seconds": 10.301258999970742,
+  "proof_bytes": 434767,
+  "proof_sha256": "ed1af3d11d89f0e2ebedb0e8d327e84c2c5e0a058810ae3ef3da6a591b277481",
+  "verified": null
+}

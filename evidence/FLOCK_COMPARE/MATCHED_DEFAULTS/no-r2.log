@@ -1,0 +1,20 @@
+setup 0.50 s (public precomputation: link constants, circuit digest over the full A_T, B_T, NTT tables; in no timed figure)
+statement: circuit_id f0b51f26f75c913c0c657c92c58a4beae9bd543afd7c5b480b6b0a9d15ae8fdf log_triples 16 compressions 262144 pin slot 512 profile_id 80d7a47feefa2d62213c417e2a6fc623a847a34a102bf53a6c797252e130e6a1
+[gpu-zc] fold pipeline: byte-b4-factored
+[gpu-zc] prefix 6/16 claims: gpu=4.05ms submit-to-drain=52.22ms head=8.63ms cpu-suffix=31.52ms reduce-lanes=16384/16384 gather-groups=16
+[gpu-zc] tune fix: head 8.63 -> 0.97 ms (AB frac 1.000, cold 0.113), suffix 31.52 -> 3.55 ms
+[gpu-zc] split 6/16 gpu=2.22ms head=0.97ms suffix=3.55ms -> 9/16
+[gpu-zc] fold pipeline: byte-b4-factored
+[gpu-zc] prefix 9/16 claims: gpu=4.28ms submit-to-drain=39.77ms head=8.39ms cpu-suffix=18.41ms reduce-lanes=16384/16384 gather-groups=16
+[gpu-zc] split 9/16 gpu=4.28ms head=8.39ms suffix=18.41ms -> 16/16
+[gpu-zc] fold pipeline: byte-b4-factored
+[gpu-zc] prefix 16/16 claims: gpu=10.62ms submit-to-drain=38.37ms head=5.61ms cpu-suffix=0.01ms reduce-lanes=16384/16384 gather-groups=16
+[zc-k-gpu] pipelines: shared (joined after 0.00 ms)
+[zc-k-gpu] oracle probe: GPU prefix 800 chunks gpu=11.09ms submit-to-drain=58.40ms
+[zc-k-gpu] oracle: GPU outputs and sums of chunks 0..800 EQUAL the CPU's -> admitted, share 800/2048
+[zc-k-gpu] fired: GPU prefix 800/2048 K chunks (CPU folded 1248), gpu=7.28ms submit-to-drain=56.61ms wait=19.623ms fired_proves=1
+[zc-k-gpu] fired: GPU prefix 800/2048 K chunks (CPU folded 1248), gpu=9.54ms submit-to-drain=29.58ms wait=0.001ms fired_proves=2
+ZFOLD_CHECK_PASS sub=0 cells=16384
+ZFOLD_CHECK_PASS sub=1 cells=16384
+ZFOLD_CHECK_PASS sub=2 cells=16384
+Error: "front-end selfcheck failed: [false, false, false, true, true, false], mism=0"

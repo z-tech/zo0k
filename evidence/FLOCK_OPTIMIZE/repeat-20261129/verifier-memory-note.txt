@@ -1,0 +1,79 @@
+Verifier memory retention: source audit and observation (2026-11-29)
+
+OBSERVED (reported by root during repeated session 3)
+Pinned-verifier parent PID10564: ps RSS 9,234,640 KiB = about 8.807 GiB;
+CPU 428%. Other activity was modest apart from new photo/indexing services.
+Completed session1 systemwide vm_stat deltas included 374,688 swap-in pages
+(5.717 GiB page-equivalent) and 644,976 swap-out pages (9.842 GiB equivalent).
+Those VM deltas include the entire session, not just timed proving.
+
+IMPORTANT REVISION DISTINCTION
+The current candidate checkout is 13f9c4b20f0b3c30338641ef2d5d1dd12d314560.
+Its benchmark-tools/build-trusted-verifier.sh and README document that the
+prebuilt judge was compiled from REVIEWED_COMMIT:
+  de427ad44a3ebd2ea16dedaac0794bb79c30c19f
+The source audit below used git show at THAT reviewed revision for the parent,
+not the much newer prover source linked into candidate workers. The pinned
+binary's checksum was already checked; no verifier rebuild or edit was made.
+
+WHAT THE REVIEWED HARNESS DOES
+benchmark-tools/harness/src/main.rs::main loops over all warmup/measured trials
+in one long-lived parent. Each run_trial launches a fresh worker, waits for
+readiness, sends the private seed, and measures until proof capture. It then
+kills/reaps the worker BEFORE calling verify_proof. verify_proof constructs a
+Blake3Setup, generates the original full witness, commits it independently,
+and verifies the submitted proof. Thus the parent's expensive verification
+work is outside the recorded proving timer and does not execute concurrently
+with the next worker. A high parent CPU observation alone is NOT evidence of
+CPU competition during the timed proof.
+
+WHAT CAN REMAIN BETWEEN TRIALS
+At the reviewed commit, Blake3Setup::with_profile_and_rate calls
+flock_core::scratch::prewarm_prover(r1cs.m). The reviewed scratch.rs allocates,
+first-touches and parks the following in its process-global static POOL:
+  five large F128 buffers, each 2^(m-6) elements;
+  eleven small F128 buffers, each 2^(m-7) elements.
+At ranked m=32 and 16 bytes/F128, this is:
+  5 * 1 GiB + 11 * 0.5 GiB = 10.5 GiB of retained buffer capacity.
+The reviewed pool is bounded by 24 buffers, but it is not freed when a local
+Blake3Setup goes out of scope. scratch::clear would release it; the harness
+never calls clear between trials. ProverData::drop also returns its codeword
+to this pool. Dropping a commitment result therefore need not return the
+corresponding allocation to the OS. This is intentional cache retention, not
+evidence of an unbounded leak.
+
+The CURRENT worker source has reduced/reshaped prewarming: two 1-GiB buffers,
+six 512-MiB buffers, two 256-MiB buffers and one 512-MiB byte stripe: about
+6 GiB before other data, GPU resources and setup allocations. Each worker is
+fresh, but while it runs the parent process and its older pool still exist.
+Parent+worker nominal pool capacity can therefore total about 16.5 GiB,
+exceeding this machine's 16 GiB before OS/apps/other buffers are counted.
+That is allocated capacity, NOT a measured simultaneous physical working set:
+pages may be zero/compressible, evicted, swapped, or reused; actual residency
+changes over time. The observed parent RSS must not simply be added to an
+unmeasured worker RSS to claim a measured peak.
+
+INTERPRETATION
+This is a concrete mechanism by which an otherwise CPU-quiet 16-GB Mac can
+experience pressure and paging during the benchmark. It is consistent with
+the observed large parent RSS and active systemwide swap. It also makes a
+36-GB official machine materially different: the same parent/worker design
+has substantially more physical-memory headroom there. These observations
+do not quantify how much of any measured proof latency or candidate delta
+was caused by paging; we lack per-phase/per-process residency and paging
+traces. Large swap occupancy by itself was not the evidence; positive
+session-wide swap counter deltas were.
+
+SOURCE LOCATIONS (all read-only)
+Reviewed de427ad:
+- benchmark-tools/harness/src/main.rs: main, run_trial, verify_proof.
+- crates/flock-prover/src/r1cs_hashes/blake3.rs: with_profile_and_rate,
+  prewarm_prover call near line1330.
+- crates/flock-core/src/scratch.rs: static POOL, MAX_POOLED=24,
+  prewarm_prover (five large + eleven small), clear.
+- crates/flock-core/src/pcs/commit.rs: ProverData::drop (~line159).
+Current13f9:
+- benchmark-tools/build-trusted-verifier.sh: REVIEWED_COMMIT and build flags.
+- crates/flock-core/src/scratch.rs: prewarm_prover (~line652), reduced pool set.
+No benchmarks, builds, protected-file changes, or process manipulation performed
+for this audit.

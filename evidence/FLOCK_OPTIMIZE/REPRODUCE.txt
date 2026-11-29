@@ -1,0 +1,35 @@
+Flock-only reproduction (Apple Silicon, no AWS)
+
+Base upstream: https://github.com/Layr-Labs/flock-challenge.git
+Commit: 13f9c4b20f0b3c30338641ef2d5d1dd12d314560
+Use a fresh isolated checkout per candidate. All builds run FROM that checkout
+so .cargo/config.toml enables native CPU flags. Rust 1.97.0 is installed.
+
+Stock:
+  CARGO_TARGET_DIR=/private/tmp/flock-optimize/stock-target cargo +1.97.0 build --locked --offline --profile challenge -p flock-benchmark-worker
+
+Witness memory-feed candidate:
+  patch -p1 < /Users/zitek/Documents/GitHub/bizook/evidence/FLOCK_OPTIMIZE/zmem-candidate.patch
+  CARGO_TARGET_DIR=/private/tmp/flock-optimize/zmem-target cargo +1.97.0 test --locked --offline --profile challenge --lib -p flock-prover z_input_memory_matches_register_and_full_witness
+  CARGO_TARGET_DIR=/private/tmp/flock-optimize/zmem-target cargo +1.97.0 test --locked --offline --profile challenge --lib -p flock-prover deferred_ab_fill_z_quad_matches_driver_z_rows
+  CARGO_TARGET_DIR=/private/tmp/flock-optimize/zmem-target cargo +1.97.0 build --locked --offline --profile challenge -p flock-benchmark-worker
+
+Bank-fold experiment (separate fresh checkout):
+  Apply bank-candidate.patch and bank4-candidate.patch.
+  For upstream test compilation apply test-repair.patch (test code only).
+  For microbenchmark also apply bank4-diagnostic.patch (test code only).
+  cargo +1.97.0 test --locked --offline --profile challenge --lib -p flock-core bank_major_128x64_rows2_matches_fully_reduced_oracle
+  cargo +1.97.0 test --locked --offline --profile challenge --lib -p flock-core ranked_ab_bank_deferred_selector_is_exact
+  cargo +1.97.0 test --locked --offline --profile challenge --lib -p flock-core bank_major_rows4_timing -- --ignored --nocapture --test-threads=1
+
+From bizook repository:
+  sh evidence/FLOCK_OPTIMIZE/run_judge.sh TREE WORKER NEW_OUTPUT_DIRECTORY 7 6 20
+Arguments after output are measured trials, worker threads, machine warmups.
+The pinned judge clears worker environment; do not assume exported FLOCK_* flags
+reach a judged worker. The script reproduces the challenge's worker sandbox.
+20 warmups + 100 measured trials (on official hardware) is the full ranked
+protocol. Shorter local diagnostic sessions are labeled as such.
+
+Drive stock and candidate serially. Do not compile, test other jobs, or run
+multiple benchmark workers concurrently. Preserve all samples and bracket
+candidate sessions with stock sessions. No local sample is an official score.

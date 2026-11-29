@@ -1,0 +1,6 @@
+mode=stock run=0 warmup=true n=262144 seconds=6.883487 cpu_seconds=5.601062 minor_faults=685434 proof_bytes=436488 verify_seconds=0.003647
+mode=stock run=1 warmup=true n=262144 seconds=8.469700 cpu_seconds=6.106663 minor_faults=683899 proof_bytes=436488 verify_seconds=0.002711
+mode=stock run=2 warmup=false n=262144 seconds=19.413915 cpu_seconds=9.751757 minor_faults=1306715 proof_bytes=436488 verify_seconds=0.002828
+mode=stock run=3 warmup=false n=262144 seconds=20.123672 cpu_seconds=8.669628 minor_faults=1003929 proof_bytes=436488 verify_seconds=0.004130
+mode=stock run=4 warmup=false n=262144 seconds=25.689308 cpu_seconds=10.439790 minor_faults=1317260 proof_bytes=436488 verify_seconds=0.005256
+mode=stock run=5 warmup=false n=262144 seconds=39.140121 cpu_seconds=11.080195 minor_faults=1237328 proof_bytes=436488 verify_seconds=0.002758

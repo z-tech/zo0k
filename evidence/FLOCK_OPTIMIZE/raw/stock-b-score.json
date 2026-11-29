@@ -1,0 +1,21 @@
+{
+  "score": 273373.6541744999,
+  "metrics": {
+    "warmup_trial_seconds": [],
+    "trial_seconds": [
+      0.958921959,
+      2.3643495,
+      0.795145
+    ],
+    "p10_seconds": 0.8279003918,
+    "median_seconds": 0.958921959,
+    "aggregate_compressions_per_second": 190954.9478128676,
+    "p90_p10_latency_ratio": 2.516322026700121,
+    "batch_size": 262144,
+    "warmup_runs": 0,
+    "measured_runs": 3,
+    "threads": 6,
+    "proof_bytes": 438031,
+    "verified": true
+  }
+}

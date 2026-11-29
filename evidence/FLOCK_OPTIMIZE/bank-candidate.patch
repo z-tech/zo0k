@@ -1,0 +1,28 @@
+--- a/crates/flock-core/src/zerocheck/univariate_skip_optimized.rs
++++ b/crates/flock-core/src/zerocheck/univariate_skip_optimized.rs
+@@ -3385,7 +3385,9 @@
+         && ELL == 64
+         && k_log == 14
+         && useful_bits_per_block == 15_409
+-        && main_threads == 10
++        // The bank fold operates on worker-local arrays; its arithmetic
++        // geometry is independent of how many workers schedule those arrays.
++        && main_threads > 0
+ }
+ 
+ std::thread_local! {
+@@ -9810,9 +9812,13 @@
+             128 * ELL,
+             14,
+             15_409,
+-            9,
++            0,
+             true
+         ));
++        // Different host/core-pool sizes do not change the 128 x 64 bank map.
++        for threads in [1, 2, 4, 6, 8, 9, 10, 12, 16] {
++            assert!(selected(32, K_SKIP, 7, 12, 7, 128 * ELL, 14, 15_409, threads, true));
++        }
+         assert!(!selected(
+             32,
+             K_SKIP,

@@ -1,0 +1,122 @@
+--- a/crates/flock-core/src/field/f128_slice/aarch64.rs
++++ b/crates/flock-core/src/field/f128_slice/aarch64.rs
+@@ -2504,3 +2504,51 @@
+         acc.mm = veorq_u64(acc.mm, pmull(vgetq_lane_u64::<0>(amid), vgetq_lane_u64::<0>(bmid)));
+     }
+ }
++
++// Test-only pristine two-lane control for the ignored cached arithmetic diagnostic.
++#[cfg(test)]
++#[inline(never)]
++#[target_feature(enable = "aes")]
++pub(super) unsafe fn fold_bank_major_128x64_rows2_reference(
++    weight: &[F128; 128],
++    input: &[F128],
++    output: &mut [F128; 64],
++) {
++    unsafe {
++        debug_assert_eq!(input.len(), 128 * 64);
++        let zero = vdupq_n_u64(0);
++        let wp = weight.as_ptr();
++        let xp = input.as_ptr();
++        let out = output.as_mut_ptr();
++
++        let mut lane = 0usize;
++        while lane < 64 {
++            let mut first = KaratsubaNeon {
++                ll: zero,
++                hh: zero,
++                mm: zero,
++            };
++            let mut second = KaratsubaNeon {
++                ll: zero,
++                hh: zero,
++                mm: zero,
++            };
++
++            let mut bank = 0usize;
++            let mut row = xp.add(lane);
++            while bank < 128 {
++                let wk = vld1q_u64(wp.add(bank).cast::<u64>());
++                let first_x = vld1q_u64(row.cast::<u64>());
++                let second_x = vld1q_u64(row.add(1).cast::<u64>());
++                xor_karatsuba_const_pair(&mut first, &mut second, first_x, second_x, wk);
++                bank += 1;
++                row = row.add(64);
++            }
++
++            let reduced = reduce_wide_pair(karatsuba_to_wide(first), karatsuba_to_wide(second));
++            vst1q_u64(out.add(lane).cast::<u64>(), reduced[0]);
++            vst1q_u64(out.add(lane + 1).cast::<u64>(), reduced[1]);
++            lane += 2;
++        }
++    }
++}
+--- a/crates/flock-core/src/field/f128_slice.rs
++++ b/crates/flock-core/src/field/f128_slice.rs
+@@ -1435,4 +1435,64 @@
+             assert_eq!(actual,expected);assert_eq!(&fi[..n/2],nf);assert_eq!(&bi[..n/2],nb);
+         }
+     }
+-}
++    /// Cached arithmetic screening only; never a substitute for the challenge timer.
++    #[cfg(all(target_arch = "aarch64", target_feature = "aes"))]
++    #[test]
++    #[ignore = "manual paired kernel timing; run without concurrent benchmark jobs"]
++    fn bank_major_rows4_timing() {
++        use std::hint::black_box;
++        use std::time::Instant;
++        const REPS: usize = 1_000;
++        const SAMPLES: usize = 7;
++        let mut state = 0x4ba4_24c0_ffee_9911_u64;
++        let mut next = || {
++            state ^= state << 13;
++            state ^= state >> 7;
++            state ^= state << 17;
++            state
++        };
++        let weights: [F128; 128] = std::array::from_fn(|_| F128::new(next(), next()));
++        let input: Vec<F128> = (0..128 * 64).map(|_| F128::new(next(), next())).collect();
++        let mut reference = [F128::ZERO; 64];
++        let mut current = [F128::ZERO; 64];
++        unsafe { aarch64::fold_bank_major_128x64_rows2_reference(&weights, &input, &mut reference); }
++        fold_bank_major_128x64_rows2(&weights, &input, &mut current);
++        assert_eq!(current, reference);
++        for _ in 0..100 {
++            unsafe { aarch64::fold_bank_major_128x64_rows2_reference(black_box(&weights), black_box(&input), black_box(&mut reference)); }
++            fold_bank_major_128x64_rows2(black_box(&weights), black_box(&input), black_box(&mut current));
++            black_box(&reference); black_box(&current);
++        }
++        let run = |rows4: bool| {
++            let mut output = [F128::ZERO; 64];
++            let start = Instant::now();
++            for _ in 0..REPS {
++                if rows4 {
++                    fold_bank_major_128x64_rows2(black_box(&weights), black_box(&input), black_box(&mut output));
++                } else {
++                    unsafe { aarch64::fold_bank_major_128x64_rows2_reference(black_box(&weights), black_box(&input), black_box(&mut output)); }
++                }
++                black_box(&output);
++            }
++            let ns = start.elapsed().as_secs_f64() * 1e9 / REPS as f64;
++            assert_eq!(output, reference);
++            ns
++        };
++        let mut pairs = Vec::new();
++        for sample in 0..SAMPLES {
++            let (rows2, rows4) = if sample % 2 == 0 {
++                (run(false), run(true))
++            } else {
++                let b = run(true); let a = run(false); (a, b)
++            };
++            println!("sample={sample} rows2_ns={rows2:.1} rows4_ns={rows4:.1} rows4_over_rows2={:.6}", rows4 / rows2);
++            pairs.push((rows2, rows4));
++        }
++        let median = |mut v: Vec<f64>| { v.sort_by(f64::total_cmp); v[v.len()/2] };
++        println!("cached_kernel samples={SAMPLES} reps={REPS} rows2_median_ns={:.1} rows4_median_ns={:.1} paired_ratio_median={:.6}",
++            median(pairs.iter().map(|p|p.0).collect()),
++            median(pairs.iter().map(|p|p.1).collect()),
++            median(pairs.iter().map(|p|p.1/p.0).collect()));
++    }
++
++}

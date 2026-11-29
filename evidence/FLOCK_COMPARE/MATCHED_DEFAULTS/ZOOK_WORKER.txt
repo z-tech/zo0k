@@ -1,0 +1,63 @@
+Isolated Zook worker, 2026-11-29
+
+Generate only (no compilation or benchmark):
+  python3 evidence/FLOCK_COMPARE/MATCHED_DEFAULTS/build_zook.py /private/tmp/zook-matched-defaults /private/tmp/flock-local-threeway
+
+The generated Cargo example is qe2e_matched. Build it using the parent's pinned
+Rust 1.97 challenge-profile/native configuration, in the existing scratch tree
+with the saved Design Q support patches. The generator edits no Cargo manifests,
+protected challenge worker/verifier/harness or original Design Q source files.
+
+Worker invocation (the parent driver manages ready/seed/publication timing):
+  RAYON_NUM_THREADS=6 Q_FRONT_THREADS=6 FLOCK_WIDE_M=30 Q_SKIP_L0_COMMIT=1 <qe2e_matched> worker 18 READY_PATH PROOF_PATH
+  [wait for READY_PATH, then write decimal u64 seed plus newline to stdin]
+
+After that worker has been killed/reaped, verification in a fresh process:
+  RAYON_NUM_THREADS=6 Q_FRONT_THREADS=6 FLOCK_WIDE_M=30 Q_SKIP_L0_COMMIT=1 <qe2e_matched> verify 18 SEED PROOF_PATH
+
+Do not source the old env1t.sh: it disables GPU/helper paths. The matching run
+leaves FLOCK_NO_* flags absent for both workers, except any separately documented
+correctness requirement discovered during the full-size default-path check.
+
+What this changes:
+- private front pools take Q_FRONT_THREADS, defaulting to the global Rayon size;
+- one same-process proof warmup with exactly the stock fixed compression seed;
+- the challenge input generator is copied byte-for-byte from benchmark-common;
+- stock's 2100 ms untimed startup pause is mirrored before creating buffers;
+- private seed arrives only after readiness; input generation, OS randomness,
+  all prover work, serialization and atomic file publication are after the seed;
+- front selfchecks, lockstep mismatch count and 500,000-byte size bound must pass
+  before proof publication; proof verification is a separate process;
+- verifier creates only Ctx and statement, not the large Work proving buffers.
+
+What this does not claim:
+- This is the existing Zook protocol, including its merged blinder and 19-bit
+  grinding; its circuit/profile statement does not bind the challenge seed.
+  The verifier accepts the seed argument for the common driver ABI and prints
+  this limitation. It does not claim to be the checksum-pinned Flock verifier.
+- Both have the same primary thread budget, but their internal scheduling
+  differs: three private pools implement lockstep Zook subinstances. Shared
+  helper-pool paths are left enabled; exact total runnable threads need not match.
+- GPU flags being absent enables available shared backend paths. Zook's custom
+  salted L0 commitment and custom opening remain CPU implementations. Flock's
+  full default seed-pipe, streamed commit and other orchestration remain intact.
+- Setup and warmup are outside the challenge-style timer, like stock. Source-
+  specific initialization work inside warmup is not identical.
+
+Generator records input-generator and source SHA256 values under OUTPUT_DIR.
+At creation, challenge generator SHA256:
+  424eb1b30e6045110795c8df22bf6ce18480b3a02e880003452bc24bb8f64bdf
+
+No compilation or runtime correctness/performance result is implied by these
+source changes. The parent experiment log records coordinated build and tests.
+
+Optional GPU z-fold reuse variant:
+  python3 evidence/FLOCK_COMPARE/MATCHED_DEFAULTS/build_zook.py /private/tmp/zook-matched-gpu /private/tmp/flock-local-threeway --gpu-zfold
+
+This produces the separate qe2e_matched_gpu example and needs the accompanying
+gpu-zfold-api.patch to expose the existing shared selector. It changes only the
+post-zero-check witness fold call to the existing GPU/CPU selector, preserving
+the CPU fallback. Q_ZFOLD_CHECK=1 recomputes every resulting vector with the old
+CPU-only kernel and checks equality; use this for correctness runs only because
+the duplicate computation is inside the measured interval. Leave it absent for
+performance measurements. Actual GPU use remains dependent on shape/calibration.

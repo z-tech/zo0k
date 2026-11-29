@@ -1,0 +1,23 @@
+Repeat requested by user, 2026-11-29 Europe/Zurich.
+No active Lean/compiler job at start. Highest other CPU users: WindowServer
+~23.5%, VS Code helper ~11.2%; other VS Code processes lower. memory_pressure -Q
+reported 78% system-wide free percentage; swap 9.68 GB used is historical stock,
+not a measurement of current paging rate. Capture vm_stat deltas per session.
+
+All executable hashes saved. No rebuilding or source changes during run.
+Pinned Apple judge and original sandbox; full 262144-compression workload;
+Rust1.97 challenge-profile binaries; six threads; private input seeds; mandatory
+fixed-seed warmup inside every worker. Six SERIAL harness invocations, EACH
+five discarded machine warmups and ten measured trials:
+stock, memory-fed z, four-lane bank+gate, four-lane bank+gate, memory-fed z, stock.
+Thus 20 measured trials per version, with reversed order in second round.
+This is a controlled local diagnostic, not official 20+100 ranked configuration.
+Retain all measurements. No optional filtering of slow samples.
+
+Mid-run observation during session3: ps reported trusted verifier PID10564 at
+RSS 9,234,640 KiB (~8.81 GiB). Candidate workers are separate child processes.
+This is a snapshot, not a peak or proof of the amount retained between trials.
+macOS mstreamd/photoanalysisd/contacts/indexing services were active at that time;
+no unrelated compiler/Lean process appeared among top CPU users. The host is
+therefore not fully idle. Whole-session vm_stat showed active paging, not just
+historical allocated swap. Treat these as host-specific diagnostic results.

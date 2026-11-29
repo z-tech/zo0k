@@ -1,0 +1,11 @@
+{
+  "tag": "00-zook",
+  "kind": "zook",
+  "measured": false,
+  "seed": 9512914987839999581,
+  "seconds": 0.8092950830468908,
+  "ready_seconds": 3.851093999983277,
+  "proof_bytes": 428944,
+  "proof_sha256": "e016d0c8bcd1609b53b9f1129593ad27c0e10e0574128701180831b18a235f14",
+  "verified": null
+}

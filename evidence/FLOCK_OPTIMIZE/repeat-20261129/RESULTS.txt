@@ -1,0 +1,63 @@
+Repeated Flock-only benchmark — 2026-11-29
+
+User asked whether the machine was quiet and requested repeated benchmarks.
+Executed all six planned sessions serially, with matching five private warmups
+and ten measured private trials per session. Order: stock,zmem,bank4,bank4,zmem,stock.
+All 90 private full-size trials passed the unchanged pinned Apple verifier.
+60 measurements total, 20 per version. Every worker retained its mandatory fixed-
+seed warmup. No builds ran concurrently. Identical saved Rust 1.97 challenge-profile
+binaries, six threads, original Seatbelt sandbox. This is a local diagnostic,
+not the official 20+100 configuration or official hardware score.
+
+Median proving seconds (10 measured trials per cell):
+                            Round 1    Round 2
+Stock                       0.872845  0.901574
+Memory-fed z candidate      0.858480  0.819986
+Four-lane bank + gate        0.807961  0.967404
+
+Relative to stock in each round:
+- Memory-fed z: 1.65% and 9.05% less time, respectively.
+- Bank4+gate: 7.43% less time, then 7.30% MORE time.
+Pooled 20 medians: stock 0.901574s, zmem 0.823114s, bank4 0.871982s.
+Pooled figures are descriptive, not 20 independent replications: only two
+experimental windows per version. No significance claim or outlier removal.
+Full distributions, within-session drift and VM deltas: analysis.txt/json.
+
+INTERPRETATION
+Memory-fed z is the only candidate with a lower median in both matched rounds.
+It deserves priority for further testing, but this does not establish a stable
+challenge gain. Bank4's direction reversed; there is no consistent benefit.
+The large gains suggested by the earlier unmatched-warmup windows did not recur.
+Do not submit a claimed speedup based on these measurements alone.
+
+WAS THE MACHINE QUIET?
+No compiler or Lean job was active at the initial check. WindowServer and editor
+activity remained. Photo/indexing services became active later. More importantly,
+every session had active systemwide swapping. Page-equivalent swap-in/out GiB:
+stock1 5.717/9.842; zmem1 6.814/6.980; bank1 4.323/5.179;
+bank2 8.246/9.666; zmem2 4.485/4.847; stock2 7.167/7.578.
+These are whole-session counters, including setup, warmups, independent verification,
+teardown and unrelated activity. They are not physical disk-byte measurements or
+attribution to timed proof work.
+
+The pinned verifier's documented reviewed source retains about 10.5 GiB of buffer
+capacity between trials. Current worker prewarming reserves about 6 GiB. Combined
+capacity is about 16.5 GiB before other data/apps on this 16 GiB host. Actual residency
+varies (zero/compressed/swapped/reused pages), so this is not a measured peak RSS.
+A parent-verifier snapshot showed ~8.8GiB RSS. Verification CPU work itself occurs
+outside timing after the worker has been reaped; retained memory can persist into
+later trials. See verifier-memory-note.txt for exact source revisions and caveats.
+This is a concrete memory-pressure mechanism, not proof of a causal slowdown size.
+
+CONCLUSION / NEXT STEP
+The machine was quieter on CPU, but not a clean low-pressure benchmark environment.
+The memory-fed candidate has a modest directional local lead; the arithmetic
+candidate does not have consistent evidence of improvement. A confident challenge
+ranking needs sufficient memory headroom and repeated controlled measurements.
+The official Apple runner has 36 GiB, 10 performance cores and scores the median of 100
+measured trials after 20 discarded warmups. These local results do not predict its
+score. No AWS instance was launched and no external submission was made.
+
+Reproduction: repeat-all.sh and run_judge.sh in this directory (absolute local paths);
+worker-hashes.txt pins binaries; every session's score/log/VM snapshot is retained.
+The candidate patches remain in ../zmem-candidate.patch and ../bank4-combined.patch.

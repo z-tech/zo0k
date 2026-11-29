@@ -1,0 +1,134 @@
+--- a/crates/flock-core/src/zerocheck/univariate_skip_optimized.rs
++++ b/crates/flock-core/src/zerocheck/univariate_skip_optimized.rs
+@@ -3385,7 +3385,9 @@
+         && ELL == 64
+         && k_log == 14
+         && useful_bits_per_block == 15_409
+-        && main_threads == 10
++        // The bank fold operates on worker-local arrays; its arithmetic
++        // geometry is independent of how many workers schedule those arrays.
++        && main_threads > 0
+ }
+ 
+ std::thread_local! {
+@@ -9810,9 +9812,13 @@
+             128 * ELL,
+             14,
+             15_409,
+-            9,
++            0,
+             true
+         ));
++        // Different host/core-pool sizes do not change the 128 x 64 bank map.
++        for threads in [1, 2, 4, 6, 8, 9, 10, 12, 16] {
++            assert!(selected(32, K_SKIP, 7, 12, 7, 128 * ELL, 14, 15_409, threads, true));
++        }
+         assert!(!selected(
+             32,
+             K_SKIP,
+--- a/crates/flock-core/src/field/f128_slice/aarch64.rs
++++ b/crates/flock-core/src/field/f128_slice/aarch64.rs
+@@ -826,9 +826,9 @@
+ 
+ 
+ /// Fixed 128-bank by 64-lane bank-major fold for the ranked zerocheck AB
+-/// completion. Adjacent lanes share a weight load; six raw Karatsuba
+-/// components stay live across the complete bank scan, followed by one
+-/// paired reduction and two write-only output stores.
++/// completion. Four adjacent lanes share a weight load and consume one
++/// complete 64-byte cache line per bank. Twelve raw Karatsuba components
++/// stay live across the bank scan, followed by two paired reductions.
+ ///
+ /// # Safety
+ /// Requires the `aes` target feature (PMULL). `input` must contain exactly
+@@ -860,13 +860,19 @@
+                 mm: zero,
+             };
+ 
++            let mut third = KaratsubaNeon { ll: zero, hh: zero, mm: zero };
++            let mut fourth = KaratsubaNeon { ll: zero, hh: zero, mm: zero };
++
+             let mut bank = 0usize;
+             let mut row = xp.add(lane);
+             while bank < 128 {
+                 let wk = vld1q_u64(wp.add(bank).cast::<u64>());
+                 let first_x = vld1q_u64(row.cast::<u64>());
+                 let second_x = vld1q_u64(row.add(1).cast::<u64>());
++                let third_x = vld1q_u64(row.add(2).cast::<u64>());
++                let fourth_x = vld1q_u64(row.add(3).cast::<u64>());
+                 xor_karatsuba_const_pair(&mut first, &mut second, first_x, second_x, wk);
++                xor_karatsuba_const_pair(&mut third, &mut fourth, third_x, fourth_x, wk);
+                 bank += 1;
+                 row = row.add(64);
+             }
+@@ -874,7 +880,10 @@
+             let reduced = reduce_wide_pair(karatsuba_to_wide(first), karatsuba_to_wide(second));
+             vst1q_u64(out.add(lane).cast::<u64>(), reduced[0]);
+             vst1q_u64(out.add(lane + 1).cast::<u64>(), reduced[1]);
+-            lane += 2;
++            let reduced = reduce_wide_pair(karatsuba_to_wide(third), karatsuba_to_wide(fourth));
++            vst1q_u64(out.add(lane + 2).cast::<u64>(), reduced[0]);
++            vst1q_u64(out.add(lane + 3).cast::<u64>(), reduced[1]);
++            lane += 4;
+         }
+     }
+ }
+--- a/crates/flock-core/src/zerocheck/multilinear/kernels/aarch64.rs
++++ b/crates/flock-core/src/zerocheck/multilinear/kernels/aarch64.rs
+@@ -11680,14 +11680,14 @@
+                                 OUT_PAIRS, true, out.as_mut_ptr(),
+                             ),
+                             (false, false) => {
+-                                fold2_compact_and_round45_chunk_neon_8_fused_r1::<false, false, false>(
++                                fold2_compact_and_round45_chunk_neon_8_fused_r1::<false, false, false, false>(
+                                     r1.as_ptr().cast(), rho2, anchors.as_ptr(), deltas.as_ptr(),
+                                     a.as_mut_ptr(), b.as_mut_ptr(), eq_prep.as_ptr(), OUT_PAIRS, true,
+                                     out.as_mut_ptr(), false, false, false, F128::ONE,
+                                 );
+                             }
+                             (false, true) => {
+-                                fold2_compact_and_round45_chunk_neon_8_fused_r1::<true, false, false>(
++                                fold2_compact_and_round45_chunk_neon_8_fused_r1::<true, false, false, false>(
+                                     r1.as_ptr().cast(), rho2, anchors.as_ptr(), deltas.as_ptr(),
+                                     a.as_mut_ptr(), b.as_mut_ptr(), eq_prep.as_ptr(), OUT_PAIRS, true,
+                                     out.as_mut_ptr(), false, false, false, F128::ONE,
+@@ -11771,12 +11771,12 @@
+                 let (mut ap, mut bp) = (vec![poison; n_out], vec![poison; n_out]);
+                 let (mut o_full, mut o_pack) = ([F128::ZERO; 8], [F128::ZERO; 8]);
+                 unsafe {
+-                    fold2_compact_and_round45_chunk_neon_8_fused_r1::<true, false, false>(
++                    fold2_compact_and_round45_chunk_neon_8_fused_r1::<true, false, false, false>(
+                         r1.as_ptr().cast(), rho2, anchors.as_ptr(), deltas.as_ptr(),
+                         a.as_mut_ptr(), b.as_mut_ptr(), eq_prep.as_ptr(), out_pairs, degen,
+                         o_full.as_mut_ptr(), false, false, false, F128::ONE,
+                     );
+-                    fold2_compact_and_round45_chunk_neon_8_fused_r1::<true, true, false>(
++                    fold2_compact_and_round45_chunk_neon_8_fused_r1::<true, true, false, false>(
+                         r1.as_ptr().cast(), rho2, anchors.as_ptr(), deltas.as_ptr(),
+                         ap.as_mut_ptr(), bp.as_mut_ptr(), eq_prep.as_ptr(), out_pairs, degen,
+                         o_pack.as_mut_ptr(), false, false, false, F128::ONE,
+@@ -11860,7 +11860,7 @@
+                     let (mut a, mut b) = (vec![poison; n_out], vec![poison; n_out]);
+                     let mut o = [F128::ZERO; 8];
+                     let ok = unsafe {
+-                        fold2_compact_and_round45_chunk_neon_8_fused_r1::<true, true, false>(
++                        fold2_compact_and_round45_chunk_neon_8_fused_r1::<true, true, false, false>(
+                             r1.as_ptr().cast(), rho2, anchors.as_ptr(), deltas.as_ptr(),
+                             a.as_mut_ptr(), b.as_mut_ptr(), eq_prep.as_ptr(), out_pairs, degen,
+                             o.as_mut_ptr(), bpack, false, false, F128::ONE,
+@@ -11933,13 +11933,13 @@
+                     let mut o = [F128::ZERO; 8];
+                     let ok = unsafe {
+                         if pieces {
+-                            fold2_compact_and_round45_chunk_neon_8_fused_r1_pieces7(
++                            fold2_compact_and_round45_chunk_neon_8_fused_r1_pieces7::<false>(
+                                 t7.as_ptr().cast(), rho2, anchors.as_ptr(), deltas.as_ptr(),
+                                 a.as_mut_ptr(), b.as_mut_ptr(), eq_prep.as_ptr(), out_pairs, degen,
+                                 o.as_mut_ptr(), bpack, false, false, F128::ONE,
+                             )
+                         } else {
+-                            fold2_compact_and_round45_chunk_neon_8_fused_r1::<true, true, false>(
++                            fold2_compact_and_round45_chunk_neon_8_fused_r1::<true, true, false, false>(
+                                 r1.as_ptr().cast(), rho2, anchors.as_ptr(), deltas.as_ptr(),
+                                 a.as_mut_ptr(), b.as_mut_ptr(), eq_prep.as_ptr(), out_pairs, degen,
+                                 o.as_mut_ptr(), bpack, false, false, F128::ONE,

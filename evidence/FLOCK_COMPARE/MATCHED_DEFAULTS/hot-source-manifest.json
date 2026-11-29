@@ -1,0 +1,11 @@
+{
+  "generated_example": "/private/tmp/flock-local-threeway/crates/flock-prover/examples/qe2e_matched_gpu_hot.rs",
+  "gpu_zfold": true,
+  "hot_lifecycle": true,
+  "input_generator_source": "/private/tmp/flock-local-threeway/benchmark-tools/common/src/lib.rs",
+  "input_generator_sha256": "424eb1b30e6045110795c8df22bf6ce18480b3a02e880003452bc24bb8f64bdf",
+  "original_main_sha256": "0a90b92f27f8ffffb87dad1c124d7b647d9de960e9d64d58a7ce3c5b45eb881a",
+  "original_front_sha256": "10461bbd20e65ecd760849beeb783ff61cda7e6a9f1a5880a7c75cf00c73cf5b",
+  "worker_modes_sha256": "05bde9de7985482006d667e59c406e8200a8eb81a020cd33f82f0501b9c82561",
+  "generated_worker_modes_sha256": "a1384ebbedb5f6dbd173ee3ecd461da34851dd6fd130d169c946806552889ab2"
+}

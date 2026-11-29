@@ -1,0 +1,22 @@
+setup 0.50 s (public precomputation: link constants, circuit digest over the full A_T, B_T, NTT tables; in no timed figure)
+statement: circuit_id f0b51f26f75c913c0c657c92c58a4beae9bd543afd7c5b480b6b0a9d15ae8fdf log_triples 16 compressions 262144 pin slot 512 profile_id 80d7a47feefa2d62213c417e2a6fc623a847a34a102bf53a6c797252e130e6a1
+[gpu-zc] fold pipeline: byte-b4-factored
+[gpu-zc] prefix 6/16 claims: gpu=4.52ms submit-to-drain=58.75ms head=47.92ms cpu-suffix=4.09ms reduce-lanes=16384/16384 gather-groups=16
+[gpu-zc] tune fix: head 47.92 -> 36.39 ms (AB frac 1.000, cold 0.760), suffix 4.09 -> 3.11 ms
+[gpu-zc] split 6/16 gpu=2.31ms head=36.39ms suffix=3.11ms -> 16/16
+[gpu-zc] fold pipeline: byte-b4-factored
+[gpu-zc] prefix 16/16 claims: gpu=5.64ms submit-to-drain=9.17ms head=7.81ms cpu-suffix=0.00ms reduce-lanes=16384/16384 gather-groups=16
+[gpu-zc] fold pipeline: byte-b4-factored
+[gpu-zc] prefix 16/16 claims: gpu=5.83ms submit-to-drain=14.04ms head=13.94ms cpu-suffix=0.00ms reduce-lanes=16384/16384 gather-groups=16
+[gpu-lincheck] fold pipeline: byte-b4-factored
+[gpu-lincheck] prefix 8/16 claims: gpu=3.34ms submit-to-drain=3.92ms head=0.00ms cpu-suffix=3.80ms reduce-lanes=16384/16384 gather-groups=16
+[gpu-lincheck] gate replay walls: [7.03299994347617, 10.409541660919785, 5.604291625786573, 4.074375028721988, 3.6972500383853912, 3.628166625276208]
+[gpu-lincheck] gate u_gpu=0.2268ms/claim u_cpu=0.4751ms/claim ratio=0.477 (measured) -> share 12/16
+ZFOLD_CHECK_PASS sub=0 cells=16384
+[gpu-lincheck] fold pipeline: byte-b4-factored
+[gpu-lincheck] prefix 12/16 claims: gpu=0.00ms submit-to-drain=3.54ms head=0.00ms cpu-suffix=2.09ms reduce-lanes=16384/16384 gather-groups=16
+ZFOLD_CHECK_PASS sub=1 cells=16384
+[gpu-lincheck] fold pipeline: byte-b4-factored
+[gpu-lincheck] prefix 12/16 claims: gpu=0.00ms submit-to-drain=3.12ms head=0.00ms cpu-suffix=2.17ms reduce-lanes=16384/16384 gather-groups=16
+ZFOLD_CHECK_PASS sub=2 cells=16384
+Error: "front-end selfcheck failed: [false, false, false, true, true, false], mism=0"

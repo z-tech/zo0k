@@ -1,0 +1,66 @@
+setup 0.49 s (public precomputation: link constants, circuit digest over the full A_T, B_T, NTT tables; in no timed figure)
+statement: circuit_id f0b51f26f75c913c0c657c92c58a4beae9bd543afd7c5b480b6b0a9d15ae8fdf log_triples 16 compressions 262144 pin slot 512 profile_id 80d7a47feefa2d62213c417e2a6fc623a847a34a102bf53a6c797252e130e6a1
+[gpu-zc] fold pipeline: byte-b4-factored
+[zc-r2] Horner kernel form: plane-sharing
+[zc-idle-fill] staged: primer 8 chunks, eq 4096+2048 lanes, a/b wraps warm
+[gpu-zc] prefix 6/16 claims: gpu=4.11ms submit-to-drain=97.37ms head=27.47ms cpu-suffix=17.60ms reduce-lanes=16384/16384 gather-groups=16
+[gpu-zc] tune fix: head 27.47 -> 12.26 ms (AB frac 1.000, cold 0.447), suffix 17.60 -> 7.86 ms
+[gpu-zc] split 6/16 gpu=2.15ms head=12.26ms suffix=7.86ms -> 16/16
+[gpu-zc] fold pipeline: byte-b4-factored
+[zc-idle-fill] staged: primer 8 chunks, eq 4096+2048 lanes, a/b wraps warm
+[gpu-zc] prefix 16/16 claims: gpu=4.03ms submit-to-drain=39.77ms head=9.82ms cpu-suffix=0.01ms reduce-lanes=16384/16384 gather-groups=16
+[gpu-zc] fold pipeline: byte-b4-factored
+[zc-idle-fill] staged: primer 8 chunks, eq 4096+2048 lanes, a/b wraps warm
+[gpu-zc] prefix 16/16 claims: gpu=10.59ms submit-to-drain=107.56ms head=73.28ms cpu-suffix=0.03ms reduce-lanes=16384/16384 gather-groups=16
+[zc-r2] round-two layout: head_compact=true tail_compact=true skip_dead=true odd_on_gpu=false horner_weights=false prescale=true gpu_prefix=0/2048 calibration=true r2cs=false ab_rebuild_from=off c_capture=false
+[zc-r2] gate replay walls: [15.431625011842698, 14.231583336368203, 7.675541681237519, 7.362833363004029]
+[zc-r2] gate u_gpu=0.0575ms/chunk u_cpu=0.0667ms/chunk ratio=0.863 -> share 1560/2048
+[zc-r2] round-two layout: head_compact=false tail_compact=true skip_dead=true odd_on_gpu=true horner_weights=false prescale=true gpu_prefix=1560/2048 calibration=false r2cs=false ab_rebuild_from=off c_capture=false
+[zc-r2] timed prefix 1560/2048 chunks: gpu=81.97ms cpu-sweep=63.73ms submit-to-drain=82.30ms horner=false
+[zc-r2] round-two layout: head_compact=false tail_compact=true skip_dead=true odd_on_gpu=true horner_weights=false prescale=true gpu_prefix=1560/2048 calibration=false r2cs=false ab_rebuild_from=off c_capture=false
+[zc-r2] timed prefix 1560/2048 chunks: gpu=81.87ms cpu-sweep=56.25ms submit-to-drain=82.15ms horner=false
+[zc-k-gpu] pipelines: shared (joined after 0.00 ms)
+[zc-k-gpu] oracle probe: GPU prefix 800 chunks gpu=6.34ms submit-to-drain=59.17ms
+[zc-k-gpu] oracle: GPU outputs and sums of chunks 0..800 EQUAL the CPU's -> admitted, share 800/2048
+[zc-k-gpu] fired: GPU prefix 800/2048 K chunks (CPU folded 1248), gpu=7.50ms submit-to-drain=27.45ms wait=3.050ms fired_proves=1
+[zc-k-gpu] fired: GPU prefix 800/2048 K chunks (CPU folded 1248), gpu=8.40ms submit-to-drain=37.64ms wait=0.003ms fired_proves=2
+[gpu-lincheck] fold pipeline: byte-b4-factored
+[gpu-lincheck] prefix 8/16 claims: gpu=5.92ms submit-to-drain=6.79ms head=0.00ms cpu-suffix=3.69ms reduce-lanes=16384/16384 gather-groups=16
+[gpu-lincheck] gate replay walls: [6.7088750074617565, 4.387875029351562, 3.658541652839631, 3.6356666241772473]
+[gpu-lincheck] gate u_gpu=0.2272ms/claim u_cpu=0.4613ms/claim ratio=0.493 (measured) -> share 12/16
+ZFOLD_CHECK_PASS sub=0 cells=16384
+[gpu-lincheck] fold pipeline: byte-b4-factored
+[gpu-lincheck] prefix 12/16 claims: gpu=2.80ms submit-to-drain=3.22ms head=0.00ms cpu-suffix=3.11ms reduce-lanes=16384/16384 gather-groups=16
+ZFOLD_CHECK_PASS sub=1 cells=16384
+[gpu-lincheck] fold pipeline: byte-b4-factored
+[gpu-lincheck] prefix 12/16 claims: gpu=0.00ms submit-to-drain=3.46ms head=0.00ms cpu-suffix=2.80ms reduce-lanes=16384/16384 gather-groups=16
+ZFOLD_CHECK_PASS sub=2 cells=16384
+matched worker: warmup passed; global_threads=6 front_threads=6 helper_chunks_warmup=1053
+[gpu-zc] fold pipeline: byte-b4-factored
+[zc-idle-fill] staged: primer 8 chunks, eq 4096+2048 lanes, a/b wraps warm
+[gpu-zc] prefix 16/16 claims: gpu=6.73ms submit-to-drain=16.07ms head=10.50ms cpu-suffix=0.08ms reduce-lanes=16384/16384 gather-groups=16
+[gpu-zc] fold pipeline: byte-b4-factored
+[zc-idle-fill] staged: primer 8 chunks, eq 4096+2048 lanes, a/b wraps warm
+[gpu-zc] prefix 16/16 claims: gpu=6.99ms submit-to-drain=26.83ms head=18.96ms cpu-suffix=0.01ms reduce-lanes=16384/16384 gather-groups=16
+[gpu-zc] fold pipeline: byte-b4-factored
+[zc-idle-fill] staged: primer 8 chunks, eq 4096+2048 lanes, a/b wraps warm
+[gpu-zc] prefix 16/16 claims: gpu=8.55ms submit-to-drain=34.53ms head=17.20ms cpu-suffix=0.01ms reduce-lanes=16384/16384 gather-groups=16
+[zc-r2] round-two layout: head_compact=false tail_compact=true skip_dead=true odd_on_gpu=true horner_weights=false prescale=true gpu_prefix=1560/2048 calibration=false r2cs=false ab_rebuild_from=off c_capture=false
+[zc-r2] timed prefix 1560/2048 chunks: gpu=83.98ms cpu-sweep=44.04ms submit-to-drain=84.84ms horner=false
+[zc-r2] round-two layout: head_compact=false tail_compact=true skip_dead=true odd_on_gpu=true horner_weights=false prescale=true gpu_prefix=1560/2048 calibration=false r2cs=false ab_rebuild_from=off c_capture=false
+[zc-r2] timed prefix 1560/2048 chunks: gpu=81.88ms cpu-sweep=51.49ms submit-to-drain=82.83ms horner=false
+[zc-r2] round-two layout: head_compact=false tail_compact=true skip_dead=true odd_on_gpu=true horner_weights=false prescale=true gpu_prefix=1560/2048 calibration=false r2cs=false ab_rebuild_from=off c_capture=false
+[zc-r2] timed prefix 1560/2048 chunks: gpu=81.72ms cpu-sweep=105.01ms submit-to-drain=105.03ms horner=false
+[zc-k-gpu] fired: GPU prefix 800/2048 K chunks (CPU folded 1248), gpu=6.60ms submit-to-drain=54.01ms wait=41.519ms fired_proves=3
+[zc-k-gpu] fired: GPU prefix 800/2048 K chunks (CPU folded 1248), gpu=6.61ms submit-to-drain=42.05ms wait=0.008ms fired_proves=4
+[zc-k-gpu] fired: GPU prefix 800/2048 K chunks (CPU folded 1248), gpu=7.43ms submit-to-drain=46.13ms wait=4.012ms fired_proves=5
+[gpu-lincheck] fold pipeline: byte-b4-factored
+[gpu-lincheck] prefix 12/16 claims: gpu=8.14ms submit-to-drain=22.19ms head=0.00ms cpu-suffix=21.32ms reduce-lanes=16384/16384 gather-groups=16
+ZFOLD_CHECK_PASS sub=0 cells=16384
+[gpu-lincheck] fold pipeline: byte-b4-factored
+[gpu-lincheck] prefix 12/16 claims: gpu=8.15ms submit-to-drain=11.97ms head=0.00ms cpu-suffix=5.25ms reduce-lanes=16384/16384 gather-groups=16
+ZFOLD_CHECK_PASS sub=1 cells=16384
+[gpu-lincheck] fold pipeline: byte-b4-factored
+[gpu-lincheck] prefix 12/16 claims: gpu=4.54ms submit-to-drain=15.03ms head=0.00ms cpu-suffix=14.72ms reduce-lanes=16384/16384 gather-groups=16
+ZFOLD_CHECK_PASS sub=2 cells=16384
+matched worker: published bytes=428736 selfchecks=[true, true, true, true, true, true] mism=0 helper_chunks_total=2288

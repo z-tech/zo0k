@@ -1,0 +1,95 @@
+GPU and default-settings audit, 2026-11-29
+
+Source: Apple Flock 13f9c4b2 plus preserved Design Q hooks, in
+/private/tmp/flock-local-threeway. Pristine stock is /private/tmp/flock-optimize/stock.
+Read-only audit first; no performance or correctness claim from inspection alone.
+
+Automatically shared when GPU/helper kill switches are unset:
+- Global Rayon performance-core setup and QoS (core/lib.rs:init_perf_thread_pool).
+- Zerocheck's heterogeneous queues use detected efficiency-core helpers. Detached
+  relay is enabled by default (epool.rs); helpers receive explicit disjoint buffer
+  chunks. The epool implementation itself does not allocate/recycle scratch or
+  change scratch arenas. No arena conflict was identified by source inspection.
+- Zerocheck GPU C-fold and AB-completion paths are reachable. The C-fold derives
+  dimensions/claim counts from m; AB completion validates n_lo=12,n_hi<=7 and byte
+  length. Fixed-shape later GPU passes explicitly guard hi_size and otherwise use
+  CPU paths. FLOCK_WIDE_M=30 allows the widened ranked-shape front end. Actual
+  full-workload defaults correctness still requires verification.
+- FsChallenger::grind_pow can select GPU work (default wide floor 16 bits; Zook
+  uses 19-bit grinds). Warmup calibration may choose CPU if faster/unavailable.
+- FLOCK_NO_GPU_COMMIT disables the common Metal initializer, despite its name;
+  removing it allows shared zerocheck and grind GPU paths, not only commitment.
+
+Not activated just by clearing environment flags:
+- Zook commit_l0 is its own CPU NTT and salted Merkle forest. Stock's GPU L0
+  requires m32, log_d20, 64 interleaved lanes, 1KiB unsalted leaves. Zook uses
+  dim21, 32 lanes, 528-byte salted leaves, and two domain ranges. Routing it
+  through stock commit would change the committed object; no safe flag-only
+  adapter exists. Supporting this shape requires new/extended GPU kernels.
+- Zook's recursive opening encoder, fold, and salted Merkle commitments are
+  custom CPU routines. Stock public GPU recursive-Merkle API accepts exact
+  128-byte unsalted leaves of 2^18 or 2^16 count, so it is not a drop-in replacement.
+- Original post-zerocheck z-fold explicitly invokes NEON CPU kernel, bypassing
+  stock GPU selector. Optional variant described below enables existing selector.
+- Stock CPU keepalive and EPOOL_HOT/HOT_PROVE require explicit lifecycle arming;
+  Zook setup/prove does not call cpu_keepalive::keepalive_start. Linger needs
+  epool::set_linger_phase(true), absent in custom Zook lincheck/open orchestration.
+- Stock seed-pipe/warm publication is tied to Blake3Setup and stock proof format;
+  it is an implementation difference rather than a resource setting.
+- FLOCK_NO_PHASE_POOLS, FLOCK_NO_OPEN_POOL, FLOCK_NO_HOT_POOL,
+  FLOCK_NO_EXTRA_WARMUP: no references in this snapshot (historical env flags).
+- Stock's 2100ms untimed start pause triggers only executable basename starting
+  flock-benchmark-worker with exactly three arguments. A custom worker must
+  reproduce the pause explicitly if its command shape differs.
+
+Optional existing-GPU z-fold integration:
+- gpu-zfold-api.patch exposes both cfg declarations of the existing
+  lincheck::partial_fold_packed_z_best_gpu_split. No algorithm change.
+- build_zook.py --gpu-zfold generates a separate qe2e_matched_gpu example, changing
+  only main front_real2's direct NEON call to the existing GPU-or-CPU selector.
+- Q_ZFOLD_CHECK=1 also runs the original CPU fold on the same full stripe/equality
+  vector and asserts equality of every output cell; diagnostic only, not timing.
+- This selector preserves CPU fallback for unsupported/failed GPU operations.
+- No build/run performed by this audit agent; root coordinates serial validation.
+
+Diagnostic GPU traces (exclude from performance runs): FLOCK_ZC_GPU_DEBUG=1,
+FLOCK_ZC_AB_GPU_DEBUG=1, FLOCK_LINCHECK_GPU_DEBUG=1. Actual chosen dispatches must
+be read from logs; enabled flags alone do not prove a GPU path ran.
+
+Optional lifecycle variant prepared (not yet built/run):
+  python3 evidence/FLOCK_COMPARE/MATCHED_DEFAULTS/build_zook.py \
+    /private/tmp/zook-matched-gpu-hot /private/tmp/flock-local-threeway \
+    --gpu-zfold --hot-lifecycle
+Generates qe2e_matched_gpu_hot.rs and a private snapshot of worker modes. Existing
+base/GPU generated sources were hash-checked unchanged after generation.
+The generated variant uses compile-time MATCHED_HOT_LIFECYCLE=true and a timed-
+proof atomic guard: CPU/GPU keepalive starts immediately before readiness; on
+seed receipt GPU keepwarm and detached CPU keepalive stop; global-pool hot work
+continues through witness/commit, with witness_done handoff after generation.
+Global hot work is released before the private front-end pools start. Linger is
+armed only around the opening. A cleanup guard releases all hot/linger state on
+normal/error return. Warmup and separate verification do not activate timed hooks.
+This deliberately avoids spinning dormant global workers beside private front-
+end pools. It does not implement private-pool hot spinning or stock seed-pipeline
+speculation. Fullsize correctness and timing remain the root agent's next tests.
+
+Correctness failure found during root's default-GPU smoke:
+- GPU z-fold CPU oracles passed all three subinstances, but overall front-end
+  checks failed [false,false,false,true,true,false]. Root's CPU isolation passed.
+- C-fold-off and R2-off independently still failed; K-off passed selfchecks.
+- Concrete source cause: KGpuPrefix holds raw pointers to process-global K output
+  buffers, valid only until the next K pass. Stock consumes them in one prover.
+  Design Q yields at its shared-transcript challenge barrier after K, runs K for
+  the other two subinstances, then consumes the first subinstance's overwritten
+  GPU buffer. No new circuit/field-arithmetic incompatibility is needed.
+- Fix prepared in gpu-prefix-lifetime.patch: private scratch arenas materialize
+  GPU prefixes into their already-owned CPU output arrays immediately after each
+  producing K/T56/T0 pass, before any challenge can yield. Stock arena zero keeps
+  its original zero-copy behavior. GPU K arithmetic remains enabled; chained
+  tail GPU reuse is not used for these interleaved subinstances. Conversion copy
+  costs remain inside proving time.
+- Peer review confirmed all three materialization sites precede yields. GPU view
+  premap/delta caches check pointer and length, so replacement can lose reuse but
+  no equivalent unchecked stale-read was identified there.
+- Root coordinates rebuilt full-workload verifier tests; patch is not yet
+  claimed correct or faster based on source review alone.
