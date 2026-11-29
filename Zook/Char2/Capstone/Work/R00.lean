@@ -814,4 +814,35 @@ theorem switchIdx_lt_blindIdx (ℓ : ℕ) (sh : Shape) (s : ℕ) (hs : s + 1 < s
   unfold stageBase at h1 h2 ⊢
   omega
 
+/-! ## 7. The stage congruence law (O02)
+
+`stageIn V cs b x s` reads the view `V` only through
+
+* the challenges `fch`, `tau` and the switch challenges `sw`;
+* the front message cells (`fmsg`, `muT` = round 2 cell 0), the `(T, U)` cells (round `ℓ+4`
+  cells 0, 1) and the fold message cells `foldMsg V s j` (`1 ≤ j ≤ μ_s`): `ObsAgree`;
+* the rows of the stage oracle `O_s` that the recurrence folds, i.e. the rows `Q_s[u]` of
+  `swChal V s`, in columns `< m_s` (`RowsAgree`).
+
+The `word` field of `StageIn` is a total function of the view, so whole-structure equality of
+`stageIn` would force whole-oracle equality. The law is therefore stated for `StageAgree`, which
+compares `ker`, `σ2`, `run` and `word` only on a row predicate `Y s` that contains the queried rows.
+The blind round, the terminal round and the unqueried rows are never read. -/
+
+section FoldCols
+variable {F : Type} [Field F]
+
+/-- `j ≤ μ` top-bit folds read only the first `2^μ` input columns -/
+theorem foldsN_congr_cols (μ : ℕ) (θ : ℕ → F) {g g' : ℕ → F} (hg : ∀ c < 2 ^ μ, g c = g' c) :
+    ∀ j, j ≤ μ → ∀ c, c < 2 ^ (μ - j) → foldsN μ θ j g c = foldsN μ θ j g' c
+  | 0, _, c, hc => hg c (by simpa using hc)
+  | j + 1, hj, c, hc => by
+    have h2 : 2 ^ (μ - j) = 2 * 2 ^ (μ - (j + 1)) := by
+      rw [show μ - j = (μ - (j + 1)) + 1 by omega, pow_succ]; ring
+    simp only [foldsN, foldN]
+    rw [foldsN_congr_cols μ θ hg j (by omega) c (by omega),
+      foldsN_congr_cols μ θ hg j (by omega) (c + 2 ^ (μ - (j + 1))) (by omega)]
+
+end FoldCols
+
 end Zook.Char2.Capstone.R00

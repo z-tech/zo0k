@@ -1,4 +1,5 @@
 import Upstreaming.Folding
+import Zook.Char2.Capstone.Work.R00
 import Zook.Char2.Capstone.Work.I03
 import Zook.Char2.Capstone.Work.F04
 
@@ -897,5 +898,322 @@ variable {F : Type} [Field F] [Fintype F] [DecidableEq F] {p q : ℕ} {sh : Shap
   (ρ : Chals F p q sh) (y : SimCoins F (ell p q) sh)
 
 end Hidden
+
+/-! ## 10. The observed-core view `coreView ρ V : R00.TView` (O01)
+
+`coreView ρ V` is R00's transcript view of the observed core `V : VCore F` under challenges `ρ`:
+
+* `fch`, `tau` are M02's own readers `fch ρ`, `tauOf ρ`;
+* `sw r t n` is the switch challenge of round `r` fitted to `(t, n)` exactly as `R00.viewOf`
+  produces it (`fitSwitch ∘ asSwitch`; the terminal round reads as the zero tuple, as in `viewOf`);
+* `cell r i` places the core cells with the SAME placement as `Ψ` (`psiKind`), except that the blind
+  round is the placeholder `0` (the blind cells are derived from `V`, never observed): `coreKind` is
+  `psiKind` with the `blinders` case `0` (`psiKind_eq_coreKind`), so no `b, cs, x` are needed.
+
+The reader identities below are the content of P04's bridge lemmas (`fch_eq` .. `zAt_eq`) once and
+for all: they hold for every `V`, with no observed-cell premise. -/
+
+section CoreView
+variable {F : Type} [Field F] [Fintype F] [DecidableEq F] {p q : ℕ} {sh : Shape}
+
+/-- cell `pos` of a round of kind `k` of the observed core: `psiKind`, with the blind round `0` -/
+def coreKind (sh : Shape) (V : VCore F) : RoundKind → ℕ → F
+  | .commitW1 _ _, pos => V.row 0 (pos / (sh.levelAt 0).m) (pos % (sh.levelAt 0).m)
+  | .maskSum, _ => V.tsc 0
+  | .front j, pos => V.tsc (1 + 3 * (j - 1) + pos)
+  | .commitW2 _, pos => V.w2 pos
+  | .gadget, pos => if pos = 0 then V.tu.1 else V.tu.2
+  | .fold s j, pos => if pos = 0 then (V.fold s j).1 else (V.fold s j).2
+  | .switch s _ _ _, pos =>
+      V.row (s + 1) (pos / (sh.levelAt (s + 1)).m) (pos % (sh.levelAt (s + 1)).m)
+  | .blinders _, _ => 0
+  | .terminal _ _ _ _ _, pos => if pos < sh.NS then V.ua pos else V.u2 (pos - sh.NS)
+  | .barrier, _ => 0
+
+/-- **the observed-core view**: total, `0` outside rounds `1..k`, in the blind round and at kinds
+without cells -/
+def coreView (ρ : Chals F p q sh) (V : VCore F) : R00.TView F p q sh where
+  cell r i := if 0 < r ∧ r ≤ roundsOf p q sh then coreKind sh V (roundKind (ell p q) sh r) i else 0
+  fch := fch ρ
+  tau := tauOf ρ
+  sw r t n :=
+    if r = 0 then R00.fitSwitch t n none else
+      match chalAt ρ (r - 1) with
+      | some kc => R00.fitSwitch t n (ChalView.asSwitch kc.1 kc.2)
+      | none => R00.fitSwitch t n none
+
+/-- `coreKind` IS `psiKind` away from the blinder kind (the placement of `Ψ` is reused verbatim) -/
+theorem psiKind_eq_coreKind (ρ : Chals F p q sh) (V : VCore F) (b : CodeFam F)
+    (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (x : Fin p → F) (k : RoundKind)
+    (hk : ∀ c, k ≠ .blinders c) (pos : ℕ) : psiKind ρ V b cs x k pos = coreKind sh V k pos := by
+  cases k with
+  | blinders c => exact absurd rfl (hk c)
+  | _ => rfl
+
+variable (ρ : Chals F p q sh) (V : VCore F)
+
+theorem ell_add_six_le_roundsOf : ell p q + 6 ≤ roundsOf p q sh := by
+  rw [roundsOf_eq]; omega
+
+theorem switchIdx_pos (s : ℕ) : 0 < switchIdx (ell p q) sh s := by
+  unfold switchIdx stageBase; omega
+
+theorem lt_S_of_mu_pos {s : ℕ} (h : 0 < (sh.levelAt s).μ) : s < sh.S := by
+  by_contra hs
+  have hd : sh.levelAt s = default := by
+    unfold Shape.levelAt
+    exact List.getD_eq_default _ _ (by unfold Shape.S at hs; omega)
+  rw [hd] at h
+  exact absurd h (by decide)
+
+/-- a cell of a genuine round of the view is the kind's core cell -/
+theorem coreView_cell {r : ℕ} (hr0 : 0 < r) (hr : r ≤ roundsOf p q sh) (i : ℕ) :
+    (coreView ρ V).cell r i = coreKind sh V (roundKind (ell p q) sh r) i := by
+  simp only [coreView]
+  exact ite_eq_left ⟨hr0, hr⟩
+
+/-- a core cell of a non-blind round is the cell of `Ψ` -/
+theorem coreView_cell_psiOf (b : CodeFam F) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
+    (x : Fin p → F) {r : ℕ} (hr0 : 0 < r) (hr : r ≤ roundsOf p q sh)
+    (hk : ∀ c, roundKind (ell p q) sh r ≠ .blinders c) (i : ℕ) :
+    (coreView ρ V).cell r i = psiKind ρ V b cs x (roundKind (ell p q) sh r) i := by
+  rw [coreView_cell ρ V hr0 hr, psiKind_eq_coreKind ρ V b cs x _ hk]
+
+/-! ### Challenge readers -/
+
+theorem fch_coreView (r : ℕ) : fch ρ r = (coreView ρ V).fch r := rfl
+
+theorem tauOf_coreView : tauOf ρ = (coreView ρ V).tau := rfl
+
+theorem theta_coreView : theta ρ = R00.theta (coreView ρ V) := rfl
+
+theorem thetaVec_coreView (s : ℕ) : thetaVec ρ s = R00.thetaVec (coreView ρ V) s := rfl
+
+theorem gamma_coreView : gammaOf ρ = (coreView ρ V).fch (blindIdx (ell p q) sh) := rfl
+
+/-- M02's switch-challenge reader and R00's `fitSwitch` agree on every non-terminal kind -/
+theorem swPair_fit (t : ℕ) (n : ℕ+) (k : RoundKind) (c : k.Chal F)
+    (hk : ∀ cells t n t2 n2, k ≠ .terminal cells t n t2 n2) :
+    (qOfChal t n k c, zetaOfChal t k c) = R00.fitSwitch t n (ChalView.asSwitch k c) := by
+  cases k with
+  | terminal cells t' n' t2 n2 => exact absurd rfl (hk cells t' n' t2 n2)
+  | _ => rfl
+
+/-- `(Q_s, ζ_s)` of the switch `s → s+1`: M02's `swAt` is R00's `swChal` of the core view -/
+theorem swAt_coreView {s : ℕ} (hs : s + 1 < sh.S) : swAt ρ s = R00.swChal (coreView ρ V) s := by
+  have hr0 := switchIdx_pos (p := p) (q := q) (sh := sh) s
+  have hrk : switchIdx (ell p q) sh s < roundsOf p q sh := switchIdx_lt hs
+  have hne : switchIdx (ell p q) sh s ≠ 0 := by omega
+  have hkind : roundKind (ell p q) sh (switchIdx (ell p q) sh s - 1 + 1) =
+      .switch s ((sh.levelAt (s + 1)).n * (sh.levelAt (s + 1)).m) (sh.levelAt s).t
+        (sh.levelAt s).n := by
+    rw [Nat.sub_add_cancel hr0]; exact I02.roundKind_switch _ _ hs
+  have hnt : ∀ cells t n t2 n2,
+      roundKind (ell p q) sh (switchIdx (ell p q) sh s - 1 + 1) ≠ .terminal cells t n t2 n2 := by
+    intro cells t n t2 n2 h; rw [hkind] at h; cases h
+  have hlt : switchIdx (ell p q) sh s - 1 < roundsOf p q sh := by omega
+  simp only [swAt, chalAt, dite_eq_left hlt]
+  simp only [R00.swChal, coreView, hne, ite_false, chalAt, dite_eq_left hlt]
+  exact swPair_fit _ _ _ _ hnt
+
+/-- the view of ANY proof prefix has the same challenge readers as the core view -/
+theorem fch_eq_viewOf (pf : Proofs F p q sh) (r : ℕ) : fch ρ r = (R00.viewOf pf ρ).fch r := by
+  unfold fch
+  rcases Nat.eq_zero_or_pos r with h0 | h0
+  · subst h0; simp [R00.viewOf]
+  · rw [ite_eq_right (by omega)]
+    obtain ⟨r, rfl⟩ : ∃ r', r = r' + 1 := ⟨r - 1, by omega⟩
+    by_cases hr : r < roundsOf p q sh
+    · rw [R00.fch_viewOf pf ρ r hr]
+      simp only [Nat.add_sub_cancel, chalAt, dite_eq_left hr]
+      rfl
+    · have h1 : ¬ (0 < r + 1 ∧ r + 1 ≤ roundsOf p q sh) := by omega
+      simp only [Nat.add_sub_cancel, chalAt, dite_eq_right hr, R00.viewOf, dite_eq_right h1]
+
+theorem tauOfChal_eq_fit (ℓ : ℕ) (k : RoundKind) (c : k.Chal F) :
+    tauOfChal ℓ k c = R00.fitTau ℓ (ChalView.asTau k c) := by
+  cases k <;> rfl
+
+theorem tauOf_eq_viewOf (pf : Proofs F p q sh) : tauOf ρ = (R00.viewOf pf ρ).tau := by
+  have h0 := roundsOf_pos p q sh
+  simp only [tauOf, chalAt, dite_eq_left h0, R00.viewOf]
+  exact tauOfChal_eq_fit _ _ _
+
+/-- the switch challenges of the core view and of the view of any proof prefix agree at EVERY
+round and shape (so `R00.ObsAgree.sw` holds against `viewOf pf ρ`) -/
+theorem sw_viewOf_eq_coreView (pf : Proofs F p q sh) (r : ℕ) (t : ℕ) (n : ℕ+) :
+    (R00.viewOf pf ρ).sw r t n = (coreView ρ V).sw r t n := by
+  by_cases h0 : r = 0
+  · subst h0
+    simp [R00.viewOf, coreView]
+  · obtain ⟨r, rfl⟩ : ∃ r', r = r' + 1 := ⟨r - 1, by omega⟩
+    by_cases hr : r < roundsOf p q sh
+    · have h1 : 0 < r + 1 ∧ r + 1 ≤ roundsOf p q sh := ⟨by omega, hr⟩
+      simp only [R00.viewOf, coreView, dite_eq_left h1, h0, ite_false, Nat.add_sub_cancel, chalAt,
+        dite_eq_left hr]
+    · have h1 : ¬ (0 < r + 1 ∧ r + 1 ≤ roundsOf p q sh) := by omega
+      simp only [R00.viewOf, coreView, dite_eq_right h1, h0, ite_false, Nat.add_sub_cancel, chalAt,
+        dite_eq_right hr]
+
+/-! ### Front end -/
+
+theorem cell_mask (i : ℕ) : (coreView ρ V).cell 2 i = V.tsc 0 := by
+  have := ell_add_six_le_roundsOf (p := p) (q := q) (sh := sh)
+  rw [coreView_cell ρ V (r := 2) (by omega) (by omega), I02.roundKind_two]
+  rfl
+
+theorem cell_front {i : ℕ} (hi : i < ell p q) (e : ℕ) :
+    (coreView ρ V).cell (i + 3) e = V.tsc (1 + 3 * i + e) := by
+  have := ell_add_six_le_roundsOf (p := p) (q := q) (sh := sh)
+  rw [coreView_cell ρ V (r := i + 3) (by omega) (by omega),
+    show i + 3 = 2 + (i + 1) by omega, I02.roundKind_front _ _ (by omega) (by omega)]
+  simp only [coreKind, Nat.add_sub_cancel]
+
+theorem cell_gadget (i : ℕ) :
+    (coreView ρ V).cell (ell p q + 4) i = if i = 0 then V.tu.1 else V.tu.2 := by
+  have := ell_add_six_le_roundsOf (p := p) (q := q) (sh := sh)
+  rw [coreView_cell ρ V (r := ell p q + 4) (by omega) (by omega), I02.roundKind_gadget]
+  rfl
+
+/-- `W2` cell (round `ℓ+3`): the core cell `V.w2` -/
+theorem cell_commitW2 (i : ℕ) : (coreView ρ V).cell (ell p q + 3) i = V.w2 i := by
+  have := ell_add_six_le_roundsOf (p := p) (q := q) (sh := sh)
+  rw [coreView_cell ρ V (r := ell p q + 3) (by omega) (by omega), I02.roundKind_commitW2]
+  rfl
+
+/-- the front messages read from `T_sc` are R00's front messages of the core view -/
+theorem fmsg_coreView : frontMsgs V = R00.fmsg (coreView ρ V) := by
+  funext i
+  have h0 := cell_front ρ V i.isLt 0
+  have h1 := cell_front ρ V i.isLt 1
+  have h2 := cell_front ρ V i.isLt 2
+  show (V.tsc (1 + 3 * i.val), V.tsc (2 + 3 * i.val), V.tsc (3 + 3 * i.val)) =
+    ((coreView ρ V).cell (i.val + 3) 0, (coreView ρ V).cell (i.val + 3) 1,
+      (coreView ρ V).cell (i.val + 3) 2)
+  rw [h0, h1, h2]
+  exact Prod.ext rfl (Prod.ext (congrArg V.tsc (by omega)) (congrArg V.tsc (by omega)))
+
+theorem muT_coreView : R00.muT (coreView ρ V) = V.tsc 0 := cell_mask ρ V 0
+
+/-- the front public data of `Ψ`'s recomputation is R00's `pub` of the core view -/
+theorem pubOf_coreView (x : Fin p → F) : pubOf ρ V x = R00.pub (coreView ρ V) x := by
+  have hT : (coreView ρ V).cell (ell p q + 4) 0 = V.tu.1 := by rw [cell_gadget]; simp
+  have hU : (coreView ρ V).cell (ell p q + 4) 1 = V.tu.2 := by rw [cell_gadget]; simp
+  have hmu : (coreView ρ V).cell 2 0 = V.tsc 0 := cell_mask ρ V 0
+  have hfm : R00.fmsg (coreView ρ V) = frontMsgs V := (fmsg_coreView ρ V).symm
+  simp only [pubOf, R00.pub, R00.eps, R00.muT, hT, hU, hmu, hfm]
+  rfl
+
+/-! ### Fold messages, oracle rows, `z` -/
+
+/-- the fold message cells `(c0, c2)` of fold `(s, j)` are `V.fold s j` -/
+theorem foldMsg_coreView {s j : ℕ} (hs : s < sh.S) (h1 : 1 ≤ j) (h2 : j ≤ (sh.levelAt s).μ) :
+    R00.foldMsg (coreView ρ V) s j = V.fold s j := by
+  have hc := coreView_cell ρ V (r := foldIdx (ell p q) sh s j) (foldIdx_pos h1)
+    (foldIdx_lt hs h1 h2).le
+  simp [R00.foldMsg, hc, I02.roundKind_fold _ _ hs h1 h2, coreKind]
+
+/-- same, from the index range alone (`μ_s > 0` forces `s < S`) -/
+theorem foldMsg_coreView_of_le {s j : ℕ} (h1 : 1 ≤ j) (h2 : j ≤ (sh.levelAt s).μ) :
+    R00.foldMsg (coreView ρ V) s j = V.fold s j :=
+  foldMsg_coreView ρ V (lt_S_of_mu_pos (by omega)) h1 h2
+
+/-- **the oracle-row identity**: the core view's cell of the round carrying `O_s`, at row `y`,
+column `c < m_s`, IS the observed row `V.row s y c` (every row `y`; nothing is assumed about
+which rows are queried: `V.row` is total) -/
+theorem cell_oracle {s : ℕ} (hs : s < sh.S) (y : ℕ) {c : ℕ} (hc : c < (sh.levelAt s).m) :
+    (coreView ρ V).cell (oracleRound p q sh s) (y * (sh.levelAt s).m + c) = V.row s y c := by
+  have := ell_add_six_le_roundsOf (p := p) (q := q) (sh := sh)
+  rcases s with _ | s
+  · show (coreView ρ V).cell 1 (y * (sh.levelAt 0).m + c) = V.row 0 y c
+    rw [coreView_cell ρ V (r := 1) (by omega) (by omega), roundKind_one]
+    simp only [coreKind]
+    rw [mul_add_div hc, mul_add_mod hc]
+  · have hsw : s + 1 < sh.S := hs
+    show (coreView ρ V).cell (switchIdx (ell p q) sh s) (y * (sh.levelAt (s + 1)).m + c) =
+      V.row (s + 1) y c
+    rw [coreView_cell ρ V (r := switchIdx (ell p q) sh s) (switchIdx_pos s) (switchIdx_lt hsw).le,
+      I02.roundKind_switch _ _ hsw]
+    simp only [coreKind]
+    rw [mul_add_div hc, mul_add_mod hc]
+
+variable (b : CodeFam F) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (x : Fin p → F)
+
+/-- the oracle `O_s` that R00's stage recurrence folds, at stage `s < S`, is the observed rows:
+`word y c = V.row s y c` for EVERY row `y` and column `c < m_s` -/
+theorem word_stageIn_coreView {s : ℕ} (hs : s < sh.S) (y : ℕ) {c : ℕ} (hc : c < (sh.levelAt s).m) :
+    (R00.stageIn (coreView ρ V) cs b x s).word y c = V.row s y c := by
+  rcases s with _ | s
+  · show (coreView ρ V).cell 1 (y * sh.level0.m + c) = V.row 0 y c
+    rw [level0_eq_levelAt]
+    exact cell_oracle ρ V hs y hc
+  · exact cell_oracle ρ V hs y hc
+
+/-- a fully folded read row of `O_s` (`Ψ`'s `z`) is R00's folded word `F_s` at that row, for any
+stage input whose oracle agrees with the observed row -/
+theorem zAt_coreView {s : ℕ} {stR : R00.StageIn F sh.K2} (l : LevelShape) (y : Fin l.n)
+    (hw : ∀ c < (sh.levelAt s).m, V.row s y.val c = stR.word y.val c) :
+    zAt ρ V s y.val = R00.FEnd (coreView ρ V) stR l s y := by
+  simp only [zAt, R00.FEnd, R00.wordAt, theta_coreView ρ V]
+  exact R00.foldsN_congr_cols _ _ (fun c hc => hw c hc) _ le_rfl 0 (by simp)
+
+/-- at R00's own stage input (`s < S`) no oracle premise is needed -/
+theorem zAt_stageIn_coreView {s : ℕ} (hs : s < sh.S) (l : LevelShape) (y : Fin l.n) :
+    zAt ρ V s y.val = R00.FEnd (coreView ρ V) (R00.stageIn (coreView ρ V) cs b x s) l s y :=
+  zAt_coreView ρ V l y fun c hc => (word_stageIn_coreView ρ V b cs x hs y.val hc).symm
+
+/-! ### M02's stage recurrence is R00's on the core view (so O03 may delete M02's copy) -/
+
+theorem kerAt_coreView {s : ℕ} {stM : StageIn F sh.K2} {stR : R00.StageIn F sh.K2}
+    (hk : stM.ker = stR.ker) (j : ℕ) : kerAt ρ stM s j = R00.kerAt (coreView ρ V) stR s j := by
+  unfold kerAt R00.kerAt
+  rw [hk, theta_coreView ρ V]
+
+theorem kEnd_coreView {s : ℕ} {stM : StageIn F sh.K2} {stR : R00.StageIn F sh.K2}
+    (hk : stM.ker = stR.ker) : kEnd ρ stM s = R00.kEnd (coreView ρ V) stR (sh.levelAt s) s := by
+  funext i
+  simp only [kEnd, R00.kEnd, kerAt_coreView ρ V hk]
+
+theorem σ2End_coreView {s : ℕ} {stM : StageIn F sh.K2} {stR : R00.StageIn F sh.K2}
+    (hσ : stM.σ2 = stR.σ2) : σ2End ρ stM s = R00.σ2End (coreView ρ V) stR s := by
+  simp only [σ2End, R00.σ2End, hσ, thetaVec_coreView ρ V]
+
+theorem runAt_coreView {s : ℕ} {stM : StageIn F sh.K2} {stR : R00.StageIn F sh.K2}
+    (hr : stM.run = stR.run) :
+    ∀ j, j ≤ (sh.levelAt s).μ → runAt ρ V stM s j = R00.runAt (coreView ρ V) stR s j
+  | 0, _ => hr
+  | j + 1, hj => by
+    simp only [runAt, R00.runAt]
+    rw [runAt_coreView hr j (by omega), foldMsg_coreView_of_le ρ V (by omega) hj,
+      theta_coreView ρ V]
+
+theorem runEnd_coreView {s : ℕ} {stM : StageIn F sh.K2} {stR : R00.StageIn F sh.K2}
+    (hr : stM.run = stR.run) : runEnd ρ V stM s = R00.runEnd (coreView ρ V) stR s :=
+  runAt_coreView ρ V hr _ le_rfl
+
+/-- **M02's stage inputs are R00's on the core view**, at every stage `s < S` (kernel, `σ2`,
+running claim; the oracle is `word_stageIn_coreView`). No observed-cell premise. -/
+theorem stageIn_coreView : ∀ s, s < sh.S →
+    (stageIn ρ V b cs x s).ker = (R00.stageIn (coreView ρ V) cs b x s).ker ∧
+      (stageIn ρ V b cs x s).σ2 = (R00.stageIn (coreView ρ V) cs b x s).σ2 ∧
+      (stageIn ρ V b cs x s).run = (R00.stageIn (coreView ρ V) cs b x s).run
+  | 0, _ => by
+    have hp := pubOf_coreView ρ V x
+    refine ⟨?_, ?_, ?_⟩ <;> simp only [stageIn, start0, R00.stageIn, R00.start0, hp]
+  | s + 1, hs => by
+    have hs' : s < sh.S := by omega
+    obtain ⟨hk, hσ, hr⟩ := stageIn_coreView s hs'
+    have hsw := swAt_coreView ρ V hs
+    refine ⟨?_, ?_, ?_⟩
+    · simp only [stageIn, switchStep, R00.stageIn, R00.switchStep]
+      rw [kEnd_coreView ρ V hk, hsw]
+    · exact σ2End_coreView ρ V hσ
+    · simp only [stageIn, switchStep, R00.stageIn, R00.switchStep]
+      rw [runEnd_coreView ρ V hr, hsw]
+      congr 1
+      refine Finset.sum_congr rfl fun u _ => ?_
+      rw [zAt_stageIn_coreView ρ V b cs x hs' (sh.levelAt s) ((R00.swChal (coreView ρ V) s).1 u)]
+
+end CoreView
 
 end Zook.Char2.Capstone.M02
