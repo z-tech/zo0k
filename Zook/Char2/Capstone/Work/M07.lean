@@ -1,5 +1,6 @@
 import Zook.Char2.Capstone.Work.P04
 import Zook.Char2.Capstone.Work.M05
+import IOPKnowledge.JointLaw
 
 /-!
 # M07 — project simulated histories to the exact Query view (perfect HVZK, `ζ = 0`)
@@ -32,18 +33,14 @@ Proof. P04 `view_eq_simOf` (premises `Adm`, `Sat`) rewrites the real `View` at `
 `M03.simOf V Ψ canon x (ρ, obs x w c ρ)`. That is a function of `ρ` and of the canonical core vector
 `canon ρ (obs x w c ρ)`. For each fixed `ρ`, M05 `unif_holds` (premises `Adm`, `PADHyps`) states
 that the JOINT law of that whole core vector under uniform prover coins is the law of `canon ρ y`
-under uniform `y : SimCoins`. Product averaging over `ρ` (generic lemma `Generic.prob_joint_of_fiber`,
-via M00 `prob_bijective` and C04 `prob_prod_eq_sum_div`) turns the per-`ρ` equality into equality
+under uniform `y : SimCoins`. Product averaging over `ρ` (z-lean `IOPKnowledge.JointLaw.prob_joint_of_fiber`,
+re-exported as `Generic.prob_joint_of_fiber`) turns the per-`ρ` equality into equality
 over `Coins × Chals` versus `Chals × SimCoins`. M06's stagewise composition is NOT needed here: M05
 already gives the joint law of the whole core vector, not stage by stage.
 
 Reuse: Mathlib (`Finset.sum_congr`, `List.map_congr_left`, `Finset.mem_sort`) + integrated P04,
 M05, M02, M03 (frozen `simOf`), P01 (`reads_holds`), C08 (`rsParams_padHyps`), M00/C04 (prob
-lemmas). z-lean and ArkLib have no fibre-to-joint law transfer for exact rational counting laws.
-The one new generic lemma is staged for z-lean as `LinearCodes.FiberLaw.seedProb_joint_of_fiber`
-(`/private/tmp/zook-swarm/z-lean-work/LinearCodes/Probability/FiberJointLaw.lean`, untracked,
-over `UniformMask`). `Generic.seedProb_joint_of_fiber` below is its verbatim copy.
-`Generic.prob_joint_of_fiber` is the contract (`prob`) form that the proofs use.
+lemmas). The fibre-to-joint transfer is the z-lean library theorem `IOPKnowledge.JointLaw.prob_joint_of_fiber`.
 -/
 
 open IOPContract Zook.Char2.Bsm2 G06R2
@@ -55,59 +52,11 @@ namespace Zook.Char2.Capstone.M07
 
 namespace Generic
 
-section SeedProb
-open Zook.Char2.Capstone.M00.Generic
-
-/-- **Fibrewise law ⇒ joint law, `seedProb` form.** VERBATIM copy of the staged z-lean
-`LinearCodes.FiberLaw.seedProb_joint_of_fiber`
-(`/private/tmp/zook-swarm/z-lean-work/LinearCodes/Probability/FiberJointLaw.lean`, untracked,
-branch `z-tech/generic-probability` @ ca82f9e0). Only two edits: the namespace is renamed, and
-`open LinearCodes.Uniform` becomes `open Zook.Char2.Capstone.M00.Generic`, which is M00's verbatim
-copy of `UniformMask`. -/
-theorem seedProb_joint_of_fiber {R C Y Z : Type*} [Fintype R] [Fintype C] [Fintype Y]
-    (real : R → C → Z) (simu : R → Y → Z)
-    (hfib : ∀ (ρ : R) (ev : Z → Prop),
-      LinearCodes.seedProb (fun c => ev (real ρ c)) = LinearCodes.seedProb (fun y => ev (simu ρ y)))
-    (test : R → Z → Prop) :
-    LinearCodes.seedProb (fun cρ : C × R => test cρ.2 (real cρ.2 cρ.1)) =
-      LinearCodes.seedProb (fun ρy : R × Y => test ρy.1 (simu ρy.1 ρy.2)) :=
-  calc LinearCodes.seedProb (fun cρ : C × R => test cρ.2 (real cρ.2 cρ.1))
-      = LinearCodes.seedProb (fun ρc : R × C => test ρc.1 (real ρc.1 ρc.2)) :=
-        seedProb_comp_bijective Prod.swap Prod.swap_bijective
-          (fun ρc : R × C => test ρc.1 (real ρc.1 ρc.2))
-    _ = (∑ ρ, LinearCodes.seedProb (fun c => test ρ (real ρ c))) / Fintype.card R :=
-        seedProb_product (fun ρ c => test ρ (real ρ c))
-    _ = (∑ ρ, LinearCodes.seedProb (fun y => test ρ (simu ρ y))) / Fintype.card R := by
-        congr 1
-        exact Finset.sum_congr rfl fun ρ _ => hfib ρ (test ρ)
-    _ = LinearCodes.seedProb (fun ρy : R × Y => test ρy.1 (simu ρy.1 ρy.2)) :=
-        (seedProb_product (fun ρ y => test ρ (simu ρ y))).symm
-
-end SeedProb
-
-/-- **Fibrewise law ⇒ joint law** (contract `prob` form; the same proof as
-`seedProb_joint_of_fiber`, through the contract adapters M00 `prob_bijective` and C04
-`prob_prod_eq_sum_div`). Suppose that for every value `ρ` of the conditioning coordinate,
-the law of `real ρ c` under uniform `c : C` equals the law of `simu ρ y` under uniform `y : Y`
-(all tests). Then for EVERY test of `(ρ, value)`, the law under uniform `(c, ρ) : C × R` equals the
-law under uniform `(ρ, y) : R × Y`. Finite types only. Empty factors are allowed; both sides are
-then `0`. -/
-theorem prob_joint_of_fiber {R C Y Z : Type} [Fintype R] [Fintype C] [Fintype Y]
-    (real : R → C → Z) (simu : R → Y → Z)
-    (hfib : ∀ (ρ : R) (ev : Z → Bool), prob (fun c => ev (real ρ c)) = prob (fun y => ev (simu ρ y)))
-    (test : R → Z → Bool) :
-    prob (fun cρ : C × R => test cρ.2 (real cρ.2 cρ.1)) =
-      prob (fun ρy : R × Y => test ρy.1 (simu ρy.1 ρy.2)) :=
-  calc prob (fun cρ : C × R => test cρ.2 (real cρ.2 cρ.1))
-      = prob (fun ρc : R × C => test ρc.1 (real ρc.1 ρc.2)) :=
-        M00.prob_bijective Prod.swap Prod.swap_bijective (fun ρc : R × C => test ρc.1 (real ρc.1 ρc.2))
-    _ = (∑ ρ, prob (fun c => test ρ (real ρ c))) / Fintype.card R :=
-        C04.prob_prod_eq_sum_div (fun ρ c => test ρ (real ρ c))
-    _ = (∑ ρ, prob (fun y => test ρ (simu ρ y))) / Fintype.card R := by
-        congr 1
-        exact Finset.sum_congr rfl fun ρ _ => hfib ρ (test ρ)
-    _ = prob (fun ρy : R × Y => test ρy.1 (simu ρy.1 ρy.2)) :=
-        (C04.prob_prod_eq_sum_div (fun ρ y => test ρ (simu ρ y))).symm
+-- **Fibrewise law ⇒ joint law** (contract `prob` form): the z-lean library theorem
+-- `IOPKnowledge.JointLaw.prob_joint_of_fiber`, re-exported under its historical name. For every
+-- test of `(ρ, value)`, the law under uniform `(c, ρ) : C × R` equals the law under uniform
+-- `(ρ, y) : R × Y` once each fibre law `real ρ c ≈ simu ρ y` holds.
+export IOPKnowledge.JointLaw (prob_joint_of_fiber)
 
 end Generic
 
