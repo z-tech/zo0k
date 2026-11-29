@@ -58,23 +58,24 @@ variable {F : Type} [Field F] [CharP F 2]
 
 private theorem two_zero' : (2 : F) = 0 := CharTwo.two_eq_zero
 
-/-- every compressed front message reconstructs a cubic with endpoint sum `run` -/
-theorem frontHat_endpoints (run : F) (msg : FrontMsg F) :
-    R05.frontHat run msg 0 + R05.frontHat run msg 1 = run := by
-  simp only [R05.frontHat]
-  linear_combination (msg.1 + msg.2.1 + msg.2.2) * (two_zero' (F := F))
+/-- every compressed front message reconstructs a cubic with endpoint sum `run`
+(the generic codec's `decode_endpoints`, via `R04.frontStep_eq_decode`) -/
+theorem frontStep_endpoints (run : F) (msg : FrontMsg F) :
+    frontStep run msg 0 + frontStep run msg 1 = run := by
+  simp only [Zook.Char2.Capstone.R04.frontStep_eq_decode]
+  exact IOPKnowledge.RoundCodec.decode_endpoints run _
 
 /-- every compressed fold message reconstructs a quadratic with endpoint sum `run` -/
-theorem foldHat_endpoints (run : F) (msg : FoldMsg F) :
-    R05.foldHat run msg 0 + R05.foldHat run msg 1 = run := by
-  simp only [R05.foldHat]
-  linear_combination (msg.1 + msg.2) * (two_zero' (F := F))
-
-theorem frontStep_endpoints (run : F) (msg : FrontMsg F) :
-    frontStep run msg 0 + frontStep run msg 1 = run := frontHat_endpoints run msg
-
 theorem foldStep_endpoints (run : F) (msg : FoldMsg F) :
-    foldStep run msg 0 + foldStep run msg 1 = run := foldHat_endpoints run msg
+    foldStep run msg 0 + foldStep run msg 1 = run := by
+  simp only [Zook.Char2.Capstone.R04.foldStep_eq_decode]
+  exact IOPKnowledge.RoundCodec.decode_endpoints run _
+
+theorem frontHat_endpoints (run : F) (msg : FrontMsg F) :
+    R05.frontHat run msg 0 + R05.frontHat run msg 1 = run := frontStep_endpoints run msg
+
+theorem foldHat_endpoints (run : F) (msg : FoldMsg F) :
+    R05.foldHat run msg 0 + R05.foldHat run msg 1 = run := foldStep_endpoints run msg
 
 /-- explicit coefficient formula: if `(c0, c2, c3)` were sent and `run = h(0) + h(1)` for
 `h = Σ c_e Y^e`, the verifier's value at ANY challenge is `h(Y)` (`c1` recovered as
@@ -83,44 +84,38 @@ theorem frontStep_eq_coeffs (run : F) (msg : FrontMsg F) (c : Fin 4 → F)
     (hrun : c 0 + (c 0 + c 1 + c 2 + c 3) = run)
     (h0 : msg.1 = c 0) (h2 : msg.2.1 = c 2) (h3 : msg.2.2 = c 3) (Y : F) :
     frontStep run msg Y = ∑ e : Fin 4, c e * Y ^ (e : ℕ) := by
-  simp only [frontStep, Fin.sum_univ_four, h0, h2, h3]
-  simp only [Fin.val_zero, Fin.val_one, Fin.val_two, pow_zero, pow_one, mul_one]
-  have : ((3 : Fin 4) : ℕ) = 3 := rfl
-  rw [this]
-  linear_combination Y * (-hrun) + (Y * (c 0 + c 2 + c 3)) * (two_zero' (F := F))
+  refine Zook.Char2.Capstone.R04.frontStep_of_rep run msg (fun Y => ∑ e : Fin 4, c e * Y ^ (e : ℕ)) (c 1) (fun Y => ?_) ?_ Y
+  · simp only [Fin.sum_univ_four, h0, h2, h3, Fin.val_zero, Fin.val_one, Fin.val_two, pow_zero,
+      pow_one, mul_one, show ((3 : Fin 4) : ℕ) = 3 from rfl]
+  · simp only [Fin.sum_univ_four, Fin.val_zero, Fin.val_one, Fin.val_two, pow_zero,
+      mul_one, show ((3 : Fin 4) : ℕ) = 3 from rfl, one_pow, zero_pow (Nat.succ_ne_zero _)]
+    rw [← hrun]; ring
 
 /-- explicit coefficient formula, fold stage (degree ≤ 2) -/
 theorem foldStep_eq_coeffs (run : F) (msg : FoldMsg F) (c : Fin 3 → F)
     (hrun : c 0 + (c 0 + c 1 + c 2) = run)
     (h0 : msg.1 = c 0) (h2 : msg.2 = c 2) (Y : F) :
     foldStep run msg Y = ∑ e : Fin 3, c e * Y ^ (e : ℕ) := by
-  simp only [foldStep, Fin.sum_univ_three, h0, h2]
-  simp only [Fin.val_zero, Fin.val_one, Fin.val_two, pow_zero, pow_one, mul_one]
-  linear_combination Y * (-hrun) + (Y * (c 0 + c 2)) * (two_zero' (F := F))
+  refine Zook.Char2.Capstone.R04.foldStep_of_rep run msg (fun Y => ∑ e : Fin 3, c e * Y ^ (e : ℕ)) (c 1) (fun Y => ?_) ?_ Y
+  · simp only [Fin.sum_univ_three, h0, h2, Fin.val_zero, Fin.val_one, Fin.val_two, pow_zero,
+      pow_one, mul_one]
+  · simp only [Fin.sum_univ_three, Fin.val_zero, Fin.val_one, Fin.val_two, pow_zero,
+      mul_one, one_pow, zero_pow (Nat.succ_ne_zero _)]
+    rw [← hrun]; ring
 
 /-- explicit polynomial (natDegree ≤ 3) of the reconstructed front round function -/
 theorem frontStep_poly (run : F) (msg : FrontMsg F) :
     ∃ p : F[X], p.natDegree ≤ 3 ∧ ∀ Y, frontStep run msg Y = p.eval Y := by
-  refine ⟨C msg.1 + C (run + msg.2.1 + msg.2.2) * X + C msg.2.1 * X ^ 2 + C msg.2.2 * X ^ 3,
-    ?_, fun Y => by simp [frontStep]⟩
-  have h1 : (C msg.1 : F[X]).natDegree ≤ 3 := by rw [natDegree_C]; omega
-  have h2 : (C (run + msg.2.1 + msg.2.2) * X : F[X]).natDegree ≤ 3 :=
-    (natDegree_C_mul_le _ _).trans (natDegree_X_le.trans (by omega))
-  have h3 : (C msg.2.1 * X ^ 2 : F[X]).natDegree ≤ 3 :=
-    (natDegree_C_mul_X_pow_le _ _).trans (by omega)
-  have h4 : (C msg.2.2 * X ^ 3 : F[X]).natDegree ≤ 3 := natDegree_C_mul_X_pow_le _ _
-  exact natDegree_add_le_of_degree_le (natDegree_add_le_of_degree_le
-    (natDegree_add_le_of_degree_le h1 h2) h3) h4
+  obtain ⟨p, hp, hY⟩ := IOPKnowledge.RoundCodec.decode_poly run
+    (⟨msg.1, ![msg.2.1, msg.2.2]⟩ : IOPKnowledge.RoundCodec.Msg F 2)
+  exact ⟨p, hp, fun Y => (Zook.Char2.Capstone.R04.frontStep_eq_decode run msg Y).trans (hY Y)⟩
 
 /-- explicit polynomial (natDegree ≤ 2) of the reconstructed fold round function -/
 theorem foldStep_poly (run : F) (msg : FoldMsg F) :
     ∃ p : F[X], p.natDegree ≤ 2 ∧ ∀ Y, foldStep run msg Y = p.eval Y := by
-  refine ⟨C msg.1 + C (run + msg.2) * X + C msg.2 * X ^ 2, ?_, fun Y => by simp [foldStep]⟩
-  have h1 : (C msg.1 : F[X]).natDegree ≤ 2 := by rw [natDegree_C]; omega
-  have h2 : (C (run + msg.2) * X : F[X]).natDegree ≤ 2 :=
-    (natDegree_C_mul_le _ _).trans (natDegree_X_le.trans (by omega))
-  have h3 : (C msg.2 * X ^ 2 : F[X]).natDegree ≤ 2 := natDegree_C_mul_X_pow_le _ _
-  exact natDegree_add_le_of_degree_le (natDegree_add_le_of_degree_le h1 h2) h3
+  obtain ⟨p, hp, hY⟩ := IOPKnowledge.RoundCodec.decode_poly run
+    (⟨msg.1, ![msg.2]⟩ : IOPKnowledge.RoundCodec.Msg F 1)
+  exact ⟨p, hp, fun Y => (Zook.Char2.Capstone.R04.foldStep_eq_decode run msg Y).trans (hY Y)⟩
 
 /-- **frozen `R05.front`** (every char-2 field, every message, every challenge) -/
 theorem front_holds : R05.front (F := F) := fun run msg _ =>

@@ -1,5 +1,6 @@
 import Zook.Char2.Capstone.Work.R03
 import Zook.Char2.Capstone.Work.P00
+import IOPKnowledge.RoundCodec
 
 /-!
 # R04 — all-round honest prover / sumcheck representation bridge
@@ -57,23 +58,40 @@ namespace Zook.Char2.Capstone.R04
 section Generic
 variable {F : Type} [Field F] [CharP F 2]
 
+/-- the frozen compressed cubic step is the generic codec on `(c0; c2, c3)` (characteristic two:
+`run - 2 c0 - (c2 + c3) = run + c2 + c3`) -/
+theorem frontStep_eq_decode (run : F) (msg : FrontMsg F) (Y : F) :
+    frontStep run msg Y = IOPKnowledge.RoundCodec.decode run ⟨msg.1, ![msg.2.1, msg.2.2]⟩ Y := by
+  have h2 : (2 : F) = 0 := CharTwo.two_eq_zero
+  simp only [frontStep, IOPKnowledge.RoundCodec.decode, Fin.sum_univ_two, Matrix.cons_val_zero,
+    Matrix.cons_val_one, Fin.val_zero, Fin.val_one]
+  linear_combination ((msg.1 + msg.2.1 + msg.2.2) * Y) * h2
+
+/-- the frozen compressed quadratic step is the generic codec on `(c0; c2)` -/
+theorem foldStep_eq_decode (run : F) (msg : FoldMsg F) (Y : F) :
+    foldStep run msg Y = IOPKnowledge.RoundCodec.decode run ⟨msg.1, ![msg.2]⟩ Y := by
+  have h2 : (2 : F) = 0 := CharTwo.two_eq_zero
+  simp only [foldStep, IOPKnowledge.RoundCodec.decode, Fin.sum_univ_one, Matrix.cons_val_zero,
+    Fin.val_zero]
+  linear_combination ((msg.1 + msg.2) * Y) * h2
+
 /-- compressed cubic step: from a coefficient representation of `h` and `run = h(0) + h(1)` -/
 theorem frontStep_of_rep (run : F) (msg : FrontMsg F) (h : F → F) (c1 : F)
     (hh : ∀ Y, h Y = msg.1 + c1 * Y + msg.2.1 * Y ^ 2 + msg.2.2 * Y ^ 3)
     (hrun : run = h 0 + h 1) (Y : F) : frontStep run msg Y = h Y := by
-  have h2 : (2 : F) = 0 := CharTwo.two_eq_zero
-  rw [hrun, hh 0, hh 1, hh Y]
-  simp only [frontStep]
-  linear_combination (msg.1 + msg.2.1 + msg.2.2) * Y * h2
+  rw [frontStep_eq_decode]
+  exact IOPKnowledge.RoundCodec.decode_of_rep run _ h c1
+    (fun Y => by simp only [hh, Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one,
+      Fin.val_zero, Fin.val_one]; ring) hrun Y
 
 /-- compressed quadratic step: from a coefficient representation of `h` and `run = h(0) + h(1)` -/
 theorem foldStep_of_rep (run : F) (msg : FoldMsg F) (h : F → F) (c1 : F)
     (hh : ∀ Y, h Y = msg.1 + c1 * Y + msg.2 * Y ^ 2)
     (hrun : run = h 0 + h 1) (Y : F) : foldStep run msg Y = h Y := by
-  have h2 : (2 : F) = 0 := CharTwo.two_eq_zero
-  rw [hrun, hh 0, hh 1, hh Y]
-  simp only [foldStep]
-  linear_combination (msg.1 + msg.2) * Y * h2
+  rw [foldStep_eq_decode]
+  exact IOPKnowledge.RoundCodec.decode_of_rep run _ h c1
+    (fun Y => by simp only [hh, Fin.sum_univ_one, Matrix.cons_val_zero, Fin.val_zero])
+    hrun Y
 
 /-- **generic front bridge**: causal messages whose `(c0, c2, c3)` are coefficients of the true
 round polynomial `h_j(Y) = frontSumAfter Q (α[j ↦ Y]) (j+1)` satisfy the frozen `R04.front` -/
