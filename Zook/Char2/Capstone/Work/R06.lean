@@ -18,50 +18,28 @@ running claim `run`/`μt`, the compressed message `msg`, the stage columns `v k`
 `c'` — and the event may adapt to the fresh challenge but forces a root of that polynomial. The
 data are ARBITRARY (malicious messages, arbitrary decoded tables/masks), not only honest ones.
 
-Two layers.
+Structure.
 
-1. `Zook.Char2.Capstone.R06.RoundAgreement` (generic, Mathlib + the staged z-lean
-   `FiberConditioning` (here: I01's verbatim copy); staged for z-lean at
-   `/private/tmp/zook-swarm/z-lean-work/Upstream/Probability/RoundAgreement.lean`, namespace
-   `RoundAgreement`; VERBATIM copy up to the namespace prefix — delete once pinned in z-lean):
-   distinct univariate polynomials of `natDegree ≤ d` agree on at most `d` points; the sumcheck
-   form "two degree-`≤ d` round functions with DIFFERENT endpoint sums `h(0)+h(1) ≠ g(0)+g(1)`
-   agree on at most `d` challenges", with an explicit difference polynomial (`diff_poly`); a line
-   with nonzero slope hits a value at most once; ratio and conditional product forms.
+1. The generic round-agreement core is the reusable z-lean component `IOPKnowledge.RoundAgreement`
+   / `IOPKnowledge.RoundReduction` (Mathlib-only root counting `card_agree_le_poly`, the sumcheck
+   endpoint form `card_agree_le_of_endpoints`, `diff_poly`, the affine bound, `prob_le_of_card` and
+   the probability form `round_reduction_prob`). `RoundAgreement` below and `prob_le_of_card`
+   re-export those names; no local copies remain. z-lean's canonical sumcheck soundness
+   (`agreement_set_card_le`) is derived from the same core.
 2. Zook.Char2 instances (`Zook.Char2.Capstone.R06.*`).
-   * ε round (every field): `frontSum0_affine` — `Σ_b Q_ε(b) = ε·res̃(τ) + Σ_b frontMask(b)` is
-     AFFINE in `ε` with slope `res̃(τ)`; the prefix-fixed polynomial `epsPoly`
-     (`= C res̃(τ) * X + C (Σ mask − μt)`, natDegree ≤ 1, nonzero when `res̃(τ) ≠ 0`);
-     `eps_holds : G06R2.R06.eps`; sharpness `prob_eps_eq` (the bound `1/|F|` is attained).
-   * α_j rounds (characteristic two): the true round function
-     `Y ↦ frontSumAfter Q (α[j ↦ Y]) (j+1)` (R03 `round_poly`, degree ≤ 3) and the verifier's
-     reconstruction `frontStep run msg` (R05 `frontStep_poly`, degree ≤ 3) have endpoint sums
-     `frontSumAfter Q α j` (R03 `partialSum`) and `run` (R05 `frontStep_endpoints`); the
-     prefix-fixed difference polynomial `alphaPoly` (natDegree ≤ 3, nonzero when the claim is
-     false); `alpha_holds : G06R2.R06.alpha ℓ j`.
-   * fold close case (characteristic two): the next-fold round function
-     `θ ↦ PS_{j+1}(foldCols θ v, foldCols θ k, θs ++ [θ])` (R04 `fold_rep`, degree ≤ 2) and
-     `foldStep run msg` (R05, degree ≤ 2) have endpoint sums `PS_j` (R04 `fold_partial`) and `run`;
-     the prefix-fixed difference polynomial `foldPoly` (natDegree ≤ 2);
-     `foldRoot_holds : G06R2.R06.foldRoot μ j r K` (`≤ 2` roots) and `prob_foldRoot_le` (`≤ 2/|F|`).
-   * `target : G06R2.R06.Target` (every finite char-2 field); `target_field128` (GF(2^128)).
-   * Conditional fixed-prefix forms on I01's contract coin space `T × F × E`
-     (`condProb_eps_le`, `condProb_alpha_le`, `condProb_foldRoot_le`): every datum is a function of
-     `(history t, e)` (prior coins through the prefix, independent extractor coins) and is passed
-     to I01's `condProb_triple_fresh_field_polynomial_le` as the explicit polynomial
-     `epsPoly / alphaPoly / foldPoly (data (history t) e)`.
+   * ε round (every field): `frontSum0_affine` — `Σ_b Q_ε(b) = ε·res̃(τ) + Σ_b frontMask(b)` is AFFINE
+     in `ε` with slope `res̃(τ)`; `eps_holds : G06R2.R06.eps`; sharpness `prob_eps_eq`.
+   * α_j rounds (characteristic two): the true round function `Y ↦ frontSumAfter Q (α[j ↦ Y]) (j+1)`
+     (R03 `round_poly`, degree ≤ 3) and the reconstruction `frontStep run msg` (R05, the z-lean
+     `RoundCodec` instance, degree ≤ 3) have endpoint sums `frontSumAfter Q α j` and `run`;
+     `alpha_holds : G06R2.R06.alpha ℓ j` applies `round_reduction_prob` directly (3/|F|).
+   * fold close case (characteristic two): `θ ↦ PS_{j+1}(…)` (R04 `fold_rep`, degree ≤ 2) and
+     `foldStep run msg` (degree ≤ 2) have endpoint sums `PS_j` and `run`; `card_fold_le` applies
+     `card_agree_le_of_endpoints`; `foldRoot_holds : G06R2.R06.foldRoot μ j r K` (≤ 2 roots).
+   * `target : G06R2.R06.Target` (every finite char-2 field).
 
-Reuse: Mathlib `Polynomial` (`card_roots'` via I01 `card_fiber_le_natDegree`, `natDegree_*`);
-integrated I01 (`FiberConditioning.card_fiber_le_natDegree`, `condRatio_le_of_fiber_card`,
-`prob_fiber_eq`, `condProb_triple_fresh_field_polynomial_le`), R03 (`round_poly`, `partialSum`,
-`frontSumAfter_add`, `frontSumAfter_zero`, `mleEval_bits`, `sum_eq_mleEval_comm`), R04 (`fold_rep`,
-`fold_partial`), R05 (`frontStep_poly`, `foldStep_poly`, `frontStep_endpoints`,
-`foldStep_endpoints`). The live `card_alpha_le` uses z-lean's
-`agreement_set_card_le` through `Upstreaming.SumcheckAgreement`: Mathlib round
-polynomials are converted to `CMvPolynomial` messages with evaluation and degree
-preserved. The top-level transcript soundness theorem is not used: this local
-bound does not assume acceptance of the remaining transcript. No `sorry`, no
-`axiom`, no `native_decide`.
+Every challenge ranges over ALL of `F`; the local bounds do not assume acceptance of the remaining
+transcript. No `sorry`, no `axiom`, no `native_decide`.
 -/
 
 
@@ -90,12 +68,8 @@ open Zook.Char2.Bsm2 G06R2
 section Prob
 variable {F : Type} [Field F] [Fintype F]
 
-/-- `prob` over a fresh full-field challenge from a fiber count (`prob_fiber_eq`). -/
-theorem prob_le_of_card (event : F → Bool) (d : ℕ)
-    (h : (univ.filter fun Y => event Y = true).card ≤ d) :
-    prob event ≤ (d : ℚ) / Fintype.card F := by
-  rw [prob_fiber_eq]
-  exact div_le_div_of_nonneg_right (by exact_mod_cast h) (Nat.cast_nonneg _)
+-- `prob` over a fresh full-field challenge from a fiber count: the shared library lemma.
+export IOPKnowledge.RoundReduction (prob_le_of_card)
 
 end Prob
 

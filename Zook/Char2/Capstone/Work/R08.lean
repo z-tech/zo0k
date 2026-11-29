@@ -1,5 +1,6 @@
 import Zook.Char2.Capstone.Work.R07
 import Zook.Char2.Capstone.Work.I01
+import IOPKnowledge.RoundReduction
 
 /-!
 # R08 — random aggregation failure bounds (λ, η rounds; degree 2 each)
@@ -124,12 +125,8 @@ open Zook.Char2.Bsm2 G06R2
 section Prob
 variable {F : Type} [Field F] [Fintype F]
 
-/-- `prob` over a fresh full-field challenge from a fiber count (`prob_fiber_eq`). -/
-theorem prob_le_of_card (event : F → Bool) (d : ℕ)
-    (h : (univ.filter fun Y => event Y = true).card ≤ d) :
-    prob event ≤ (d : ℚ) / Fintype.card F := by
-  rw [prob_fiber_eq]
-  exact div_le_div_of_nonneg_right (by exact_mod_cast h) (Nat.cast_nonneg _)
+-- `prob` over a fresh full-field challenge from a fiber count: the shared library lemma.
+export IOPKnowledge.RoundReduction (prob_le_of_card)
 
 end Prob
 
