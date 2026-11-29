@@ -1,5 +1,6 @@
 import Zook.Char2.Capstone.TargetsRev2
 import Zook.Char2.Capstone.Work.M01
+import IOPKnowledge.RoundDegree
 
 /-!
 # R03 — the chosen front sumcheck polynomial: Boolean sum, round degree, partial sums
@@ -24,26 +25,33 @@ Delivered.
   `2^ℓ·tail = 0`).
 * `sumQ`      : frozen `G06R2.R03.sumQ` (characteristic two).
 * `Deg n f`   : `f : F → F` is evaluation of a Mathlib `Polynomial F` of `natDegree ≤ n`; closure
-  lemmas (`add`, `sub`, `mul`, `pow`, `sum`, `prod`, `ite`, `const_mul`, `mono`).
+  lemmas (`add`, `sub`, `mul`, `pow`, `sum`, `prod`, `ite`, `const_mul`, `mono`, `coeffs`) now live in
+  z-lean `IOPKnowledge.RoundDegree` (S08) and are exported here.
 * `qfront_deg3`: along any line that moves ONLY coordinate `j` (degree pattern `[i = j]`),
   `Qfront` has degree `≤ 3` (eq: 1, `ÃzB̃z`: 2, mask: own cubic `s_j`, earlier summands linear).
 * `round_poly`: every round function `Y ↦ frontSumAfter Q (α[j ↦ Y]) (j+1)` is a polynomial of
   `natDegree ≤ 3` — stated with an explicit `Polynomial F` (Schwartz–Zippel ready for R06).
 * `degree3`   : frozen `G06R2.R03.degree3` (every field, no characteristic premise).
-* `sum_split_bit`, `partialSum`: frozen `G06R2.R03.partialSum` (every field, every `G`).
+* `frontSumAfter_eq_prefixSum`, `frontSumAfter_update`: `frontSumAfter` is z-lean's `prefixSum`,
+  and the front round polynomial is `RoundDegree.roundFn`.
+* `partialSum`: frozen `G06R2.R03.partialSum` (every field, every `G`), from
+  `RoundDegree.roundFn_add_endpoints`.
 * `target`    : the frozen closure `G06R2.R03.Target` (with its `[CharP F 2]`).
 
-Reuse: Mathlib `Polynomial` (`natDegree_*`, `eval_eq_sum_range'`), integrated M01
+Reuse: z-lean `IOPKnowledge.RoundDegree` (`Deg`, `roundFn_deg`, `roundFn_add_endpoints`), integrated M01
 (`Generic.cube_sufMask`, `sum_bitFin2`, `frontS`, `frontS_zero`). z-lean's sumcheck degree
 lemmas are stated over CompPoly `CMvPolynomial`; the frozen targets are function-level
 (`(Fin ℓ → F) → F`), so a bridge would cost more than the direct Mathlib proof (not imported).
 No `sorry`, no `axiom`, no `native_decide`.
 -/
 
-open Zook.Char2.Bsm2 G06R2
+open Zook.Char2.Bsm2 G06R2 IOPKnowledge.RoundDegree
 open scoped BigOperators
 
 namespace Zook.Char2.Capstone.R03
+
+-- the univariate degree predicate and its combinators live in z-lean `IOPKnowledge.RoundDegree`
+export IOPKnowledge.RoundDegree (Deg)
 
 /-! ## Generic facts on `frontSumAfter`, `eqPoly`, `mleEval` (every field) -/
 
@@ -98,6 +106,28 @@ theorem sum_eq_mleEval_comm {ℓ : ℕ} (T : (Fin ℓ → Fin 2) → F) (τ : Fi
   unfold mleEval
   exact Finset.sum_congr rfl fun b _ => by rw [eqPoly_comm, mul_comm]
 
+/-- `frontSumAfter` is the library's running claim `prefixSum` -/
+theorem frontSumAfter_eq_prefixSum {ℓ : ℕ} (G : (Fin ℓ → F) → F) (α : Fin ℓ → F) (m : ℕ) :
+    frontSumAfter G α m = prefixSum G α m := by
+  unfold frontSumAfter prefixSum prefixCube cubePt
+  rw [Finset.sum_filter]
+
+/-- the Zook round polynomial `frontSumAfter G (α[j ↦ Y]) (j+1)` is the library's `roundFn` -/
+theorem frontSumAfter_update {ℓ : ℕ} (G : (Fin ℓ → F) → F) (α : Fin ℓ → F) (j : Fin ℓ) (Y : F) :
+    frontSumAfter G (Function.update α j Y) (j.val + 1) = roundFn G j.val α Y := by
+  unfold frontSumAfter roundFn prefixCube
+  rw [Finset.sum_filter]
+  refine Finset.sum_congr rfl fun b _ => ?_
+  congr 1
+  refine congrArg G (funext fun i => ?_)
+  unfold roundPt
+  by_cases hij : i = j
+  · subst hij; simp
+  · have hne : i.val ≠ j.val := fun e => hij (Fin.ext e)
+    by_cases hi : i.val < j.val
+    · simp [hi, Function.update_of_ne hij, show i.val < j.val + 1 by omega]
+    · simp [hi, hne, show ¬ i.val < j.val + 1 by omega]
+
 end Generic
 
 /-! ## R03.1 — the Boolean sum of the chosen polynomial (characteristic two) -/
@@ -133,72 +163,7 @@ theorem sumQ : G06R2.R03.sumQ (F := F) := by
 
 end SumQ
 
-/-! ## Univariate degree bookkeeping (Mathlib `Polynomial`) -/
-
-section Deg
-variable {F : Type} [Field F]
-open Polynomial
-
-/-- `f` is the evaluation of a univariate polynomial of `natDegree ≤ n` -/
-def Deg (n : ℕ) (f : F → F) : Prop := ∃ p : F[X], p.natDegree ≤ n ∧ ∀ Y, f Y = p.eval Y
-
-namespace Deg
-
-theorem const (c : F) : Deg 0 (fun _ => c) := ⟨C c, by simp, fun _ => by simp⟩
-
-theorem id : Deg 1 (fun Y : F => Y) := ⟨X, natDegree_X_le, fun _ => by simp⟩
-
-theorem mono {n m : ℕ} {f : F → F} (h : n ≤ m) (hf : Deg n f) : Deg m f :=
-  let ⟨p, hp, he⟩ := hf; ⟨p, hp.trans h, he⟩
-
-theorem add {n : ℕ} {f g : F → F} (hf : Deg n f) (hg : Deg n g) : Deg n (fun Y => f Y + g Y) :=
-  let ⟨p, hp, he⟩ := hf; let ⟨q, hq, he'⟩ := hg
-  ⟨p + q, natDegree_add_le_of_degree_le hp hq, fun Y => by simp [he, he']⟩
-
-theorem sub {n : ℕ} {f g : F → F} (hf : Deg n f) (hg : Deg n g) : Deg n (fun Y => f Y - g Y) :=
-  let ⟨p, hp, he⟩ := hf; let ⟨q, hq, he'⟩ := hg
-  ⟨p - q, (natDegree_sub_le_of_le hp hq).trans (by simp), fun Y => by simp [he, he']⟩
-
-theorem mul {n m : ℕ} {f g : F → F} (hf : Deg n f) (hg : Deg m g) :
-    Deg (n + m) (fun Y => f Y * g Y) :=
-  let ⟨p, hp, he⟩ := hf; let ⟨q, hq, he'⟩ := hg
-  ⟨p * q, natDegree_mul_le.trans (Nat.add_le_add hp hq), fun Y => by simp [he, he']⟩
-
-theorem const_mul {n : ℕ} {f : F → F} (a : F) (hf : Deg n f) : Deg n (fun Y => a * f Y) :=
-  let ⟨p, hp, he⟩ := hf
-  ⟨C a * p, (natDegree_C_mul_le a p).trans hp, fun Y => by simp [he]⟩
-
-theorem pow {n : ℕ} {f : F → F} (k : ℕ) (hf : Deg n f) : Deg (k * n) (fun Y => f Y ^ k) :=
-  let ⟨p, hp, he⟩ := hf
-  ⟨p ^ k, natDegree_pow_le.trans (Nat.mul_le_mul_left k hp), fun Y => by simp [he]⟩
-
-theorem sum {ι : Type*} (s : Finset ι) {n : ℕ} {f : ι → F → F} (hf : ∀ i, Deg n (f i)) :
-    Deg n (fun Y => ∑ i ∈ s, f i Y) := by
-  choose p hp he using hf
-  exact ⟨∑ i ∈ s, p i, natDegree_sum_le_of_forall_le s p fun i _ => hp i,
-    fun Y => by simp [he, eval_finsetSum]⟩
-
-theorem prod {ι : Type*} (s : Finset ι) {d : ι → ℕ} {f : ι → F → F} (hf : ∀ i, Deg (d i) (f i)) :
-    Deg (∑ i ∈ s, d i) (fun Y => ∏ i ∈ s, f i Y) := by
-  choose p hp he using hf
-  exact ⟨∏ i ∈ s, p i, (natDegree_prod_le s p).trans (Finset.sum_le_sum fun i _ => hp i),
-    fun Y => by simp [he, eval_prod]⟩
-
-theorem ite (c : Prop) [Decidable c] {n : ℕ} {f : F → F} (hf : Deg n f) :
-    Deg n (fun Y => if c then f Y else 0) := by
-  by_cases h : c
-  · simpa [h] using hf
-  · simpa [h] using (const (0 : F)).mono (Nat.zero_le n)
-
-/-- degree `≤ 3` as the explicit coefficient form of the frozen targets -/
-theorem coeffs3 {f : F → F} (hf : Deg 3 f) : ∃ c : Fin 4 → F, ∀ Y, f Y = ∑ e : Fin 4, c e * Y ^ (e : ℕ) := by
-  obtain ⟨p, hp, he⟩ := hf
-  refine ⟨fun e => p.coeff e, fun Y => ?_⟩
-  rw [he, eval_eq_sum_range' (n := 4) (by omega), ← Fin.sum_univ_eq_sum_range (fun i => p.coeff i * Y ^ i)]
-
-end Deg
-
-end Deg
+/-! ## Univariate degree bookkeeping (z-lean `IOPKnowledge.RoundDegree`) -/
 
 /-! ## R03.2 — every front round polynomial has degree `≤ 3` (every field) -/
 
@@ -258,31 +223,30 @@ end Degree
 section RoundPoly
 variable {F : Type} [Field F]
 
-/-- the round-`j` line through the cube point `b` (prefix `α`, coordinate `j` free) -/
-theorem line_deg {ℓ : ℕ} (α : Fin ℓ → F) (j : Fin ℓ) (b : Fin ℓ → Fin 2) (i : Fin ℓ) :
-    Deg (lineDeg j i) (fun Y => if i.val < j.val + 1 then Function.update α j Y i
-      else ((b i : ℕ) : F)) := by
+/-- a coordinate line `Y ↦ x[j ↦ Y]` has degree pattern `[i = j]` -/
+theorem update_deg {ℓ : ℕ} (x : Fin ℓ → F) (j i : Fin ℓ) :
+    Deg (lineDeg j i) (fun Y => Function.update x j Y i) := by
   by_cases hij : i = j
   · subst hij
-    simp only [lineDeg, ite_true, Nat.lt_succ_self, Function.update_self]
+    simp only [lineDeg, ite_true, Function.update_self]
     exact Deg.id
   · simp only [lineDeg, hij, ite_false, Function.update_of_ne hij]
     exact Deg.const _
 
 /-- **round polynomial** (explicit `Polynomial`): `Y ↦ Σ_{b} Q(α_{<j}, Y, b)` has `natDegree ≤ 3`,
-for every prefix `α` (zeros included) and every table/mask data -/
+for every prefix `α` (zeros included) and every table/mask data. From `RoundDegree.roundFn_deg`. -/
 theorem round_poly (ℓ : ℕ) (ε : F) (τ : Fin ℓ → F) (az bz cz : (Fin ℓ → Fin 2) → F)
     (M : Fin (3 * ℓ + 1) → F) (α : Fin ℓ → F) (j : Fin ℓ) :
     ∃ p : Polynomial F, p.natDegree ≤ 3 ∧ ∀ Y,
       frontSumAfter (Qfront ℓ ε τ az bz cz M) (Function.update α j Y) (j.val + 1) = p.eval Y := by
-  unfold frontSumAfter
-  exact Deg.sum Finset.univ fun b => Deg.ite _
-    (qfront_deg3 _ j (line_deg α j b) ε τ az bz cz M)
+  obtain ⟨p, hp, he⟩ := roundFn_deg (Qfront ℓ ε τ az bz cz M) (d := 3)
+    (fun j x => qfront_deg3 _ j (update_deg x j) ε τ az bz cz M) j.isLt α
+  exact ⟨p, hp, fun Y => by rw [frontSumAfter_update, he]⟩
 
 /-- **R03.2** every front round polynomial has degree `≤ 3` (every field) -/
 theorem degree3 : G06R2.R03.degree3 (F := F) := by
   intro ℓ ε τ az bz cz M α j
-  exact Deg.coeffs3 (round_poly ℓ ε τ az bz cz M α j)
+  exact Deg.coeffs (round_poly ℓ ε τ az bz cz M α j)
 
 end RoundPoly
 
@@ -291,74 +255,11 @@ end RoundPoly
 section PartialSum
 variable {F : Type} [Field F]
 
-/-- split a cube sum on coordinate `j`: `Σ_b H(b) = Σ_{b_j = 0} (H(b) + H(b[j ↦ 1]))` -/
-theorem sum_split_bit {ℓ : ℕ} (j : Fin ℓ) (H : (Fin ℓ → Fin 2) → F) :
-    ∑ b, H b = ∑ b, if b j = 0 then H b + H (Function.update b j 1) else 0 := by
-  rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun b : Fin ℓ → Fin 2 => b j = 0)]
-  rw [← Finset.sum_filter, Finset.sum_add_distrib]
-  congr 1
-  have one_of_ne : ∀ x : Fin 2, ¬ x = 0 → x = 1 := by decide
-  refine Finset.sum_nbij' (fun b => Function.update b j 0) (fun b => Function.update b j 1)
-    ?_ ?_ ?_ ?_ ?_
-  · intro b _; simp
-  · intro b _; simp
-  · intro b hb
-    simp at hb
-    rw [Function.update_idem, ← one_of_ne _ hb, Function.update_eq_self]
-  · intro b hb
-    simp at hb
-    rw [Function.update_idem, ← hb, Function.update_eq_self]
-  · intro b hb
-    simp at hb
-    rw [Function.update_idem, ← one_of_ne _ hb, Function.update_eq_self]
-
 /-- **R03.3** `h_j(0) + h_j(1) = Σ_{previous}` for every `G`, prefix `α` and round `j` -/
 theorem partialSum : G06R2.R03.partialSum (F := F) := by
   intro ℓ G α j
-  unfold frontSumAfter
-  rw [← Finset.sum_add_distrib]
-  conv_rhs => rw [sum_split_bit j]
-  refine Finset.sum_congr rfl fun b _ => ?_
-  by_cases hb : b j = 0
-  · have hpre : (∀ i : Fin ℓ, i.val < j.val + 1 → b i = 0) ↔
-        (∀ i : Fin ℓ, i.val < j.val → b i = 0) := by
-      constructor
-      · exact fun h i hi => h i (by omega)
-      · intro h i hi
-        by_cases hij : i = j
-        · rw [hij]; exact hb
-        · exact h i (by have : i.val ≠ j.val := fun e => hij (Fin.ext e); omega)
-    have hpre1 : (∀ i : Fin ℓ, i.val < j.val → Function.update b j 1 i = 0) ↔
-        (∀ i : Fin ℓ, i.val < j.val → b i = 0) := by
-      refine forall_congr' fun i => imp_congr_right fun hi => ?_
-      rw [Function.update_of_ne (fun e => by rw [e] at hi; omega)]
-    simp only [hb, ite_true, hpre, hpre1]
-    by_cases hc : ∀ i : Fin ℓ, i.val < j.val → b i = 0
-    · simp only [ite_eq_left hc]
-      congr 1
-      · congr 1
-        funext i
-        by_cases hij : i = j
-        · subst hij; simp [hb]
-        · rw [Function.update_of_ne hij]
-          by_cases hi : i.val < j.val
-          · simp [hi, show i.val < j.val + 1 by omega]
-          · have : ¬ i.val < j.val + 1 := by
-              have : i.val ≠ j.val := fun e => hij (Fin.ext e); omega
-            simp [hi, this]
-      · congr 1
-        funext i
-        by_cases hij : i = j
-        · subst hij; simp
-        · rw [Function.update_of_ne hij, Function.update_of_ne hij]
-          by_cases hi : i.val < j.val
-          · simp [hi, show i.val < j.val + 1 by omega]
-          · have : ¬ i.val < j.val + 1 := by
-              have : i.val ≠ j.val := fun e => hij (Fin.ext e); omega
-            simp [hi, this]
-    · simp only [hc, ite_false, add_zero]
-  · have hnot : ¬ ∀ i : Fin ℓ, i.val < j.val + 1 → b i = 0 := fun h => hb (h j (by omega))
-    simp only [hb, hnot, ite_false, add_zero]
+  rw [frontSumAfter_update, frontSumAfter_update, frontSumAfter_eq_prefixSum]
+  exact roundFn_add_endpoints G j.isLt α
 
 end PartialSum
 
