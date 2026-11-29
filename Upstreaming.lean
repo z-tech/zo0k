@@ -26,8 +26,8 @@ the `Upstream` library in the `sumcheck` (z-lean) dependency.)
 | `InterleavedDistance` | row minimum distance and unique decoding without a column-count loss | z-lean |
 | `NovelBasisRank`, `NovelBasisPad` | prefix evaluation rank, actual aligned-pad factor and affine nonvanishing | z-lean |
 | `SumcheckAgreement` | Mathlib round-function adapter to z-lean’s existing sumcheck agreement bound | z-lean sumcheck API |
-| `Folding` | shared scalar/vector folds, challenge congruence, total readers | sumcheck / IOP implementations |
+| `Folding` | shared scalar/vector folds, challenge congruence, total readers | z-lean (moved) |
 | `UniformMask` | uniform finite laws for additive, dependent and adaptive masks | IOP privacy proofs |
-| `SuffixMask` | characteristic-two sumcheck mask identities and cube reindexing | sumcheck algebra |
+| `SuffixMask` | characteristic-two sumcheck mask identities and cube reindexing | z-lean (moved) |
 | `CodeSampling` | pad surjectivity with repeated query positions | linear codes / low-degree testing |
 -/
