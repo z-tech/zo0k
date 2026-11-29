@@ -114,18 +114,6 @@ theorem bounds_part (P : Params F p q) (idx : SparseIndex F p q) (ca : CACounts)
       (G06R2.declaredLedger ca ca2 q P.shape)).BoundsValid :=
   Zook.Char2.Capstone.V03.budgets P idx _ _ ca ca2 hB
 
-/-- all five premises as ONE conjunction about ONE model (audit form) -/
-theorem parts (P : Params F p q) (idx : SparseIndex F p q)
-    (decCol : ColDecoder F P.shape.level0.n P.shape.level0.K) (ca : CACounts) (ca2 : ℕ)
-    (hC : CodeHyps P.code P.shape ca ca2)
-    (hDC : C07.DC P.code P.shape.level0.n P.shape.level0.K P.shape.level0.rad decCol)
-    (hB : V03.budgetHyp ca ca2 P) :
-    let m := mkModel P idx (Zook.Char2.Capstone.P00.prover P.code idx.denote)
-      (Zook.Char2.Capstone.P01.verifier P.code idx.denote) (G06R2.declaredLedger ca ca2 q P.shape)
-    m.Completeness ∧ m.KnowledgeSoundness ∧ m.HonestVerifierZK ∧ m.QueryBound ∧ m.BoundsValid :=
-  ⟨completeness_part P idx ca ca2, knowledge_part P idx decCol ca ca2 hC hDC, zk_part P idx ca ca2 hC,
-    query_part P idx ca ca2, bounds_part P idx ca ca2 hB⟩
-
 /-! ## 2. The contract capstone and the frozen H00 target -/
 
 /-- **the contract capstone** `Generic.Targets.capstoneFor m` (= `Model.Capstone m` =

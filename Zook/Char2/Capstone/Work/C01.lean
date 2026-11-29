@@ -52,12 +52,6 @@ theorem enc_rsFam_eq_eval (β : ℕ → F) (n : ℕ+) (K : ℕ) (c : Fin K → F
   simp only [enc, msgPoly, eval_finsetSum, eval_mul, eval_C]
   rfl
 
-/-- same at `n = pow2 d`, in terms of `d` -/
-theorem enc_pow2_eq_eval (β : ℕ → F) (d K : ℕ) (c : Fin K → F) (x : Fin (2 ^ d)) :
-    enc (rsFam β) (G06R2.RS.pow2 d) K c x = (msgPoly β d K c).eval (domN β d x) := by
-  rw [Zook.Char2.Capstone.C00.c00enc β d K c, encode_eq_eval]
-  rfl
-
 /-- a length-`K` message is a polynomial of degree `< K` (O1 below `d`, `K ≤ 2^d`; `K = 0` ok) -/
 theorem msgPoly_mem_degreeLT (β : ℕ → F) {d K : ℕ} (hK : K ≤ 2 ^ d)
     (h : ∀ j < d, (Wpoly β j).eval (β j) ≠ 0) (c : Fin K → F) :
@@ -183,17 +177,6 @@ theorem c01 (β : ℕ → F) (e : ℕ) : G06R2.RS.C01 β e := by
   exact range_enc_pow2 β hK (normalizers_below hN hd) hinj
 
 end CharTwo
-
-/-- for every RS bundle (O1 discharged by F04 `rs_normalizers`) -/
-theorem target_rsParams {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q : ℕ}
-    (P : RSParams F p q) :
-    (∀ l, RSLevel P.field.e l → (levelCode (rsFam P.field.β) l).Inj) ∧
-    (∀ d K (hinj : Function.Injective (fun x : Fin (2 ^ d) => domN P.field.β d x)),
-      d + 1 ≤ P.field.e → K ≤ 2 ^ d →
-      Set.range (enc (rsFam P.field.β) (G06R2.RS.pow2 d) K) =
-        ((ReedSolomon.code ⟨fun x : Fin (2 ^ d) => domN P.field.β d x, hinj⟩ K :
-          Submodule F (Fin (2 ^ d) → F)) : Set (Fin (2 ^ d) → F))) :=
-  c01 P.field.β P.field.e (Zook.Char2.Capstone.F04.rs_normalizers P)
 
 /-! ## 3. Control: the characteristic-two premise is load-bearing for INJ
 

@@ -85,22 +85,6 @@ theorem avg_comp_of_uniform {C B : Type} [Fintype C] [Fintype B] [DecidableEq B]
         rw [← Finset.mul_sum]
         ring
 
-/-- **M04.0 (frozen `G06R2.M04.ltri`)**: a uniformity-preserving `y1` on the earlier coins plus a
-surjective additive block with an ARBITRARY shift of the earlier coins is uniformity-preserving. -/
-theorem ltri_holds : G06R2.M04.ltri := by
-  intro C1 B1 C2 B2 _ _ _ _ _ _ y1 hy1 A hA s ev
-  classical
-  have h1 : prob (fun c : C1 × C2 => ev (y1 c.1, A c.2 + s c.1)) =
-      (∑ c1 : C1, prob (fun c2 : C2 => ev (y1 c1, A c2 + s c1))) / Fintype.card C1 :=
-    C04.prob_prod_eq_sum_div (fun c1 c2 => ev (y1 c1, A c2 + s c1))
-  have h2 : ∀ c1 : C1, prob (fun c2 : C2 => ev (y1 c1, A c2 + s c1)) =
-      prob (fun b2 : B2 => ev (y1 c1, b2)) := fun c1 =>
-    M00.prob_masked_surjective A hA (s c1) (fun b2 => ev (y1 c1, b2))
-  have h3 : prob ev = (∑ b1 : B1, prob (fun b2 : B2 => ev (b1, b2))) / Fintype.card B1 :=
-    C04.prob_prod_eq_sum_div (fun b1 b2 => ev (b1, b2))
-  rw [h1, Finset.sum_congr rfl (fun c1 _ => h2 c1), h3]
-  exact avg_comp_of_uniform y1 hy1 (fun b1 => prob (fun b2 : B2 => ev (b1, b2)))
-
 end LTri
 
 /-! ## 2. Cells of the honest transcript -/
@@ -298,14 +282,6 @@ end HonestBlocks
 
 /-! ## 4. The frozen M04 target for the honest core vector -/
 
-/-- **M04 (frozen `G06R2.M04.Target`, rev 4)** at the integrated slot
-`obs := M02.obsOf (P00.prover b cs)`, every characteristic-two finite field, code family,
-constraint system and shape. -/
-theorem target {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q : ℕ} {sh : Shape}
-    (b : CodeFam F) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) :
-    G06R2.M04.Target (sh := sh) (M02.obsOf (P00.prover b cs)) :=
-  ⟨ltri_holds, front_holds b cs, gadget_holds b cs, fun s => fold_holds b cs s⟩
-
 /-- **Non-vacuity control**: the frozen `front` conjunct is a genuine constraint on the obs slot —
 it FAILS for the constant-zero core vector (whose `T_sc` does not carry the front-mask
 observation), over every finite field and every shape. -/
@@ -326,9 +302,6 @@ variable {F : Type} [Field F] [Fintype F] [DecidableEq F] {p q : ℕ} {sh : Shap
 abbrev PrefixObs (F : Type) (ℓ : ℕ) (sh : Shape) : Type :=
   (Fin (3 * ℓ + 1) → F) × (F × F) × ((s : Fin sh.levels.length) → Fin (sh.levels.get s).μ → F × F)
 
-/-- the prefix projection of a core vector (`SimCoins` layout) -/
-def prefixOf {ℓ : ℕ} (y : SimCoins F ℓ sh) : PrefixObs F ℓ sh := (y.1, y.2.1, y.2.2.2.1)
-
 /-- the coins the prefix does not observe directly: pads `p_s`, `p2`, `g_a`, `g2` -/
 abbrev RestCoins (F : Type) (sh : Shape) : Type :=
   ((s : Fin sh.levels.length) → Fin (sh.levels.get s).m → Fin (sh.levels.get s).κ → F) ×
@@ -342,139 +315,6 @@ abbrev DiagCoins (F : Type) (ℓ : ℕ) (sh : Shape) : Type :=
 abbrev SimRest (F : Type) (sh : Shape) : Type :=
   ((s : Fin sh.levels.length) → Fin (sh.levels.get s).t → Fin (sh.levels.get s).m → F) ×
     (Fin sh.aux.t2 → F) × (Fin sh.NS → F) × (Fin sh.K2 → F)
-
-/-- regrouping of the frozen coin vector -/
-def coinSplit : Coins F p q sh ≃ DiagCoins F (ell p q) sh × RestCoins F sh where
-  toFun c := ((c.1, c.2.1, c.2.2.2.1), (c.2.2.1, c.2.2.2.2))
-  invFun z := (z.1.1, z.1.2.1, z.2.1, z.1.2.2, z.2.2)
-  left_inv _ := rfl
-  right_inv _ := rfl
-
-/-- the diagonal blocks as an equivalence (identity on `m`, `(ρ1,ρ2)`; SM3 on each `M_s`) — used
-only to COUNT; the actual diagonal map on `m` is `frontObsVec` (injective, `frontObsVec_injective`) -/
-def diagEquiv {ℓ : ℕ} : DiagCoins F ℓ sh ≃ PrefixObs F ℓ sh :=
-  Equiv.prodCongr (Equiv.refl _)
-    (Equiv.prodCongr (Equiv.refl _) (Equiv.piCongrRight fun _ => M01.stageObsEquiv _))
-
-/-- regrouping of the simulator's core-vector coins -/
-def simSplit {ℓ : ℕ} : SimCoins F ℓ sh ≃ PrefixObs F ℓ sh × SimRest F sh where
-  toFun y := ((y.1, y.2.1, y.2.2.2.1), (y.2.2.1, y.2.2.2.2))
-  invFun z := (z.1.1, z.1.2.1, z.2.1, z.1.2.2, z.2.2)
-  left_inv _ := rfl
-  right_inv _ := rfl
-
-theorem card_coins_split :
-    Fintype.card (Coins F p q sh) = Fintype.card (PrefixObs F (ell p q) sh × RestCoins F sh) :=
-  Fintype.card_congr (coinSplit.trans (Equiv.prodCongr diagEquiv (Equiv.refl _)))
-
-/-- the coin map to (prefix of the core vector, unobserved coins) -/
-def splitMap (obs : G06R2.M02.ObsFn F p q sh) (x : Fin p → F) (w : Fin q → F)
-    (ρ : Chals F p q sh) (c : Coins F p q sh) : PrefixObs F (ell p q) sh × RestCoins F sh :=
-  (prefixOf (obs x w c ρ), (c.2.2.1, c.2.2.2.2))
-
-/-- **block triangularity ⇒ injectivity of the joint coin map** (strong induction over stages:
-when `M_{<s}` agree, `fold` pins `SM3(M_s)`, and SM3 is injective) -/
-theorem splitMap_injective (obs : G06R2.M02.ObsFn F p q sh) (hfr : G06R2.M04.front obs)
-    (hga : G06R2.M04.gadget obs) (hfo : ∀ s, G06R2.M04.fold obs s) (x : Fin p → F)
-    (w : Fin q → F) (ρ : Chals F p q sh) : Function.Injective (splitMap obs x w ρ) := by
-  intro c c' h
-  simp only [splitMap, prefixOf, Prod.mk.injEq] at h
-  obtain ⟨⟨hT, hTU, hF⟩, hP, hR⟩ := h
-  have h1 : c.1 = c'.1 := by
-    apply frontObsVec_injective (ell p q)
-    have e := hfr x w ρ c c'
-    rw [hT] at e
-    exact sub_right_inj.mp e
-  have h2 : c.2.1 = c'.2.1 := by
-    have e := hga x w ρ c c'
-    rw [hTU] at e
-    exact sub_right_inj.mp e
-  have h3 : ∀ n, ∀ s : Fin sh.levels.length, s.val < n → c.2.2.2.1 s = c'.2.2.2.1 s := by
-    intro n
-    induction n with
-    | zero => intro s hs; omega
-    | succ n ih =>
-      intro s hs
-      rcases Nat.lt_or_eq_of_le (Nat.lt_succ_iff.mp hs) with hlt | heq
-      · exact ih s hlt
-      · have hag : G06R2.M04.AgreeBeforeMask s.val c c' :=
-          ⟨⟨h1, h2, fun s' _ => congrFun hP s', fun s' hs' => ih s' (by omega)⟩,
-            fun s' _ => congrFun hP s'⟩
-        have e := hfo s x w ρ c c' hag
-        rw [hF] at e
-        exact M01.stageObserve_injective _ (sub_right_inj.mp e)
-  have h4 : c.2.2.2.1 = c'.2.2.2.1 := funext fun s => h3 (s.val + 1) s (by omega)
-  exact Prod.ext h1 (Prod.ext h2 (Prod.ext hP (Prod.ext h4 hR)))
-
-/-- the joint coin map is a bijection onto `PrefixObs × RestCoins`: every fibre of the prefix map
-has the same size, `|RestCoins|` -/
-theorem splitMap_bijective (obs : G06R2.M02.ObsFn F p q sh) (hfr : G06R2.M04.front obs)
-    (hga : G06R2.M04.gadget obs) (hfo : ∀ s, G06R2.M04.fold obs s) (x : Fin p → F)
-    (w : Fin q → F) (ρ : Chals F p q sh) : Function.Bijective (splitMap obs x w ρ) :=
-  (Fintype.bijective_iff_injective_and_card _).mpr
-    ⟨splitMap_injective obs hfr hga hfo x w ρ, card_coins_split⟩
-
-/-- **Joint prefix law from the frozen block structure**: for EVERY obs slot satisfying
-`front ∧ gadget ∧ ∀ s, fold`, every statement, every witness and every challenge sequence, the
-JOINT law of `(T_sc, (T,U), all fold messages)` under uniform coins is exactly uniform. -/
-theorem prefix_law_of (obs : G06R2.M02.ObsFn F p q sh) (hfr : G06R2.M04.front obs)
-    (hga : G06R2.M04.gadget obs) (hfo : ∀ s, G06R2.M04.fold obs s) (x : Fin p → F)
-    (w : Fin q → F) (ρ : Chals F p q sh) (ev : PrefixObs F (ell p q) sh → Bool) :
-    prob (fun c : Coins F p q sh => ev (prefixOf (obs x w c ρ))) = prob ev :=
-  (M00.prob_bijective _ (splitMap_bijective obs hfr hga hfo x w ρ) (fun z => ev z.1)).trans
-    (C04.prob_prod_fst ev)
-
-/-- the joint prefix law of the HONEST transcript (P00 prover), every `x`, `w`, `ρ` -/
-theorem prefix_law_honest (b : CodeFam F) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
-    (x : Fin p → F) (w : Fin q → F) (ρ : Chals F p q sh) (ev : PrefixObs F (ell p q) sh → Bool) :
-    prob (fun c : Coins F p q sh => ev (prefixOf (M02.obsOf (P00.prover b cs) x w c ρ))) =
-      prob ev :=
-  prefix_law_of _ (front_holds b cs) (gadget_holds b cs) (fold_holds b cs) x w ρ ev
-
-/-- the simulator's prefix law: the prefix of the canonical uniform core vector is uniform -/
-theorem prefix_law_canon (ρ : Chals F p q sh) (ev : PrefixObs F (ell p q) sh → Bool) :
-    prob (fun y : SimCoins F (ell p q) sh => ev (prefixOf (M02.canon ρ y))) = prob ev :=
-  (M00.prob_bijective _ simSplit.bijective (fun z => ev z.1)).trans (C04.prob_prod_fst ev)
-
-/-- **Joint prefix simulation (acceptance)**: the joint law of the challenges together with the
-sumcheck/front/gadget/fold-response cells of the REAL honest transcript (coins `Coins × Chals`,
-the frozen IOP's view order) equals the joint law of the challenges together with the same cells of
-the SIMULATED transcript `Ψ_ρ(canon ρ y)` (coins `Chals × SimCoins`, the M03 simulator's), for
-EVERY event, statement, witness and verifier slot. -/
-theorem prefix_joint_law (b : CodeFam F) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
-    (verifier : QueryFn F p q sh) (x : Fin p → F) (w : Fin q → F)
-    (ev : Chals F p q sh → PrefixObs F (ell p q) sh → Bool) :
-    prob (fun cρ : Coins F p q sh × Chals F p q sh =>
-        ev cρ.2 (prefixOf (M02.coreOf cρ.2
-          ((mkIOP (P00.prover b cs) verifier).honest x w cρ.1 cρ.2)))) =
-      prob (fun ρy : Chals F p q sh × SimCoins F (ell p q) sh =>
-        ev ρy.1 (prefixOf (M02.coreOf ρy.1 (M02.psi b cs x ρy.1 (M02.canon ρy.1 ρy.2))))) := by
-  have hL : prob (fun cρ : Coins F p q sh × Chals F p q sh =>
-        ev cρ.2 (prefixOf (M02.coreOf cρ.2
-          ((mkIOP (P00.prover b cs) verifier).honest x w cρ.1 cρ.2)))) =
-      prob (fun ρc : Chals F p q sh × Coins F p q sh =>
-        ev ρc.1 (prefixOf (M02.obsOf (P00.prover b cs) x w ρc.2 ρc.1))) :=
-    M00.prob_bijective Prod.swap Prod.swap_bijective
-      (fun ρc : Chals F p q sh × Coins F p q sh =>
-        ev ρc.1 (prefixOf (M02.obsOf (P00.prover b cs) x w ρc.2 ρc.1)))
-  have hA : prob (fun ρc : Chals F p q sh × Coins F p q sh =>
-        ev ρc.1 (prefixOf (M02.obsOf (P00.prover b cs) x w ρc.2 ρc.1))) =
-      (∑ ρ : Chals F p q sh, prob (fun c : Coins F p q sh =>
-        ev ρ (prefixOf (M02.obsOf (P00.prover b cs) x w c ρ)))) / Fintype.card (Chals F p q sh) :=
-    C04.prob_prod_eq_sum_div (fun ρ c => ev ρ (prefixOf (M02.obsOf (P00.prover b cs) x w c ρ)))
-  have hB : prob (fun ρy : Chals F p q sh × SimCoins F (ell p q) sh =>
-        ev ρy.1 (prefixOf (M02.coreOf ρy.1 (M02.psi b cs x ρy.1 (M02.canon ρy.1 ρy.2))))) =
-      (∑ ρ : Chals F p q sh, prob (fun y : SimCoins F (ell p q) sh =>
-        ev ρ (prefixOf (M02.coreOf ρ (M02.psi b cs x ρ (M02.canon ρ y)))))) /
-        Fintype.card (Chals F p q sh) :=
-    C04.prob_prod_eq_sum_div
-      (fun ρ y => ev ρ (prefixOf (M02.coreOf ρ (M02.psi b cs x ρ (M02.canon ρ y)))))
-  rw [hL, hA, hB]
-  congr 1
-  refine Finset.sum_congr rfl fun ρ _ => ?_
-  rw [prefix_law_honest b cs x w ρ (ev ρ)]
-  simp only [M02.coreOf_psi, M02.canon_idem]
-  exact (prefix_law_canon ρ (ev ρ)).symm
 
 end Joint
 

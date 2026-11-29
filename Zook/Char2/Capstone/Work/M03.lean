@@ -84,48 +84,14 @@ end Coins
 section Sim
 variable {F : Type} [Field F] [Fintype F] [DecidableEq F] {p q : ℕ} {sh : Shape}
 
-/-- **SPEC v3.3 §7.4 `S^sm(x; ρ, Y)`, step by step.** Inputs: public code family `b`, public
-constraint system `cs`, the verifier slot (P01), the statement `x` and the coins `(ρ, Y)`. -/
-def simSteps (b : CodeFam F) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
-    (verifier : QueryFn F p q sh) (x : Fin p → F) (ρy : SimRand F p q sh) : SimView F p q sh :=
-  -- fresh challenges and the uniform core vector
-  let ρ := ρy.1
-  -- canonicalization of repeated query positions (first occurrence wins)
-  let Y := canon ρ ρy.2
-  -- the witness-free virtual proof: uniform core cells, verifier recomputation, G_a, G2, µ'
-  let pf := psi b cs x ρ Y
-  -- the verifier's own read program on the virtual proof
-  let ans := ((verifier x ρ).run pf).2
-  (x, ρ, ans)
-
 /-- **The named simulator `S^sm`**: the frozen form `M03.simOf` at the M02 slots. Statement only,
 no witness argument (by type); finite nonempty coins `SimRand`; total. -/
 def sim (b : CodeFam F) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
     (verifier : QueryFn F p q sh) : (Fin p → F) → SimRand F p q sh → SimView F p q sh :=
   G06R2.M03.simOf verifier (psi b cs) canon
 
-/-- **M03 (frozen `G06R2.M03.Target`, rev 3)** at the M02 slots `Psi := psi b cs`, `canon`. -/
-theorem target [CharP F 2] (b : CodeFam F) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
-    (verifier : QueryFn F p q sh) :
-    G06R2.M03.Target (sim b cs verifier) verifier (psi b cs) canon :=
-  rfl
-
-/-- the simulator IS the SPEC §7.4 algorithm -/
-theorem sim_eq_steps (b : CodeFam F) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
-    (verifier : QueryFn F p q sh) : sim b cs verifier = simSteps b cs verifier :=
-  rfl
-
 variable (b : CodeFam F) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
   (verifier : QueryFn F p q sh)
-
-/-- the output is the M02 history projection of the virtual proof (premise: the verifier reads
-within `M02.readList`, producer P01 `reads`) -/
-theorem sim_eq_projectView [CharP F 2]
-    (hreads : ∀ x ρ, ReadsWithin (readList ρ) (verifier x ρ)) (x : Fin p → F)
-    (ρ : Chals F p q sh) (y : SimCoins F (ell p q) sh) :
-    sim b cs verifier x (ρ, y) =
-      projectView verifier x ρ (answersOfHistory (history ρ (psi b cs x ρ (canon ρ y)))) :=
-  M02.simOf_eq_projectView verifier hreads (psi b cs) x ρ y
 
 end Sim
 
@@ -135,17 +101,6 @@ section Support
 variable {F : Type} [Field F] [Fintype F] [DecidableEq F] {p q : ℕ} {sh : Shape}
 variable (b : CodeFam F) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
   (verifier : QueryFn F p q sh)
-
-/-- the support of the simulated view at statement `x` -/
-def support (x : Fin p → F) : Set (SimView F p q sh) := Set.range (sim b cs verifier x)
-
-/-- the challenge prefix `(ρ₁, …, ρᵢ)` of a view -/
-def chalPrefix (v : SimView F p q sh) (i : ℕ) (h : i ≤ roundsOf p q sh) : Seq (Rand F p q sh) i :=
-  Seq.take v.2.1 i h
-
-/-- challenge prefixes reachable by the simulator at statement `x` -/
-def reachablePrefix (x : Fin p → F) (i : ℕ) (h : i ≤ roundsOf p q sh) : Set (Seq (Rand F p q sh) i) :=
-  {π | ∃ v ∈ support b cs verifier x, chalPrefix v i h = π}
 
 end Support
 

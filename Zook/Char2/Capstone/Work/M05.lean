@@ -885,64 +885,6 @@ theorem unif_holds (b : CodeFam F) (cs : Zook.Char2.Capstone.Generic.ConstraintS
   unif_of b _ (M04.front_holds b cs) (M04.gadget_holds b cs) (M04.fold_holds b cs)
     (rows_holds b cs) (w2_holds b cs) (responses_holds b cs)
 
-/-- **M05 (frozen `G06R2.M05.Target`, rev 5)** at the integrated slots
-`obs := M02.obsOf (P00.prover b cs)`, `canon := M02.canon`, `qOf := M02.qOf`,
-`s2Of := M02.s2Of`, for every characteristic-two finite field, code family, constraint system and
-shape (the `Adm`/`PADHyps` premises are inside the frozen `unif`). -/
-theorem target [CharP F 2] (b : CodeFam F) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) :
-    G06R2.M05.Target (sh := sh) b (M02.obsOf (P00.prover b cs)) M02.canon M02.qOf M02.s2Of :=
-  ⟨rows_holds b cs, w2_holds b cs, responses_holds b cs, unif_holds b cs⟩
-
-/-- **Joint core simulation (acceptance)**: under `Adm` and `PADHyps`, the joint law of the
-challenges together with EVERY core cell of the REAL honest transcript (coins `Coins × Chals`)
-equals the joint law of the challenges together with the same cells of the SIMULATED transcript
-`Ψ_ρ(canon ρ y)` (coins `Chals × SimCoins`, the M03 simulator's), for every event, statement,
-witness (no `Sat` premise) and verifier slot. -/
-theorem core_joint_law (b : CodeFam F) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
-    (verifier : QueryFn F p q sh) (hadm : Adm p q sh) (hPAD : PADHyps b sh) (x : Fin p → F)
-    (w : Fin q → F) (ev : Chals F p q sh → SimCoins F (ell p q) sh → Bool) :
-    prob (fun cρ : Coins F p q sh × Chals F p q sh =>
-        ev cρ.2 (M02.coreOf cρ.2 ((mkIOP (P00.prover b cs) verifier).honest x w cρ.1 cρ.2))) =
-      prob (fun ρy : Chals F p q sh × SimCoins F (ell p q) sh =>
-        ev ρy.1 (M02.coreOf ρy.1 (M02.psi b cs x ρy.1 (M02.canon ρy.1 ρy.2)))) := by
-  have hL : prob (fun cρ : Coins F p q sh × Chals F p q sh =>
-        ev cρ.2 (M02.coreOf cρ.2 ((mkIOP (P00.prover b cs) verifier).honest x w cρ.1 cρ.2))) =
-      prob (fun ρc : Chals F p q sh × Coins F p q sh =>
-        ev ρc.1 (M02.obsOf (P00.prover b cs) x w ρc.2 ρc.1)) :=
-    M00.prob_bijective Prod.swap Prod.swap_bijective
-      (fun ρc : Chals F p q sh × Coins F p q sh =>
-        ev ρc.1 (M02.obsOf (P00.prover b cs) x w ρc.2 ρc.1))
-  rw [hL, C04.prob_prod_eq_sum_div (fun ρ c => ev ρ (M02.obsOf (P00.prover b cs) x w c ρ)),
-    C04.prob_prod_eq_sum_div
-      (fun ρ y => ev ρ (M02.coreOf ρ (M02.psi b cs x ρ (M02.canon ρ y))))]
-  congr 1
-  refine Finset.sum_congr rfl fun ρ _ => ?_
-  have h := unif_holds b cs hadm hPAD x w ρ (ev ρ)
-  simp only [M02.obsOf, M02.canon_coreOf] at h
-  simp only [M02.obsOf, M02.coreOf_psi, M02.canon_idem]
-  exact h
-
-/-- **Coordinator instantiation** (H00/M08: `b := P.code`, `cs := idx.denote`, `sh := P.shape`):
-the `Adm` premise is `P.adm`; only `PADHyps` remains (producer C08 / RS.discharge). -/
-theorem unif_params [CharP F 2] (P : Params F p q)
-    (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (hPAD : PADHyps P.code P.shape)
-    (x : Fin p → F) (w : Fin q → F) (ρ : Chals F p q P.shape)
-    (ev : SimCoins F (ell p q) P.shape → Bool) :
-    prob (fun c : Coins F p q P.shape =>
-        ev (M02.canon ρ (M02.obsOf (P00.prover P.code cs) x w c ρ))) =
-      prob (fun y : SimCoins F (ell p q) P.shape => ev (M02.canon ρ y)) :=
-  unif_holds P.code cs P.adm hPAD x w ρ ev
-
-/-- **RS instance, premise-free**: for every RS bundle (`Adm` from `P.adm`, `PADHyps` from
-`C08.rsParams_padHyps`), the joint law of the whole canonical core vector is the simulator's. -/
-theorem unif_rs [CharP F 2] (P : RSParams F p q)
-    (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (x : Fin p → F) (w : Fin q → F)
-    (ρ : Chals F p q P.shape) (ev : SimCoins F (ell p q) P.shape → Bool) :
-    prob (fun c : Coins F p q P.shape =>
-        ev (M02.canon ρ (M02.obsOf (P00.prover (rsFam P.field.β) cs) x w c ρ))) =
-      prob (fun y : SimCoins F (ell p q) P.shape => ev (M02.canon ρ y)) :=
-  unif_holds _ cs P.adm (C08.rsParams_padHyps P) x w ρ ev
-
 end Target
 
 /-! ## 7. Control: one read row more than the pad budget leaks jointly -/

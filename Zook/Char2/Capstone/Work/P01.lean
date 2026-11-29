@@ -133,20 +133,6 @@ theorem overlay_of_InL (pf : Seq (ProofString (fun _ => F) len) k) (L : List (Po
         · exact absurd ⟨h1.symm, h2.symm⟩ hh
       · exact absurd ⟨e', he'', h1, h2⟩ hL
 
-theorem overlay_of_not_InL (pf : Seq (ProofString (fun _ => F) len) k) (L : List (Pos len k))
-    (A : Seq (ProofString (fun _ => F) len) k) {j : Fin k} {pos : Fin (len (j.val + 1))}
-    (h : ¬ InL L j pos) : overlay pf L A j pos = A j pos := by
-  induction L generalizing A with
-  | nil => rfl
-  | cons e L ih =>
-    show overlay pf L (setCell A e.1 e.2 (pf e.1 e.2)) j pos = A j pos
-    rw [ih _ (fun hh => h (by
-      obtain ⟨e3, he3, h3, h4⟩ := hh
-      exact ⟨e3, List.mem_cons_of_mem _ he3, h3, h4⟩))]
-    have hne : ¬ (j.val = e.1.val ∧ pos.val = e.2.val) := fun hh =>
-      h ⟨e, List.mem_cons_self, hh.1.symm, hh.2.symm⟩
-    exact ite_eq_right_of_eq_false _ _ (eq_false hne)
-
 /-- every read of `readAll` is inside `R` when the cells of `L` are -/
 theorem readsWithin_readAll (R : (j : Fin k) → Finset (Fin (len (j.val + 1))))
     (cont : Seq (ProofString (fun _ => F) len) k → Bool) (L : List (Pos len k))
@@ -689,11 +675,6 @@ core -/
 theorem hypRP_holds : G06R2.P01.hypRP (verifier (sh := sh) b cs) (decisionCore b cs) :=
   fun x pf _ => run_readThenDecide_fst _ _ (fun _ _ h => decisionCore_congr b cs x h) pf
 
-/-- **The frozen target `G06R2.P01.Target`** for the delivered slots, every field, shape, code
-family and constraint system. -/
-theorem target : G06R2.P01.Target (verifier (sh := sh) b cs) M02.readList (decisionCore b cs) :=
-  ⟨reads_holds b cs, hypRP_holds b cs⟩
-
 /-- the distinct cells read on EVERY path (any `x`, any proof strings, accept or reject) are
 exactly the SPEC §7.2 read list: non-adaptive, nothing else is read -/
 theorem readSet_verifier (x : Fin p → F) (ρ : Chals F p q sh) (pf : Proofs F p q sh)
@@ -706,41 +687,6 @@ theorem run_verifier_snd (x : Fin p → F) (ρ : Chals F p q sh) (pf : Proofs F 
   funext j pos
   rw [verifier_eq, run_readThenDecide_snd]
   rfl
-
-/-- the decision core is `TermChecks` on the arguments of R00's γ claim (`R00.gammaClaim`) -/
-theorem decisionCore_iff_termChecks (x : Fin p → F) (pf : Proofs F p q sh) (ρ : Chals F p q sh) :
-    decisionCore b cs x pf ρ = true ↔
-      let V := R00.viewOf pf ρ
-      let st := R00.stageIn V cs b x (sh.S - 1)
-      TermChecks b sh.last sh.aux.n2 sh.K2
-        (fun y => V.cell (blindIdx (ell p q) sh) y.val) (R00.FEnd V st sh.last (sh.S - 1))
-        (fun y => V.cell (blindIdx (ell p q) sh) (sh.last.n + y.val)) (R00.W2w V)
-        (R00.kEnd V st sh.last (sh.S - 1)) (R00.σ2End V st (sh.S - 1))
-        (V.cell (blindIdx (ell p q) sh) (sh.last.n + sh.aux.n2)) (V.fch (blindIdx (ell p q) sh))
-        (R00.runEnd V st (sh.S - 1))
-        (fun i => V.cell (termIdx (ell p q) sh) i.val)
-        (fun i => V.cell (termIdx (ell p q) sh) (sh.NS + i.val)) (termQ ρ) (M02.s2Of ρ) :=
-  decisionCore_iff b cs x pf ρ
-
-/-- the `CGamma` half: R00's γ claim on the same view has the same first nine arguments -/
-theorem gammaClaim_iff (V : R00.TView F p q sh) (x : Fin p → F) :
-    R00.gammaClaim V b sh.last (R00.stageIn V cs b x (sh.S - 1)) ↔
-      CGamma b sh.last sh.aux.n2 sh.K2 sh.aux.rad2
-        (fun y => V.cell (blindIdx (ell p q) sh) y.val)
-        (R00.FEnd V (R00.stageIn V cs b x (sh.S - 1)) sh.last (sh.S - 1))
-        (fun y => V.cell (blindIdx (ell p q) sh) (sh.last.n + y.val)) (R00.W2w V)
-        (R00.kEnd V (R00.stageIn V cs b x (sh.S - 1)) sh.last (sh.S - 1))
-        (R00.σ2End V (R00.stageIn V cs b x (sh.S - 1)) (sh.S - 1))
-        (V.cell (blindIdx (ell p q) sh) (sh.last.n + sh.aux.n2)) (V.fch (blindIdx (ell p q) sh))
-        (R00.runEnd V (R00.stageIn V cs b x (sh.S - 1)) (sh.S - 1)) :=
-  Iff.rfl
-
-/-- R00's last claim, for the delivered verifier and ANY prover, is the decision core -/
-theorem chain_last_eq_decisionCore [CharP F 2] (prover : ProverFn F p q sh) (x : Fin p → F)
-    (pf : Proofs F p q sh) (ρ : Chals F p q sh) :
-    R00.chain cs b (verifier b cs) (roundsOf p q sh) x pf ρ = decisionCore b cs x pf ρ := by
-  rw [R00.chain_last cs b prover (verifier b cs) x pf ρ]
-  exact hypRP_holds b cs x pf ρ
 
 /-- P04's decision conjunct, for any prover: the honest decision is the decision core -/
 theorem decision_eq_decisionCore (prover : ProverFn F p q sh) (x : Fin p → F)

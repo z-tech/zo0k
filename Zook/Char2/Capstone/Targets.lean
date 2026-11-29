@@ -24,11 +24,6 @@ namespace Targets
 variable {publicVariables privateVariables : Nat}
   {cs : ConstraintSystem publicVariables privateVariables}
 
-def completenessFor (model : Candidate cs) : Prop := model.Completeness
-def knowledgeFor (model : Candidate cs) : Prop := model.KnowledgeSoundness
-def privacyFor (model : Candidate cs) : Prop := model.HonestVerifierZK
-def queriesFor (model : Candidate cs) : Prop := model.QueryBound
-def budgetsFor (model : Candidate cs) : Prop := model.BoundsValid
 def capstoneFor (model : Candidate cs) : Prop := model.Capstone
 
 end Targets

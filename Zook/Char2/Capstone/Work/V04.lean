@@ -374,9 +374,6 @@ def table : G4Mode → ℕ → Shape
   | .factor1 => smrProfile
   | .columnUnion => smrProfileFb
 
-theorem table_factor1 : table .factor1 = smrProfile := rfl
-theorem table_columnUnion : table .columnUnion = smrProfileFb := rfl
-
 theorem mem_smrExps {k : ℕ} : k ∈ RS.smrExps ↔ k = 16 ∨ k = 19 ∨ k = 20 ∨ k = 23 ∨ k = 24 := by
   simp [RS.smrExps]
 
@@ -385,13 +382,6 @@ theorem rule_eq_table (mode : G4Mode) :
     ∀ k ∈ RS.smrExps, smrRule mode 64 (2 ^ k - 64) = table mode k := by
   intro k hk
   rcases mem_smrExps.mp hk with rfl | rfl | rfl | rfl | rfl <;> cases mode <;> decide +kernel
-
-theorem rule_eq_smrProfile : ∀ k ∈ RS.smrExps, smrRule .factor1 64 (2 ^ k - 64) = smrProfile k :=
-  rule_eq_table .factor1
-
-theorem rule_eq_smrProfileFb :
-    ∀ k ∈ RS.smrExps, smrRule .columnUnion 64 (2 ^ k - 64) = smrProfileFb k :=
-  rule_eq_table .columnUnion
 
 /-- the selected `λ_q` (SPEC §13.1: 101 / 102 / 102 at 2^16 / 2^20 / 2^24; fallback 2^24: 103) -/
 theorem lamOf_factor1 :
@@ -442,40 +432,6 @@ theorem markerFree_rule (mode : G4Mode) {k : ℕ} (h6 : 6 ≤ k) (h24 : k ≤ 24
   unfold smrRule; rw [he]
   exact (grid k h6 h24 i hi).1
 
-theorem rsAdmissible_table (mode : G4Mode) {k : ℕ} (hk : k ∈ RS.smrExps) :
-    RS.RSAdmissible 64 (2 ^ k - 64) (table mode k) := by
-  rcases mem_smrExps.mp hk with rfl | rfl | rfl | rfl | rfl <;> cases mode <;> decide +kernel
-
-/-- **`RS.admissibleN` for the SM-R rule, both G-4 modes** (the frozen statement, `exps := smrExps`) -/
-theorem admissibleN_rule (mode : G4Mode) : RS.admissibleN (smrRule mode) RS.smrExps := by
-  intro k h6 h24
-  constructor
-  · intro hA
-    by_contra hk
-    apply noShape h6 h24 hk 0 (by norm_num)
-    have he := lamOf_of_not_mem mode h6 h24 hk
-    unfold smrRule at hA; rw [he] at hA
-    exact hA
-  · intro hk
-    rw [rule_eq_table mode k hk]
-    exact rsAdmissible_table mode hk
-
-theorem admissibleN_factor1 : RS.admissibleN (smrRule .factor1) RS.smrExps := admissibleN_rule .factor1
-theorem admissibleN_columnUnion : RS.admissibleN (smrRule .columnUnion) RS.smrExps :=
-  admissibleN_rule .columnUnion
-
-/-- the REVIEW D4 sweep form (fixed `λ_q`): `RS.admissibleN (smrAt λ) smrExps` for `λ_q ∈ [101, 104]` -/
-theorem admissibleN_smrAt {lam : ℕ} (h1 : 101 ≤ lam) (h2 : lam ≤ 104) :
-    RS.admissibleN (smrAt lam) RS.smrExps := by
-  intro k h6 h24
-  obtain ⟨i, rfl⟩ : ∃ i, lam = 101 + i := ⟨lam - 101, by omega⟩
-  rw [(grid k h6 h24 i (by omega)).2, mem_smrExps]
-  simp only [expectedAdm, Bool.or_eq_true, beq_iff_eq, Bool.and_eq_true, decide_eq_true_eq]
-  omega
-
-theorem admissibleN_smrAt101 : RS.admissibleN (smrAt 101) RS.smrExps :=
-  admissibleN_smrAt (by norm_num) (by norm_num)
-
 /-- for `λ_q ∈ [105, 129]` the fixed-`λ` set shrinks to `{2^16, 2^20, 2^24}` (2^19, 2^23 drop out:
 `κ > B = 128` at the last level), so `smrExps` is NOT the fixed-`λ` set there -/
 theorem admissibleN_smrAt_high {lam : ℕ} (h1 : 105 ≤ lam) (h2 : lam ≤ 129) :
@@ -523,13 +479,6 @@ theorem v04shape_table (mode : G4Mode) :
 
 /-- **THE V04 CARD**, both G-4 modes -/
 theorem v04profile (mode : G4Mode) : RS.V04profile mode {} (table mode) := v04shape_table mode
-
-/-- **`RS.V04profile .factor1 {} smrProfile`** (factor-1 table, reading (A)) -/
-theorem v04profile_factor1 : RS.V04profile .factor1 {} Profiles.smrProfile := v04profile .factor1
-
-/-- **`RS.V04profile .columnUnion {} smrProfileFb`** (fallback table, 2^24 → `smr24fb`, reading (A)) -/
-theorem v04profile_columnUnion : RS.V04profile .columnUnion {} Profiles.smrProfileFb :=
-  v04profile .columnUnion
 
 /-- the same card for the rule's own output (`prof k := smrRule mode 64 (2^k − 64)`) -/
 theorem v04profile_rule (mode : G4Mode) :
@@ -675,12 +624,6 @@ end Premises
 
 section Costs
 open G06R2.Profiles
-
-/-- total proof cells (oracle + explicit) `Σ_{r=1}^{k} len r` as a list sum over the schedule -/
-theorem sum_len_eq (p q : ℕ) (sh : Shape) :
-    ∑ j : Fin (roundsOf p q sh), len p q sh (j.val + 1) =
-      ((schedule (ell p q) sh).map RoundKind.cells).sum :=
-  V01.sum_getD_eq RoundKind.cells .barrier (schedule (ell p q) sh)
 
 /-- the exact knowledge-error ledger `Σκ · 2^100` over GF(2^128) (V03 closed form = Σ of the
 declared per-round ledger, `V03.sum_declared_eq`) -/

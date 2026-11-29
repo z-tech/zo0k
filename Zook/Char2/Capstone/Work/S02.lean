@@ -68,30 +68,6 @@ namespace Zook.Char2.Capstone.S02
 section Leaf
 variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q : ℕ}
 
-/-- **τ row** (`LeafCert .commitW1`): R09 (R01 `satIff` + R02 Schwartz–Zippel) at `ℓ/|F|`. -/
-theorem leafCert_commitW1 (P : Params F p q) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
-    (b : CodeFam F) (x : Fin p → F) (cells ℓ' : ℕ) {κr : ℚ}
-    (hκ : (ell p q : ℚ) / Fintype.card F ≤ κr) :
-    LeafCert P cs b x (.commitW1 cells ℓ') κr := by
-  intro V hns
-  exact (R09.prob_C1leaf_le_of_not_sat cs x _ hns).trans hκ
-
-/-- **ε row** (`LeafCert .maskSum`): R06.1 at `1/|F|`. -/
-theorem leafCert_maskSum (P : Params F p q) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
-    (b : CodeFam F) (x : Fin p → F) {κr : ℚ} (hκ : 1 / (Fintype.card F : ℚ) ≤ κr) :
-    LeafCert P cs b x .maskSum κr := by
-  intro h1 τ α az bz cz M μt hres
-  exact (Zook.Char2.Capstone.R06.eps_holds (ell p q) h1 τ α az bz cz M μt hres).trans hκ
-
-/-- **α_j row** (`LeafCert (.front j)`, `j ≥ 1`): R06.2 at `3/|F|`. -/
-theorem leafCert_front (P : Params F p q) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
-    (b : CodeFam F) (x : Fin p → F) (j : ℕ) (hj : 1 ≤ j) {κr : ℚ}
-    (hκ : 3 / (Fintype.card F : ℚ) ≤ κr) :
-    LeafCert P cs b x (.front j) κr := by
-  obtain ⟨i, rfl⟩ : ∃ i, j = i + 1 := ⟨j - 1, by omega⟩
-  intro h ε τ az bz cz M α run msg hne
-  exact (Zook.Char2.Capstone.R06.alpha_holds (ell p q) ⟨i + 1 - 1, h⟩ ε τ az bz cz M α run msg hne).trans hκ
-
 end Leaf
 
 /-! ## 2. Round indices of the S02 family and the frozen target -/
@@ -114,64 +90,6 @@ theorem s02_rounds (ℓ : ℕ) (sh : Shape) (r : ℕ) (h1 : 1 ≤ r) (h2 : r ≤
   · refine Or.inr (Or.inr ⟨j, hj1, hj2, rfl, ?_⟩)
     rw [show j + 2 = 2 + j by omega]
     exact I02.roundKind_front ℓ sh hj1 hj2
-
-/-- **S02 from row values**: every ledger `κ` whose S02 rows dominate the PROVED values
-(`ℓ/|F|` at round 1, `1/|F|` at round 2, `3/|F|` at rounds `j+2`) satisfies the frozen target.
-The three row hypotheses are numeric; for the declared ledger they hold by definition
-(`target`, producer V02a / `V02.decl`). -/
-theorem target_of_rows (P : Params F p q) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
-    (b : CodeFam F) (κ : Ledger F p)
-    (hτ : ∀ x, (ell p q : ℚ) / Fintype.card F ≤ κ 1 x)
-    (hε : ∀ x, 1 / (Fintype.card F : ℚ) ≤ κ 2 x)
-    (hα : ∀ x j, 1 ≤ j → j ≤ ell p q → 3 / (Fintype.card F : ℚ) ≤ κ (j + 2) x) :
-    G06R2.S02.Target P cs b κ := by
-  intro x r h1 h2
-  rcases s02_rounds (ell p q) P.shape r h1 h2 with ⟨rfl, hk⟩ | ⟨rfl, hk⟩ | ⟨j, hj1, hj2, rfl, hk⟩
-  · rw [hk]; exact leafCert_commitW1 P cs b x _ _ (hτ x)
-  · rw [hk]; exact leafCert_maskSum P cs b x (hε x)
-  · rw [hk]; exact leafCert_front P cs b x j hj1 (hα x j hj1 hj2)
-
-/-- the declared ledger's S02 rows (V02a / frozen `declaredLedger`) -/
-theorem declared_row_tau (sh : Shape) (ca : CACounts) (ca2 : ℕ) (x : Fin p → F) :
-    declaredLedger ca ca2 q sh 1 x = (ell p q : ℚ) / Fintype.card F := by
-  simp only [declaredLedger, roundKind_one, kappaProfile]
-
-theorem declared_row_eps (sh : Shape) (ca : CACounts) (ca2 : ℕ) (x : Fin p → F) :
-    declaredLedger ca ca2 q sh 2 x = 1 / (Fintype.card F : ℚ) := by
-  simp only [declaredLedger, I02.roundKind_two, kappaProfile]
-
-theorem declared_row_alpha (sh : Shape) (ca : CACounts) (ca2 : ℕ) (x : Fin p → F) (j : ℕ)
-    (hj1 : 1 ≤ j) (hj2 : j ≤ ell p q) :
-    declaredLedger ca ca2 q sh (j + 2) x = 3 / (Fintype.card F : ℚ) := by
-  simp only [declaredLedger, show j + 2 = 2 + j by omega, I02.roundKind_front _ sh hj1 hj2,
-    kappaProfile]
-
-/-- **FROZEN `G06R2.S02.Target` at the declared ledger** (the slot `κ` substituted by its producer
-V02a: `declaredLedger ca ca2 q P.shape`), for every admissible `P`, constraint system `cs`, code
-family `b` and CA counts. -/
-theorem target (P : Params F p q) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
-    (b : CodeFam F) (ca : CACounts) (ca2 : ℕ) :
-    G06R2.S02.Target P cs b (declaredLedger ca ca2 q P.shape) :=
-  target_of_rows P cs b _ (fun x => (declared_row_tau P.shape ca ca2 x).ge)
-    (fun x => (declared_row_eps P.shape ca ca2 x).ge)
-    (fun x j hj1 hj2 => (declared_row_alpha P.shape ca ca2 x j hj1 hj2).ge)
-
-/-- the frozen target for any ledger satisfying the frozen declaration `V02.decl` (producer V02a) -/
-theorem target_of_decl (P : Params F p q) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
-    (b : CodeFam F) (ca : CACounts) (ca2 : ℕ) (κ : Ledger F p) (hdecl : V02.decl P ca ca2 κ) :
-    G06R2.S02.Target P cs b κ := by
-  rw [hdecl]; exact target P cs b ca ca2
-
-/-- the frozen target at the PROVED (case-split) column: the S02 part of `V02.just` -/
-theorem target_caseSplit (P : Params F p q) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
-    (b : CodeFam F) (ca : CACounts) (ca2 : ℕ) :
-    G06R2.S02.Target P cs b
-      (fun r _ => kappaCaseSplit ca ca2 P.shape (ell p q) (Fintype.card F) (roundKind (ell p q) P.shape r)) :=
-  target_of_rows P cs b _
-    (fun _ => by simp only [roundKind_one, kappaCaseSplit, le_refl])
-    (fun _ => by simp only [I02.roundKind_two, kappaCaseSplit, le_refl])
-    (fun _ j hj1 hj2 => by
-      simp only [show j + 2 = 2 + j by omega, I02.roundKind_front _ _ hj1 hj2, kappaCaseSplit, le_refl])
 
 end Rounds
 
@@ -551,32 +469,6 @@ theorem roundSteps (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (b 
   | 0, _ => roundStep_eps cs b verifier κ hε
   | i + 1, h => roundStep_alpha cs b verifier κ i (by omega) fun x => hα x (i + 1) (by omega) h
 
-/-- `round1` at the declared ledger (V02a) -/
-theorem round1_declared (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (b : CodeFam F)
-    (decCol : ColDecoder F sh.level0.n sh.level0.K)
-    (hDC : C07.DC b sh.level0.n sh.level0.K sh.level0.rad decCol) (hU : (levelCode b sh.level0).U)
-    (verifier : QueryFn F p q sh) (ca : CACounts) (ca2 : ℕ) :
-    I06.Round1 cs b decCol (R00.chain cs b verifier) (declaredLedger ca ca2 q sh) :=
-  round1 cs b decCol hDC hU verifier _ fun x => (declared_row_tau sh ca ca2 x).ge
-
-/-- `roundSteps` at the declared ledger (V02a) -/
-theorem roundSteps_declared (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (b : CodeFam F)
-    (verifier : QueryFn F p q sh) (ca : CACounts) (ca2 : ℕ) :
-    ∀ n, n ≤ ell p q → I06.RoundStep (R00.chain cs b verifier) (declaredLedger ca ca2 q sh) n :=
-  roundSteps cs b verifier _ (fun x => (declared_row_eps sh ca ca2 x).ge)
-    fun x j hj1 hj2 => (declared_row_alpha sh ca ca2 x j hj1 hj2).ge
-
-/-- **the S02 part of I06** for R00's claim family at the declared ledger: round 1 (τ) and every
-local step of rounds `2 .. ℓ+2` (ε, α_1 … α_ℓ). Premises: `hDC` (C07) and level-0 `hU` (C02), used
-ONLY to identify `D_B` with the analysis decoding in round 1. -/
-theorem chain_s02 (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (b : CodeFam F)
-    (decCol : ColDecoder F sh.level0.n sh.level0.K)
-    (hDC : C07.DC b sh.level0.n sh.level0.K sh.level0.rad decCol) (hU : (levelCode b sh.level0).U)
-    (verifier : QueryFn F p q sh) (ca : CACounts) (ca2 : ℕ) :
-    I06.Round1 cs b decCol (R00.chain cs b verifier) (declaredLedger ca ca2 q sh) ∧
-      ∀ n, n ≤ ell p q → I06.RoundStep (R00.chain cs b verifier) (declaredLedger ca ca2 q sh) n :=
-  ⟨round1_declared cs b decCol hDC hU verifier ca ca2, roundSteps_declared cs b verifier ca ca2⟩
-
 end ChainSteps
 
 /-! ## 6. I01 lift: the fixed-prefix step bounds give the conditional (RBR) form -/
@@ -615,25 +507,6 @@ and the role of the ledger slot -/
 
 section Indexed
 variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q : ℕ}
-
-/-- round 1 (`τ`): `LeafCert` at the declared row `ℓ/|F|` -/
-theorem cert_tau (P : Params F p q) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
-    (b : CodeFam F) (ca : CACounts) (ca2 : ℕ) (x : Fin p → F) :
-    LeafCert P cs b x (roundKind (ell p q) P.shape 1) (declaredLedger ca ca2 q P.shape 1 x) :=
-  target P cs b ca ca2 x 1 le_rfl (by omega)
-
-/-- round 2 (`ε`): `LeafCert` at the declared row `1/|F|` -/
-theorem cert_eps (P : Params F p q) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
-    (b : CodeFam F) (ca : CACounts) (ca2 : ℕ) (x : Fin p → F) :
-    LeafCert P cs b x (roundKind (ell p q) P.shape 2) (declaredLedger ca ca2 q P.shape 2 x) :=
-  target P cs b ca ca2 x 2 (by omega) (by omega)
-
-/-- round `j + 2` (`α_j`, `1 ≤ j ≤ ℓ`): `LeafCert` at the declared row `3/|F|` -/
-theorem cert_alpha (P : Params F p q) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
-    (b : CodeFam F) (ca : CACounts) (ca2 : ℕ) (x : Fin p → F) (j : ℕ) (hj1 : 1 ≤ j)
-    (hj2 : j ≤ ell p q) :
-    LeafCert P cs b x (roundKind (ell p q) P.shape (j + 2)) (declaredLedger ca ca2 q P.shape (j + 2) x) :=
-  target P cs b ca ca2 x (j + 2) (by omega) (by omega)
 
 /-- **The ledger slot is load-bearing.** With `ℓ ≥ 1` the zero ledger FAILS the frozen target at
 round 2: R06's ε bound is attained (probability exactly `1/|F| > 0`, `prob_eps_eq`). So the frozen

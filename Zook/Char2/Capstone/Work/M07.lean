@@ -116,18 +116,6 @@ end Generic
 section HistoryCongr
 variable {F : Type} {p q : ℕ} {sh : Shape}
 
-/-- M02's full observable history depends on the proof strings only through the read-list cells
-(`AgreeOn (readList ρ)`). -/
-theorem history_congr (ρ : Chals F p q sh) {pf pf' : Proofs F p q sh}
-    (h : AgreeOn (M02.readList ρ) pf pf') : M02.history ρ pf = M02.history ρ pf' := by
-  unfold M02.history
-  congr 1
-  funext j
-  unfold M02.roundEntries
-  congr 1
-  refine List.map_congr_left fun pos hpos => ?_
-  rw [h j pos ((Finset.mem_sort _).1 hpos)]
-
 end HistoryCongr
 
 /-! ## 3. Exact projection identities (real history ↦ `view`, simulated history ↦ `simOf`) -/
@@ -136,36 +124,6 @@ section Projection
 variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q : ℕ} {sh : Shape}
   (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (b : CodeFam F)
 
-omit [CharP F 2] in
-/-- **Real projection** (every witness, coin and challenge; no premise). The contract's
-`View(P, V, x, w)` is `projectView` of the real full history: same statement, same challenges, and
-the answer table rebuilt by the verifier's own read program from the history. -/
-theorem real_projection (x : Fin p → F) (w : Fin q → F) (c : Coins F p q sh) (ρ : Chals F p q sh) :
-    (mkIOP (P00.prover b cs) (P01.verifier b cs)).view x w c ρ =
-      M02.projectView (P01.verifier b cs) x ρ
-        (M02.answersOfHistory
-          (M02.history ρ ((mkIOP (P00.prover b cs) (P01.verifier b cs)).honest x w c ρ))) :=
-  M02.view_eq_projectView _ _ (P01.reads_holds b cs) x w c ρ
-
-/-- **Simulated projection** (every statement and coin value; no premise). The simulator's output is
-`projectView` of the simulated full history, the history of the virtual proof `Ψ(canon ρ y)`. -/
-theorem sim_projection (x : Fin p → F) (ρ : Chals F p q sh) (y : SimCoins F (ell p q) sh) :
-    M03.simOf (P01.verifier b cs) (M02.psi b cs) M02.canon x (ρ, y) =
-      M02.projectView (P01.verifier b cs) x ρ
-        (M02.answersOfHistory (M02.history ρ (M02.psi b cs x ρ (M02.canon ρ y)))) :=
-  M02.simOf_eq_projectView _ (P01.reads_holds b cs) _ x ρ y
-
-/-- the real history is the history of the virtual proof built from the real canonical core vector
-(P04 (★): the honest transcript agrees with `Ψ(obs)` on every read cell). Premises `Adm`, `Sat`. -/
-theorem honest_history_eq (hadm : Adm p q sh) (x : Fin p → F) (w : Fin q → F) (c : Coins F p q sh)
-    (ρ : Chals F p q sh) (hsat : cs.Sat x w) :
-    M02.history ρ ((mkIOP (P00.prover b cs) (P01.verifier b cs)).honest x w c ρ) =
-      M02.history ρ (M02.psi b cs x ρ (M02.canon ρ (M02.obsOf (P00.prover b cs) x w c ρ))) := by
-  have hc : M02.canon ρ (M02.obsOf (P00.prover b cs) x w c ρ) = M02.obsOf (P00.prover b cs) x w c ρ :=
-    M02.canon_coreOf ρ _
-  rw [hc]
-  exact history_congr ρ (P04.honest_agreeOn_psi cs b hadm x w c ρ hsat)
-
 end Projection
 
 /-! ## 4. Exact joint laws: full history, full `Query.run` output, whole `View` -/
@@ -173,84 +131,6 @@ end Projection
 section Laws
 variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q : ℕ} {sh : Shape}
   (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (b : CodeFam F)
-
-/-- **Joint law of the FULL observable history** (every read cell of every round and every
-challenge, jointly with `ρ`). Under `Adm` and `PADHyps`, for every satisfying `(x, w)` and every
-test, the real law over `Coins × Chals` EQUALS the simulated law over `Chals × SimCoins`. -/
-theorem history_law (hadm : Adm p q sh) (hPAD : PADHyps b sh) (x : Fin p → F) (w : Fin q → F)
-    (hsat : cs.Sat x w) (test : Chals F p q sh → List (M02.Entry F p q sh) → Bool) :
-    prob (fun cρ : Coins F p q sh × Chals F p q sh =>
-        test cρ.2 (M02.history cρ.2
-          ((mkIOP (P00.prover b cs) (P01.verifier b cs)).honest x w cρ.1 cρ.2))) =
-      prob (fun ρy : Chals F p q sh × SimCoins F (ell p q) sh =>
-        test ρy.1 (M02.history ρy.1 (M02.psi b cs x ρy.1 (M02.canon ρy.1 ρy.2)))) := by
-  have hL : (fun cρ : Coins F p q sh × Chals F p q sh =>
-        test cρ.2 (M02.history cρ.2
-          ((mkIOP (P00.prover b cs) (P01.verifier b cs)).honest x w cρ.1 cρ.2))) =
-      fun cρ : Coins F p q sh × Chals F p q sh =>
-        test cρ.2 (M02.history cρ.2 (M02.psi b cs x cρ.2
-          (M02.canon cρ.2 (M02.obsOf (P00.prover b cs) x w cρ.1 cρ.2)))) := by
-    funext cρ
-    rw [honest_history_eq cs b hadm x w cρ.1 cρ.2 hsat]
-  rw [hL]
-  exact Generic.prob_joint_of_fiber
-    (fun ρ c => M02.canon ρ (M02.obsOf (P00.prover b cs) x w c ρ)) (fun ρ y => M02.canon ρ y)
-    (fun ρ ev => M05.unif_holds b cs hadm hPAD x w ρ ev)
-    (fun ρ z => test ρ (M02.history ρ (M02.psi b cs x ρ z)))
-
-/-- **Joint law of the complete `Query.run` output** (decision bit AND answer table, jointly with
-`ρ`): real and simulated runs have the same law. -/
-theorem run_law (hadm : Adm p q sh) (hPAD : PADHyps b sh) (x : Fin p → F) (w : Fin q → F)
-    (hsat : cs.Sat x w)
-    (test : Chals F p q sh → Bool × QueryAnswers (fun _ => F) (len p q sh) (roundsOf p q sh) → Bool) :
-    prob (fun cρ : Coins F p q sh × Chals F p q sh =>
-        test cρ.2 ((P01.verifier b cs x cρ.2).run
-          ((mkIOP (P00.prover b cs) (P01.verifier b cs)).honest x w cρ.1 cρ.2))) =
-      prob (fun ρy : Chals F p q sh × SimCoins F (ell p q) sh =>
-        test ρy.1 ((P01.verifier b cs x ρy.1).run (M02.psi b cs x ρy.1 (M02.canon ρy.1 ρy.2)))) := by
-  have hrun : ∀ (ρ : Chals F p q sh) (pf : Proofs F p q sh),
-      (P01.verifier b cs x ρ).run pf =
-        (P01.verifier b cs x ρ).run (M02.fillOf (M02.answersOfHistory (M02.history ρ pf))) :=
-    fun ρ pf => M02.run_history _ (P01.reads_holds b cs) x ρ pf
-  have hL : (fun cρ : Coins F p q sh × Chals F p q sh =>
-        test cρ.2 ((P01.verifier b cs x cρ.2).run
-          ((mkIOP (P00.prover b cs) (P01.verifier b cs)).honest x w cρ.1 cρ.2))) =
-      fun cρ : Coins F p q sh × Chals F p q sh =>
-        test cρ.2 ((P01.verifier b cs x cρ.2).run (M02.fillOf (M02.answersOfHistory
-          (M02.history cρ.2 ((mkIOP (P00.prover b cs) (P01.verifier b cs)).honest x w cρ.1 cρ.2))))) :=
-    funext fun cρ => congrArg (test cρ.2) (hrun cρ.2 _)
-  have hR : (fun ρy : Chals F p q sh × SimCoins F (ell p q) sh =>
-        test ρy.1 ((P01.verifier b cs x ρy.1).run (M02.psi b cs x ρy.1 (M02.canon ρy.1 ρy.2)))) =
-      fun ρy : Chals F p q sh × SimCoins F (ell p q) sh =>
-        test ρy.1 ((P01.verifier b cs x ρy.1).run (M02.fillOf (M02.answersOfHistory
-          (M02.history ρy.1 (M02.psi b cs x ρy.1 (M02.canon ρy.1 ρy.2)))))) :=
-    funext fun ρy => congrArg (test ρy.1) (hrun ρy.1 _)
-  rw [hL, hR]
-  exact history_law cs b hadm hPAD x w hsat
-    (fun ρ H => test ρ ((P01.verifier b cs x ρ).run (M02.fillOf (M02.answersOfHistory H))))
-
-/-- **Tests of `View` pull back along the history projection**: the frozen equality, derived
-from the full-history law through `real_projection` / `sim_projection`. -/
-theorem view_law_of_history (hadm : Adm p q sh) (hPAD : PADHyps b sh) (x : Fin p → F)
-    (w : Fin q → F) (hsat : cs.Sat x w)
-    (test : View (Fin p → F) (fun _ => F) (len p q sh) (Rand F p q sh) (roundsOf p q sh) → Bool) :
-    prob (fun cρ : Coins F p q sh × Chals F p q sh =>
-        test ((mkIOP (P00.prover b cs) (P01.verifier b cs)).view x w cρ.1 cρ.2)) =
-      prob (fun ρy : Chals F p q sh × SimCoins F (ell p q) sh =>
-        test (M03.simOf (P01.verifier b cs) (M02.psi b cs) M02.canon x ρy)) := by
-  have hR : ∀ cρ : Coins F p q sh × Chals F p q sh,
-      (mkIOP (P00.prover b cs) (P01.verifier b cs)).view x w cρ.1 cρ.2 =
-        M02.projectView (P01.verifier b cs) x cρ.2 (M02.answersOfHistory (M02.history cρ.2
-          ((mkIOP (P00.prover b cs) (P01.verifier b cs)).honest x w cρ.1 cρ.2))) :=
-    fun cρ => real_projection cs b x w cρ.1 cρ.2
-  have hS : ∀ ρy : Chals F p q sh × SimCoins F (ell p q) sh,
-      M03.simOf (P01.verifier b cs) (M02.psi b cs) M02.canon x ρy =
-        M02.projectView (P01.verifier b cs) x ρy.1
-          (M02.answersOfHistory (M02.history ρy.1 (M02.psi b cs x ρy.1 (M02.canon ρy.1 ρy.2)))) :=
-    fun ρy => sim_projection cs b x ρy.1 ρy.2
-  simp only [hR, hS]
-  exact history_law cs b hadm hPAD x w hsat
-    (fun ρ H => test (M02.projectView (P01.verifier b cs) x ρ (M02.answersOfHistory H)))
 
 end Laws
 
@@ -286,47 +166,6 @@ theorem target_params (P : Params F p q) (idx : SparseIndex F p q) :
     G06R2.M07.Target (sh := P.shape) idx.denote P.code (P00.prover P.code idx.denote)
       (P01.verifier P.code idx.denote) (M02.psi P.code idx.denote) M02.canon :=
   target idx.denote P.code
-
-/-- **`Adm` discharged by `P.adm`**: the only premises left are `PADHyps` (producer C08 / RS) and
-`Sat` (the HVZK quantifier) -/
-theorem law_params (P : Params F p q) (idx : SparseIndex F p q) (hPAD : PADHyps P.code P.shape)
-    (x : Fin p → F) (w : Fin q → F) (hsat : idx.denote.Sat x w)
-    (test : View (Fin p → F) (fun _ => F) (len p q P.shape) (Rand F p q P.shape)
-      (roundsOf p q P.shape) → Bool) :
-    prob (fun cρ : Coins F p q P.shape × Chals F p q P.shape =>
-        test ((mkIOP (P00.prover P.code idx.denote) (P01.verifier P.code idx.denote)).view
-          x w cρ.1 cρ.2)) =
-      prob (fun ρy : Chals F p q P.shape × SimCoins F (ell p q) P.shape =>
-        test (M03.simOf (P01.verifier P.code idx.denote) (M02.psi P.code idx.denote) M02.canon
-          x ρy)) :=
-  target_params P idx P.adm hPAD x w hsat test
-
-/-- **RS bundles, premise-free** (`Adm` from `P.adm`, `PADHyps` from C08 `rsParams_padHyps`): the
-frozen target at the RS code `rsFam P.field.β = P.toParams.code` with both premises discharged -/
-theorem law_rs (P : RSParams F p q) (idx : SparseIndex F p q) (x : Fin p → F) (w : Fin q → F)
-    (hsat : idx.denote.Sat x w)
-    (test : View (Fin p → F) (fun _ => F) (len p q P.shape) (Rand F p q P.shape)
-      (roundsOf p q P.shape) → Bool) :
-    prob (fun cρ : Coins F p q P.shape × Chals F p q P.shape =>
-        test ((mkIOP (P00.prover (rsFam P.field.β) idx.denote)
-          (P01.verifier (rsFam P.field.β) idx.denote)).view x w cρ.1 cρ.2)) =
-      prob (fun ρy : Chals F p q P.shape × SimCoins F (ell p q) P.shape =>
-        test (M03.simOf (P01.verifier (rsFam P.field.β) idx.denote)
-          (M02.psi (rsFam P.field.β) idx.denote) M02.canon x ρy)) :=
-  target (sh := P.shape) idx.denote (rsFam P.field.β) P.adm (C08.rsParams_padHyps P) x w hsat test
-
-/-- the RS instance through `RSParams.toParams` (the `Params` the H00/M08 layer receives) -/
-theorem law_rs_toParams (P : RSParams F p q) (idx : SparseIndex F p q) (x : Fin p → F)
-    (w : Fin q → F) (hsat : idx.denote.Sat x w)
-    (test : View (Fin p → F) (fun _ => F) (len p q P.toParams.shape) (Rand F p q P.toParams.shape)
-      (roundsOf p q P.toParams.shape) → Bool) :
-    prob (fun cρ : Coins F p q P.toParams.shape × Chals F p q P.toParams.shape =>
-        test ((mkIOP (P00.prover P.toParams.code idx.denote)
-          (P01.verifier P.toParams.code idx.denote)).view x w cρ.1 cρ.2)) =
-      prob (fun ρy : Chals F p q P.toParams.shape × SimCoins F (ell p q) P.toParams.shape =>
-        test (M03.simOf (P01.verifier P.toParams.code idx.denote)
-          (M02.psi P.toParams.code idx.denote) M02.canon x ρy)) :=
-  law_params P.toParams idx (C08.rsParams_padHyps P) x w hsat test
 
 end Target
 

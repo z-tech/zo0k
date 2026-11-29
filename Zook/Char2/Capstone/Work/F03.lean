@@ -39,11 +39,6 @@ open Matrix Zook.Char2.Capstone.R1CSBridge
 
 section Residual
 
-/-- Residual vector of the square relation: `(A z)ᵢ (B z)ᵢ - (C z)ᵢ` with `z = Sum.elim v w`. -/
-def sqResidual {F : Type} [CommRing F] {n0 ℓ : Type} [Fintype n0] [Fintype ℓ]
-    (cs : Zook.R1CS F n0 ℓ) (v : n0 → F) (w : ℓ → F) : n0 ⊕ ℓ → F :=
-  fun i => (cs.A *ᵥ Sum.elim v w) i * (cs.B *ᵥ Sum.elim v w) i - (cs.C *ᵥ Sum.elim v w) i
-
 /-- Residual vector of ArkLib's rectangular relation. -/
 def arkResidual {R : Type} [CommRing R] (sz : R1CS.Size) (stmt : R1CS.Statement R sz)
     (M : ∀ idx, R1CS.OracleStatement R sz idx) (wit : R1CS.Witness R sz) : Fin sz.m → R :=
@@ -198,64 +193,6 @@ theorem padMatrices_col_eq_zero (hx : p ≤ sz.n_x) (hw : q ≤ sz.n_w)
   · simp only [padMatrices, R1CS.embedMatrices, R1CS.embedMatrix, hi, ↓reduceDIte]
     rfl
 
-/-- Vector law: for EVERY enlarged witness, the padded product is the original product
-(at the unpadded witness), reindexed and zero-padded. -/
-theorem padMatrices_mulVec (hx : p ≤ sz.n_x) (hw : q ≤ sz.n_w)
-    (cs : Zook.R1CS F (Fin p) (Fin q)) (idx : R1CS.MatrixIdx) (v : Fin p → F)
-    (wit : R1CS.Witness F sz) :
-    padMatrices sz cs idx *ᵥ R1CS.𝕫 (padStatement p q sz v) wit =
-      Fin.rightpad sz.m 0
-        ((selectMatrix cs idx *ᵥ Sum.elim v (unpadWitness p q sz hw wit)) ∘
-          finSumFinEquiv.symm) := by
-  simp only [padMatrices, padStatement, R1CS.embedMatrices,
-    R1CS.embedMatrix_mulVec F (squareSize p q) sz (squareSize_n_x_le hx) hw]
-  rw [← toArkMatrices_mulVec]
-  rfl
-
-theorem padMatrices_mulVec_rowIndex (hm : p + q ≤ sz.m) (hx : p ≤ sz.n_x) (hw : q ≤ sz.n_w)
-    (cs : Zook.R1CS F (Fin p) (Fin q)) (idx : R1CS.MatrixIdx) (v : Fin p → F)
-    (wit : R1CS.Witness F sz) (s : Fin p ⊕ Fin q) :
-    (padMatrices sz cs idx *ᵥ R1CS.𝕫 (padStatement p q sz v) wit) (rowIndex sz hm s) =
-      (selectMatrix cs idx *ᵥ Sum.elim v (unpadWitness p q sz hw wit)) s := by
-  rw [padMatrices_mulVec hx hw,
-    Fin.rightpad_apply_lt _ _ _ (rowIndex sz hm s) (finSumFinEquiv s).isLt]
-  simp only [Function.comp_apply]
-  congr 1
-  exact finSumFinEquiv.symm_apply_eq.2 (Fin.ext rfl)
-
-/-- Padded products depend on the enlarged witness only through its unpadded part. -/
-theorem padMatrices_mulVec_congr (hx : p ≤ sz.n_x) (hw : q ≤ sz.n_w)
-    (cs : Zook.R1CS F (Fin p) (Fin q)) (idx : R1CS.MatrixIdx) (v : Fin p → F)
-    (wit wit' : R1CS.Witness F sz)
-    (h : unpadWitness p q sz hw wit = unpadWitness p q sz hw wit') :
-    padMatrices sz cs idx *ᵥ R1CS.𝕫 (padStatement p q sz v) wit =
-      padMatrices sz cs idx *ᵥ R1CS.𝕫 (padStatement p q sz v) wit' := by
-  rw [padMatrices_mulVec hx hw, padMatrices_mulVec hx hw, h]
-
-/-- Residual law for the padded square instance, for EVERY enlarged witness. -/
-theorem padResidual_eq (hx : p ≤ sz.n_x) (hw : q ≤ sz.n_w)
-    (cs : Zook.R1CS F (Fin p) (Fin q)) (v : Fin p → F) (wit : R1CS.Witness F sz) :
-    arkResidual sz (padStatement p q sz v) (padMatrices sz cs) wit =
-      Fin.rightpad sz.m 0 (sqResidual cs v (unpadWitness p q sz hw wit) ∘ finSumFinEquiv.symm) := by
-  funext i
-  simp only [arkResidual, padMatrices_mulVec hx hw]
-  by_cases hi : i.val < p + q
-  · simp [Fin.rightpad_apply_lt _ _ _ _ hi, sqResidual, selectMatrix]
-  · simp [Fin.rightpad_apply_ge _ _ _ _ (not_lt.1 hi)]
-
-theorem padResidual_rowIndex (hm : p + q ≤ sz.m) (hx : p ≤ sz.n_x) (hw : q ≤ sz.n_w)
-    (cs : Zook.R1CS F (Fin p) (Fin q)) (v : Fin p → F) (wit : R1CS.Witness F sz)
-    (s : Fin p ⊕ Fin q) :
-    arkResidual sz (padStatement p q sz v) (padMatrices sz cs) wit (rowIndex sz hm s) =
-      sqResidual cs v (unpadWitness p q sz hw wit) s := by
-  simp only [arkResidual, padMatrices_mulVec_rowIndex hm hx hw, sqResidual, selectMatrix]
-
-theorem padResidual_of_le (hx : p ≤ sz.n_x) (hw : q ≤ sz.n_w)
-    (cs : Zook.R1CS F (Fin p) (Fin q)) (v : Fin p → F) (wit : R1CS.Witness F sz)
-    (i : Fin sz.m) (hi : p + q ≤ i.val) :
-    arkResidual sz (padStatement p q sz v) (padMatrices sz cs) wit i = 0 := by
-  rw [padResidual_eq hx hw, Fin.rightpad_apply_ge _ _ _ _ hi]
-
 /-- Satisfaction of the original instance by the unpadded witness is exactly vanishing of the whole
 padded residual vector, for every enlarged witness (no honest-padding assumption). -/
 theorem sat_iff_padResidual_eq_zero (hm : p + q ≤ sz.m) (hx : p ≤ sz.n_x) (hw : q ≤ sz.n_w)
@@ -277,19 +214,6 @@ abbrev pow2Params (p q : ℕ) : Spartan.PublicParams :=
 
 /-- Power-of-two ArkLib size: `m = 2^ℓ_m`, `n = 2^ℓ_n`, `n_w = 2^ℓ_w`. -/
 abbrev pow2Size (p q : ℕ) : R1CS.Size := (pow2Params p q).toSizeR1CS
-
-theorem pow2Params_ℓ_w (p q : ℕ) : (pow2Params p q).ℓ_w = Nat.clog 2 (max p q) := by
-  simp [pow2Params, Spartan.PublicParams.forSize, squareSize_n_x]
-
-theorem pow2Params_ℓ_n (p q : ℕ) : (pow2Params p q).ℓ_n = Nat.clog 2 (max p q) + 1 := by
-  simp [pow2Params, Spartan.PublicParams.forSize, squareSize_n_x]
-
-theorem pow2Size_n (p q : ℕ) : (pow2Size p q).n = 2 ^ (pow2Params p q).ℓ_n := rfl
-theorem pow2Size_n_w (p q : ℕ) : (pow2Size p q).n_w = 2 ^ (pow2Params p q).ℓ_w := rfl
-
-theorem pow2Size_n_x (p q : ℕ) : (pow2Size p q).n_x = 2 ^ (pow2Params p q).ℓ_w := by
-  simp only [R1CS.Size.n_x, pow2Size_n, pow2Size_n_w, pow2Params_ℓ_n, pow2Params_ℓ_w, pow_succ]
-  omega
 
 /-- Constraints fit (`p + q ≤ 2^ℓ_m`). -/
 theorem pow2_hm (p q : ℕ) : p + q ≤ (pow2Size p q).m :=
@@ -351,44 +275,14 @@ section Cube
 /-- LSB-first hypercube index (Mathlib `finFunctionFinEquiv`; ArkLib `MLE'` convention). -/
 abbrev cubeIndex {ℓ : ℕ} : (Fin ℓ → Fin 2) ≃ Fin (2 ^ ℓ) := finFunctionFinEquiv
 
-theorem cubeIndex_val {ℓ : ℕ} (b : Fin ℓ → Fin 2) :
-    (cubeIndex b : ℕ) = ∑ i : Fin ℓ, (b i : ℕ) * 2 ^ (i : ℕ) :=
-  finFunctionFinEquiv_apply b
-
 theorem cubeIndex_symm_val {ℓ : ℕ} (j : Fin (2 ^ ℓ)) (i : Fin ℓ) :
     (cubeIndex.symm j i : ℕ) = (j : ℕ) / 2 ^ (i : ℕ) % 2 :=
   finFunctionFinEquiv_symm_apply_val j i
-
-theorem cubeIndex_symm_apply_apply {ℓ : ℕ} (b : Fin ℓ → Fin 2) : cubeIndex.symm (cubeIndex b) = b :=
-  Equiv.symm_apply_apply _ b
-
-theorem cubeIndex_apply_symm_apply {ℓ : ℕ} (j : Fin (2 ^ ℓ)) : cubeIndex (cubeIndex.symm j) = j :=
-  Equiv.apply_symm_apply _ j
 
 /-- Index `0` is the all-zero point. -/
 theorem cubeIndex_symm_zero {ℓ : ℕ} (h : 0 < 2 ^ ℓ) :
     cubeIndex.symm (⟨0, h⟩ : Fin (2 ^ ℓ)) = fun _ => 0 := by
   funext i; apply Fin.ext; rw [cubeIndex_symm_val]; simp
-
-/-- MSB-first hypercube index: coordinate `0` is the most significant bit (z-lean `reverseFin`). -/
-def cubeIndexMSB {ℓ : ℕ} : (Fin ℓ → Fin 2) ≃ Fin (2 ^ ℓ) :=
-  (Equiv.arrowCongr Fin.revPerm (Equiv.refl (Fin 2))).trans finFunctionFinEquiv
-
-theorem cubeIndexMSB_apply {ℓ : ℕ} (b : Fin ℓ → Fin 2) : cubeIndexMSB b = cubeIndex (b ∘ Fin.rev) := by
-  simp [cubeIndexMSB]
-  rfl
-
-theorem cubeIndexMSB_val {ℓ : ℕ} (b : Fin ℓ → Fin 2) :
-    (cubeIndexMSB b : ℕ) = ∑ i : Fin ℓ, (b i : ℕ) * 2 ^ (ℓ - 1 - (i : ℕ)) := by
-  rw [cubeIndexMSB_apply, cubeIndex_val]
-  exact Fintype.sum_equiv Fin.revPerm _ _ (fun i => by simp [Fin.val_rev]; omega)
-
-/-- Matrix-vector product read on the hypercube: a finite-sum reindexing over column points. -/
-theorem mulVec_cubeIndex {R : Type} [NonUnitalNonAssocSemiring R] {a b : ℕ}
-    (M : Matrix (Fin (2 ^ a)) (Fin (2 ^ b)) R) (z : Fin (2 ^ b) → R) (r : Fin a → Fin 2) :
-    (M *ᵥ z) (cubeIndex r) = ∑ c : Fin b → Fin 2, M (cubeIndex r) (cubeIndex c) * z (cubeIndex c) := by
-  simp only [mulVec, dotProduct]
-  exact (Equiv.sum_comp cubeIndex (fun j => M (cubeIndex r) j * z j)).symm
 
 variable {F : Type} [Field F] {p q : ℕ}
 
@@ -396,67 +290,6 @@ variable {F : Type} [Field F] {p q : ℕ}
 def cubeResidual (cs : Zook.R1CS F (Fin p) (Fin q)) (v : Fin p → F)
     (wit : R1CS.Witness F (pow2Size p q)) : (Fin (pow2Params p q).ℓ_m → Fin 2) → F :=
   fun b => arkResidual (pow2Size p q) (pow2Statement v) (pow2Matrices cs) wit (cubeIndex b)
-
-theorem cubeResidual_eq (cs : Zook.R1CS F (Fin p) (Fin q)) (v : Fin p → F)
-    (wit : R1CS.Witness F (pow2Size p q)) (b : Fin (pow2Params p q).ℓ_m → Fin 2) :
-    cubeResidual cs v wit b =
-      (pow2Matrices cs .A *ᵥ R1CS.𝕫 (pow2Statement v) wit) (cubeIndex b) *
-        (pow2Matrices cs .B *ᵥ R1CS.𝕫 (pow2Statement v) wit) (cubeIndex b) -
-      (pow2Matrices cs .C *ᵥ R1CS.𝕫 (pow2Statement v) wit) (cubeIndex b) := rfl
-
-/-- Original constraint `s` lives at hypercube point `cubeIndex.symm (rowIndex s)`. -/
-theorem cubeResidual_rowIndex (cs : Zook.R1CS F (Fin p) (Fin q)) (v : Fin p → F)
-    (wit : R1CS.Witness F (pow2Size p q)) (s : Fin p ⊕ Fin q) :
-    cubeResidual cs v wit (cubeIndex.symm (rowIndex (pow2Size p q) (pow2_hm p q) s)) =
-      sqResidual cs v (pow2Unpad wit) s := by
-  exact (congrArg (arkResidual (pow2Size p q) (pow2Statement v) (pow2Matrices cs) wit)
-    (Equiv.apply_symm_apply cubeIndex _)).trans
-    (padResidual_rowIndex (pow2_hm p q) (pow2_hx p q) (pow2_hw p q) cs v wit s)
-
-/-- Padded hypercube points (index `≥ p + q`) have zero residual for every witness. -/
-theorem cubeResidual_of_le (cs : Zook.R1CS F (Fin p) (Fin q)) (v : Fin p → F)
-    (wit : R1CS.Witness F (pow2Size p q)) (b : Fin (pow2Params p q).ℓ_m → Fin 2)
-    (hb : p + q ≤ (cubeIndex b : ℕ)) : cubeResidual cs v wit b = 0 :=
-  padResidual_of_le (pow2_hx p q) (pow2_hw p q) cs v wit _ hb
-
-theorem cubeResidual_congr (cs : Zook.R1CS F (Fin p) (Fin q)) (v : Fin p → F)
-    (wit wit' : R1CS.Witness F (pow2Size p q)) (h : pow2Unpad wit = pow2Unpad wit') :
-    cubeResidual cs v wit = cubeResidual cs v wit' := by
-  funext b
-  simp only [cubeResidual, arkResidual, pow2Matrices, pow2Statement,
-    padMatrices_mulVec_congr (pow2_hx p q) (pow2_hw p q) cs _ v wit wit' h]
-
-/-- Padded product at a hypercube row point, as a sum over hypercube column points. -/
-theorem pow2_mulVec_cube (cs : Zook.R1CS F (Fin p) (Fin q)) (idx : R1CS.MatrixIdx)
-    (v : Fin p → F) (wit : R1CS.Witness F (pow2Size p q)) (r : Fin (pow2Params p q).ℓ_m → Fin 2) :
-    (pow2Matrices cs idx *ᵥ R1CS.𝕫 (pow2Statement v) wit) (cubeIndex r) =
-      ∑ c : Fin (pow2Params p q).ℓ_n → Fin 2,
-        pow2Matrices cs idx (cubeIndex r) (cubeIndex c) *
-          R1CS.𝕫 (pow2Statement v) wit (cubeIndex c) :=
-  mulVec_cubeIndex (a := (pow2Params p q).ℓ_m) (b := (pow2Params p q).ℓ_n) _ _ r
-
-/-- Original variable `t` sits at hypercube column point `cubeIndex.symm (colIndex t)`, where the
-padded assignment equals the original one, for every padded witness. -/
-theorem pow2_z_cube (v : Fin p → F) (wit : R1CS.Witness F (pow2Size p q)) (t : Fin p ⊕ Fin q) :
-    R1CS.𝕫 (pow2Statement v) wit
-        (cubeIndex ((cubeIndex (ℓ := (pow2Params p q).ℓ_n)).symm
-          (colIndex (pow2Size p q) (pow2_hx p q) (pow2_hw p q) t))) =
-      Sum.elim v (pow2Unpad wit) t :=
-  (congrArg (R1CS.𝕫 (pow2Statement v) wit) (Equiv.apply_symm_apply cubeIndex _)).trans
-    (z_pad_colIndex (pow2_hx p q) (pow2_hw p q) v wit t)
-
-/-- Entry law on hypercube points: original entry at (row of `s`, column of `t`). -/
-theorem pow2Matrices_cube (cs : Zook.R1CS F (Fin p) (Fin q)) (idx : R1CS.MatrixIdx)
-    (s t : Fin p ⊕ Fin q) :
-    pow2Matrices cs idx
-        (cubeIndex ((cubeIndex (ℓ := (pow2Params p q).ℓ_m)).symm
-          (rowIndex (pow2Size p q) (pow2_hm p q) s)))
-        (cubeIndex ((cubeIndex (ℓ := (pow2Params p q).ℓ_n)).symm
-          (colIndex (pow2Size p q) (pow2_hx p q) (pow2_hw p q) t))) =
-      selectMatrix cs idx s t :=
-  (congrArg₂ (pow2Matrices cs idx) (Equiv.apply_symm_apply cubeIndex _)
-    (Equiv.apply_symm_apply cubeIndex _)).trans
-    (padMatrices_rowIndex_colIndex (pow2_hm p q) (pow2_hx p q) (pow2_hw p q) cs idx s t)
 
 /-- **Hypercube residual characterisation**, for every padded witness. -/
 theorem sat_iff_cubeResidual (cs : Zook.R1CS F (Fin p) (Fin q)) (v : Fin p → F)
@@ -469,30 +302,11 @@ theorem sat_iff_cubeResidual (cs : Zook.R1CS F (Fin p) (Fin q)) (v : Fin p → F
     exact (congrArg (arkResidual (pow2Size p q) (pow2Statement v) (pow2Matrices cs) wit)
       (Equiv.apply_symm_apply cubeIndex i)).symm.trans (h (cubeIndex.symm i))
 
-theorem pow2_relation_iff_cube (cs : Zook.R1CS F (Fin p) (Fin q)) (v : Fin p → F)
-    (wit : R1CS.Witness F (pow2Size p q)) :
-    R1CS.relation F (pow2Size p q) (pow2Statement v) (pow2Matrices cs) wit ↔
-      ∀ b, cubeResidual cs v wit b = 0 :=
-  (pow2_relation_iff cs v wit).trans (sat_iff_cubeResidual cs v wit)
-
 open MvPolynomial in
 /-- Multilinear extension of the hypercube residual (ArkLib `MLE`). -/
 noncomputable def residualMLE (cs : Zook.R1CS F (Fin p) (Fin q)) (v : Fin p → F)
     (wit : R1CS.Witness F (pow2Size p q)) : MvPolynomial (Fin (pow2Params p q).ℓ_m) F :=
   MLE (cubeResidual cs v wit)
-
-open MvPolynomial in
-theorem residualMLE_eq_MLE' (cs : Zook.R1CS F (Fin p) (Fin q)) (v : Fin p → F)
-    (wit : R1CS.Witness F (pow2Size p q)) :
-    residualMLE cs v wit =
-      MLE' (n := (pow2Params p q).ℓ_m)
-        (arkResidual (pow2Size p q) (pow2Statement v) (pow2Matrices cs) wit) := rfl
-
-open MvPolynomial in
-theorem residualMLE_eval_cube (cs : Zook.R1CS F (Fin p) (Fin q)) (v : Fin p → F)
-    (wit : R1CS.Witness F (pow2Size p q)) (b : Fin (pow2Params p q).ℓ_m → Fin 2) :
-    eval (fun i => ((b i : ℕ) : F)) (residualMLE cs v wit) = cubeResidual cs v wit b :=
-  MLE_eval_zeroOne b _
 
 open MvPolynomial in
 theorem residualMLE_degreeOf_le (cs : Zook.R1CS F (Fin p) (Fin q)) (v : Fin p → F)
@@ -520,11 +334,6 @@ def withOne [One F] (v : Fin p → F) : Fin (p + 1) → F := Fin.cons 1 v
 @[simp] theorem withOne_zero [One F] (v : Fin p → F) : withOne v 0 = 1 := rfl
 
 @[simp] theorem withOne_succ [One F] (v : Fin p → F) (j : Fin p) : withOne v j.succ = v j := rfl
-
-theorem tail_withOne [One F] (v : Fin p → F) : Fin.tail (withOne v) = v := rfl
-
-theorem withOne_injective [One F] : Function.Injective (withOne (F := F) (p := p)) :=
-  fun v v' h => by rw [← tail_withOne v, h, tail_withOne]
 
 /-- A public input is of the pinned form iff its coordinate `0` equals `1`. -/
 theorem eq_withOne_tail_iff [One F] (u : Fin (p + 1) → F) : u = withOne (Fin.tail u) ↔ u 0 = 1 :=
@@ -675,27 +484,6 @@ end Const
 section Capstone
 
 variable {p q : ℕ}
-
-theorem capstone_pow2_relation_iff (cs : ConstraintSystem p q) (v : Fin p → Field128)
-    (wit : R1CS.Witness Field128 (pow2Size p q)) :
-    R1CS.relation Field128 (pow2Size p q) (pow2Statement v) (pow2Matrices cs) wit ↔
-      cs.Sat v (pow2Unpad wit) :=
-  pow2_relation_iff cs v wit
-
-theorem capstone_sat_iff_cubeResidual (cs : ConstraintSystem p q) (v : Fin p → Field128)
-    (wit : R1CS.Witness Field128 (pow2Size p q)) :
-    cs.Sat v (pow2Unpad wit) ↔ ∀ b, cubeResidual cs v wit b = 0 :=
-  sat_iff_cubeResidual cs v wit
-
-theorem capstone_sat_iff_residualMLE_eq_zero (cs : ConstraintSystem p q) (v : Fin p → Field128)
-    (wit : R1CS.Witness Field128 (pow2Size p q)) :
-    cs.Sat v (pow2Unpad wit) ↔ residualMLE cs v wit = 0 :=
-  sat_iff_residualMLE_eq_zero cs v wit
-
-theorem capstone_sat_withOne_iff (cs : ConstraintSystem (p + 1) q) (v : Fin p → Field128)
-    (w : Fin q → Field128) :
-    cs.Sat (withOne v) w ↔ (AffineR1CS.ofR1CS cs).Sat v w :=
-  sat_withOne_iff cs v w
 
 end Capstone
 

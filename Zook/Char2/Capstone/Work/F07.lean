@@ -38,28 +38,7 @@ open IOPContract Zook.Char2.Capstone.R1CSBridge Zook.Char2.Capstone.R1CSIndex
 
 section TargetBridge
 
-theorem field128_two_lt_card : 2 < Fintype.card Field128 := by
-  rw [field128_fintype_card]; norm_num
-
 variable {p q : ℕ}
-
-theorem completenessFor_eq_generic {cs : ConstraintSystem p q} (m : Candidate cs) :
-    Targets.completenessFor m = Generic.Targets.completenessFor (F := Field128) m := rfl
-
-theorem knowledgeFor_eq_generic {cs : ConstraintSystem p q} (m : Candidate cs) :
-    Targets.knowledgeFor m = Generic.Targets.knowledgeFor (F := Field128) m := rfl
-
-theorem privacyFor_eq_generic {cs : ConstraintSystem p q} (m : Candidate cs) :
-    Targets.privacyFor m = Generic.Targets.privacyFor (F := Field128) m := rfl
-
-theorem queriesFor_eq_generic {cs : ConstraintSystem p q} (m : Candidate cs) :
-    Targets.queriesFor m = Generic.Targets.queriesFor (F := Field128) m := rfl
-
-theorem budgetsFor_eq_generic {cs : ConstraintSystem p q} (m : Candidate cs) :
-    Targets.budgetsFor m = Generic.Targets.budgetsFor (F := Field128) m := rfl
-
-theorem capstoneFor_eq_generic {cs : ConstraintSystem p q} (m : Candidate cs) :
-    Targets.capstoneFor m = Generic.Targets.capstoneFor (F := Field128) m := rfl
 
 end TargetBridge
 
@@ -73,51 +52,6 @@ only; in particular they apply verbatim under `[CharP F 2]`. -/
 section RelationBridges
 
 variable {F : Type} [Field F] {p q : ℕ}
-
-theorem generic_relation_iff (cs : Generic.ConstraintSystem F p q)
-    (x : R1CS.Statement F (squareSize p q)) (wit : R1CS.Witness F (squareSize p q)) :
-    R1CS.relation F (squareSize p q) x (toArkMatrices cs) wit ↔
-      cs.Sat (ofArkStatement x) (ofArkWitness wit) :=
-  relation_iff_sat cs x wit
-
-theorem generic_sat_of_relation (cs : Generic.ConstraintSystem F p q) (v : Fin p → F)
-    (wit : R1CS.Witness F (squareSize p q))
-    (h : R1CS.relation F (squareSize p q) (toArkStatement v) (toArkMatrices cs) wit) :
-    cs.Sat v (ofArkWitness wit) :=
-  sat_of_relation cs v wit h
-
-theorem generic_relation_of_sat (cs : Generic.ConstraintSystem F p q) (v : Fin p → F)
-    (w : Fin q → F) (h : cs.Sat v w) :
-    R1CS.relation F (squareSize p q) (toArkStatement v) (toArkMatrices cs) (toArkWitness w) :=
-  relation_of_sat cs v w h
-
-theorem generic_padded_relation_iff (sz : R1CS.Size) (hm : p + q ≤ sz.m)
-    (hx : p ≤ sz.n_x) (hw : q ≤ sz.n_w) (cs : Generic.ConstraintSystem F p q) (v : Fin p → F)
-    (wit : R1CS.Witness F sz) :
-    R1CS.relation F sz (padStatement p q sz v) (padMatrices sz cs) wit ↔
-      cs.Sat v (unpadWitness p q sz hw wit) :=
-  padded_relation_iff sz hm hx hw cs v wit
-
-theorem generic_pow2_relation_iff (cs : Generic.ConstraintSystem F p q) (v : Fin p → F)
-    (wit : R1CS.Witness F (pow2Size p q)) :
-    R1CS.relation F (pow2Size p q) (pow2Statement v) (pow2Matrices cs) wit ↔
-      cs.Sat v (pow2Unpad wit) :=
-  pow2_relation_iff cs v wit
-
-theorem generic_sat_iff_cubeResidual (cs : Generic.ConstraintSystem F p q) (v : Fin p → F)
-    (wit : R1CS.Witness F (pow2Size p q)) :
-    cs.Sat v (pow2Unpad wit) ↔ ∀ b, cubeResidual cs v wit b = 0 :=
-  sat_iff_cubeResidual cs v wit
-
-theorem generic_sat_iff_residualMLE_eq_zero (cs : Generic.ConstraintSystem F p q)
-    (v : Fin p → F) (wit : R1CS.Witness F (pow2Size p q)) :
-    cs.Sat v (pow2Unpad wit) ↔ residualMLE cs v wit = 0 :=
-  sat_iff_residualMLE_eq_zero cs v wit
-
-theorem generic_sat_withOne_iff (cs : Generic.ConstraintSystem F (p + 1) q) (v : Fin p → F)
-    (w : Fin q → F) :
-    cs.Sat (withOne v) w ↔ (AffineR1CS.ofR1CS cs).Sat v w :=
-  sat_withOne_iff cs v w
 
 /-- Language-level form of the power-of-two bridge: the set of accepted public inputs is the
 same for the target relation and for ArkLib's padded relation (arbitrary padded witnesses). -/
@@ -135,31 +69,6 @@ are definitionally equal propositions (checked by the kernel). -/
 
 section RelationSpecialization
 
-theorem capstone_relation_iff_eq_generic :
-    @R1CSBridge.capstone_relation_iff = @generic_relation_iff Field128 _ := rfl
-
-theorem capstone_sat_of_relation_eq_generic :
-    @R1CSBridge.capstone_sat_of_relation = @generic_sat_of_relation Field128 _ := rfl
-
-theorem capstone_relation_of_sat_eq_generic :
-    @R1CSBridge.capstone_relation_of_sat = @generic_relation_of_sat Field128 _ := rfl
-
-theorem capstone_padded_relation_iff_eq_generic :
-    @R1CSBridge.capstone_padded_relation_iff = @generic_padded_relation_iff Field128 _ := rfl
-
-theorem capstone_pow2_relation_iff_eq_generic :
-    @R1CSIndex.capstone_pow2_relation_iff = @generic_pow2_relation_iff Field128 _ := rfl
-
-theorem capstone_sat_iff_cubeResidual_eq_generic :
-    @R1CSIndex.capstone_sat_iff_cubeResidual = @generic_sat_iff_cubeResidual Field128 _ := rfl
-
-theorem capstone_sat_iff_residualMLE_eq_zero_eq_generic :
-    @R1CSIndex.capstone_sat_iff_residualMLE_eq_zero =
-      @generic_sat_iff_residualMLE_eq_zero Field128 _ := rfl
-
-theorem capstone_sat_withOne_iff_eq_generic :
-    @R1CSIndex.capstone_sat_withOne_iff = @generic_sat_withOne_iff Field128 _ := rfl
-
 end RelationSpecialization
 
 /-! ## 3. F05 lifts: field-size hypothesis made explicit -/
@@ -175,12 +84,6 @@ theorem exists_non_bit_iff_two_lt_card (F : Type) [Field F] [Fintype F] :
     Finset.card_eq_three.2 ⟨0, 1, g, zero_ne_one, h0.symm, h1.symm, rfl⟩
   have := Finset.card_le_univ ({0, 1, g} : Finset F)
   omega
-
-/-- Characteristic two: the field size is a positive power of two (Mathlib `FiniteField.card`). -/
-theorem charTwo_card_eq_two_pow (F : Type) [Field F] [Fintype F] [CharP F 2] :
-    ∃ n : ℕ, 0 < n ∧ Fintype.card F = 2 ^ n := by
-  obtain ⟨n, -, hn⟩ := FiniteField.card F 2
-  exact ⟨n, n.pos, hn⟩
 
 /-- The size hypothesis cannot be dropped in characteristic two: GF(2) has no non-bit. -/
 theorem zmod_two_no_non_bit : ¬ ∃ g : ZMod 2, g ≠ 0 ∧ g ≠ 1 := by decide
@@ -258,19 +161,6 @@ theorem zmod_two_rejects_nonboolean :
   zmod_two_no_non_bit ((accepts_nonboolean_witness_iff (ZMod 2)).1 h)
 
 section ExampleSpecialization
-
-theorem target_accepts_nonboolean_witness_eq_generic :
-    target_accepts_nonboolean_witness =
-      generic_target_accepts_nonboolean_witness Field128 field128_two_lt_card := rfl
-
-theorem target_sat_iff_eq_generic :
-    @target_sat_iff = @exSys_sat_withOne_iff Field128 _ := rfl
-
-theorem target_public_binding_eq_generic :
-    @target_public_binding = @generic_target_public_binding Field128 _ := rfl
-
-theorem target_unpinned_accepts_wrong_eq_generic :
-    @target_unpinned_accepts_wrong = @generic_target_unpinned_accepts_wrong Field128 _ := rfl
 
 end ExampleSpecialization
 
@@ -445,64 +335,10 @@ def squareRel (cs : Generic.ConstraintSystem F p q) :
 
 variable [CharP F 2]
 
-/-- A model for the power-of-two ArkLib relation, read as a generic target Candidate. -/
-noncomputable def candidateOfPow2 (cs : Generic.ConstraintSystem F p q)
-    (m : ProofTargets.Model F (Fin p → F) (R1CS.Witness F (pow2Size p q)) (pow2Rel cs)) :
-    Generic.Candidate F cs :=
-  pullbackModel m cs.Sat id pow2Witness
-
-/-- A model for a padded ArkLib relation, read as a generic target Candidate
-(statement `padStatement`, honest witness `padWitness`). -/
-noncomputable def candidateOfPadded (sz : R1CS.Size) (cs : Generic.ConstraintSystem F p q)
-    (m : ProofTargets.Model F (R1CS.Statement F sz) (R1CS.Witness F sz) (paddedRel sz cs)) :
-    Generic.Candidate F cs :=
-  pullbackModel m cs.Sat (padStatement p q sz) (padWitness p q sz)
-
-/-- A model for the square ArkLib relation, read as a generic target Candidate. -/
-noncomputable def candidateOfSquare (cs : Generic.ConstraintSystem F p q)
-    (m : ProofTargets.Model F (R1CS.Statement F (squareSize p q))
-      (R1CS.Witness F (squareSize p q)) (squareRel cs)) :
-    Generic.Candidate F cs :=
-  pullbackModel m cs.Sat toArkStatement toArkWitness
-
 section Pow2Candidate
 
 variable (cs : Generic.ConstraintSystem F p q)
   (m : ProofTargets.Model F (Fin p → F) (R1CS.Witness F (pow2Size p q)) (pow2Rel cs))
-
-omit [CharP F 2] in
-theorem pow2Rel_enc (v : Fin p → F) (w : Fin q → F) (h : cs.Sat v w) :
-    pow2Rel cs (id v) (pow2Witness w) :=
-  pow2_relation_of_sat cs v w h
-
-omit [CharP F 2] in
-theorem pow2Rel_dec (v : Fin p → F) (wit : R1CS.Witness F (pow2Size p q))
-    (h : pow2Rel cs (id v) wit) : cs.Sat v (pow2Unpad wit) :=
-  (pow2_relation_iff cs v wit).1 h
-
-theorem completenessFor_candidateOfPow2 (h : m.Completeness) :
-    Generic.Targets.completenessFor (candidateOfPow2 cs m) :=
-  completeness_pullbackModel m cs.Sat id pow2Witness (pow2Rel_enc cs) h
-
-theorem knowledgeFor_candidateOfPow2 (h : m.KnowledgeSoundness) :
-    Generic.Targets.knowledgeFor (candidateOfPow2 cs m) :=
-  knowledgeSoundness_pullbackModel m cs.Sat id pow2Witness pow2Unpad (pow2Rel_dec cs) h
-
-theorem privacyFor_candidateOfPow2 (h : m.HonestVerifierZK) :
-    Generic.Targets.privacyFor (candidateOfPow2 cs m) :=
-  honestVerifierZK_pullbackModel m cs.Sat id pow2Witness (pow2Rel_enc cs) h
-
-theorem queriesFor_candidateOfPow2 (h : m.QueryBound) :
-    Generic.Targets.queriesFor (candidateOfPow2 cs m) :=
-  queryBound_pullbackModel m cs.Sat id pow2Witness h
-
-theorem budgetsFor_candidateOfPow2 (h : m.BoundsValid) :
-    Generic.Targets.budgetsFor (candidateOfPow2 cs m) :=
-  boundsValid_pullbackModel m cs.Sat id pow2Witness h
-
-theorem capstoneFor_candidateOfPow2 (h : m.Capstone) :
-    Generic.Targets.capstoneFor (candidateOfPow2 cs m) :=
-  capstone_pullbackModel m cs.Sat id pow2Witness pow2Unpad (pow2Rel_enc cs) (pow2Rel_dec cs) h
 
 end Pow2Candidate
 
@@ -512,49 +348,6 @@ variable (sz : R1CS.Size) (hm : p + q ≤ sz.m) (hx : p ≤ sz.n_x) (hw : q ≤ 
   (cs : Generic.ConstraintSystem F p q)
   (m : ProofTargets.Model F (R1CS.Statement F sz) (R1CS.Witness F sz) (paddedRel sz cs))
 
-omit [CharP F 2] in
-include hm hx hw in
-theorem paddedRel_enc (v : Fin p → F) (w : Fin q → F) (h : cs.Sat v w) :
-    paddedRel sz cs (padStatement p q sz v) (padWitness p q sz w) :=
-  padded_relation_of_sat sz hm hx hw cs v w h
-
-omit [CharP F 2] in
-include hm hx in
-theorem paddedRel_dec (v : Fin p → F) (wit : R1CS.Witness F sz)
-    (h : paddedRel sz cs (padStatement p q sz v) wit) :
-    cs.Sat v (unpadWitness p q sz hw wit) :=
-  padded_sat_of_relation sz hm hx hw cs v wit h
-
-include hm hx hw in
-theorem completenessFor_candidateOfPadded (h : m.Completeness) :
-    Generic.Targets.completenessFor (candidateOfPadded sz cs m) :=
-  completeness_pullbackModel m cs.Sat _ _ (paddedRel_enc sz hm hx hw cs) h
-
-include hm hx hw in
-theorem knowledgeFor_candidateOfPadded (h : m.KnowledgeSoundness) :
-    Generic.Targets.knowledgeFor (candidateOfPadded sz cs m) :=
-  knowledgeSoundness_pullbackModel m cs.Sat _ _ (unpadWitness p q sz hw)
-    (paddedRel_dec sz hm hx hw cs) h
-
-include hm hx hw in
-theorem privacyFor_candidateOfPadded (h : m.HonestVerifierZK) :
-    Generic.Targets.privacyFor (candidateOfPadded sz cs m) :=
-  honestVerifierZK_pullbackModel m cs.Sat _ _ (paddedRel_enc sz hm hx hw cs) h
-
-theorem queriesFor_candidateOfPadded (h : m.QueryBound) :
-    Generic.Targets.queriesFor (candidateOfPadded sz cs m) :=
-  queryBound_pullbackModel m cs.Sat _ _ h
-
-theorem budgetsFor_candidateOfPadded (h : m.BoundsValid) :
-    Generic.Targets.budgetsFor (candidateOfPadded sz cs m) :=
-  boundsValid_pullbackModel m cs.Sat _ _ h
-
-include hm hx hw in
-theorem capstoneFor_candidateOfPadded (h : m.Capstone) :
-    Generic.Targets.capstoneFor (candidateOfPadded sz cs m) :=
-  capstone_pullbackModel m cs.Sat _ _ (unpadWitness p q sz hw) (paddedRel_enc sz hm hx hw cs)
-    (paddedRel_dec sz hm hx hw cs) h
-
 end PaddedCandidate
 
 section SquareCandidate
@@ -562,40 +355,6 @@ section SquareCandidate
 variable (cs : Generic.ConstraintSystem F p q)
   (m : ProofTargets.Model F (R1CS.Statement F (squareSize p q))
     (R1CS.Witness F (squareSize p q)) (squareRel cs))
-
-omit [CharP F 2] in
-theorem squareRel_enc (v : Fin p → F) (w : Fin q → F) (h : cs.Sat v w) :
-    squareRel cs (toArkStatement v) (toArkWitness w) :=
-  relation_of_sat cs v w h
-
-omit [CharP F 2] in
-theorem squareRel_dec (v : Fin p → F) (wit : R1CS.Witness F (squareSize p q))
-    (h : squareRel cs (toArkStatement v) wit) : cs.Sat v (ofArkWitness wit) :=
-  sat_of_relation cs v wit h
-
-theorem completenessFor_candidateOfSquare (h : m.Completeness) :
-    Generic.Targets.completenessFor (candidateOfSquare cs m) :=
-  completeness_pullbackModel m cs.Sat _ _ (squareRel_enc cs) h
-
-theorem knowledgeFor_candidateOfSquare (h : m.KnowledgeSoundness) :
-    Generic.Targets.knowledgeFor (candidateOfSquare cs m) :=
-  knowledgeSoundness_pullbackModel m cs.Sat _ _ ofArkWitness (squareRel_dec cs) h
-
-theorem privacyFor_candidateOfSquare (h : m.HonestVerifierZK) :
-    Generic.Targets.privacyFor (candidateOfSquare cs m) :=
-  honestVerifierZK_pullbackModel m cs.Sat _ _ (squareRel_enc cs) h
-
-theorem queriesFor_candidateOfSquare (h : m.QueryBound) :
-    Generic.Targets.queriesFor (candidateOfSquare cs m) :=
-  queryBound_pullbackModel m cs.Sat _ _ h
-
-theorem budgetsFor_candidateOfSquare (h : m.BoundsValid) :
-    Generic.Targets.budgetsFor (candidateOfSquare cs m) :=
-  boundsValid_pullbackModel m cs.Sat _ _ h
-
-theorem capstoneFor_candidateOfSquare (h : m.Capstone) :
-    Generic.Targets.capstoneFor (candidateOfSquare cs m) :=
-  capstone_pullbackModel m cs.Sat _ _ ofArkWitness (squareRel_enc cs) (squareRel_dec cs) h
 
 end SquareCandidate
 
@@ -628,17 +387,6 @@ end CandidateAdapters
 section CandidateSpecialization
 
 variable {p q : ℕ}
-
-/-- GF128 corollary of `capstoneFor_candidateOfPow2`, at the concrete target names. -/
-theorem capstone_capstoneFor_candidateOfPow2 (cs : ConstraintSystem p q)
-    (m : ProofTargets.Model Field128 (Fin p → Field128) (R1CS.Witness Field128 (pow2Size p q))
-      (pow2Rel cs)) (h : m.Capstone) :
-    Targets.capstoneFor (candidateOfPow2 cs m) :=
-  capstoneFor_candidateOfPow2 cs m h
-
-theorem capstone_capstoneFor_candidateOfPow2_eq_generic :
-    @capstone_capstoneFor_candidateOfPow2 =
-      fun {p q} => @capstoneFor_candidateOfPow2 Field128 _ p q _ := rfl
 
 end CandidateSpecialization
 

@@ -85,9 +85,6 @@ variable {F : Type} [Field F]
 theorem log_pow2 (d : ℕ) : Nat.log 2 ((G06R2.RS.pow2 d : ℕ+) : ℕ) = d :=
   Nat.log_pow (by norm_num) d
 
-theorem rsFam_apply (β : ℕ → F) (n : ℕ+) (K : ℕ) (x : Fin n) (i : Fin K) :
-    rsFam β n K x i = (basis β (Nat.log 2 n) i).eval (domN β (Nat.log 2 n) x) := rfl
-
 /-- **RS.C00spec (frozen target).** -/
 theorem c00spec (β : ℕ → F) : G06R2.RS.C00spec β := by
   intro d K x i
@@ -130,30 +127,6 @@ def encInterL (C : CodeFam F) (n : ℕ+) (K m : ℕ) :
 
 @[simp] theorem encInterL_apply (C : CodeFam F) (n : ℕ+) (K m : ℕ) (cols : Fin m → Fin K → F) :
     encInterL C n K m cols = encInter C n K m cols := rfl
-
-/-- row `x` of an interleaved codeword is the vector of the column codewords at `x` -/
-theorem encInter_row (C : CodeFam F) (n : ℕ+) (K m : ℕ) (cols : Fin m → Fin K → F) (x : Fin n) :
-    encInter C n K m cols x = fun c => enc C n K (cols c) x := rfl
-
-omit [Field F] in
-/-- the row alphabet is finite of size `|F|^m` -/
-theorem card_rowAlphabet [Fintype F] (m : ℕ) : Fintype.card (Fin m → F) = Fintype.card F ^ m := by
-  simp
-
-/-- the per-level record's encoder is the family encoder -/
-theorem levelCode_enc [Fintype F] [DecidableEq F] (C : CodeFam F) (l : LevelShape)
-    (c : Fin l.K → F) : (levelCode C l).enc c = enc C l.n l.K c := rfl
-
-theorem auxCode_enc [Fintype F] [DecidableEq F] (C : CodeFam F) (sh : Shape)
-    (c : Fin sh.K2 → F) : (auxCode C sh).enc c = enc C sh.aux.n2 sh.K2 c := rfl
-
-/-- the RS encoder at length `2^d`, dimension `K` -/
-noncomputable def rsEncL (β : ℕ → F) (d K : ℕ) : (Fin K → F) →ₗ[F] (Fin (2 ^ d) → F) :=
-  encL (rsFam β) (G06R2.RS.pow2 d) K
-
-theorem rsEncL_apply (β : ℕ → F) (d K : ℕ) (c : Fin K → F) :
-    rsEncL β d K c = encode β d K (2 ^ d) (fun x => domN β d x) c :=
-  c00enc β d K c
 
 end Linear
 
@@ -221,21 +194,6 @@ def colSplit (l : LevelShape) :
 @[simp] theorem colSplit_apply (l : LevelShape) (v : Fin l.K → F) :
     colSplit (F := F) l v = (Sum.elim (v ∘ bodyPos l) (v ∘ carriedPos l), v ∘ padPos l) := rfl
 
-omit [Field F] in
-/-- the frozen LAY-DP column `layoutCol` IS `assemble` of its body/carried source and pads -/
-theorem layoutCol_eq_assemble (l : LevelShape) (body car : ℕ → F) (pads : Fin l.κ → F) (c : ℕ) :
-    layoutCol l body car pads c =
-      assemble l (Sum.elim (fun j => body (c * l.body + j)) (fun j => car (c * l.carried + j)))
-        pads := by
-  funext i
-  simp only [layoutCol, assemble, Sum.elim_inl, Sum.elim_inr]
-
-omit [Field F] in
-/-- the level code's pad region (`padStart = B`, `padLen = κ`) is exactly `padPos` -/
-theorem levelCode_pad_region (C : CodeFam F) (l : LevelShape) (j : Fin l.κ) :
-    (levelCode C l).padStart + (j : ℕ) = (padPos l j : ℕ) ∧ (levelCode C l).padLen = l.κ :=
-  ⟨rfl, rfl⟩
-
 /-- source dimension of `W2` (pad-first block `[0, κ2)`, then `4 + 2·Σμ` source cells) -/
 def auxSrc (sh : Shape) : ℕ := 4 + 2 * sh.sumMu
 
@@ -284,11 +242,6 @@ def auxSplit (sh : Shape) : (Fin sh.K2 → F) ≃ₗ[F] (Fin (auxSrc sh) → F) 
 @[simp] theorem auxSplit_symm_apply (sh : Shape) (s : Fin (auxSrc sh) → F)
     (r : Fin sh.aux.κ2 → F) : (auxSplit (F := F) sh).symm (s, r) = auxAssemble sh s r := rfl
 
-omit [Field F] in
-theorem auxCode_pad_region (C : CodeFam F) (sh : Shape) (j : Fin sh.aux.κ2) :
-    (auxCode C sh).padStart + (j : ℕ) = (w2PadPos sh j : ℕ) ∧ (auxCode C sh).padLen = sh.aux.κ2 :=
-  ⟨by simp [auxCode, w2PadPos], rfl⟩
-
 end Coords
 
 /-! ## 5. Encoders on SOURCE × PAD coordinates; affine slices -/
@@ -301,10 +254,6 @@ def levelEncSplit (C : CodeFam F) (l : LevelShape) :
     ((Fin l.body ⊕ Fin l.carried → F) × (Fin l.κ → F)) →ₗ[F] (Fin l.n → F) :=
   (encL C l.n l.K).comp (colSplit l).symm.toLinearMap
 
-theorem levelEncSplit_apply (C : CodeFam F) (l : LevelShape)
-    (s : Fin l.body ⊕ Fin l.carried → F) (r : Fin l.κ → F) :
-    levelEncSplit C l (s, r) = enc C l.n l.K (assemble l s r) := rfl
-
 /-- **affine slice**: with the pad coins `r` fixed, the codewords form the translate by the
 pad codeword of the source subcode (NOT the whole linear code) -/
 theorem levelEncSplit_affine (C : CodeFam F) (l : LevelShape)
@@ -312,46 +261,10 @@ theorem levelEncSplit_affine (C : CodeFam F) (l : LevelShape)
     levelEncSplit C l (s, r) = levelEncSplit C l (0, r) + levelEncSplit C l (s, 0) := by
   rw [← map_add]; congr 1; ext <;> simp
 
-theorem levelEncSplit_slice (C : CodeFam F) (l : LevelShape) (r : Fin l.κ → F) :
-    Set.range (fun s => levelEncSplit C l (s, r)) =
-      (fun y => levelEncSplit C l (0, r) + y) '' Set.range (fun s => levelEncSplit C l (s, 0)) := by
-  ext y
-  constructor
-  · rintro ⟨s, rfl⟩; exact ⟨_, ⟨s, rfl⟩, (levelEncSplit_affine C l s r).symm⟩
-  · rintro ⟨_, ⟨s, rfl⟩, rfl⟩; exact ⟨s, levelEncSplit_affine C l s r⟩
-
-/-- the level codewords (all coordinates, message AND pads) are the range of `levelEncSplit` -/
-theorem range_levelEncSplit (C : CodeFam F) (l : LevelShape) :
-    Set.range (levelEncSplit C l) = Set.range (enc C l.n l.K) := by
-  ext y; constructor
-  · rintro ⟨p, rfl⟩; exact ⟨_, rfl⟩
-  · rintro ⟨c, rfl⟩
-    exact ⟨colSplit l c, by
-      simp only [levelEncSplit, LinearMap.comp_apply, LinearEquiv.coe_coe,
-        LinearEquiv.symm_apply_apply, encL_apply]⟩
-
 /-- `W2` encoder on (source, pads) -/
 def auxEncSplit (C : CodeFam F) (sh : Shape) :
     ((Fin (auxSrc sh) → F) × (Fin sh.aux.κ2 → F)) →ₗ[F] (Fin sh.aux.n2 → F) :=
   (encL C sh.aux.n2 sh.K2).comp (auxSplit sh).symm.toLinearMap
-
-theorem auxEncSplit_apply (C : CodeFam F) (sh : Shape) (s : Fin (auxSrc sh) → F)
-    (r : Fin sh.aux.κ2 → F) : auxEncSplit C sh (s, r) = enc C sh.aux.n2 sh.K2 (auxAssemble sh s r) :=
-  rfl
-
-theorem auxEncSplit_affine (C : CodeFam F) (sh : Shape) (s : Fin (auxSrc sh) → F)
-    (r : Fin sh.aux.κ2 → F) :
-    auxEncSplit C sh (s, r) = auxEncSplit C sh (0, r) + auxEncSplit C sh (s, 0) := by
-  rw [← map_add]; congr 1; ext <;> simp
-
-theorem range_auxEncSplit (C : CodeFam F) (sh : Shape) :
-    Set.range (auxEncSplit C sh) = Set.range (enc C sh.aux.n2 sh.K2) := by
-  ext y; constructor
-  · rintro ⟨p, rfl⟩; exact ⟨_, rfl⟩
-  · rintro ⟨c, rfl⟩
-    exact ⟨auxSplit sh c, by
-      simp only [auxEncSplit, LinearMap.comp_apply, LinearEquiv.coe_coe,
-        LinearEquiv.symm_apply_apply, encL_apply]⟩
 
 end SplitEnc
 
@@ -370,12 +283,6 @@ def levelDom (β : ℕ → F) (l : LevelShape) : Fin l.n → F := fun x => domN 
 def auxDom (β : ℕ → F) (sh : Shape) : Fin sh.aux.n2 → F :=
   fun x => domN β (Nat.log 2 sh.aux.n2) x
 
-theorem rsFam_eq_levelDom (β : ℕ → F) (l : LevelShape) (K : ℕ) (x : Fin l.n) (i : Fin K) :
-    rsFam β l.n K x i = (basis β (Nat.log 2 l.n) i).eval (levelDom β l x) := rfl
-
-theorem rsFam_eq_auxDom (β : ℕ → F) (sh : Shape) (K : ℕ) (x : Fin sh.aux.n2) (i : Fin K) :
-    rsFam β sh.aux.n2 K x i = (basis β (Nat.log 2 sh.aux.n2) i).eval (auxDom β sh x) := rfl
-
 variable [CharP F 2]
 
 /-- the affine domain is injective under the normalizers below `d` -/
@@ -385,10 +292,6 @@ theorem rsDom_injective (β : ℕ → F) (d : ℕ)
     funext (c00dom β d)
   rw [hfun]
   exact FFT.affine_domain_injective β d h (β d)
-
-theorem rsDom_injective_of_normalizers (β : ℕ → F) {e d : ℕ} (hN : G06R2.Normalizers β e)
-    (hd : d ≤ e) : Function.Injective (rsDom β d) :=
-  rsDom_injective β d fun j hj => hN j (by omega)
 
 /-- `domN β d` is injective on `[0, 2^d)` -/
 theorem domN_injOn (β : ℕ → F) (d : ℕ) (h : ∀ j < d, (Wpoly β j).eval (β j) ≠ 0)
@@ -409,19 +312,6 @@ theorem auxDom_injective (β : ℕ → F) {e : ℕ} {sh : Shape} (hN : G06R2.Nor
   exact Fin.ext (domN_injOn β (Nat.log 2 sh.aux.n2) (fun j hj => hN j (by have := ha.2.2.1; omega))
     (by rw [← hn]; exact x.isLt) (by rw [← hn]; exact y.isLt) hxy)
 
-/-- domain size: the level domain has exactly `n` distinct points -/
-theorem card_image_levelDom [DecidableEq F] (β : ℕ → F) {e : ℕ} {l : LevelShape}
-    (hN : G06R2.Normalizers β e) (hl : RSLevel e l) :
-    (Finset.univ.image (levelDom β l)).card = l.n := by
-  rw [Finset.card_image_of_injective _ (levelDom_injective β hN hl), Finset.card_univ,
-    Fintype.card_fin]
-
-theorem card_image_auxDom [DecidableEq F] (β : ℕ → F) {e : ℕ} {sh : Shape}
-    (hN : G06R2.Normalizers β e) (ha : RSAux e sh) :
-    (Finset.univ.image (auxDom β sh)).card = sh.aux.n2 := by
-  rw [Finset.card_image_of_injective _ (auxDom_injective β hN ha), Finset.card_univ,
-    Fintype.card_fin]
-
 /-- the level evaluation domain as an embedding `Fin n ↪ F` -/
 def levelDomEmb (β : ℕ → F) {e : ℕ} {l : LevelShape} (hN : G06R2.Normalizers β e)
     (hl : RSLevel e l) : Fin l.n ↪ F :=
@@ -430,15 +320,6 @@ def levelDomEmb (β : ℕ → F) {e : ℕ} {l : LevelShape} (hN : G06R2.Normaliz
 def auxDomEmb (β : ℕ → F) {e : ℕ} {sh : Shape} (hN : G06R2.Normalizers β e)
     (ha : RSAux e sh) : Fin sh.aux.n2 ↪ F :=
   ⟨auxDom β sh, auxDom_injective β hN ha⟩
-
-/-- For every RS bundle, every level's and `W2`'s domain is injective (O1 from F04). -/
-theorem rsParams_levelDom_injective [Fintype F] [DecidableEq F] {p q : ℕ} (P : RSParams F p q)
-    {l : LevelShape} (hl : l ∈ P.shape.levels) : Function.Injective (levelDom P.field.β l) :=
-  levelDom_injective P.field.β (Zook.Char2.Capstone.F04.rs_normalizers P) (P.rsLevels l hl)
-
-theorem rsParams_auxDom_injective [Fintype F] [DecidableEq F] {p q : ℕ} (P : RSParams F p q) :
-    Function.Injective (auxDom P.field.β P.shape) :=
-  auxDom_injective P.field.β (Zook.Char2.Capstone.F04.rs_normalizers P) P.rsAux
 
 end Domain
 

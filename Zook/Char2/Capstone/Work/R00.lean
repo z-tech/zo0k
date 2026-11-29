@@ -89,10 +89,6 @@ variable [Field F]
 
 export Upstreaming.Folding (foldN foldsN natOf2)
 
-theorem natOf2_restrict {m K : ℕ} (k : Fin m → Fin K → F) :
-    (fun (c : Fin m) (i : Fin K) => natOf2 k c.val i.val) = k := by
-  funext c i; simp [natOf2, c.isLt, i.isLt]
-
 omit [Field F] in
 /-- `foldN` restricted to `2^r` columns is the frozen `foldCols` (top-bit fold via `foldOnce`) -/
 theorem foldN_eq_foldCols {W : Type} [Add W] [SMul F W] (θ : F) (r : ℕ) (g : ℕ → W) :
@@ -384,15 +380,6 @@ theorem chain_of_ne (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (b
     chain cs b verifier j x pf ρ = true ↔ claimAt (viewOf pf ρ) cs b x j := by
   simp only [chain, dif_neg hj, decide_eq_true_eq]
 
-/-- `C 0` (never used by `chainBad`) is `false` -/
-theorem chain_zero (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (b : CodeFam F)
-    (verifier : QueryFn F p q sh) (x : Fin p → F)
-    (pf : Seq (ProofString (fun _ => F) (len p q sh)) 0) (ρ : Seq (Rand F p q sh) 0) :
-    chain cs b verifier 0 x pf ρ = false := by
-  have hk : (0 : ℕ) ≠ roundsOf p q sh := (Nat.ne_of_lt (roundsOf_pos p q sh))
-  simp only [chain, dif_neg hk, decide_eq_false_iff_not]
-  simp [claimAt, claimOfKind, roundKind]
-
 theorem one_lt_roundsOf (p q : ℕ) (sh : Shape) : 1 < roundsOf p q sh := by
   simp [roundsOf, schedule, frontRounds]
 
@@ -455,14 +442,6 @@ theorem sw_viewOf {j : ℕ} (pf : Seq (ProofString (fun _ => F) (len p q sh)) j)
   show fitSwitch t n (ChalView.asSwitch (roundKind (ell p q) sh (r + 1)) (ρ ⟨r, hr⟩)) = e
   rw [h]
   exact fitSwitch_self t n e.1 e.2
-
-/-- the round-1 decoding of the FULL transcript is the analysis decoding of the frozen
-`firstWord` (the word `E_B`/I04 decode) -/
-theorem D1_viewOf_full (b : CodeFam F) (pf : Proofs F p q sh) (ρ : Chals F p q sh) :
-    D1 (viewOf pf ρ) b = decSpec b sh.level0.n sh.level0.K sh.level0.m sh.level0.rad
-      (firstWord p q sh pf) := by
-  rw [D1, W1w_viewOf pf ρ (roundsOf_pos p q sh)]
-  rfl
 
 
 /-! ### Fold interfaces (code-free; M01 facts as premises where needed) -/
@@ -663,18 +642,6 @@ theorem foldClaim_end_iff (hmc : M01.maskCoeffEq (F := F)) (b : CodeFam F) (V : 
   rfl
 
 
-/-- a stage with `μ_s = 0` starts fully folded: its start claim is already its `StageEnd` claim
-(premise `M01.maskCoeffEq`; composes `switchClaim_iff_start` / `eta_of_start0` with the next
-switch or γ row) -/
-theorem foldClaim_start_end (hmc : M01.maskCoeffEq (F := F)) (b : CodeFam F) (V : TView F p q sh)
-    (s : ℕ) (st : StageIn F sh.K2) (f2 : Fin sh.K2 → F) (hμ : (sh.levelAt s).μ = 0) :
-    foldClaim V b (sh.levelAt s) s 0 st f2 ↔
-      StageEnd b (sh.levelAt s) (FEnd V st (sh.levelAt s) s) (kEnd V st (sh.levelAt s) s)
-        (∑ i, f2 i * σ2End V st s i) (runEnd V st s) := by
-  have h := foldClaim_end_iff hmc b V s st f2
-  rw [hμ] at h
-  exact h
-
 /-- `levelAt s` is the frozen `levels.get ⟨s, _⟩` used by `LeafCert` (the claims take the level
 shape as an argument, so this equation rewrites them) -/
 theorem levelAt_eq_get (sh : Shape) (s : ℕ) (h : s < sh.levels.length) :
@@ -816,52 +783,6 @@ inductive Stage where
   | decision
   deriving DecidableEq, Repr
 
-/-- the stage certified at a round of the given frozen kind -/
-def stageOfKind : RoundKind → Option Stage
-  | .commitW1 _ _ => some .row
-  | .maskSum => some .maskSum
-  | .front j => some (.front j)
-  | .commitW2 _ => some .lam
-  | .gadget => some .eta
-  | .fold s j => some (.fold s j)
-  | .switch s _ _ _ => some (.switch s)
-  | .blinders _ => some .gamma
-  | .terminal _ _ _ _ _ => some .decision
-  | .barrier => none
-
-/-- the round in which an oracle string is sent -/
-def oracleRound (ℓ : ℕ) (sh : Shape) : Oracle → ℕ
-  | .level 0 => 1
-  | .level (s + 1) => switchIdx ℓ sh s
-  | .aux => ℓ + 3
-  | .blindA => blindIdx ℓ sh
-  | .blind2 => blindIdx ℓ sh
-
-/-- the round whose challenge a stage's claim follows -/
-def stageRound (ℓ : ℕ) (sh : Shape) : Stage → ℕ
-  | .row => 1
-  | .maskSum => 2
-  | .front j => 2 + j
-  | .lam => ℓ + 3
-  | .eta => ℓ + 4
-  | .fold s j => foldIdx ℓ sh s j
-  | .switch s => switchIdx ℓ sh s
-  | .gamma => blindIdx ℓ sh
-  | .decision => termIdx ℓ sh
-
-/-- **exact retained oracles** of each stage claim (SPEC §8.2, §8.5; `claimOfKind`) -/
-def retained (sh : Shape) : Stage → List (Oracle × Access)
-  | .row => [(.level 0, .decoded)]
-  | .maskSum => [(.level 0, .decoded)]
-  | .front _ => [(.level 0, .decoded)]
-  | .lam => [(.level 0, .decoded), (.aux, .decoded)]
-  | .eta => [(.level 0, .decoded), (.aux, .decoded)]
-  | .fold s _ => [(.aux, .decoded), (.level s, .close)]
-  | .switch s => [(.aux, .decoded), (.level s, .spot), (.level (s + 1), .close)]
-  | .gamma => [(.aux, .close), (.level (sh.S - 1), .close), (.blindA, .close), (.blind2, .close)]
-  | .decision =>
-      (List.range sh.S).map (fun s => (.level s, .read)) ++ [(.aux, .read), (.blindA, .read), (.blind2, .read)]
-
 theorem take_sum_le_sum (L : List ℕ) (i : ℕ) : (L.take i).sum ≤ L.sum := by
   have e := List.take_append_drop i L
   conv_rhs => rw [← e]
@@ -892,53 +813,5 @@ theorem switchIdx_lt_blindIdx (ℓ : ℕ) (sh : Shape) (s : ℕ) (hs : s + 1 < s
   unfold switchIdx
   unfold stageBase at h1 h2 ⊢
   omega
-
-/-- **retained-oracle invariant (INV-3) for fold stages**: every oracle a fold claim retains was
-sent strictly before the fold challenge (premise `I02.order`, producer I02) -/
-theorem retained_fold_before (ℓ : ℕ) (sh : Shape) (hord : I02.order ℓ sh) (s j : ℕ) (hs : s < sh.S)
-    (hj1 : 1 ≤ j) (hj : j ≤ (sh.levelAt s).μ) :
-    ∀ o ∈ retained sh (.fold s j), oracleRound ℓ sh o.1 < stageRound ℓ sh (.fold s j) := by
-  intro o ho
-  simp only [retained, List.mem_cons, List.not_mem_nil, or_false] at ho
-  rcases ho with rfl | rfl
-  · exact (hord.1 s j hs hj1 hj).1
-  · cases s with
-    | zero => simp [oracleRound, stageRound, foldIdx, stageBase]; omega
-    | succ s' => exact hord.2.1 s' hs j hj1
-
-/-- **retained-oracle invariant for switch stages**: `W2` and `O_s` strictly before, `O_{s+1}` in the
-switch round itself (its string precedes `(Q_s, ζ_s)`) (premise `I02.order`, producer I02) -/
-theorem retained_switch_before (ℓ : ℕ) (sh : Shape) (hord : I02.order ℓ sh) (s : ℕ) (hs : s + 1 < sh.S) :
-    ∀ o ∈ retained sh (.switch s), oracleRound ℓ sh o.1 ≤ stageRound ℓ sh (.switch s) := by
-  intro o ho
-  simp only [retained, List.mem_cons, List.not_mem_nil, or_false] at ho
-  rcases ho with rfl | rfl | rfl
-  · simp [oracleRound, stageRound, switchIdx, stageBase]; omega
-  · cases s with
-    | zero => simp [oracleRound, stageRound, switchIdx, stageBase]
-    | succ s' =>
-      have h := hord.2.1 s' (by omega) 1 le_rfl
-      simp only [oracleRound, stageRound]
-      unfold foldIdx switchIdx at h
-      unfold switchIdx
-      omega
-  · exact le_rfl
-
-/-- **retained-oracle invariant for the γ stage**: every retained oracle is sent no later than the
-blinder round (`G_a, G2` in it; `W2`, `O_{S−1}` before it) -/
-theorem retained_gamma_before (ℓ : ℕ) (sh : Shape) (hne : sh.levels ≠ []) :
-    ∀ o ∈ retained sh .gamma, oracleRound ℓ sh o.1 ≤ stageRound ℓ sh .gamma := by
-  have hb : blindIdx ℓ sh = ℓ + 4 + sh.sumMu + sh.S := by
-    unfold blindIdx; rw [length_schedule ℓ sh hne]; omega
-  intro o ho
-  simp only [retained, List.mem_cons, List.not_mem_nil, or_false] at ho
-  rcases ho with rfl | rfl | rfl | rfl
-  · simp only [oracleRound, stageRound, hb]; omega
-  · rcases h : sh.S - 1 with _ | s'
-    · simp only [oracleRound, stageRound, hb]; omega
-    · simp only [oracleRound, stageRound]
-      exact le_of_lt (switchIdx_lt_blindIdx ℓ sh s' (by omega))
-  · exact le_rfl
-  · exact le_rfl
 
 end Zook.Char2.Capstone.R00

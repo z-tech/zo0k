@@ -52,17 +52,9 @@ theorem prob_decide (p : Ω → Prop) [DecidablePred p] :
   unfold prob
   congr 3
 
-/-- Finite-sum form: each accepted coin carries uniform mass `|Ω|⁻¹`. -/
-theorem prob_eq_sum (e : Ω → Bool) :
-    prob e = ∑ _ω ∈ Finset.univ.filter (fun ω => e ω = true), (Fintype.card Ω : ℚ)⁻¹ := by
-  rw [Finset.sum_const, nsmul_eq_mul, prob_eq_card_div, div_eq_mul_inv]
-
 /-- Denominator positivity on a nonempty coin space. -/
 theorem card_pos_rat [Nonempty Ω] : (0 : ℚ) < Fintype.card Ω := by
   exact_mod_cast Fintype.card_pos
-
-theorem prob_nonneg (e : Ω → Bool) : 0 ≤ prob e :=
-  div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)
 
 /-- Zero probability iff no coin satisfies the event (no nonemptiness needed). -/
 theorem prob_eq_zero_iff (e : Ω → Bool) : prob e = 0 ↔ ∀ ω, e ω = false := by
@@ -109,16 +101,6 @@ theorem condProb_eq_zero_of_prob_eq_zero (e c : Ω → Bool) (h : prob c = 0) :
     condProb e c = 0 := by
   rw [condProb_eq_prob_div, h, div_zero]
 
-/-- Zero-mass conditioning event, pointwise form. -/
-theorem condProb_eq_zero_of_forall_false (e c : Ω → Bool) (h : ∀ ω, c ω = false) :
-    condProb e c = 0 :=
-  condProb_eq_zero_of_prob_eq_zero e c ((prob_eq_zero_iff c).2 h)
-
-/-- Upper-bound transfer for a condition of positive mass. -/
-theorem condProb_le_iff_of_prob_pos (e c : Ω → Bool) (hc : 0 < prob c) (q : ℚ) :
-    condProb e c ≤ q ↔ prob (fun ω => e ω && c ω) ≤ q * prob c := by
-  rw [condProb_eq_prob_div, div_le_iff₀ hc]
-
 end Conditional
 
 /-! ## 3. z-lean `seedProb` ↔ contract `prob` -/
@@ -150,11 +132,6 @@ end SeedProb
 section VCVio
 
 variable {Ω : Type} [Fintype Ω] [SampleableType Ω]
-
-omit [Fintype Ω] in
-/-- The canonical sampler never fails, so no failure mass is lost in the bridges below. -/
-theorem prFail_uniformSample : prFail ($ᵗ Ω) = 0 :=
-  OracleComp.prFail_eq_zero _
 
 /-- VCVio uniform event probability of a `Bool` event equals the contract `prob`, cast through
 `ℚ → ℝ → ℝ≥0∞`. Holds for every `SampleableType` and `Fintype` instance on `Ω`. -/
@@ -193,24 +170,8 @@ section Product
 
 variable {A B : Type} [Fintype A] [Fintype B] [SampleableType A] [SampleableType B]
 
-/-- Two independent uniform draws give the contract probability over the product coin space
-(the contract's `Coins × Seq Rand k` and `T × Rand (n+1) × C` shapes). -/
-theorem prEvent_uniformSample_pair_eq_ofReal_prob (e : A × B → Bool) :
-    Pr{let a ← $ᵗ A; let b ← $ᵗ B}[e (a, b) = true] = ENNReal.ofReal ((prob e : ℚ) : ℝ) := by
-  rw [← prEvent_uniformSample_eq_ofReal_prob (Ω := A × B),
-    SampleableType.uniformSample_prod_eq_bind]
-  simp [map_bind]
-
 end Product
 
 /-! ## 6. Sampler instances -/
-
-/-- Every finite nonempty type has a uniform sampler (VCVio `SampleableType.ofFintype`), so the
-VCVio bridges apply to every contract coin space. -/
-theorem prEvent_ofFintype_eq_ofReal_prob {Ω : Type} [Fintype Ω] [Nonempty Ω] (e : Ω → Bool) :
-    (letI : SampleableType Ω := SampleableType.ofFintype Ω
-     Pr{let ω ← $ᵗ Ω}[e ω = true]) = ENNReal.ofReal ((prob e : ℚ) : ℝ) :=
-  letI : SampleableType Ω := SampleableType.ofFintype Ω
-  prEvent_uniformSample_eq_ofReal_prob e
 
 end Zook.Char2.Capstone.I00

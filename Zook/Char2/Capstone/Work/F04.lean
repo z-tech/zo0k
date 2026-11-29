@@ -36,16 +36,8 @@ namespace Zook.Char2.Capstone.F04
 section Generic
 variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q : ℕ}
 
-theorem two_le_inputs (P : Params F p q) : 2 ≤ p + q := P.adm.1
-
-theorem shapeAdm (P : Params F p q) : ShapeAdm (N1 p q) P.shape := P.adm.2
-
 /-- the level list is nonempty (`S ≥ 1`) -/
 theorem levels_ne_nil (P : Params F p q) : P.shape.levels ≠ [] := P.adm.2.1
-
-theorem S_pos (P : Params F p q) : 0 < P.shape.S := by
-  unfold Shape.S
-  exact List.length_pos_iff.mpr (levels_ne_nil P)
 
 theorem levelAdm_of_mem (P : Params F p q) {l : LevelShape} (hl : l ∈ P.shape.levels) :
     LevelAdm l := P.adm.2.2.1 l hl
@@ -96,57 +88,15 @@ theorem stepAdm (P : Params F p q) (s : Fin P.shape.levels.length)
 
 /-! ### per-level numeric consequences (any `LevelAdm` level) -/
 
-theorem levelAdm_K_le_n {l : LevelShape} (h : LevelAdm l) : l.K ≤ l.n := h.1
 theorem levelAdm_rad_lt_n {l : LevelShape} (h : LevelAdm l) : l.rad < l.n := h.2.1
-theorem levelAdm_one_le_t {l : LevelShape} (h : LevelAdm l) : 1 ≤ l.t := h.2.2.1
-/-- mask capacity: the per-column pad count covers the `t` queried rows -/
-theorem levelAdm_t_le_κ {l : LevelShape} (h : LevelAdm l) : l.t ≤ l.κ := h.2.2.2.1
-theorem levelAdm_one_le_κ {l : LevelShape} (h : LevelAdm l) : 1 ≤ l.κ := le_trans h.2.2.1 h.2.2.2.1
 theorem levelAdm_one_le_body {l : LevelShape} (h : LevelAdm l) : 1 ≤ l.body := h.2.2.2.2
-
-/-- positive dimension -/
-theorem levelAdm_K_pos {l : LevelShape} (h : LevelAdm l) : 0 < l.K := by
-  have := (levelAdm_one_le_body h); unfold LevelShape.K; omega
-
-/-- the pad block `[B, B+κ)` lies inside the column -/
-theorem levelAdm_pad_block_le_K {l : LevelShape} (_h : LevelAdm l) : l.body + l.κ ≤ l.K := by
-  unfold LevelShape.K; omega
-
-/-- positive rate `0 < K/n ≤ 1` -/
-theorem levelAdm_rate_pos {l : LevelShape} (h : LevelAdm l) : 0 < (l.K : ℚ) / (l.n : ℕ) := by
-  have := (levelAdm_K_pos h)
-  positivity
-
-theorem levelAdm_rate_le_one {l : LevelShape} (h : LevelAdm l) : (l.K : ℚ) / (l.n : ℕ) ≤ 1 := by
-  rw [div_le_one (by exact_mod_cast l.n.pos)]
-  exact_mod_cast (levelAdm_K_le_n h)
-
-/-- relative radius `0 ≤ δ < 1` -/
-theorem levelAdm_δ_nonneg (l : LevelShape) : 0 ≤ l.δ := by
-  unfold LevelShape.δ; positivity
-
-theorem levelAdm_δ_lt_one {l : LevelShape} (h : LevelAdm l) : l.δ < 1 := by
-  unfold LevelShape.δ
-  rw [div_lt_one (by exact_mod_cast l.n.pos)]
-  exact_mod_cast (levelAdm_rad_lt_n h)
 
 /-- the agreement count `A = n − rad − 1` (switch/terminal rows) recombines exactly -/
 theorem agreeA_add {n rad : ℕ} (h : rad < n) : G06R2.agreeA n rad + rad + 1 = n := by
   unfold G06R2.agreeA; omega
 
-theorem agreeA_lt {n rad : ℕ} (h : rad < n) : G06R2.agreeA n rad < n := by
-  unfold G06R2.agreeA; omega
-
 theorem levelAdm_agreeA_add {l : LevelShape} (h : LevelAdm l) :
     G06R2.agreeA l.n l.rad + l.rad + 1 = l.n := Zook.Char2.Capstone.F04.agreeA_add (levelAdm_rad_lt_n h)
-
-/-- nonempty evaluation domain / nonempty query space at every level -/
-theorem domain_nonempty (l : LevelShape) : Nonempty (Fin l.n) := ⟨⟨0, l.n.pos⟩⟩
-
-theorem query_nonempty (l : LevelShape) (t : ℕ) : Nonempty (QueryTuple t l.n) :=
-  ⟨fun _ => ⟨0, l.n.pos⟩⟩
-
-theorem m_pos (l : LevelShape) : 0 < l.m := by unfold LevelShape.m; positivity
 
 /-! ### the W2 / level-0 consequences -/
 
@@ -157,14 +107,6 @@ theorem aux_t2_le_κ2 (P : Params F p q) : P.shape.aux.t2 ≤ P.shape.aux.κ2 :=
 /-- W2 holds its `κ2` pads, the four γ cells and the `2·Σμ` stage-mask cells -/
 theorem aux_capacity (P : Params F p q) : P.shape.aux.κ2 + 4 ≤ P.shape.K2 := by
   unfold Shape.K2; omega
-theorem aux_rate_pos (P : Params F p q) : 0 < (P.shape.K2 : ℚ) / (P.shape.aux.n2 : ℕ) := by
-  have : 0 < P.shape.K2 := by unfold Shape.K2; omega
-  positivity
-theorem aux_δ2_lt_one (P : Params F p q) : P.shape.δ2 < 1 := by
-  unfold Shape.δ2
-  rw [div_lt_one (by exact_mod_cast P.shape.aux.n2.pos)]
-  exact_mod_cast aux_rad2_lt_n2 P
-
 theorem q_le_N1 (p q : ℕ) : q ≤ N1 p q := by unfold N1; omega
 
 /-- witness capacity of `W1` (feeds `wpart`, `msgCell_placeLevel0`, `C09.pair0`) -/
@@ -255,55 +197,12 @@ theorem rs_normalizers {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F
 section RSNumeric
 variable {F : Type} [Field F] [Fintype F]
 
-theorem rsLevel_n_eq {e : ℕ} {l : LevelShape} (h : RSLevel e l) :
-    (l.n : ℕ) = 2 ^ Nat.log 2 l.n := h.1
-
-/-- unique-decoding radius relation `2·rad + K ≤ n` and `0 < rad` -/
-theorem rsLevel_two_rad_add_K_le {e : ℕ} {l : LevelShape} (h : RSLevel e l) :
-    2 * l.rad + l.K ≤ l.n := h.2.2.2.2.1
-
-theorem rsLevel_rad_pos {e : ℕ} {l : LevelShape} (h : RSLevel e l) : 0 < l.rad := h.2.2.2.1
-
-/-- field-size bound: the evaluation domain (an affine `𝔽₂`-subspace of dimension `log n`,
-shifted by `β_{log n}`) fits: `2·n ≤ |F|` -/
-theorem rsLevel_two_n_le_card {e : ℕ} {l : LevelShape} (h : RSLevel e l) (fs : FieldShape F)
-    (he : fs.e = e) : 2 * (l.n : ℕ) ≤ Fintype.card F := by
-  rw [fs.card_eq, he, h.1, ← pow_succ']
-  exact Nat.pow_le_pow_right (by norm_num) h.2.2.1
-
-/-- degree bound: `deg < K ≤ n < |F|` -/
-theorem rsLevel_K_lt_card {e : ℕ} {l : LevelShape} (h : RSLevel e l) (fs : FieldShape F)
-    (he : fs.e = e) : l.K < Fintype.card F := by
-  have h1 := (rsLevel_two_n_le_card h) fs he
-  have h2 := (rsLevel_two_rad_add_K_le h)
-  have h3 := l.n.pos
-  omega
-
 theorem rsAux_two_n2_le_card {e : ℕ} {sh : Shape} (h : RSAux e sh) (fs : FieldShape F)
     (he : fs.e = e) : 2 * (sh.aux.n2 : ℕ) ≤ Fintype.card F := by
   rw [fs.card_eq, he, h.1, ← pow_succ']
   exact Nat.pow_le_pow_right (by norm_num) h.2.2.1
 
-theorem rsAux_two_rad2_add_K2_le {e : ℕ} {sh : Shape} (h : RSAux e sh) :
-    2 * sh.aux.rad2 + sh.K2 ≤ sh.aux.n2 := h.2.2.2.2
-
-theorem rsAux_K2_lt_card {e : ℕ} {sh : Shape} (h : RSAux e sh) (fs : FieldShape F)
-    (he : fs.e = e) : sh.K2 < Fintype.card F := by
-  have h1 := (rsAux_two_n2_le_card h) fs he
-  have h2 := (rsAux_two_rad2_add_K2_le h)
-  have h3 := sh.aux.n2.pos
-  omega
-
 end RSNumeric
-
-theorem rs_level_two_n_le_card {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2]
-    {p q : ℕ} (P : RSParams F p q) {l : LevelShape} (hl : l ∈ P.shape.levels) :
-    2 * (l.n : ℕ) ≤ Fintype.card F :=
-  rsLevel_two_n_le_card (P.rsLevels l hl) P.field rfl
-
-theorem rs_aux_two_n2_le_card {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2]
-    {p q : ℕ} (P : RSParams F p q) : 2 * (P.shape.aux.n2 : ℕ) ≤ Fintype.card F :=
-  (rsAux_two_n2_le_card P.rsAux) P.field rfl
 
 /-! ## 4. Non-vacuity: explicit admissible bundles (no empty admissible family) -/
 

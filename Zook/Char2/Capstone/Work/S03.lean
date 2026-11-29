@@ -56,13 +56,6 @@ open scoped BigOperators
 
 namespace Zook.Char2.Capstone.S03
 
-/-- the round kinds of the S02 prefix (rounds `1 … ℓ+2`: τ, ε, α_j); S03 never meets them -/
-def IsFrontKind : RoundKind → Prop
-  | .commitW1 _ _ => True
-  | .maskSum => True
-  | .front _ => True
-  | _ => False
-
 /-! ## 1. Small facts about levels -/
 
 /-- `levelAt` of an existing level is that level -/
@@ -167,113 +160,12 @@ variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q : ℕ
 variable (P : Params F p q) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (b : CodeFam F)
   (ca : CACounts) (ca2 : ℕ) (x : Fin p → F)
 
-/-- **λ row** (round `ℓ+3`, kind `commitW2`). If the claim before λ is false (`Q'(α) ≠ R`, for
-ARBITRARY decoded `w', M', aux'`), `Pr_λ[Φ'(λ) = 0] ≤ 2/|F|` (R08.1, characteristic two). -/
-theorem leaf_lam (c : ℕ) {κr : ℚ} (hκ : 2 / (Fintype.card F : ℚ) ≤ κr) :
-    LeafCert P cs b x (.commitW2 c) κr := by
-  intro pub w M aux _ hne
-  exact (Zook.Char2.Capstone.R08.lam_holds cs pub w M aux hne).trans hκ
-
-/-- **η row** (round `ℓ+4`, kind `gadget`). If `Φ'(λ) ≠ 0` for the decoded `(W1, W2)` messages
-(arbitrary `f1, f2`, adaptive `(T, U)` inside `pub`), the batched linking claim (R07 I4) holds for
-`≤ 2` values of η: `≤ 2/|F|` (R08.2; `Level0Adm` from `P.adm`). -/
-theorem leaf_eta {κr : ℚ} (hκ : 2 / (Fintype.card F : ℚ) ≤ κr) :
-    LeafCert P cs b x .gadget κr := by
-  intro pub f1 f2 _ hne
-  exact (Zook.Char2.Capstone.R08.eta_holds cs P.shape (Zook.Char2.Capstone.F04.level0Adm P) pub f1 f2
-    hne).trans hκ
-
-/-- **fold row** `(s, j)` (Theorem F^sm). U and CA at width `2^(μ−j)` of level `s` from `CodeHyps`;
-bound `max(ca l 2^(μ−j), 2)/|F|` (C06). Vacuous outside `s < S`, `1 ≤ j ≤ μ_s`. -/
-theorem leaf_fold (hC : CodeHyps b P.shape ca ca2) (s j : ℕ) {κr : ℚ}
-    (hκ : ((max (ca (P.shape.levelAt s) (2 ^ ((P.shape.levelAt s).μ - j))) 2 : ℕ) : ℚ) /
-      (Fintype.card F : ℚ) ≤ κr) :
-    LeafCert P cs b x (.fold s j) κr := by
-  intro hs
-  rw [levelAt_eq_get P.shape s hs] at hκ
-  cases j with
-  | zero =>
-    intro _ hj1
-    exact absurd hj1 (by omega)
-  | succ j' =>
-    intro l _ hjμ O k M θs c' run msg hlen hnot
-    obtain ⟨-, hU, -, hCA⟩ := hC.1 l (List.get_mem P.shape.levels ⟨s, hs⟩)
-    have hlen' : θs.length = j' := by simpa using hlen
-    have hnot' : ¬ DClaim b l j' (l.μ - (j' + 1) + 1) O k M θs c' run := by simpa using hnot
-    exact (Zook.Char2.Capstone.C06.prob_fold_le b l j' (l.μ - (j' + 1)) _ (by omega) hU
-      (hCA j' (by omega)) O k M θs c' run msg hlen' hnot').trans hκ
-
-/-- **switch row** `s → s+1` (Theorem SW with pads). `StepAdm` from `P.adm` (F04), U of level `s+1`
-from `CodeHyps`; bound `(A/n)^t (1 − 1/|F|) + 1/|F|` over `(Q, ζ)` with replacement (C06).
-Vacuous unless `s + 1 < S`. -/
-theorem leaf_switch (hC : CodeHyps b P.shape ca ca2) (s c t : ℕ) (n : ℕ+) {κr : ℚ}
-    (hκ : ((agreeA (P.shape.levelAt s).n (P.shape.levelAt s).rad : ℚ) / ((P.shape.levelAt s).n : ℕ)) ^
-        (P.shape.levelAt s).t * (1 - 1 / (Fintype.card F : ℚ)) + 1 / (Fintype.card F : ℚ) ≤ κr) :
-    LeafCert P cs b x (.switch s c t n) κr := by
-  intro h
-  rw [levelAt_eq_get P.shape s (Nat.lt_of_succ_lt h)] at hκ
-  intro l l' Onext Fs k' c0 run hnot
-  have hU' : (levelCode b l').U := (hC.1 l' (List.get_mem P.shape.levels ⟨s + 1, h⟩)).2.1
-  have hstep : StepAdm l l' := Zook.Char2.Capstone.F04.stepAdm P ⟨s, Nat.lt_of_succ_lt h⟩ h
-  exact (Zook.Char2.Capstone.C06.switch_holds b l l' hstep hU' Onext Fs k' c0 run hnot).trans hκ
-
-/-- **γ row** (round `k−1`, kind `blinders`; Lemma N6′). U and CA(width 1) of the last level code
-and of the `W2` code from `CodeHyps` (`auxCode` = `codeAt` for U/CA, C06); bound
-`max(ca last 1, ca2, 1)/|F|`. -/
-theorem leaf_gamma (hC : CodeHyps b P.shape ca ca2) (c : ℕ) {κr : ℚ}
-    (hκ : ((max (max (ca P.shape.last 1) ca2) 1 : ℕ) : ℚ) / (Fintype.card F : ℚ) ≤ κr) :
-    LeafCert P cs b x (.blinders c) κr := by
-  intro Ga Fw G2 W2 k' σ2 μ' run hpre
-  exact (Zook.Char2.Capstone.C06.prob_gamma_le b P.shape.last P.shape.aux.n2 P.shape.K2 P.shape.aux.rad2
-    (ca P.shape.last 1) ca2 (hC.1 _ (Zook.Char2.Capstone.F04.last_mem P)).2.1 hC.2.2.2.1 hC.2.1
-    hC.2.2.2.2.2 Ga Fw G2 W2 k' σ2 μ' run hpre).trans hκ
-
-/-- **terminal row** (round `k`; TERM). No code hypothesis; bound `max((A/n)^t, (A2/n2)^t2)` over the
-two spot-check tuples with replacement (C06). -/
-theorem leaf_term (c t : ℕ) (n : ℕ+) (t2 : ℕ) (n2 : ℕ+) {κr : ℚ}
-    (hκ : max (((agreeA P.shape.last.n P.shape.last.rad : ℚ) / (P.shape.last.n : ℕ)) ^ P.shape.last.t)
-      (((agreeA P.shape.aux.n2 P.shape.aux.rad2 : ℚ) / (P.shape.aux.n2 : ℕ)) ^ P.shape.aux.t2) ≤ κr) :
-    LeafCert P cs b x (.terminal c t n t2 n2) κr := by
-  intro Ga Fw G2 W2 k' σ2 μ' γ run ua u2 hnot
-  exact (Zook.Char2.Capstone.C06.term_holds b P.shape.last P.shape.aux.n2 P.shape.K2 P.shape.aux.rad2
-    P.shape.aux.t2 Ga Fw G2 W2 k' σ2 μ' γ run ua u2 hnot).trans hκ
-
-/-- **every non-front kind**: `LeafCert` at any row value `≥` the proved (case-split) row -/
-theorem leafCert_of_caseSplit (hC : CodeHyps b P.shape ca ca2) (k : RoundKind) (hk : ¬ IsFrontKind k)
-    {κr : ℚ} (hκ : kappaCaseSplit ca ca2 P.shape (ell p q) (Fintype.card F) k ≤ κr) :
-    LeafCert P cs b x k κr := by
-  cases k with
-  | commitW1 => exact absurd trivial hk
-  | maskSum => exact absurd trivial hk
-  | front => exact absurd trivial hk
-  | commitW2 c => exact leaf_lam P cs b x c hκ
-  | gadget => exact leaf_eta P cs b x hκ
-  | fold s j => exact leaf_fold P cs b ca ca2 x hC s j hκ
-  | switch s c t n => exact leaf_switch P cs b ca ca2 x hC s c t n hκ
-  | blinders c => exact leaf_gamma P cs b ca ca2 x hC c hκ
-  | terminal c t n t2 n2 => exact leaf_term P cs b x c t n t2 n2 hκ
-  | barrier => trivial
-
 end Leaves
 
 /-! ## 4. Round coverage: rounds `ℓ+3 … k` carry only S03 kinds (I02) -/
 
 section Coverage
 variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q : ℕ}
-
-/-- every actual round `ℓ+3 ≤ r ≤ k` is λ, η, a fold, a switch, γ or terminal (I02 `partition_all`
-+ kind lemmas; `levels ≠ []` from `P.adm`) -/
-theorem roundKind_not_front (P : Params F p q) {r : ℕ} (h1 : ell p q + 3 ≤ r)
-    (h2 : r ≤ roundsOf p q P.shape) : ¬ IsFrontKind (roundKind (ell p q) P.shape r) := by
-  rcases Zook.Char2.Capstone.I02.partition_all (ell p q) P.shape (Zook.Char2.Capstone.F04.levels_ne_nil P) r
-      (by omega) h2 with h | ⟨s, j, hs, hj1, hj2, rfl⟩ | ⟨s, hs, rfl⟩ | rfl | rfl
-  · rcases (show r = ell p q + 3 ∨ r = ell p q + 4 by omega) with rfl | rfl
-    · rw [Zook.Char2.Capstone.I02.roundKind_commitW2]; exact id
-    · rw [Zook.Char2.Capstone.I02.roundKind_gadget]; exact id
-  · rw [Zook.Char2.Capstone.I02.roundKind_fold _ _ hs hj1 hj2]; exact id
-  · rw [Zook.Char2.Capstone.I02.roundKind_switch _ _ hs]; exact id
-  · rw [Zook.Char2.Capstone.I02.roundKind_blind]; exact id
-  · rw [Zook.Char2.Capstone.I02.roundKind_term]; exact id
 
 end Coverage
 
@@ -282,54 +174,7 @@ end Coverage
 section Target
 variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q : ℕ}
 
-/-- **S03 for every dominating ledger**: if `κ r x` is at least the proved (case-split) row on every
-round `ℓ+3 … k`, the frozen `S03.Target` holds. -/
-theorem target_of_dom (P : Params F p q) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
-    (b : CodeFam F) (κ : Ledger F p) (ca : CACounts) (ca2 : ℕ)
-    (hdom : ∀ x r, ell p q + 3 ≤ r → r ≤ roundsOf p q P.shape →
-      kappaCaseSplit ca ca2 P.shape (ell p q) (Fintype.card F) (roundKind (ell p q) P.shape r) ≤ κ r x) :
-    G06R2.S03.Target P cs b κ ca ca2 :=
-  fun hC x r h1 h2 =>
-    leafCert_of_caseSplit P cs b ca ca2 x hC _ (roundKind_not_front P h1 h2) (hdom x r h1 h2)
-
-/-- **the frozen target at the DECLARED ledger** (slot `κ := declaredLedger ca ca2 q P.shape`,
-producer V02.decl / V02a; the ledger `H00`/`H04` hard-code). -/
-theorem target (P : Params F p q) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
-    (b : CodeFam F) (ca : CACounts) (ca2 : ℕ) :
-    G06R2.S03.Target P cs b (declaredLedger ca ca2 q P.shape) ca ca2 :=
-  target_of_dom P cs b _ ca ca2 fun _ _ _ _ => caseSplit_le_profile P ca ca2 _
-
-/-- the frozen target for every ledger satisfying the frozen declaration `V02.decl` -/
-theorem target_of_decl (P : Params F p q) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
-    (b : CodeFam F) (κ : Ledger F p) (ca : CACounts) (ca2 : ℕ) (hdecl : V02.decl P ca ca2 κ) :
-    G06R2.S03.Target P cs b κ ca ca2 := by
-  have h : κ = declaredLedger ca ca2 q P.shape := hdecl
-  subst h
-  exact target P cs b ca ca2
-
-/-- the frozen target at the integrated producer `V02a.declaredLedger` (defeq to the frozen one) -/
-theorem target_v02a (P : Params F p q) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
-    (b : CodeFam F) (ca : CACounts) (ca2 : ℕ) :
-    G06R2.S03.Target P cs b (V02a.declaredLedger ca ca2 q P.shape) ca ca2 :=
-  target P cs b ca ca2
-
-/-- the frozen target at the PROVED (case-split) column: the S03 rounds of `V02.just` -/
-theorem target_caseSplit (P : Params F p q) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
-    (b : CodeFam F) (ca : CACounts) (ca2 : ℕ) :
-    G06R2.S03.Target P cs b
-      (fun r _ => kappaCaseSplit ca ca2 P.shape (ell p q) (Fintype.card F) (roundKind (ell p q) P.shape r))
-      ca ca2 :=
-  target_of_dom P cs b _ ca ca2 fun _ _ _ _ => le_rfl
-
 end Target
-
-/-- concrete instance: GF(2^128), declared ledger -/
-theorem target_field128 [DecidableEq Zook.Char2.Capstone.Field128] {p q : ℕ}
-    (P : Params Zook.Char2.Capstone.Field128 p q)
-    (cs : Zook.Char2.Capstone.Generic.ConstraintSystem Zook.Char2.Capstone.Field128 p q)
-    (b : CodeFam Zook.Char2.Capstone.Field128) (ca : CACounts) (ca2 : ℕ) :
-    G06R2.S03.Target P cs b (declaredLedger ca ca2 q P.shape) ca ca2 :=
-  target P cs b ca ca2
 
 /-! ## 6. Per-stage families (G06.md §9), at the frozen round indices -/
 
@@ -337,105 +182,6 @@ section Stages
 variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q : ℕ}
 variable (P : Params F p q) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (b : CodeFam F)
   (ca : CACounts) (ca2 : ℕ) (x : Fin p → F)
-
-/-- λ, round `ℓ+3`, proved value `2/|F|` (no code hypothesis) -/
-theorem cert_lam :
-    LeafCert P cs b x (roundKind (ell p q) P.shape (ell p q + 3)) (2 / (Fintype.card F : ℚ)) := by
-  rw [Zook.Char2.Capstone.I02.roundKind_commitW2]
-  exact leaf_lam P cs b x _ le_rfl
-
-/-- η, round `ℓ+4`, proved value `2/|F|` (no code hypothesis) -/
-theorem cert_eta :
-    LeafCert P cs b x (roundKind (ell p q) P.shape (ell p q + 4)) (2 / (Fintype.card F : ℚ)) := by
-  rw [Zook.Char2.Capstone.I02.roundKind_gadget]
-  exact leaf_eta P cs b x le_rfl
-
-/-- fold `(s, j)`, round `foldIdx s j`, proved value `max(ca l 2^(μ−j), 2)/|F|` -/
-theorem cert_fold (hC : CodeHyps b P.shape ca ca2) (s j : ℕ) (hs : s < P.shape.S) (h1 : 1 ≤ j)
-    (h2 : j ≤ (P.shape.levelAt s).μ) :
-    LeafCert P cs b x (roundKind (ell p q) P.shape (foldIdx (ell p q) P.shape s j))
-      (((max (ca (P.shape.levelAt s) (2 ^ ((P.shape.levelAt s).μ - j))) 2 : ℕ) : ℚ) /
-        (Fintype.card F : ℚ)) := by
-  rw [Zook.Char2.Capstone.I02.roundKind_fold _ _ hs h1 h2]
-  exact leaf_fold P cs b ca ca2 x hC s j le_rfl
-
-/-- switch `s → s+1`, round `switchIdx s`, proved value `(A/n)^t (1 − 1/|F|) + 1/|F|` -/
-theorem cert_switch (hC : CodeHyps b P.shape ca ca2) (s : ℕ) (hs : s + 1 < P.shape.S) :
-    LeafCert P cs b x (roundKind (ell p q) P.shape (switchIdx (ell p q) P.shape s))
-      (((agreeA (P.shape.levelAt s).n (P.shape.levelAt s).rad : ℚ) / ((P.shape.levelAt s).n : ℕ)) ^
-        (P.shape.levelAt s).t * (1 - 1 / (Fintype.card F : ℚ)) + 1 / (Fintype.card F : ℚ)) := by
-  rw [Zook.Char2.Capstone.I02.roundKind_switch _ _ hs]
-  exact leaf_switch P cs b ca ca2 x hC s _ _ _ le_rfl
-
-/-- γ, round `blindIdx = k − 1`, proved value `max(ca last 1, ca2, 1)/|F|` -/
-theorem cert_gamma (hC : CodeHyps b P.shape ca ca2) :
-    LeafCert P cs b x (roundKind (ell p q) P.shape (blindIdx (ell p q) P.shape))
-      (((max (max (ca P.shape.last 1) ca2) 1 : ℕ) : ℚ) / (Fintype.card F : ℚ)) := by
-  rw [Zook.Char2.Capstone.I02.roundKind_blind]
-  exact leaf_gamma P cs b ca ca2 x hC _ le_rfl
-
-/-- terminal, round `termIdx = k`, proved value `max((A/n)^t, (A2/n2)^t2)` (no code hypothesis) -/
-theorem cert_term :
-    LeafCert P cs b x (roundKind (ell p q) P.shape (termIdx (ell p q) P.shape))
-      (max (((agreeA P.shape.last.n P.shape.last.rad : ℚ) / (P.shape.last.n : ℕ)) ^ P.shape.last.t)
-        (((agreeA P.shape.aux.n2 P.shape.aux.rad2 : ℚ) / (P.shape.aux.n2 : ℕ)) ^ P.shape.aux.t2)) := by
-  rw [Zook.Char2.Capstone.I02.roundKind_term]
-  exact leaf_term P cs b x _ _ _ _ _ le_rfl
-
-/-- λ at the declared ledger -/
-theorem cert_lam_declared :
-    LeafCert P cs b x (roundKind (ell p q) P.shape (ell p q + 3))
-      (declaredLedger ca ca2 q P.shape (ell p q + 3) x) := by
-  show LeafCert P cs b x _ (kappaProfile ca ca2 P.shape (ell p q) (Fintype.card F)
-    (roundKind (ell p q) P.shape (ell p q + 3)))
-  rw [Zook.Char2.Capstone.I02.roundKind_commitW2]
-  exact leaf_lam P cs b x _ le_rfl
-
-/-- η at the declared ledger -/
-theorem cert_eta_declared :
-    LeafCert P cs b x (roundKind (ell p q) P.shape (ell p q + 4))
-      (declaredLedger ca ca2 q P.shape (ell p q + 4) x) := by
-  show LeafCert P cs b x _ (kappaProfile ca ca2 P.shape (ell p q) (Fintype.card F)
-    (roundKind (ell p q) P.shape (ell p q + 4)))
-  rw [Zook.Char2.Capstone.I02.roundKind_gadget]
-  exact leaf_eta P cs b x le_rfl
-
-/-- fold `(s, j)` at the declared ledger -/
-theorem cert_fold_declared (hC : CodeHyps b P.shape ca ca2) (s j : ℕ) (hs : s < P.shape.S)
-    (h1 : 1 ≤ j) (h2 : j ≤ (P.shape.levelAt s).μ) :
-    LeafCert P cs b x (roundKind (ell p q) P.shape (foldIdx (ell p q) P.shape s j))
-      (declaredLedger ca ca2 q P.shape (foldIdx (ell p q) P.shape s j) x) := by
-  show LeafCert P cs b x _ (kappaProfile ca ca2 P.shape (ell p q) (Fintype.card F)
-    (roundKind (ell p q) P.shape (foldIdx (ell p q) P.shape s j)))
-  rw [Zook.Char2.Capstone.I02.roundKind_fold _ _ hs h1 h2]
-  exact leaf_fold P cs b ca ca2 x hC s j (caseSplit_le_profile P ca ca2 (.fold s j))
-
-/-- switch `s → s+1` at the declared ledger -/
-theorem cert_switch_declared (hC : CodeHyps b P.shape ca ca2) (s : ℕ) (hs : s + 1 < P.shape.S) :
-    LeafCert P cs b x (roundKind (ell p q) P.shape (switchIdx (ell p q) P.shape s))
-      (declaredLedger ca ca2 q P.shape (switchIdx (ell p q) P.shape s) x) := by
-  show LeafCert P cs b x _ (kappaProfile ca ca2 P.shape (ell p q) (Fintype.card F)
-    (roundKind (ell p q) P.shape (switchIdx (ell p q) P.shape s)))
-  rw [Zook.Char2.Capstone.I02.roundKind_switch _ _ hs]
-  exact leaf_switch P cs b ca ca2 x hC s _ _ _ (caseSplit_le_profile P ca ca2 (.switch s _ _ _))
-
-/-- γ at the declared ledger -/
-theorem cert_gamma_declared (hC : CodeHyps b P.shape ca ca2) :
-    LeafCert P cs b x (roundKind (ell p q) P.shape (blindIdx (ell p q) P.shape))
-      (declaredLedger ca ca2 q P.shape (blindIdx (ell p q) P.shape) x) := by
-  show LeafCert P cs b x _ (kappaProfile ca ca2 P.shape (ell p q) (Fintype.card F)
-    (roundKind (ell p q) P.shape (blindIdx (ell p q) P.shape)))
-  rw [Zook.Char2.Capstone.I02.roundKind_blind]
-  exact leaf_gamma P cs b ca ca2 x hC _ (caseSplit_le_profile P ca ca2 (.blinders _))
-
-/-- terminal at the declared ledger -/
-theorem cert_term_declared :
-    LeafCert P cs b x (roundKind (ell p q) P.shape (termIdx (ell p q) P.shape))
-      (declaredLedger ca ca2 q P.shape (termIdx (ell p q) P.shape) x) := by
-  show LeafCert P cs b x _ (kappaProfile ca ca2 P.shape (ell p q) (Fintype.card F)
-    (roundKind (ell p q) P.shape (termIdx (ell p q) P.shape)))
-  rw [Zook.Char2.Capstone.I02.roundKind_term]
-  exact leaf_term P cs b x _ _ _ _ _ (caseSplit_le_profile P ca ca2 (.terminal _ _ _ _ _))
 
 end Stages
 

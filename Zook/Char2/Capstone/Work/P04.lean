@@ -58,11 +58,6 @@ namespace Zook.Char2.Capstone.P04
 section Twins
 variable {F : Type} [Field F] [Fintype F] [DecidableEq F]
 
-theorem foldsN_eq {W : Type} [Add W] [SMul F W] (μ : ℕ) (θ : ℕ → F) :
-    ∀ (j : ℕ) (g : ℕ → W), M02.foldsN μ θ j g = R00.foldsN μ θ j g := fun _ _ => rfl
-
-theorem natOf2_eq {m K : ℕ} (k : Fin m → Fin K → F) : M02.natOf2 k = R00.natOf2 k := rfl
-
 end Twins
 
 /-! ## 2. The canonical reading of a core projection, cell by cell -/
@@ -509,13 +504,6 @@ theorem psi_read (hne : sh.levels ≠ []) (b : CodeFam F)
   rw [h1, ← M02.cellAt_fin pf j pos]
   exact psiKind_read ρ pf hne b cs x hT (j.val + 1) pos.val (by omega) j.isLt hpos
 
-/-- the same, as agreement on the read list -/
-theorem agreeOn_psi (hne : sh.levels ≠ []) (b : CodeFam F)
-    (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (x : Fin p → F)
-    (hT : P01.termOK b cs x (R00.viewOf pf ρ) (P01.termQ ρ) (M02.s2Of ρ)) :
-    AgreeOn (M02.readList ρ) (M02.psi b cs x ρ (M02.coreOf ρ pf)) pf :=
-  fun j pos hpos => psi_read ρ pf hne b cs x hT j pos hpos
-
 end Read
 
 /-! ## 6. The honest execution: the frozen target and the shared objects of completeness/ZK -/
@@ -578,40 +566,6 @@ theorem view_eq_simOf (hadm : Adm p q sh) (x : Fin p → F) (w : Fin q → F) (c
   unfold M03.simOf
   rw [hc]
   exact congrArg (fun A => (x, ρ, A)) h
-
-/-- **the honest view is `projectView` of the history of `Ψ(obs)`** (M02's projection, applied to
-the virtual proof instead of the honest transcript) -/
-theorem view_eq_projectView_psi (hadm : Adm p q sh) (x : Fin p → F) (w : Fin q → F)
-    (c : Coins F p q sh) (ρ : Chals F p q sh) (hsat : cs.Sat x w) :
-    (mkIOP (P00.prover b cs) (P01.verifier b cs)).view x w c ρ =
-      M02.projectView (P01.verifier b cs) x ρ
-        (M02.answersOfHistory (M02.history ρ (M02.psi b cs x ρ (M02.obsOf (P00.prover b cs) x w c ρ)))) := by
-  have h := ((target cs b) hadm x w c ρ hsat).1
-  have h2 := M02.run_history (P01.verifier b cs) (P01.reads_holds b cs) x ρ
-    (M02.psi b cs x ρ (M02.obsOf (P00.prover b cs) x w c ρ))
-  refine (congrArg (fun A => (x, ρ, A)) h).trans ?_
-  unfold M02.projectView
-  rw [← h2]
-  rfl
-
-/-- **(★, derived cells, honest)**: every read cell of the honest blinder string
-`G_a ‖ G2 ‖ µ'` equals the cell `Ψ` rebuilds from the observed core vector `obs` -/
-theorem derived_honest (hadm : Adm p q sh) (x : Fin p → F) (w : Fin q → F) (c : Coins F p q sh)
-    (ρ : Chals F p q sh) (hsat : cs.Sat x w) {i : ℕ}
-    (hi : i ∈ M02.revealed ρ (blindIdx (ell p q) sh)) :
-    M02.cellAt ((mkIOP (P00.prover b cs) (P01.verifier b cs)).honest x w c ρ) (blindIdx (ell p q) sh) i =
-      M02.blindCell ρ (M02.readY ρ (M02.obsOf (P00.prover b cs) x w c ρ)) b cs x i :=
-  (blind_read ρ _ hadm.2.1 b cs x (termOK_honest cs b hadm x w c ρ hsat) hi).symm
-
-/-- the honest decision bit, its core and the projection of `Ψ(obs)` (all three agree; the bit is
-`true` by P03's completeness once `UHyps` is added) -/
-theorem decision_eq_psi (hadm : Adm p q sh) (x : Fin p → F) (w : Fin q → F) (c : Coins F p q sh)
-    (ρ : Chals F p q sh) (hsat : cs.Sat x w) :
-    (mkIOP (P00.prover b cs) (P01.verifier b cs)).decision x
-        ((mkIOP (P00.prover b cs) (P01.verifier b cs)).honest x w c ρ) ρ =
-      P01.decisionCore b cs x (M02.psi b cs x ρ (M02.obsOf (P00.prover b cs) x w c ρ)) ρ := by
-  exact (P01.decision_eq_decisionCore b cs (P00.prover b cs) x _ ρ).trans
-    (P01.decisionCore_congr b cs x (honest_agreeOn_psi cs b hadm x w c ρ hsat))
 
 end Honest
 

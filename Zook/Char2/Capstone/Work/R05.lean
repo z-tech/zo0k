@@ -98,17 +98,6 @@ theorem foldStep_eq_coeffs (run : F) (msg : FoldMsg F) (c : Fin 3 → F)
   simp only [Fin.val_zero, Fin.val_one, Fin.val_two, pow_zero, pow_one, mul_one]
   linear_combination Y * (-hrun) + (Y * (c 0 + c 2)) * (two_zero' (F := F))
 
-/-- R04's bridge is recovered from the explicit formula (consistency check with R04) -/
-theorem frontStep_of_rep' (run : F) (msg : FrontMsg F) (h : F → F) (c1 : F)
-    (hh : ∀ Y, h Y = msg.1 + c1 * Y + msg.2.1 * Y ^ 2 + msg.2.2 * Y ^ 3)
-    (hrun : run = h 0 + h 1) (Y : F) : frontStep run msg Y = h Y :=
-  Zook.Char2.Capstone.R04.frontStep_of_rep run msg h c1 hh hrun Y
-
-theorem foldStep_of_rep' (run : F) (msg : FoldMsg F) (h : F → F) (c1 : F)
-    (hh : ∀ Y, h Y = msg.1 + c1 * Y + msg.2 * Y ^ 2)
-    (hrun : run = h 0 + h 1) (Y : F) : foldStep run msg Y = h Y :=
-  Zook.Char2.Capstone.R04.foldStep_of_rep run msg h c1 hh hrun Y
-
 /-- explicit polynomial (natDegree ≤ 3) of the reconstructed front round function -/
 theorem frontStep_poly (run : F) (msg : FrontMsg F) :
     ∃ p : F[X], p.natDegree ≤ 3 ∧ ∀ Y, frontStep run msg Y = p.eval Y := by
@@ -132,13 +121,6 @@ theorem foldStep_poly (run : F) (msg : FoldMsg F) :
     (natDegree_C_mul_le _ _).trans (natDegree_X_le.trans (by omega))
   have h3 : (C msg.2 * X ^ 2 : F[X]).natDegree ≤ 2 := natDegree_C_mul_X_pow_le _ _
   exact natDegree_add_le_of_degree_le (natDegree_add_le_of_degree_le h1 h2) h3
-
-/-- degree certificate in R03's vocabulary -/
-theorem frontStep_deg3 (run : F) (msg : FrontMsg F) :
-    Zook.Char2.Capstone.R03.Deg 3 (frontStep run msg) := frontStep_poly run msg
-
-theorem foldStep_deg2 (run : F) (msg : FoldMsg F) :
-    Zook.Char2.Capstone.R03.Deg 2 (foldStep run msg) := foldStep_poly run msg
 
 /-- **frozen `R05.front`** (every char-2 field, every message, every challenge) -/
 theorem front_holds : R05.front (F := F) := fun run msg _ =>
@@ -276,39 +258,13 @@ theorem bij_iff : (R05.frontBij (F := F) ∧ R05.foldBij (F := F)) ↔ ∃ a : F
 theorem target : R05.Target (F := F) :=
   ⟨front_holds, fold_holds, bij_of⟩
 
-/-- a char-2 field with more than two elements has an element outside `{0,1}` -/
-theorem exists_ne_zero_one_of_card [Fintype F] (h : 2 < Fintype.card F) :
-    ∃ a : F, a ≠ 0 ∧ a ≠ 1 := by
-  classical
-  by_contra hF
-  push Not at hF
-  have hsub : (Finset.univ : Finset F) ⊆ {0, 1} := fun x _ => by
-    by_cases hx : x = 0
-    · simp [hx]
-    · simp [hF x hx]
-  have := Finset.card_le_card hsub
-  rw [Finset.card_univ] at this
-  have := this.trans (Finset.card_insert_le _ _)
-  simp at this
-  omega
-
 end CharTwo
 
 /-! ## 3. Instances of the frozen closure -/
-
-/-- GF(2^128), where the bijection premise is discharged (`2^128 > 2`) -/
-theorem target_field128 : R05.Target (F := Zook.Char2.Capstone.Field128) := target
-
-/-- the field-size premise holds at GF(2^128), so both bijections hold there outright -/
-theorem bij_field128 :
-    R05.frontBij (F := Zook.Char2.Capstone.Field128) ∧ R05.foldBij (F := Zook.Char2.Capstone.Field128) :=
-  bij_of (exists_ne_zero_one_of_card (by rw [Zook.Char2.Capstone.field128_fintype_card]; norm_num))
 
 /-- GF(2): the closure holds (its bijection clause is vacuous there) -/
 theorem target_zmod2 : R05.Target (F := ZMod 2) := target
 
 /-! ## 4. Documented controls: the bijections fail over GF(2) -/
-
-private theorem zmod2_small : ¬ ∃ a : ZMod 2, a ≠ 0 ∧ a ≠ 1 := by decide
 
 end Zook.Char2.Capstone.R05

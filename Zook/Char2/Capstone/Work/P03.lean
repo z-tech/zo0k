@@ -473,54 +473,6 @@ theorem enc_lin (b : CodeFam F) (n : ℕ+) (K : ℕ) (g v : Fin K → F) (γ : F
 
 variable (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (b : CodeFam F) (x : Fin p → F)
 
-/-- the γ-claim objects read only rounds `≤ blindIdx` -/
-theorem gamma_congr {m : ℕ} {V V' : R00.TView F p q sh} (hc : P02.AgrC m V V') (hp : P02.AgrP m V V')
-    (hne : sh.levels ≠ []) (hm : blindIdx (ell p q) sh ≤ m) :
-    R00.stageIn V cs b x (sh.S - 1) = R00.stageIn V' cs b x (sh.S - 1) ∧
-    (∀ (la : LevelShape) (st : R00.StageIn F sh.K2),
-      R00.FEnd V st la (sh.S - 1) = R00.FEnd V' st la (sh.S - 1) ∧
-      R00.kEnd V st la (sh.S - 1) = R00.kEnd V' st la (sh.S - 1)) ∧
-    (∀ st : R00.StageIn F sh.K2, R00.σ2End V st (sh.S - 1) = R00.σ2End V' st (sh.S - 1) ∧
-      R00.runEnd V st (sh.S - 1) = R00.runEnd V' st (sh.S - 1)) ∧
-    R00.W2w V = R00.W2w V' ∧ V.cell (blindIdx (ell p q) sh) = V'.cell (blindIdx (ell p q) sh) ∧
-    V.fch (blindIdx (ell p q) sh) = V'.fch (blindIdx (ell p q) sh) := by
-  have hS := S_pos hne
-  have hend := lastStage_end (p := p) (q := q) hne
-  have hb := P02.stageBase_ge (ell p q) sh (sh.S - 1)
-  have hbpos : 0 < blindIdx (ell p q) sh := by omega
-  have hθ : ∀ i, 1 ≤ i → i ≤ (sh.levelAt (sh.S - 1)).μ →
-      R00.theta V (sh.S - 1) i = R00.theta V' (sh.S - 1) i :=
-    P02.thetas_congr hc (sh.S - 1) _ (by unfold foldIdx; omega)
-  refine ⟨P02.stageIn_congr hc hp cs b x (sh.S - 1) (by omega) (by omega),
-    fun la st => ⟨?_, P02.kEnd_congr la _ hθ rfl⟩, fun st => ⟨?_, ?_⟩, ?_, hp _ hbpos hm,
-    hc.1 _ hbpos hm⟩
-  · funext y
-    simp only [R00.FEnd, R00.wordAt]
-    rw [P02.foldsN_congr _ _ _ _ _ hθ]
-  · have hvec : R00.thetaVec V (sh.S - 1) = R00.thetaVec V' (sh.S - 1) := by
-      funext i; exact hθ (i.val + 1) (by omega) (by have := i.isLt; omega)
-    simp only [R00.σ2End, hvec]
-  · exact P02.runAt_congr hc hp st (sh.S - 1) _ (by unfold foldIdx; omega)
-  · funext y
-    simp only [R00.W2w, hp (ell p q + 3) (by omega) (by omega)]
-
-theorem gammaClaim_congr {m : ℕ} {V V' : R00.TView F p q sh} (hc : P02.AgrC m V V')
-    (hp : P02.AgrP m V V') (hne : sh.levels ≠ []) (hm : blindIdx (ell p q) sh ≤ m) :
-    R00.gammaClaim V b sh.last (R00.stageIn V cs b x (sh.S - 1)) ↔
-      R00.gammaClaim V' b sh.last (R00.stageIn V' cs b x (sh.S - 1)) := by
-  obtain ⟨hst, hFk, hσr, hW, hcell, hγ⟩ := gamma_congr cs b x hc hp hne hm
-  unfold R00.gammaClaim
-  rw [hst, (hFk _ _).1, (hFk _ _).2, (hσr _).1, (hσr _).2, hW, hcell, hγ]
-
-theorem termOK_congr' {m : ℕ} {V V' : R00.TView F p q sh} (hc : P02.AgrC m V V')
-    (hp : P02.AgrP m V V') (hne : sh.levels ≠ []) (hm : blindIdx (ell p q) sh ≤ m)
-    (ht : V.cell (termIdx (ell p q) sh) = V'.cell (termIdx (ell p q) sh))
-    (Q : QueryTuple sh.last.t sh.last.n) (S2 : QueryTuple sh.aux.t2 sh.aux.n2) :
-    P01.termOK b cs x V Q S2 ↔ P01.termOK b cs x V' Q S2 := by
-  obtain ⟨hst, hFk, hσr, hW, hcell, hγ⟩ := gamma_congr cs b x hc hp hne hm
-  unfold P01.termOK
-  rw [hst, (hFk _ _).1, (hFk _ _).2, (hσr _).1, (hσr _).2, hW, hcell, hγ, ht]
-
 end EndFacts
 
 /-! ## 8. The honest end rounds on the full honest view `P02.HV` -/
@@ -699,42 +651,6 @@ theorem u2_H (hne : sh.levels ≠ []) (i : Fin sh.K2) :
   rw [dif_neg (by omega), dif_pos (by omega)]
   simp only [Nat.add_sub_cancel_left]
 
-/-- **honest blinder claim** `C_γ` on the full honest view -/
-theorem gamma_H (hadm : Adm p q sh) (hsat : cs.Sat x w) :
-    R00.gammaClaim (P02.HV b cs verifier x w c ρ) b sh.last
-      (R00.stageIn (P02.HV b cs verifier x w c ρ) cs b x (sh.S - 1)) := by
-  have hne : sh.levels ≠ [] := hadm.2.1
-  set γ := (P02.HV b cs verifier x w c ρ).fch (blindIdx (ell p q) sh) with hγ
-  refine ⟨fun i => c.2.2.2.2.2.1 i + γ * vH b cs verifier x w c ρ i.val,
-    fun i => c.2.2.2.2.2.2 i + γ * P00.f2H w c (P02.GV ρ) cs x i, ?_, ?_, ?_⟩
-  · have hw : (fun (y : Fin sh.last.n) (_ : Fin 1) =>
-        (fun y : Fin sh.last.n => (P02.HV b cs verifier x w c ρ).cell (blindIdx (ell p q) sh) y.val) y +
-          γ * R00.FEnd (P02.HV b cs verifier x w c ρ)
-            (R00.stageIn (P02.HV b cs verifier x w c ρ) cs b x (sh.S - 1)) sh.last (sh.S - 1) y) =
-        encInter b sh.last.n sh.last.K 1
-          (fun _ => fun i => c.2.2.2.2.2.1 i + γ * vH b cs verifier x w c ρ i.val) := by
-      funext y _
-      simp only [encInter]
-      rw [Ga_H b cs verifier x w c ρ hne y, FEnd_last b cs verifier x w c ρ hne y]
-      exact (enc_lin b _ _ _ (fun i => vH b cs verifier x w c ρ i.val) γ y).symm
-    rw [hw]
-    exact P02.close_self _ _ _ _ _ _
-  · have hw : (fun (y : Fin sh.aux.n2) (_ : Fin 1) =>
-        (fun y : Fin sh.aux.n2 =>
-          (P02.HV b cs verifier x w c ρ).cell (blindIdx (ell p q) sh) (sh.last.n + y.val)) y +
-          γ * R00.W2w (P02.HV b cs verifier x w c ρ) y) =
-        encInter b sh.aux.n2 sh.K2 1
-          (fun _ => fun i => c.2.2.2.2.2.2 i + γ * P00.f2H w c (P02.GV ρ) cs x i) := by
-      funext y _
-      simp only [encInter]
-      rw [G2_H b cs verifier x w c ρ hne y, P02.W2w_H b cs verifier x w c ρ hne]
-      exact (enc_lin b _ _ _ (P00.f2H w c (P02.GV ρ) cs x) γ y).symm
-    rw [hw]
-    exact P02.close_self _ _ _ _ _ _
-  · rw [mu'_H b cs verifier x w c ρ hne]
-    exact R07.termHonest_holds sh.last.K sh.K2 c.2.2.2.2.2.1 (fun i => vH b cs verifier x w c ρ i.val)
-      c.2.2.2.2.2.2 (P00.f2H w c (P02.GV ρ) cs x) _ _ _ γ (run_last b cs verifier x w c ρ hadm hsat)
-
 /-- **honest terminal checks** on the full honest view, for EVERY pair of query tuples -/
 theorem termOK_H (hadm : Adm p q sh) (hsat : cs.Sat x w) (Q : QueryTuple sh.last.t sh.last.n)
     (S2 : QueryTuple sh.aux.t2 sh.aux.n2) :
@@ -769,94 +685,6 @@ end HonestEnd
 
 section Main
 variable {F : Type} [Field F] [Fintype F] [DecidableEq F] {p q : ℕ} {sh : Shape}
-
-/-- **P03** (frozen `G06R2.P03.Target`, rev 5+: premises `Adm p q sh`, `UHyps b sh`) for the P00
-honest prover, the P01 verifier and the R00 claim chain, for every characteristic-two finite field,
-constraint system, code family and shape: for every satisfying `(x, w)`, all coins and all
-challenges (zeros and repeated query positions included), the claim chain holds on the honest
-prefix at every switch round, at the blinder round and at the terminal round `k`, where `C k` is
-the verifier's decision — this is perfect completeness of the decision bit. -/
-theorem target [CharP F 2] (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (b : CodeFam F) :
-    G06R2.P03.Target (sh := sh) cs b (P00.prover b cs) (P01.verifier b cs)
-      (R00.chain cs b (P01.verifier b cs)) := by
-  intro hadm hU x w c ρ hsat r h h1 hr
-  have hne : sh.levels ≠ [] := hadm.2.1
-  have hS := S_pos hne
-  have hend := lastStage_end (p := p) (q := q) hne
-  have hbl := blind_succ (p := p) (q := q) (sh := sh)
-  have hbs := P02.stageBase_ge (ell p q) sh (sh.S - 1)
-  rcases I02.partition_all (ell p q) sh hne r h1 h with hr' | hr' | ⟨s, hs, rfl⟩ | rfl | hr'
-  · exact absurd (Or.inl hr') hr
-  · exact absurd (Or.inr hr') hr
-  · -- switch round `s → s+1`: `SwitchAfter` ⟸ P02's stage-`(s+1)` start claim
-    have hk := P02.switchIdx_lt (p := p) (q := q) hne s hs
-    rw [R00.chain_of_ne cs b _ (by omega)]
-    change R00.claimAt (R00.viewOf ((P02.hpf b cs (P01.verifier b cs) x w c ρ).take _ h) (ρ.take _ h))
-      cs b x _
-    rw [R00.viewOf_take]
-    have hc := P02.agrC_trunc (P02.HV b cs (P01.verifier b cs) x w c ρ) (switchIdx (ell p q) sh s)
-    have hp := P02.agrP_trunc (P02.HV b cs (P01.verifier b cs) x w c ρ) (switchIdx (ell p q) sh s)
-    have hsb := R00.stageBase_succ (ell p q) sh s (by omega)
-    have hb := P02.stageBase_ge (ell p q) sh s
-    rw [R00.claimAt, I02.roundKind_switch (ell p q) sh hs]
-    simp only [R00.claimOfKind]
-    rw [P02.D2_congr hp (by unfold switchIdx; omega) b]
-    obtain ⟨f2, hD2, hcl⟩ := P02.claimFold_H b cs (P01.verifier b cs) x w c ρ hadm hU hsat
-      (P02.one_le_ell hadm.1) (s + 1) 0 hs (Nat.zero_le _)
-    refine ⟨f2, hD2, ?_⟩
-    apply (R00.switchClaim_iff_start M01.stageStart_holds b _ s _ f2).1
-    change R00.foldClaim _ b (sh.levelAt (s + 1)) (s + 1) 0
-      (R00.stageIn ((P02.HV b cs (P01.verifier b cs) x w c ρ).trunc (switchIdx (ell p q) sh s))
-        cs b x (s + 1)) f2
-    rw [P02.stageIn_congr hc hp cs b x (s + 1) hs (by unfold switchIdx; omega)]
-    exact (P02.foldClaim_congr b (sh.levelAt (s + 1)) (s + 1) 0 _ f2
-      (fun i h1 h2 => absurd h1 (by omega)) rfl).2 hcl
-  · -- blinder round `k − 1`: `C_γ`
-    rw [R00.chain_of_ne cs b _ (by omega)]
-    change R00.claimAt (R00.viewOf ((P02.hpf b cs (P01.verifier b cs) x w c ρ).take _ h) (ρ.take _ h))
-      cs b x _
-    rw [R00.viewOf_take]
-    have hc := P02.agrC_trunc (P02.HV b cs (P01.verifier b cs) x w c ρ) (blindIdx (ell p q) sh)
-    have hp := P02.agrP_trunc (P02.HV b cs (P01.verifier b cs) x w c ρ) (blindIdx (ell p q) sh)
-    rw [R00.claimAt, I02.roundKind_blind]
-    show R00.gammaClaim _ b sh.last (R00.stageIn _ cs b x (sh.S - 1))
-    rw [gammaClaim_congr cs b x hc hp hne le_rfl]
-    exact gamma_H b cs (P01.verifier b cs) x w c ρ hadm hsat
-  · -- terminal round `k`: the decision bit
-    have hk : r = roundsOf p q sh := hr'
-    subst hk
-    rw [P01.chain_last_eq_decisionCore b cs (P00.prover b cs), P01.decisionCore_iff]
-    change P01.termOK b cs x (R00.viewOf ((P02.hpf b cs (P01.verifier b cs) x w c ρ).take _ h)
-      (ρ.take _ h)) _ _
-    rw [R00.viewOf_take]
-    have hc := P02.agrC_trunc (P02.HV b cs (P01.verifier b cs) x w c ρ) (roundsOf p q sh)
-    have hp := P02.agrP_trunc (P02.HV b cs (P01.verifier b cs) x w c ρ) (roundsOf p q sh)
-    rw [termOK_congr' cs b x hc hp hne (by omega) (hp _ (roundsOf_pos p q sh) le_rfl)]
-    exact termOK_H b cs (P01.verifier b cs) x w c ρ hadm hsat _ _
-
-/-- **P03 at the H00 instantiation** `(idx.denote, P.code, P.shape)` -/
-theorem target_params [CharP F 2] (P : Params F p q) (idx : SparseIndex F p q) :
-    G06R2.P03.Target (sh := P.shape) idx.denote P.code (P00.prover P.code idx.denote)
-      (P01.verifier P.code idx.denote)
-      (R00.chain idx.denote P.code (P01.verifier P.code idx.denote)) :=
-  target idx.denote P.code
-
-/-- **perfect completeness of the decision bit** (the `r = k` case, unfolded): for admissible shapes,
-`UHyps`, and `Sat x w`, the honest transcript is accepted for every coin and challenge -/
-theorem decision_honest [CharP F 2] (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (b : CodeFam F)
-    (hadm : Adm p q sh) (hU : UHyps b sh) (x : Fin p → F) (w : Fin q → F) (c : Coins F p q sh)
-    (ρ : Chals F p q sh) (hsat : cs.Sat x w) :
-    (mkIOP (P00.prover b cs) (P01.verifier b cs)).decision x
-      ((mkIOP (P00.prover b cs) (P01.verifier b cs)).honest x w c ρ) ρ = true := by
-  have h := target cs b hadm hU x w c ρ hsat (roundsOf p q sh) le_rfl (roundsOf_pos p q sh)
-    (by
-      have hne : sh.levels ≠ [] := hadm.2.1
-      have := P02.rounds_ge (p := p) (q := q) hne
-      rintro (h' | ⟨s, j, hs, -, hj, he⟩)
-      · omega
-      · have := P02.foldIdx_lt (p := p) (q := q) hne s j hs hj; omega)
-  rw [R00.chain_last cs b (P00.prover b cs) (P01.verifier b cs)] at h
-  exact h
 
 end Main
 

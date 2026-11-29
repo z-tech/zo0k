@@ -155,76 +155,10 @@ theorem target (P : Params F p q) (idx : SparseIndex F p q) (κ : Ledger F p) :
       Zook.Char2.Capstone.M02.canon :=
   of_m07 P idx _ _ κ _ _ (Zook.Char2.Capstone.M07.target_params P idx)
 
-/-- M08 at P05's named slots and named ledger `zookLedger P mode` -/
-theorem target_named (P : Params F p q) (idx : SparseIndex F p q) (mode : G4Mode) :
-    G06R2.M08.Target P idx (P05.zookProver P idx) (P05.zookVerifier P idx)
-      (P05.zookLedger P mode) (Zook.Char2.Capstone.M02.psi P.code idx.denote)
-      Zook.Char2.Capstone.M02.canon :=
-  target P idx _
-
-/-- M08 at P05's named slots and the CA-parameterized ledger `zookLedgerCA P ca ca2` -/
-theorem target_namedCA (P : Params F p q) (idx : SparseIndex F p q) (ca : CACounts) (ca2 : ℕ) :
-    G06R2.M08.Target P idx (P05.zookProver P idx) (P05.zookVerifier P idx)
-      (P05.zookLedgerCA P ca ca2) (Zook.Char2.Capstone.M02.psi P.code idx.denote)
-      Zook.Char2.Capstone.M02.canon :=
-  target P idx _
-
-/-- **HVZK of THE named model** `zookModel P idx mode` (P05) with THE named simulator
-`zookSim P idx = M03.sim … = M03.simOf …`, through P05's slot tie `m08_iff` -/
-theorem named (P : Params F p q) (idx : SparseIndex F p q) (mode : G4Mode)
-    (hPAD : PADHyps P.code P.shape) :
-    privacyWithFor (P05.zookModel P idx mode)
-        (Chals F p q P.shape × SimCoins F (ell p q) P.shape) (P05.zookSim P idx) ∧
-      Zook.Char2.Capstone.Generic.Targets.privacyFor (P05.zookModel P idx mode) :=
-  (P05.m08_iff P idx mode).1 (target_named P idx mode) hPAD
-
-/-- the same for the CA-parameterized named model `zookModelCA P idx ca ca2` (H00's form) -/
-theorem namedCA (P : Params F p q) (idx : SparseIndex F p q) (ca : CACounts) (ca2 : ℕ)
-    (hPAD : PADHyps P.code P.shape) :
-    privacyWithFor (P05.zookModelCA P idx ca ca2)
-        (Chals F p q P.shape × SimCoins F (ell p q) P.shape) (P05.zookSim P idx) ∧
-      Zook.Char2.Capstone.Generic.Targets.privacyFor (P05.zookModelCA P idx ca ca2) :=
-  target_namedCA P idx ca ca2 hPAD
-
 /-- the frozen `CodeHyps` (H00's code premise) contains `PADHyps` (projection; no new content) -/
 theorem padHyps_of_codeHyps {cf : CodeFam F} {sh : Shape} {ca : CACounts} {ca2 : ℕ}
     (h : CodeHyps cf sh ca ca2) : PADHyps cf sh :=
   ⟨fun l hl => (h.1 l hl).2.2.1, h.2.2.2.2.1⟩
-
-/-- **H00's privacy component** under H00's own premise `CodeHyps` (CA form of the named model) -/
-theorem namedCA_of_codeHyps (P : Params F p q) (idx : SparseIndex F p q) (ca : CACounts) (ca2 : ℕ)
-    (hc : CodeHyps P.code P.shape ca ca2) :
-    privacyWithFor (P05.zookModelCA P idx ca ca2)
-        (Chals F p q P.shape × SimCoins F (ell p q) P.shape) (P05.zookSim P idx) ∧
-      Zook.Char2.Capstone.Generic.Targets.privacyFor (P05.zookModelCA P idx ca ca2) :=
-  namedCA P idx ca ca2 (padHyps_of_codeHyps hc)
-
-/-- **RS bundles, premise-free**: `PADHyps` discharged by C08 `rsParams_padHyps` -/
-theorem rs_named (P : RSParams F p q) (idx : SparseIndex F p q) (mode : G4Mode) :
-    privacyWithFor (P05.zookModel P.toParams idx mode)
-        (Chals F p q P.toParams.shape × SimCoins F (ell p q) P.toParams.shape)
-        (P05.zookSim P.toParams idx) ∧
-      Zook.Char2.Capstone.Generic.Targets.privacyFor (P05.zookModel P.toParams idx mode) :=
-  named P.toParams idx mode (Zook.Char2.Capstone.C08.rsParams_padHyps P)
-
-theorem rs_namedCA (P : RSParams F p q) (idx : SparseIndex F p q) (ca : CACounts) (ca2 : ℕ) :
-    privacyWithFor (P05.zookModelCA P.toParams idx ca ca2)
-        (Chals F p q P.toParams.shape × SimCoins F (ell p q) P.toParams.shape)
-        (P05.zookSim P.toParams idx) ∧
-      Zook.Char2.Capstone.Generic.Targets.privacyFor (P05.zookModelCA P.toParams idx ca ca2) :=
-  namedCA P.toParams idx ca ca2 (Zook.Char2.Capstone.C08.rsParams_padHyps P)
-
-/-- the frozen M08 target at the integrated slots, RS bundle, both conjuncts with no premise left -/
-theorem target_rs (P : RSParams F p q) (idx : SparseIndex F p q) (κ : Ledger F p) :
-    privacyWithFor (mkModel P.toParams idx (Zook.Char2.Capstone.P00.prover P.toParams.code idx.denote)
-          (Zook.Char2.Capstone.P01.verifier P.toParams.code idx.denote) κ)
-        (Chals F p q P.toParams.shape × SimCoins F (ell p q) P.toParams.shape)
-        (M03.simOf (Zook.Char2.Capstone.P01.verifier P.toParams.code idx.denote)
-          (Zook.Char2.Capstone.M02.psi P.toParams.code idx.denote) Zook.Char2.Capstone.M02.canon) ∧
-      Zook.Char2.Capstone.Generic.Targets.privacyFor
-        (mkModel P.toParams idx (Zook.Char2.Capstone.P00.prover P.toParams.code idx.denote)
-          (Zook.Char2.Capstone.P01.verifier P.toParams.code idx.denote) κ) :=
-  target P.toParams idx κ (Zook.Char2.Capstone.C08.rsParams_padHyps P)
 
 end Target
 

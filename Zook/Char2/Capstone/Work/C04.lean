@@ -52,15 +52,6 @@ section Generic
 
 variable {ι α : Type} [Fintype ι] [DecidableEq ι] [Fintype α]
 
-/-- Per-coordinate sets: `#{Q | ∀ i, Q i ∈ D i} = ∏ |D i|`. -/
-theorem card_filter_forall_mem_pi (D : ι → Finset α)
-    [DecidablePred fun Q : ι → α => ∀ i, Q i ∈ D i] :
-    (univ.filter fun Q : ι → α => ∀ i, Q i ∈ D i).card = ∏ i, (D i).card := by
-  rw [← Fintype.card_piFinset D]
-  congr 1
-  ext Q
-  simp [Fintype.mem_piFinset]
-
 /-- One set for every coordinate: `#{Q | ∀ i, Q i ∈ D} = |D| ^ |ι|`. -/
 theorem card_filter_forall_mem (D : Finset α) [DecidablePred fun Q : ι → α => ∀ i, Q i ∈ D] :
     (univ.filter fun Q : ι → α => ∀ i, Q i ∈ D).card = D.card ^ Fintype.card ι := by
@@ -156,19 +147,6 @@ theorem prob_forall_mem (t : ℕ) (n : ℕ+) (D : Finset (Fin n)) :
   rw [I00.prob_decide, card_filter_forall_mem, card_queryTuple, Fintype.card_fin, div_pow]
   push_cast; rfl
 
-/-- Per-coordinate bad sets: `Pr_Q[∀ i, Q i ∈ D i] = ∏ |D i| / n^t`. -/
-theorem prob_forall_mem_pi (t : ℕ) (n : ℕ+) (D : Fin t → Finset (Fin n)) :
-    prob (fun Q : QueryTuple t n => decide (∀ i, Q i ∈ D i)) =
-      (∏ i, ((D i).card : ℚ)) / ((n : ℕ) : ℚ) ^ t := by
-  rw [I00.prob_decide, card_filter_forall_mem_pi, card_queryTuple]
-  push_cast; rfl
-
-/-- A bad set of at most `A` positions: `Pr_Q[∀ i, Q i ∈ D] ≤ (A/n)^t`. -/
-theorem prob_forall_mem_le (t : ℕ) (n : ℕ+) (D : Finset (Fin n)) {A : ℕ} (hD : D.card ≤ A) :
-    prob (fun Q : QueryTuple t n => decide (∀ i, Q i ∈ D)) ≤ ((A : ℚ) / (n : ℕ)) ^ t := by
-  rw [prob_forall_mem]
-  gcongr
-
 /-- **Two-vector adapter.** One query tuple shared by two words: the joint pass event has
 probability `(|{x | P₁ x ∧ P₂ x}|/n)^t` exactly (correlation retained). -/
 theorem prob_pass_two (t : ℕ) (n : ℕ+) (P₁ P₂ : Fin n → Prop) [DecidablePred P₁]
@@ -179,36 +157,6 @@ theorem prob_pass_two (t : ℕ) (n : ℕ+) (P₁ P₂ : Fin n → Prop) [Decidab
   congr 1
   funext Q
   simp
-
-/-- Two-vector adapter bound: each word's agreement count bounds the shared pass event. -/
-theorem prob_pass_two_le (t : ℕ) (n : ℕ+) (P₁ P₂ : Fin n → Prop) [DecidablePred P₁]
-    [DecidablePred P₂] :
-    prob (fun Q : QueryTuple t n => decide (∀ i, P₁ (Q i) ∧ P₂ (Q i))) ≤
-      min ((((univ.filter P₁).card : ℚ) / (n : ℕ)) ^ t)
-        ((((univ.filter P₂).card : ℚ) / (n : ℕ)) ^ t) := by
-  rw [prob_pass_two]
-  refine le_min ?_ ?_ <;> gcongr <;> tauto
-
-/-- The pairwise-agreement form of the two-vector adapter: words `w₁, w₂` checked against
-`v₁, v₂` at the SAME positions. -/
-theorem prob_pass_words {β γ : Type} [DecidableEq β] [DecidableEq γ] (t : ℕ) (n : ℕ+)
-    (w₁ v₁ : Fin n → β) (w₂ v₂ : Fin n → γ) :
-    prob (fun Q : QueryTuple t n => decide (∀ i, w₁ (Q i) = v₁ (Q i) ∧ w₂ (Q i) = v₂ (Q i))) =
-      (((univ.filter fun x => w₁ x = v₁ x ∧ w₂ x = v₂ x).card : ℚ) / (n : ℕ)) ^ t :=
-  prob_pass_two t n (fun x => w₁ x = v₁ x) (fun x => w₂ x = v₂ x)
-
-/-- **Lift (I01).** The query coin space `Fin t → Fin n` inside the contract's
-`T × R × E` (prior coins, fresh queries, extractor coins): bad sets `B` of size `≤ b` fixed by the
-prefix give `Pr[event | cond] ≤ (b/n)^t`. -/
-theorem condProb_queryTuple_le {T E Prefix : Type} [Fintype T] [Fintype E] (t : ℕ) (n : ℕ+)
-    (history : T → Prefix) (B : Prefix → E → Fin t → Finset (Fin n)) (b : ℕ)
-    (cond : T → E → Bool) (event : T → QueryTuple t n → E → Bool)
-    (hB : ∀ τ e, cond τ e = true → ∀ i, (B (history τ) e i).card ≤ b)
-    (hit : ∀ τ Q e, cond τ e = true → event τ Q e = true → ∀ i, Q i ∈ B (history τ) e i) :
-    condProb (Ω := T × QueryTuple t n × E) (fun ω => event ω.1 ω.2.1 ω.2.2)
-      (fun ω => cond ω.1 ω.2.2) ≤ ((b : ℚ) / (n : ℕ)) ^ t := by
-  have h := I01.condProb_triple_queries_le (ι := Fin t) (R₀ := Fin n) history B b cond event hB hit
-  simpa only [Fintype.card_fin] using h
 
 end Queries
 

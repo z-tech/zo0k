@@ -78,13 +78,6 @@ theorem card_event_ratio_le (P : MvPolynomial (Fin n) F) (hP : P ≠ 0) (d : ℕ
     _ ≤ (P.totalDegree : ℚ) / Fintype.card F := card_roots_ratio_le P hP
     _ ≤ (d : ℚ) / Fintype.card F := by gcongr
 
-/-- Multilinear corollary: bound `n/|F|`. -/
-theorem card_event_ratio_le_of_multilinear (P : MvPolynomial (Fin n) F) (hP : P ≠ 0)
-    (hml : ∀ i, degreeOf i P ≤ 1) (event : (Fin n → F) → Prop) [DecidablePred event]
-    (hroot : ∀ τ, event τ → eval τ P = 0) :
-    ((univ.filter event).card : ℚ) / Fintype.card (Fin n → F) ≤ (n : ℚ) / Fintype.card F :=
-  card_event_ratio_le P hP n (totalDegree_le_of_degreeOf_le_one P hml) event hroot
-
 end Zook.Char2.Capstone.R02.SchwartzZippelFiber
 
 /-! ## Contract adapters and the frozen target -/
@@ -110,35 +103,6 @@ theorem prob_le_of_root (P : MvPolynomial (Fin n) F) (hP : P ≠ 0) (d : ℕ)
 theorem prob_eval_eq_zero_le (P : MvPolynomial (Fin n) F) (hP : P ≠ 0) :
     prob (fun τ : Fin n → F => decide (eval τ P = 0)) ≤ (P.totalDegree : ℚ) / Fintype.card F :=
   prob_le_of_root P hP _ le_rfl _ fun _ h => of_decide_eq_true h
-
-/-- **Conditional fixed-prefix form** (I01 contract coin space `T × (Fin n → F) × E`). The
-polynomial `polynomial (history t) e` is fixed by the prior coins `t` (through the prefix) and the
-independent extractor coins `e`, BEFORE the fresh row point `τ`; the event may adapt to `τ` but
-forces a root. Bound `d/|F|` (full field, zero included). -/
-theorem condProb_triple_fresh_mvPolynomial_le {T E Prefix : Type} [Fintype T] [Fintype E]
-    (history : T → Prefix) (polynomial : Prefix → E → MvPolynomial (Fin n) F)
-    (cond : T → E → Bool) (event : T → (Fin n → F) → E → Bool) (d : ℕ)
-    (hne : ∀ t e, cond t e = true → polynomial (history t) e ≠ 0)
-    (hdeg : ∀ t e, cond t e = true → (polynomial (history t) e).totalDegree ≤ d)
-    (hroot : ∀ t τ e, cond t e = true → event t τ e = true →
-      eval τ (polynomial (history t) e) = 0) :
-    condProb (Ω := T × (Fin n → F) × E) (fun ω => event ω.1 ω.2.1 ω.2.2)
-      (fun ω => cond ω.1 ω.2.2) ≤ (d : ℚ) / Fintype.card F :=
-  condProb_triple_le_of_fiber cond event (div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _))
-    fun t e hc => prob_le_of_root _ (hne t e hc) d (hdeg t e hc) _ fun τ h => hroot t τ e hc h
-
-/-- Multilinear conditional form: bound `n/|F|`. -/
-theorem condProb_triple_fresh_multilinear_le {T E Prefix : Type} [Fintype T] [Fintype E]
-    (history : T → Prefix) (polynomial : Prefix → E → MvPolynomial (Fin n) F)
-    (cond : T → E → Bool) (event : T → (Fin n → F) → E → Bool)
-    (hne : ∀ t e, cond t e = true → polynomial (history t) e ≠ 0)
-    (hml : ∀ t e, cond t e = true → ∀ i, degreeOf i (polynomial (history t) e) ≤ 1)
-    (hroot : ∀ t τ e, cond t e = true → event t τ e = true →
-      eval τ (polynomial (history t) e) = 0) :
-    condProb (Ω := T × (Fin n → F) × E) (fun ω => event ω.1 ω.2.1 ω.2.2)
-      (fun ω => cond ω.1 ω.2.2) ≤ (n : ℚ) / Fintype.card F :=
-  condProb_triple_fresh_mvPolynomial_le history polynomial cond event n hne
-    (fun t e hc => SchwartzZippelFiber.totalDegree_le_of_degreeOf_le_one _ (hml t e hc)) hroot
 
 end Generic
 
@@ -168,50 +132,6 @@ theorem prob_residual_le_of_not_sat (cs : Zook.Char2.Capstone.Generic.Constraint
         decide (MvPolynomial.eval τ (residualMLE cs x (pow2Witness w)) = 0)) ≤
       (ell p q : ℚ) / Fintype.card F :=
   target cs x w fun h => hns ((R01.satIff cs x w).mpr h)
-
-/-- Function-level form (R01 `mleAgree`): `Pr_τ[mleEval(cubeResidual)(τ) = 0] ≤ ℓ/|F|`. -/
-theorem prob_mleEval_residual_le_of_not_sat (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
-    (x : Fin p → F) (w : Fin q → F) (hns : ¬ cs.Sat x w) :
-    prob (fun τ : Fin (ell p q) → F =>
-        decide (G06R2.mleEval (cubeResidual cs x (pow2Witness w)) τ = 0)) ≤
-      (ell p q : ℚ) / Fintype.card F := by
-  have h := prob_residual_le_of_not_sat cs x w hns
-  simp only [R01.mleAgree cs x w] at h
-  exact h
-
-/-- **Conditional fixed-prefix residual form** (the shape I01 lifts; consumer R09). The instance
-`(cs, x, w)` is chosen from the prefix `history t` and extractor coins `e` only (never from `τ`);
-on the conditioning event it is unsatisfied (or directly: its residual MLE is nonzero), and the bad
-event forces `res̃(τ) = 0`. Then `Pr[bad | cond] ≤ ℓ/|F|`. -/
-theorem condProb_residual_le {T E Prefix : Type} [Fintype T] [Fintype E]
-    (history : T → Prefix) (csOf : Prefix → E → Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
-    (xOf : Prefix → E → Fin p → F) (wOf : Prefix → E → Fin q → F)
-    (cond : T → E → Bool) (event : T → (Fin (ell p q) → F) → E → Bool)
-    (hne : ∀ t e, cond t e = true →
-      residualMLE (csOf (history t) e) (xOf (history t) e) (pow2Witness (wOf (history t) e)) ≠ 0)
-    (hroot : ∀ t τ e, cond t e = true → event t τ e = true →
-      eval τ (residualMLE (csOf (history t) e) (xOf (history t) e)
-        (pow2Witness (wOf (history t) e))) = 0) :
-    condProb (Ω := T × (Fin (ell p q) → F) × E) (fun ω => event ω.1 ω.2.1 ω.2.2)
-      (fun ω => cond ω.1 ω.2.2) ≤ (ell p q : ℚ) / Fintype.card F :=
-  condProb_triple_fresh_mvPolynomial_le (n := ell p q) history
-    (fun pre e => residualMLE (csOf pre e) (xOf pre e) (pow2Witness (wOf pre e)))
-    cond event (ell p q) hne (fun _ _ _ => residualMLE_totalDegree_le _ _ _) hroot
-
-/-- `¬ Sat` version of `condProb_residual_le`. -/
-theorem condProb_residual_le_of_not_sat {T E Prefix : Type} [Fintype T] [Fintype E]
-    (history : T → Prefix) (csOf : Prefix → E → Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
-    (xOf : Prefix → E → Fin p → F) (wOf : Prefix → E → Fin q → F)
-    (cond : T → E → Bool) (event : T → (Fin (ell p q) → F) → E → Bool)
-    (hns : ∀ t e, cond t e = true →
-      ¬ (csOf (history t) e).Sat (xOf (history t) e) (wOf (history t) e))
-    (hroot : ∀ t τ e, cond t e = true → event t τ e = true →
-      eval τ (residualMLE (csOf (history t) e) (xOf (history t) e)
-        (pow2Witness (wOf (history t) e))) = 0) :
-    condProb (Ω := T × (Fin (ell p q) → F) × E) (fun ω => event ω.1 ω.2.1 ω.2.2)
-      (fun ω => cond ω.1 ω.2.2) ≤ (ell p q : ℚ) / Fintype.card F :=
-  condProb_residual_le history csOf xOf wOf cond event
-    (fun t e hc h => hns t e hc ((R01.satIff _ _ _).mpr h)) hroot
 
 end Residual
 

@@ -110,13 +110,6 @@ theorem readSet_read_of_ne (pf : Seq (ProofString Sym len) k) {j j' : Fin k}
   ext pos
   rw [mem_readSet, mem_readSet, run_read_snd_of_ne pf p next h]
 
-/-- **a repeated read counts once** -/
-theorem readSet_read_repeat (pf : Seq (ProofString Sym len) k) (j : Fin k)
-    (p : Fin (len (j.val + 1))) (next : Sym (j.val + 1) → Query Sym len k)
-    (hp : p ∈ readSet pf (next (pf j p)) j) :
-    readSet pf (Query.read j p next) j = readSet pf (next (pf j p)) j := by
-  rw [readSet_read_self, Finset.insert_eq_of_mem hp]
-
 theorem card_readSet_read_self_le (pf : Seq (ProofString Sym len) k) (j : Fin k)
     (p : Fin (len (j.val + 1))) (next : Sym (j.val + 1) → Query Sym len k) :
     (readSet pf (Query.read j p next) j).card ≤ (readSet pf (next (pf j p)) j).card + 1 := by
@@ -162,14 +155,6 @@ theorem card_readSet_le {R : (j : Fin k) → Finset (Fin (len (j.val + 1)))}
     (readSet pf Q j).card ≤ (R j).card :=
   Finset.card_le_card (readSet_subset_of_readsWithin hQ pf j)
 
-/-- answers off the read list are `none` -/
-theorem run_snd_eq_none_of_not_mem {R : (j : Fin k) → Finset (Fin (len (j.val + 1)))}
-    {Q : Query Sym len k} (hQ : ReadsWithin R Q) (pf : Seq (ProofString Sym len) k) (j : Fin k)
-    {pos : Fin (len (j.val + 1))} (hpos : pos ∉ R j) : (Q.run pf).2 j pos = none := by
-  rw [run_snd_eq]
-  have : pos ∉ readSet pf Q j := fun h => hpos (readSet_subset_of_readsWithin hQ pf j h)
-  simp [this]
-
 /-! ## Read steps vs distinct reads -/
 
 /-- number of read steps on the path of `Q` on `pf` (repeats counted every time) -/
@@ -196,12 +181,6 @@ theorem sum_card_readSet_le_numReads (pf : Seq (ProofString Sym len) k) (Q : Que
       _ ≤ numReads pf (next (pf j0 p)) + 1 := Nat.add_le_add_right (ih _) 1
       _ = numReads pf (Query.read j0 p next) := rfl
 
-theorem card_readSet_le_numReads (pf : Seq (ProofString Sym len) k) (Q : Query Sym len k)
-    (j : Fin k) : (readSet pf Q j).card ≤ numReads pf Q :=
-  le_trans (Finset.single_le_sum (f := fun j => (readSet pf Q j).card)
-    (fun _ _ => Nat.zero_le _) (Finset.mem_univ j))
-    (sum_card_readSet_le_numReads pf Q)
-
 /-! ## The frozen components -/
 
 /-- V00.1 (L-READ) -/
@@ -227,23 +206,10 @@ theorem readsWithin_mono {R R' : (j : Fin k) → Finset (Fin (len (j.val + 1)))}
   | done b => trivial
   | read j p next ih => exact ⟨hR j hQ.1, fun a => ih a (hQ.2 a)⟩
 
-theorem readsWithin_union_left {R : (j : Fin k) → Finset (Fin (len (j.val + 1)))}
-    (R' : (j : Fin k) → Finset (Fin (len (j.val + 1)))) {Q : Query Sym len k}
-    (hQ : ReadsWithin R Q) : ReadsWithin (fun j => R j ∪ R' j) Q :=
-  readsWithin_mono hQ fun _ => Finset.subset_union_left
-
 theorem readsWithin_union_right (R : (j : Fin k) → Finset (Fin (len (j.val + 1))))
     {R' : (j : Fin k) → Finset (Fin (len (j.val + 1)))} {Q : Query Sym len k}
     (hQ : ReadsWithin R' Q) : ReadsWithin (fun j => R j ∪ R' j) Q :=
   readsWithin_mono hQ fun _ => Finset.subset_union_right
-
-theorem readsWithin_inter {R R' : (j : Fin k) → Finset (Fin (len (j.val + 1)))}
-    {Q : Query Sym len k} (hQ : ReadsWithin R Q) (hQ' : ReadsWithin R' Q) :
-    ReadsWithin (fun j => R j ∩ R' j) Q := by
-  induction Q with
-  | done b => trivial
-  | read j p next ih =>
-    exact ⟨Finset.mem_inter.2 ⟨hQ.1, hQ'.1⟩, fun a => ih a (hQ.2 a) (hQ'.2 a)⟩
 
 /-! ## Composition -/
 
@@ -253,32 +219,6 @@ def bind (Q : Query Sym len k) (f : Bool → Query Sym len k) : Query Sym len k 
   | .done b => f b
   | .read j p next => .read j p (fun a => bind (next a) f)
 
-theorem run_bind_fst (pf : Seq (ProofString Sym len) k) (Q : Query Sym len k)
-    (f : Bool → Query Sym len k) : ((bind Q f).run pf).1 = ((f (Q.run pf).1).run pf).1 := by
-  induction Q with
-  | done b => rfl
-  | read j p next ih => exact ih (pf j p)
-
-theorem readSet_bind (pf : Seq (ProofString Sym len) k) (Q : Query Sym len k)
-    (f : Bool → Query Sym len k) (j : Fin k) :
-    readSet pf (bind Q f) j = readSet pf Q j ∪ readSet pf (f (Q.run pf).1) j := by
-  induction Q with
-  | done b => simp [bind]
-  | read j0 p next ih =>
-    show readSet pf (Query.read j0 p fun a => bind (next a) f) j = _
-    rw [run_read_fst]
-    by_cases hj : j = j0
-    · subst hj
-      rw [readSet_read_self, readSet_read_self, ih, Finset.insert_union]
-    · rw [readSet_read_of_ne pf p _ hj, readSet_read_of_ne pf p _ hj, ih]
-
-theorem readsWithin_bind {R R' : (j : Fin k) → Finset (Fin (len (j.val + 1)))}
-    {Q : Query Sym len k} {f : Bool → Query Sym len k} (hQ : ReadsWithin R Q)
-    (hf : ∀ b, ReadsWithin R' (f b)) : ReadsWithin (fun j => R j ∪ R' j) (bind Q f) := by
-  induction Q with
-  | done b => exact readsWithin_union_right R (hf b)
-  | read j p next ih => exact ⟨Finset.mem_union_left _ hQ.1, fun a => ih a (hQ.2 a)⟩
-
 /-! ## Flattened vector reads -/
 
 /-- read positions `ps` of string `j` in order, then continue on the list of answers -/
@@ -287,53 +227,7 @@ def readVec (j : Fin k) :
   | [], cont => cont []
   | p :: ps, cont => .read j p (fun a => readVec j ps (fun as => cont (a :: as)))
 
-theorem run_readVec_fst (pf : Seq (ProofString Sym len) k) (j : Fin k)
-    (ps : List (Fin (len (j.val + 1)))) (cont : List (Sym (j.val + 1)) → Query Sym len k) :
-    ((readVec j ps cont).run pf).1 = ((cont (ps.map (pf j))).run pf).1 := by
-  induction ps generalizing cont with
-  | nil => rfl
-  | cons p ps ih => exact ih (fun as => cont (pf j p :: as))
-
-theorem readSet_readVec_self (pf : Seq (ProofString Sym len) k) (j : Fin k)
-    (ps : List (Fin (len (j.val + 1)))) (cont : List (Sym (j.val + 1)) → Query Sym len k) :
-    readSet pf (readVec j ps cont) j = ps.toFinset ∪ readSet pf (cont (ps.map (pf j))) j := by
-  induction ps generalizing cont with
-  | nil => simp [readVec]
-  | cons p ps ih =>
-    show readSet pf (Query.read j p fun a => readVec j ps (fun as => cont (a :: as))) j = _
-    rw [readSet_read_self, ih, List.toFinset_cons, Finset.insert_union]
-    rfl
-
-theorem readSet_readVec_of_ne (pf : Seq (ProofString Sym len) k) {j j' : Fin k}
-    (ps : List (Fin (len (j.val + 1)))) (cont : List (Sym (j.val + 1)) → Query Sym len k)
-    (h : j' ≠ j) :
-    readSet pf (readVec j ps cont) j' = readSet pf (cont (ps.map (pf j))) j' := by
-  induction ps generalizing cont with
-  | nil => rfl
-  | cons p ps ih =>
-    show readSet pf (Query.read j p fun a => readVec j ps (fun as => cont (a :: as))) j' = _
-    rw [readSet_read_of_ne pf p _ h, ih]
-    rfl
-
-theorem readsWithin_readVec {R : (j : Fin k) → Finset (Fin (len (j.val + 1)))} (j : Fin k)
-    {ps : List (Fin (len (j.val + 1)))} {cont : List (Sym (j.val + 1)) → Query Sym len k}
-    (hps : ∀ p ∈ ps, p ∈ R j) (hcont : ∀ as, ReadsWithin R (cont as)) :
-    ReadsWithin R (readVec j ps cont) := by
-  induction ps generalizing cont with
-  | nil => exact hcont []
-  | cons p ps ih =>
-    exact ⟨hps p List.mem_cons_self,
-      fun a => ih (fun q hq => hps q (List.mem_cons_of_mem _ hq)) (fun as => hcont (a :: as))⟩
-
 end QueryLemmas
-
-/-- reading row `x` of an I03 word (positions `cellIdx h x 0, …, cellIdx h x (m-1)`) reads exactly
-the `m` cells `I03.rowCells h x` -/
-theorem toFinset_ofFn_cellIdx {p q : ℕ} {sh : Zook.Char2.Bsm2.Shape} {r n m : ℕ}
-    (h : Zook.Char2.Bsm2.len p q sh r = n * m) (x : Fin n) :
-    (List.ofFn (Zook.Char2.Capstone.I03.cellIdx h x)).toFinset = Zook.Char2.Capstone.I03.rowCells h x := by
-  ext pos
-  simp [Zook.Char2.Capstone.I03.rowCells, List.mem_ofFn]
 
 /-! ## Contract bridge -/
 

@@ -45,8 +45,6 @@ abbrev QueryTuple (t : ℕ) (n : ℕ+) : Type := Fin t → Fin n
 
 instance (n : ℕ+) : Nonempty (Fin (n : ℕ)) := ⟨⟨0, n.pos⟩⟩
 instance (t : ℕ) (n : ℕ+) : Nonempty (QueryTuple t n) := ⟨fun _ => ⟨0, n.pos⟩⟩
-instance (F : Type) [Field F] : Nonempty (NonzeroChal F) := ⟨⟨1, one_ne_zero⟩⟩
-
 /-! ## 1. Numeric helpers -/
 
 def IsPow2Le (bound n : ℕ) : Prop := ∃ k ∈ List.range (bound + 1), 2 ^ k = n
@@ -184,9 +182,6 @@ def enc (C : CodeFam F) (n : ℕ+) (K : ℕ) (c : Fin K → F) : Fin n → F :=
 def encInter (C : CodeFam F) (n : ℕ+) (K m : ℕ) (cols : Fin m → Fin K → F) : Fin n → Fin m → F :=
   fun x c => enc C n K (cols c) x
 
-def flatten {n m : ℕ} (y : Fin n → Fin m → F) : Fin (n * m) → F :=
-  fun i => y (finProdFinEquiv.symm i).1 (finProdFinEquiv.symm i).2
-
 def unflatten {n m : ℕ} (z : Fin (n * m) → F) : Fin n → Fin m → F :=
   fun x c => z (finProdFinEquiv (x, c))
 
@@ -279,9 +274,6 @@ def PAD : Prop :=
   ∀ (r : ℕ) (rows : Fin r → Fin L.n), Function.Injective rows → r ≤ L.padLen →
     Function.Surjective (fun pads : Fin L.padLen → F =>
       fun i => ∑ j : Fin L.padLen, pads j * L.genAt (rows i) (L.padStart + j))
-
-/-- agreement bound `A = n − rad − 1` (switch / terminal rows) -/
-def agreeA : ℕ := L.n - L.rad - 1
 
 end LevelCode
 

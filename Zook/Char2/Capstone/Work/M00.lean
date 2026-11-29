@@ -27,46 +27,11 @@ theorem prob_bijective {A B : Type} [Fintype A] [Fintype B]
   rw [I00.prob_eq_seedProb, I00.prob_eq_seedProb]
   exact Generic.seedProb_comp_bijective f hf (fun b => event b = true)
 
-theorem prob_surjective_addHom {A B : Type} [AddGroup A] [AddGroup B]
-    [Fintype A] [Fintype B] (f : A →+ B) (hf : Function.Surjective f)
-    (event : B → Bool) :
-    IOPContract.prob (fun a => event (f a)) = IOPContract.prob event := by
-  rw [I00.prob_eq_seedProb, I00.prob_eq_seedProb]
-  exact Generic.seedProb_comp_surjective_addHom f hf (fun b => event b = true)
-
 theorem prob_masked_surjective {A B : Type} [AddGroup A] [AddGroup B]
     [Fintype A] [Fintype B] (f : A →+ B) (hf : Function.Surjective f)
     (source : B) (event : B → Bool) :
     IOPContract.prob (fun a => event (f a + source)) = IOPContract.prob event := by
   rw [I00.prob_eq_seedProb, I00.prob_eq_seedProb]
   exact Generic.seedProb_comp_masked_surjective f hf source (fun b => event b = true)
-
-theorem prob_joint_mask {A B C : Type} [AddGroup A] [AddGroup B] [AddGroup C]
-    [Fintype A] [Fintype B] [Fintype C] (f : A →+ B)
-    (hf : Function.Surjective f) (source : B) (shift : A → C)
-    (event : B × C → Bool) :
-    IOPContract.prob (fun coins : A × C =>
-      event (f coins.1 + source, coins.2 + shift coins.1)) =
-      IOPContract.prob event := by
-  rw [I00.prob_eq_seedProb, I00.prob_eq_seedProb]
-  exact Generic.seedProb_joint_mask f hf source shift (fun x => event x = true)
-
-theorem prob_adaptive_joint_mask {A B C : Type} [AddGroup A] [AddGroup B] [AddGroup C]
-    [Fintype A] [Fintype B] [Fintype C] (f : C → A →+ B)
-    (hf : ∀ u, Function.Surjective (f u)) (source : C → B) (shift : A → C)
-    (event : B × C → Bool) :
-    IOPContract.prob (fun coins : A × C =>
-      let u := coins.2 + shift coins.1
-      event (f u coins.1 + source u,u)) = IOPContract.prob event := by
-  rw [I00.prob_eq_seedProb, I00.prob_eq_seedProb]
-  exact Generic.seedProb_adaptive_joint_mask f hf source shift (fun x => event x = true)
-
-/-- Product-space averaging in contract form (for sequential composition, M06). -/
-theorem prob_product {A B : Type} [Fintype A] [Fintype B] (event : A → B → Bool) :
-    IOPContract.prob (fun x : A × B => event x.1 x.2) =
-      (∑ a : A, IOPContract.prob (event a)) / Fintype.card A := by
-  rw [I00.prob_eq_seedProb]
-  simp_rw [I00.prob_eq_seedProb (e := event _)]
-  exact Generic.seedProb_product (fun a b => event a b = true)
 
 end Zook.Char2.Capstone.M00

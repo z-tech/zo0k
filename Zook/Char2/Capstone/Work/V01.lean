@@ -64,30 +64,6 @@ theorem target [CharP F 2] (P : Params F p q) (idx : SparseIndex F p q)
     G06R2.V01.Target P idx prover (P01.verifier P.code idx.denote) κ :=
   P01.queriesFor_verifier P idx prover κ
 
-/-- **frozen `G06R2.V01.Target` at the named model** (P05 slots, declared ledger of mode `mode`) -/
-theorem target_named [CharP F 2] (P : Params F p q) (idx : SparseIndex F p q) (mode : G4Mode) :
-    G06R2.V01.Target P idx (P05.zookProver P idx) (P05.zookVerifier P idx)
-      (P05.zookLedger P mode) :=
-  P05.v01 P idx mode
-
-/-- the same at the generic CA parameter `(ca, ca2)` (the H00/V03 quantification) -/
-theorem target_namedCA [CharP F 2] (P : Params F p q) (idx : SparseIndex F p q) (ca : CACounts)
-    (ca2 : ℕ) :
-    G06R2.V01.Target P idx (P05.zookProver P idx) (P05.zookVerifier P idx)
-      (P05.zookLedgerCA P ca ca2) :=
-  P05.queriesFor P idx ca ca2
-
-/-- the frozen target unfolded: the named model's protocol has the contract's `QueryComplexity` with
-EXACTLY the frozen per-round function `queries p q P.shape` -/
-theorem queryComplexity_named [CharP F 2] (P : Params F p q) (idx : SparseIndex F p q)
-    (mode : G4Mode) :
-    (P05.zookModel P idx mode).protocol.QueryComplexity (queries p q P.shape) :=
-  P05.v01 P idx mode
-
-/-- the model's `bounds.queries` IS the frozen `queries p q P.shape` -/
-theorem bounds_queries_named [CharP F 2] (P : Params F p q) (idx : SparseIndex F p q)
-    (mode : G4Mode) : (P05.zookModel P idx mode).bounds.queries = queries p q P.shape := rfl
-
 end Frozen
 
 /-! ## 2. The actual verifier, every path, per round -/
@@ -95,13 +71,6 @@ end Frozen
 section Paths
 variable {F : Type} [Field F] [Fintype F] [DecidableEq F] {p q : ℕ} {sh : Shape}
   (b : CodeFam F) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
-
-/-- the contract's count (`QueryComplexity`) is `V00.readSet`: a `Finset` of positions, so a position
-read several times is counted once -/
-theorem contractCount_eq (x : Fin p → F) (ρ : Chals F p q sh) (pf : Proofs F p q sh)
-    (j : Fin (roundsOf p q sh)) :
-    (Finset.univ.filter fun pos => (((P01.verifier b cs x ρ).run pf).2 j pos).isSome) =
-      V00.readSet pf (P01.verifier b cs x ρ) j := rfl
 
 /-- **per-round bound on every path**: distinct positions of string `j` read by the actual verifier,
 for any statement, challenges and ARBITRARY proof strings, are at most `queriesOf` of the round's
@@ -117,19 +86,6 @@ theorem readSet_card_le (x : Fin p → F) (ρ : Chals F p q sh) (pf : Proofs F p
 theorem readSet_card_le_queries (x : Fin p → F) (ρ : Chals F p q sh) (pf : Proofs F p q sh)
     (j : Fin (roundsOf p q sh)) :
     (V00.readSet pf (P01.verifier b cs x ρ) j).card ≤ queries p q sh (j.val + 1) x :=
-  readSet_card_le b cs x ρ pf j
-
-/-- the bound for a round of known kind `k` -/
-theorem readSet_card_le_of_kind (x : Fin p → F) (ρ : Chals F p q sh) (pf : Proofs F p q sh)
-    (j : Fin (roundsOf p q sh)) {k : RoundKind} (hk : roundKind (ell p q) sh (j.val + 1) = k) :
-    (V00.readSet pf (P01.verifier b cs x ρ) j).card ≤ queriesOf sh k :=
-  hk ▸ readSet_card_le b cs x ρ pf j
-
-/-- **rejection paths**: whatever the decision bit, the per-round bound holds -/
-theorem readSet_card_le_of_decision (x : Fin p → F) (ρ : Chals F p q sh) (pf : Proofs F p q sh)
-    (d : Bool) (_hd : ((P01.verifier b cs x ρ).run pf).1 = d) (j : Fin (roundsOf p q sh)) :
-    (V00.readSet pf (P01.verifier b cs x ρ) j).card ≤
-      queriesOf sh (roundKind (ell p q) sh (j.val + 1)) :=
   readSet_card_le b cs x ρ pf j
 
 /-- rejecting paths EXIST for every statement and challenge sequence (P01 non-vacuity), and they are
@@ -156,41 +112,6 @@ end Paths
 section Kinds
 variable {F : Type} {p q : ℕ} {sh : Shape} (x : Fin p → F)
 
-theorem queries_commitW1 : queries p q sh 1 x = sh.level0.m * sh.level0.t := by
-  simp only [queries, roundKind_one, queriesOf]
-
-theorem queries_maskSum : queries p q sh 2 x = 1 := by
-  simp only [queries, I02.roundKind_two, queriesOf]
-
-theorem queries_front {i : ℕ} (h1 : 1 ≤ i) (h2 : i ≤ ell p q) : queries p q sh (2 + i) x = 3 := by
-  simp only [queries, I02.roundKind_front _ _ h1 h2, queriesOf]
-
-theorem queries_commitW2 : queries p q sh (ell p q + 3) x = sh.aux.t2 := by
-  simp only [queries, I02.roundKind_commitW2, queriesOf]
-
-theorem queries_gadget : queries p q sh (ell p q + 4) x = 2 := by
-  simp only [queries, I02.roundKind_gadget, queriesOf]
-
-theorem queries_fold {s i : ℕ} (hs : s < sh.S) (h1 : 1 ≤ i) (h2 : i ≤ (sh.levelAt s).μ) :
-    queries p q sh (foldIdx (ell p q) sh s i) x = 2 := by
-  simp only [queries, I02.roundKind_fold _ _ hs h1 h2, queriesOf]
-
-/-- switch `s → s+1`: the rows of the NEXT level at its query tuple, all `m_{s+1}` cells per row -/
-theorem queries_switch {s : ℕ} (hs : s + 1 < sh.S) :
-    queries p q sh (switchIdx (ell p q) sh s) x = (sh.levelAt (s + 1)).m * (sh.levelAt (s + 1)).t := by
-  simp only [queries, I02.roundKind_switch _ _ hs, queriesOf]
-
-theorem queries_blind : queries p q sh (blindIdx (ell p q) sh) x = sh.last.t + sh.aux.t2 + 1 := by
-  simp only [queries, I02.roundKind_blind, queriesOf]
-
-theorem queries_term : queries p q sh (termIdx (ell p q) sh) x = sh.NS + sh.K2 := by
-  simp only [queries, I02.roundKind_term, queriesOf]
-
-theorem queries_zero : queries p q sh 0 x = 0 := rfl
-
-theorem queries_gt {r : ℕ} (h : roundsOf p q sh < r) : queries p q sh r x = 0 := by
-  simp only [queries, I02.roundKind_gt_length _ _ h, queriesOf]
-
 end Kinds
 
 section KindsActual
@@ -198,38 +119,6 @@ variable {F : Type} [Field F] [Fintype F] [DecidableEq F] {p q : ℕ} {sh : Shap
   (b : CodeFam F) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
   (x : Fin p → F) (ρ : Chals F p q sh) (pf : Proofs F p q sh) (j : Fin (roundsOf p q sh))
 
-
-/-- `W1` (string 0): at most `t_0` rows of `m_0` cells -/
-theorem reads_commitW1 (hj : j.val = 0) : (V00.readSet pf (P01.verifier b cs x ρ) j).card ≤ sh.level0.m * sh.level0.t :=
-  (readSet_card_le_queries b cs x ρ pf j).trans_eq (by rw [hj]; exact queries_commitW1 x)
-
-theorem reads_maskSum (hj : j.val + 1 = 2) : (V00.readSet pf (P01.verifier b cs x ρ) j).card ≤ 1 :=
-  (readSet_card_le_queries b cs x ρ pf j).trans_eq (by rw [hj]; exact queries_maskSum x)
-
-theorem reads_front {i : ℕ} (h1 : 1 ≤ i) (h2 : i ≤ ell p q) (hj : j.val + 1 = 2 + i) :
-    (V00.readSet pf (P01.verifier b cs x ρ) j).card ≤ 3 :=
-  (readSet_card_le_queries b cs x ρ pf j).trans_eq (by rw [hj]; exact queries_front x h1 h2)
-
-theorem reads_commitW2 (hj : j.val + 1 = ell p q + 3) : (V00.readSet pf (P01.verifier b cs x ρ) j).card ≤ sh.aux.t2 :=
-  (readSet_card_le_queries b cs x ρ pf j).trans_eq (by rw [hj]; exact queries_commitW2 x)
-
-theorem reads_gadget (hj : j.val + 1 = ell p q + 4) : (V00.readSet pf (P01.verifier b cs x ρ) j).card ≤ 2 :=
-  (readSet_card_le_queries b cs x ρ pf j).trans_eq (by rw [hj]; exact queries_gadget x)
-
-theorem reads_fold {s i : ℕ} (hs : s < sh.S) (h1 : 1 ≤ i) (h2 : i ≤ (sh.levelAt s).μ)
-    (hj : j.val + 1 = foldIdx (ell p q) sh s i) : (V00.readSet pf (P01.verifier b cs x ρ) j).card ≤ 2 :=
-  (readSet_card_le_queries b cs x ρ pf j).trans_eq (by rw [hj]; exact queries_fold x hs h1 h2)
-
-theorem reads_switch {s : ℕ} (hs : s + 1 < sh.S) (hj : j.val + 1 = switchIdx (ell p q) sh s) :
-    (V00.readSet pf (P01.verifier b cs x ρ) j).card ≤ (sh.levelAt (s + 1)).m * (sh.levelAt (s + 1)).t :=
-  (readSet_card_le_queries b cs x ρ pf j).trans_eq (by rw [hj]; exact queries_switch x hs)
-
-theorem reads_blind (hj : j.val + 1 = blindIdx (ell p q) sh) :
-    (V00.readSet pf (P01.verifier b cs x ρ) j).card ≤ sh.last.t + sh.aux.t2 + 1 :=
-  (readSet_card_le_queries b cs x ρ pf j).trans_eq (by rw [hj]; exact queries_blind x)
-
-theorem reads_term (hj : j.val + 1 = termIdx (ell p q) sh) : (V00.readSet pf (P01.verifier b cs x ρ) j).card ≤ sh.NS + sh.K2 :=
-  (readSet_card_le_queries b cs x ρ pf j).trans_eq (by rw [hj]; exact queries_term x)
 
 end KindsActual
 
@@ -346,12 +235,6 @@ theorem smr24_perRound : (schedule 24 smr24).map (queriesOf smr24) =
     [2416, 1] ++ List.replicate 24 3 ++ [131, 2] ++ List.replicate 4 2 ++ [1968] ++
       List.replicate 4 2 ++ [1984] ++ List.replicate 4 2 ++ [2208] ++ List.replicate 4 2 ++
       [270, 570] := by decide
-
-/-- independent kernel checks of the totals (no use of §4) -/
-theorem smr16_sum : ((schedule 16 smr16).map (queriesOf smr16)).sum = 5637 := by decide
-theorem smr20_sum : ((schedule 20 smr20).map (queriesOf smr20)).sum = 7678 := by decide
-theorem smr24_sum : ((schedule 24 smr24).map (queriesOf smr24)).sum = 9654 := by decide
-theorem smr24fb_sum : ((schedule 24 smr24fb).map (queriesOf smr24fb)).sum = 9757 := by decide
 
 /-- the same totals via §4 and the frozen interface counter checks `TargetsProfiles.smr*_reads` -/
 theorem smr16_sum' : ((schedule 16 smr16).map (queriesOf smr16)).sum = 5637 :=

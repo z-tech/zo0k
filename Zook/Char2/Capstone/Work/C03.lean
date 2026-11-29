@@ -59,13 +59,6 @@ variable {F : Type}
 /-- ArkLib's relative radius for a row radius: `δ = rad / n` in `ℝ≥0`. -/
 noncomputable def relRad (L : LevelCode F) : ℝ≥0 := (L.rad : ℝ≥0) / ((L.n : ℕ) : ℝ≥0)
 
-/-- `relRad` is the real cast of the rational `rad / n` (the shape's `δ`, `LevelShape.δ`). -/
-theorem relRad_coe (L : LevelCode F) :
-    ((relRad L : ℝ≥0) : ℝ) = (((L.rad : ℚ) / ((L.n : ℕ) : ℚ) : ℚ) : ℝ) := by
-  unfold relRad
-  push_cast
-  rfl
-
 theorem relRad_pos (L : LevelCode F) (h : 0 < L.rad) : 0 < relRad L := by
   unfold relRad
   have hn : (0 : ℝ≥0) < ((L.n : ℕ) : ℝ≥0) := by exact_mod_cast L.n.pos
@@ -295,19 +288,6 @@ theorem seedProb_lineClose_le (L : LevelCode F) (α : Fin L.n ↪ F)
       (fun x c => u0 x c + θ * u1 x c)) : ℚ) : ℝ) ≤ ((((L.n : ℕ) : ℚ) / Fintype.card F : ℚ) : ℝ) := by
     simpa using h
   exact_mod_cast h'
-
-/-- **Bridge (iii), contract form**: the contract `prob` over the seed space `F` (any
-decidability instance) is `≤ n/|F|`. -/
-theorem prob_lineClose_le (L : LevelCode F) (α : Fin L.n ↪ F)
-    (hrange : Set.range L.enc =
-      ((ReedSolomon.code α L.K : Submodule F (Fin L.n → F)) : Set (Fin L.n → F)))
-    (hrad0 : 0 < L.rad) (hrad : 2 * L.rad + L.K ≤ L.n) (hK : 0 < L.K) {w : ℕ} (hw : 1 ≤ w)
-    (u0 u1 : Fin L.n → Fin w → F) (hfar : ¬ L.JointlyClose w u0 u1)
-    [DecidablePred fun θ : F => ∃ v, L.Close w v (fun x c => u0 x c + θ * u1 x c)] :
-    IOPContract.prob (fun θ : F => decide (∃ v, L.Close w v (fun x c => u0 x c + θ * u1 x c))) ≤
-      ((L.n : ℕ) : ℚ) / Fintype.card F := by
-  rw [← Zook.Char2.Capstone.I00.seedProb_eq_prob]
-  exact seedProb_lineClose_le L α hrange hrad0 hrad hK hw u0 u1 hfar
 
 /-- **Generic CA instance (factor 1).** Any record whose encoder image is ArkLib's
 `ReedSolomon.code α K` on its `n` points, with `0 < rad`, `2·rad + K ≤ n`, `0 < K`, satisfies the

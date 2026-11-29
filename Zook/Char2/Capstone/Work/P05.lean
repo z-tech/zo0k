@@ -84,155 +84,16 @@ def zookModel (P : Params F p q) (idx : SparseIndex F p q) (mode : G4Mode) :
 
 /-! ## 2. Model equations (the frozen P05 target, by `rfl`) -/
 
-/-- **P05 (frozen `G06R2.P05.Target`)** for the named model at the integrated slots -/
-theorem target (P : Params F p q) (idx : SparseIndex F p q) (mode : G4Mode) :
-    G06R2.P05.Target P idx (Zook.Char2.Capstone.P00.prover P.code idx.denote)
-      (Zook.Char2.Capstone.P01.verifier P.code idx.denote)
-      (Bsm2.V02a.declaredLedger (caOf mode) P.shape.aux.n2 q P.shape) (zookModel P idx mode) :=
-  rfl
-
-/-- **P05** for an arbitrary CA-count parameter -/
-theorem targetCA (P : Params F p q) (idx : SparseIndex F p q) (ca : CACounts) (ca2 : ℕ) :
-    G06R2.P05.Target P idx (Zook.Char2.Capstone.P00.prover P.code idx.denote)
-      (Zook.Char2.Capstone.P01.verifier P.code idx.denote)
-      (Bsm2.V02a.declaredLedger ca ca2 q P.shape) (zookModelCA P idx ca ca2) :=
-  rfl
-
-/-- the model equation, against the FROZEN `G06R2.declaredLedger` (= V02a's, `rfl`) -/
-theorem zookModel_eq (P : Params F p q) (idx : SparseIndex F p q) (mode : G4Mode) :
-    zookModel P idx mode =
-      mkModel P idx (Zook.Char2.Capstone.P00.prover P.code idx.denote)
-        (Zook.Char2.Capstone.P01.verifier P.code idx.denote)
-        (G06R2.declaredLedger (caOf mode) P.shape.aux.n2 q P.shape) :=
-  rfl
-
-theorem zookModelCA_eq (P : Params F p q) (idx : SparseIndex F p q) (ca : CACounts) (ca2 : ℕ) :
-    zookModelCA P idx ca ca2 =
-      mkModel P idx (Zook.Char2.Capstone.P00.prover P.code idx.denote)
-        (Zook.Char2.Capstone.P01.verifier P.code idx.denote) (G06R2.declaredLedger ca ca2 q P.shape) :=
-  rfl
-
-/-- the mode form is the CA form at `(caOf mode, n2)` -/
-theorem zookModel_eq_CA (P : Params F p q) (idx : SparseIndex F p q) (mode : G4Mode) :
-    zookModel P idx mode = zookModelCA P idx (caOf mode) P.shape.aux.n2 := rfl
-
 /-! ## 3. Protocol, coins and challenges -/
 
 section Fields
 variable (P : Params F p q) (idx : SparseIndex F p q) (ca : CACounts) (ca2 : ℕ)
 
-/-- the model's protocol IS `mkIOP prover verifier` at the named slots -/
-theorem protocol_eq :
-    (zookModelCA P idx ca ca2).protocol =
-      mkIOP (Zook.Char2.Capstone.P00.prover P.code idx.denote)
-        (Zook.Char2.Capstone.P01.verifier P.code idx.denote) := rfl
-
-theorem rounds_eq : (zookModelCA P idx ca ca2).protocol.rounds = roundsOf p q P.shape := rfl
-
-theorem rounds_pos : 0 < (zookModelCA P idx ca ca2).protocol.rounds := roundsOf_pos p q P.shape
-
-theorem prover_eq :
-    (zookModelCA P idx ca ca2).protocol.prover = Zook.Char2.Capstone.P00.prover P.code idx.denote := rfl
-
-theorem verifier_eq :
-    (zookModelCA P idx ca ca2).protocol.verifier = Zook.Char2.Capstone.P01.verifier P.code idx.denote :=
-  rfl
-
-theorem len_eq : (zookModelCA P idx ca ca2).len = len p q P.shape := rfl
-
-theorem Rand_eq : (zookModelCA P idx ca ca2).Rand = Rand F p q P.shape := rfl
-
-theorem Coins_eq : (zookModelCA P idx ca ca2).Coins = Coins F p q P.shape := rfl
-
-/-- `coinsFinite` IS P00's coin instance (the frozen interface `Coins`, unchanged) -/
-theorem coinsFinite_eq :
-    (zookModelCA P idx ca ca2).coinsFinite = Zook.Char2.Capstone.P00.coinsFinite F p q P.shape := rfl
-
-/-- the coin space is nonempty (P00) -/
-theorem coinsNonempty : Nonempty (zookModelCA P idx ca ca2).Coins :=
-  Zook.Char2.Capstone.P00.coinsNonempty F p q P.shape
-
-/-- exactly `coinDim` independent uniform field coins (P00 `card_coins`), so the coin space has
-positive cardinality `|F|^coinDim` -/
-theorem card_coins :
-    @Fintype.card (zookModelCA P idx ca ca2).Coins (zookModelCA P idx ca ca2).coinsFinite =
-      Fintype.card F ^ Zook.Char2.Capstone.P00.coinDim p q P.shape :=
-  Zook.Char2.Capstone.P00.card_coins F p q P.shape
-
-theorem card_coins_pos :
-    0 < @Fintype.card (zookModelCA P idx ca ca2).Coins (zookModelCA P idx ca ca2).coinsFinite := by
-  rw [card_coins]
-  exact pow_pos Fintype.card_pos _
-
-theorem randomFinite_eq (j : ℕ) :
-    (zookModelCA P idx ca ca2).randomFinite j = (inferInstance : Fintype (Rand F p q P.shape j)) :=
-  rfl
-
-theorem randomNonempty (j : ℕ) : Nonempty ((zookModelCA P idx ca ca2).Rand j) :=
-  (zookModelCA P idx ca ca2).randomNonempty j
-
-/-- the relation decided is the R1CS relation of `idx.denote` (frozen `satDecidable`) -/
-theorem relationDecidable_eq :
-    (zookModelCA P idx ca ca2).relationDecidable = fun x w => satDecidable idx.denote x w := rfl
-
 /-! ## 4. Bounds and budgets (declared, data only) -/
-
-/-- the knowledge-error ledger IS the V02a declared ledger -/
-theorem knowledgeError_eq :
-    (zookModelCA P idx ca ca2).bounds.knowledgeError = Bsm2.V02a.declaredLedger ca ca2 q P.shape :=
-  rfl
-
-/-- V02.decl holds for the model's ledger -/
-theorem decl : V02.decl P ca ca2 (zookModelCA P idx ca ca2).bounds.knowledgeError := rfl
-
-/-- privacy error `0` (exact HVZK is the claim; `privacyBudget = 0`) -/
-theorem privacyError_eq : (zookModelCA P idx ca ca2).bounds.privacyError = fun _ => 0 := rfl
-
-/-- query bounds ARE the frozen interface `queries` -/
-theorem queries_eq :
-    (zookModelCA P idx ca ca2).bounds.queries = queries (F := F) p q P.shape := rfl
-
-/-- the whole bounds record IS V02a's `declaredBounds` -/
-theorem bounds_eq :
-    (zookModelCA P idx ca ca2).bounds = Bsm2.V02a.declaredBounds ca ca2 q P.shape := rfl
-
-theorem knowledgeBudget_eq :
-    (zookModelCA P idx ca ca2).budgets.knowledge = fun _ => P.knowledgeBudget := rfl
-
-theorem privacyBudget_eq : (zookModelCA P idx ca ca2).budgets.privacy = fun _ => 0 := rfl
 
 end Fields
 
 /-! ## 5. What the model depends on -/
-
-/-- the protocol (prover, verifier, rounds, coins) depends on `(P, idx)` only, not on the ledger -/
-theorem protocol_indep_ledger (P : Params F p q) (idx : SparseIndex F p q) (ca ca' : CACounts)
-    (ca2 ca2' : ℕ) :
-    (zookModelCA P idx ca ca2).protocol = (zookModelCA P idx ca' ca2').protocol := rfl
-
-theorem protocol_indep_mode (P : Params F p q) (idx : SparseIndex F p q) (m m' : G4Mode) :
-    (zookModel P idx m).protocol = (zookModel P idx m').protocol := rfl
-
-/-- the budgets record (data) -/
-theorem budgets_eq (P : Params F p q) (idx : SparseIndex F p q) (ca : CACounts) (ca2 : ℕ) :
-    (zookModelCA P idx ca ca2).budgets =
-      { knowledge := fun _ => P.knowledgeBudget, privacy := fun _ => privacyBudget } := rfl
-
-/-- the ledger and budgets do not depend on the index (via the per-index equations; a direct
-cross-index `rfl` makes the kernel time out) -/
-theorem bounds_indep_idx (P : Params F p q) (idx idx' : SparseIndex F p q) (mode : G4Mode) :
-    (zookModel P idx mode).bounds = (zookModel P idx' mode).bounds :=
-  (bounds_eq P idx _ _).trans (bounds_eq P idx' _ _).symm
-
-theorem budgets_indep_idx (P : Params F p q) (idx idx' : SparseIndex F p q) (mode : G4Mode) :
-    (zookModel P idx mode).budgets = (zookModel P idx' mode).budgets :=
-  (budgets_eq P idx _ _).trans (budgets_eq P idx' _ _).symm
-
-/-- ledger rows are statement-independent -/
-theorem knowledgeError_stmt_indep (P : Params F p q) (idx : SparseIndex F p q) (mode : G4Mode)
-    (r : ℕ) (x x' : Fin p → F) :
-    (zookModel P idx mode).bounds.knowledgeError r x =
-      (zookModel P idx mode).bounds.knowledgeError r x' := rfl
 
 /-! ## 6. Proved structural facts re-exported at the named model (no security conclusion) -/
 
@@ -275,44 +136,10 @@ noncomputable abbrev zookChain (P : Params F p q) (idx : SparseIndex F p q) :
     ClaimFamily F p q P.shape :=
   Zook.Char2.Capstone.R00.chain idx.denote P.code (zookVerifier P idx)
 
-theorem zookSim_eq (P : Params F p q) (idx : SparseIndex F p q) :
-    zookSim P idx = G06R2.M03.simOf (zookVerifier P idx)
-      (Zook.Char2.Capstone.M02.psi P.code idx.denote) Zook.Char2.Capstone.M02.canon := rfl
-
 /-- S01 at the named slots = completeness of the named model -/
 theorem s01_iff (P : Params F p q) (idx : SparseIndex F p q) (mode : G4Mode) :
     G06R2.S01.Target P idx (zookProver P idx) (zookVerifier P idx) (zookLedger P mode) ↔
       Zook.Char2.Capstone.Generic.Targets.completenessFor (zookModel P idx mode) := Iff.rfl
-
-/-- V03 at the named slots: the budget conjunct is about the named model -/
-theorem v03_iff (P : Params F p q) (idx : SparseIndex F p q) (ca : CACounts) (ca2 : ℕ) :
-    G06R2.V03.Target P idx (zookProver P idx) (zookVerifier P idx) ca ca2 ↔
-      (V03.sumEq ca ca2 P.shape (ell p q) (Fintype.card F) ∧
-        (V03.budgetHyp ca ca2 P →
-          Zook.Char2.Capstone.Generic.Targets.budgetsFor (zookModelCA P idx ca ca2))) := Iff.rfl
-
-/-- S06 (named-extractor KS) at the named slots is about the named model -/
-theorem s06_iff (P : Params F p q) (idx : SparseIndex F p q)
-    (decCol : ColDecoder F P.shape.level0.n P.shape.level0.K) (ca : CACounts) (ca2 : ℕ) :
-    G06R2.S06.Target P idx decCol (zookProver P idx) (zookVerifier P idx)
-        (zookLedgerCA P ca ca2) (zookChain P idx) ca ca2 ↔
-      (CodeHyps P.code P.shape ca ca2 →
-        C07.DC P.code P.shape.level0.n P.shape.level0.K P.shape.level0.rad decCol →
-        ∃ hterm : TerminalLaw (zookIOP P idx) idx.denote.Sat (DB P.code decCol)
-            (chainBad (zookChain P idx)) (roundsOf_pos p q P.shape),
-          knowledgeWithFor (zookModelCA P idx ca ca2) Unit
-            (EB P.code decCol (zookProver P idx) (zookVerifier P idx))
-            (nativeState (zookIOP P idx) idx.denote.Sat (DB P.code decCol)
-              (chainBad (zookChain P idx)) (roundsOf_pos p q P.shape) hterm)) := Iff.rfl
-
-/-- M08 (HVZK with the named simulator) at the named slots is about the named model -/
-theorem m08_iff (P : Params F p q) (idx : SparseIndex F p q) (mode : G4Mode) :
-    G06R2.M08.Target P idx (zookProver P idx) (zookVerifier P idx) (zookLedger P mode)
-        (Zook.Char2.Capstone.M02.psi P.code idx.denote) Zook.Char2.Capstone.M02.canon ↔
-      (PADHyps P.code P.shape →
-        privacyWithFor (zookModel P idx mode)
-            (Chals F p q P.shape × SimCoins F (ell p q) P.shape) (zookSim P idx) ∧
-          Zook.Char2.Capstone.Generic.Targets.privacyFor (zookModel P idx mode)) := Iff.rfl
 
 /-- **H00 at the named slots** (P00 prover, P01 verifier, R00 chain, M02 `Ψ`/`canon`; decoder
 `decCol` remains the C07 slot): all three conclusions are about the ONE object
@@ -330,18 +157,6 @@ theorem h00_iff (P : Params F p q) (idx : SparseIndex F p q)
           privacyWithFor (zookModelCA P idx ca ca2)
             (Chals F p q P.shape × SimCoins F (ell p q) P.shape) (zookSim P idx)) := Iff.rfl
 
-/-- H00 at the H04 CA choice `(caOf mode, n2)` concludes the capstone of `zookModel P idx mode` -/
-theorem h00_capstone_mode (P : Params F p q) (idx : SparseIndex F p q)
-    (decCol : ColDecoder F P.shape.level0.n P.shape.level0.K) (mode : G4Mode)
-    (h : G06R2.H00.Target P idx decCol (zookProver P idx) (zookVerifier P idx) (zookChain P idx)
-        (Zook.Char2.Capstone.M02.psi P.code idx.denote) Zook.Char2.Capstone.M02.canon (caOf mode)
-        P.shape.aux.n2)
-    (hc : CodeHyps P.code P.shape (caOf mode) P.shape.aux.n2)
-    (hd : C07.DC P.code P.shape.level0.n P.shape.level0.K P.shape.level0.rad decCol)
-    (hb : V03.budgetHyp (caOf mode) P.shape.aux.n2 P) :
-    Zook.Char2.Capstone.Generic.Targets.capstoneFor (zookModel P idx mode) :=
-  (h hc hd hb).1
-
 end Model
 
 /-! ## 8. The GF(2^128) instance (retained as an instance of the generic named model) -/
@@ -355,35 +170,6 @@ noncomputable local instance : DecidableEq Field128 := Classical.decEq _
 noncomputable def zookModel128 {p q : ℕ} (P : RSParams Field128 p q) (idx : SparseIndex Field128 p q)
     (mode : G4Mode) : Zook.Char2.Capstone.Generic.Candidate Field128 idx.denote :=
   zookModel P.toParams idx mode
-
-/-- it is H04's frozen model form `mkModel P.toParams idx (prover P) (verifier P) κ` with H04's
-`κ = declaredLedger (caOf mode) P.shape.aux.n2 q P.shape`, at prover/verifier built from `P`
-AND `idx` -/
-theorem zookModel128_eq {p q : ℕ} (P : RSParams Field128 p q) (idx : SparseIndex Field128 p q)
-    (mode : G4Mode) :
-    zookModel128 P idx mode =
-      mkModel P.toParams idx (Zook.Char2.Capstone.P00.prover (rsFam P.field.β) idx.denote)
-        (Zook.Char2.Capstone.P01.verifier (rsFam P.field.β) idx.denote)
-        (G06R2.declaredLedger (caOf mode) P.shape.aux.n2 q P.shape) := rfl
-
-/-- P05 target for the GF(2^128) instance -/
-theorem target128 {p q : ℕ} (P : RSParams Field128 p q) (idx : SparseIndex Field128 p q)
-    (mode : G4Mode) :
-    G06R2.P05.Target P.toParams idx (Zook.Char2.Capstone.P00.prover P.toParams.code idx.denote)
-      (Zook.Char2.Capstone.P01.verifier P.toParams.code idx.denote)
-      (G06R2.declaredLedger (caOf mode) P.shape.aux.n2 q P.shape) (zookModel128 P idx mode) :=
-  rfl
-
-/-- DISCREPANCY WITNESS (reported to the coordinator, not used): the frozen H04 slot families
-`prover P`, `verifier P` are NOT indexed by `idx`, so at any such slots the H04 model's PROTOCOL is
-the same for every sparse index (only the relation changes). The honest Zook.Char2 prover/verifier
-(P00/P01) depend on `idx.denote`; see `the design notes`. -/
-theorem h04_protocol_indep_idx {p q : ℕ}
-    (prover : ∀ {p q} (P : RSParams Field128 p q), ProverFn Field128 p q P.shape)
-    (verifier : ∀ {p q} (P : RSParams Field128 p q), QueryFn Field128 p q P.shape)
-    (P : RSParams Field128 p q) (idx idx' : SparseIndex Field128 p q) (κ : Ledger Field128 p) :
-    (mkModel P.toParams idx (prover P) (verifier P) κ).protocol =
-      (mkModel P.toParams idx' (prover P) (verifier P) κ).protocol := rfl
 
 end GF128
 

@@ -542,17 +542,6 @@ theorem frontObs_injective (ℓ : ℕ) (hℓ : 1 ≤ ℓ) : Function.Injective (
 theorem frontBij_holds : M01.frontBij (F := F) := fun ℓ hℓ =>
   ⟨frontObs_injective ℓ hℓ, fun x => ⟨frontObsInv ℓ x, frontObs_frontObsInv ℓ hℓ x⟩⟩
 
-theorem frontObsInv_frontObs (ℓ : ℕ) (hℓ : 1 ≤ ℓ) (M : Fin (3 * ℓ + 1) → F) :
-    frontObsInv ℓ (frontObs ℓ M) = M :=
-  frontObs_injective ℓ hℓ (frontObs_frontObsInv ℓ hℓ (frontObs ℓ M))
-
-/-- the A1 observation as an explicit equivalence `F^{3ℓ+1} ≃ F × (F³)^ℓ` (`ℓ ≥ 1`) -/
-def frontObsEquiv (ℓ : ℕ) (hℓ : 1 ≤ ℓ) : (Fin (3 * ℓ + 1) → F) ≃ F × (Fin ℓ → F × F × F) where
-  toFun := frontObs ℓ
-  invFun := frontObsInv ℓ
-  left_inv := frontObsInv_frontObs ℓ hℓ
-  right_inv := frontObs_frontObsInv ℓ hℓ
-
 end Inverse
 
 /-- **M01 closure.** The frozen `G06R2.M01.Target` holds for every field of characteristic two

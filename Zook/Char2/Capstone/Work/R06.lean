@@ -119,31 +119,6 @@ theorem frontSum0_affine (ℓ : ℕ) (ε : F) (τ α : Fin ℓ → F) (az bz cz 
   simp_rw [R03.mleEval_bits]
   rw [← R03.sum_eq_mleEval_comm, Finset.mul_sum]
 
-/-- **The prefix-fixed ε polynomial** `res̃(τ)·X + (Σ_b frontMask(b) − μt)`: a function of the
-tables, mask coins, `τ` and the claimed sum `μt` only (all fixed before `ε`). -/
-noncomputable def epsPoly (ℓ : ℕ) (τ α : Fin ℓ → F) (az bz cz : (Fin ℓ → Fin 2) → F)
-    (M : Fin (3 * ℓ + 1) → F) (μt : F) : F[X] :=
-  C (mleEval (fun b => az b * bz b + cz b) τ) * X + C (frontSumAfter (frontMask ℓ M) α 0 - μt)
-
-theorem epsPoly_eval (ℓ : ℕ) (τ α : Fin ℓ → F) (az bz cz : (Fin ℓ → Fin 2) → F)
-    (M : Fin (3 * ℓ + 1) → F) (μt ε : F) :
-    (epsPoly ℓ τ α az bz cz M μt).eval ε = frontSumAfter (Qfront ℓ ε τ az bz cz M) α 0 - μt := by
-  rw [frontSum0_affine, epsPoly]
-  simp only [eval_add, eval_mul, eval_C, eval_X]
-  ring
-
-theorem epsPoly_natDegree_le (ℓ : ℕ) (τ α : Fin ℓ → F) (az bz cz : (Fin ℓ → Fin 2) → F)
-    (M : Fin (3 * ℓ + 1) → F) (μt : F) : (epsPoly ℓ τ α az bz cz M μt).natDegree ≤ 1 :=
-  natDegree_linear_le
-
-theorem epsPoly_ne_zero (ℓ : ℕ) (τ α : Fin ℓ → F) (az bz cz : (Fin ℓ → Fin 2) → F)
-    (M : Fin (3 * ℓ + 1) → F) (μt : F) (hres : mleEval (fun b => az b * bz b + cz b) τ ≠ 0) :
-    epsPoly ℓ τ α az bz cz M μt ≠ 0 := by
-  intro h0
-  apply hres
-  have := congrArg (fun p : F[X] => p.coeff 1) h0
-  simpa [epsPoly, coeff_C] using this
-
 /-- ε-round fiber count: at most ONE `ε` makes the Boolean sum equal the claimed `μt`. -/
 theorem card_eps_le [Fintype F] (ℓ : ℕ) (τ α : Fin ℓ → F) (az bz cz : (Fin ℓ → Fin 2) → F)
     (M : Fin (3 * ℓ + 1) → F) (μt : F) (hres : mleEval (fun b => az b * bz b + cz b) τ ≠ 0)
@@ -188,51 +163,6 @@ end Eps
 section Alpha
 variable {F : Type} [Field F] [CharP F 2]
 
-/-- The true round-`j` function and the verifier's reconstruction of ANY compressed message admit a
-single difference polynomial of `natDegree ≤ 3`, nonzero when the running claim is false. -/
-theorem alpha_diff_poly (ℓ : ℕ) (j : Fin ℓ) (ε : F) (τ : Fin ℓ → F)
-    (az bz cz : (Fin ℓ → Fin 2) → F) (M : Fin (3 * ℓ + 1) → F) (α : Fin ℓ → F) (run : F)
-    (msg : FrontMsg F) :
-    ∃ D : F[X], D.natDegree ≤ 3 ∧
-      (∀ Y, D.eval Y = frontSumAfter (Qfront ℓ ε τ az bz cz M) (Function.update α j Y) (j.val + 1) -
-        frontStep run msg Y) ∧
-      (frontSumAfter (Qfront ℓ ε τ az bz cz M) α j.val ≠ run → D ≠ 0) := by
-  obtain ⟨D, hD, hDe, hDne⟩ := RoundAgreement.diff_poly
-    (fun Y => frontSumAfter (Qfront ℓ ε τ az bz cz M) (Function.update α j Y) (j.val + 1))
-    (frontStep run msg) 3 (R03.round_poly ℓ ε τ az bz cz M α j) (R05.frontStep_poly run msg)
-  refine ⟨D, hD, hDe, fun hne => hDne ?_⟩
-  show frontSumAfter _ (Function.update α j 0) (j.val + 1) +
-      frontSumAfter _ (Function.update α j 1) (j.val + 1) ≠ frontStep run msg 0 + frontStep run msg 1
-  rw [R03.partialSum ℓ _ α j, R05.frontStep_endpoints]
-  exact hne
-
-/-- **The prefix-fixed α_j polynomial**: (true round function) − (reconstruction of `msg`), a
-function of `ε τ az bz cz M`, the earlier challenges `α` (coordinate `j` is not read), `run` and
-the compressed message `msg` only. -/
-noncomputable def alphaPoly (ℓ : ℕ) (j : Fin ℓ) (ε : F) (τ : Fin ℓ → F)
-    (az bz cz : (Fin ℓ → Fin 2) → F) (M : Fin (3 * ℓ + 1) → F) (α : Fin ℓ → F) (run : F)
-    (msg : FrontMsg F) : F[X] :=
-  Classical.choose (alpha_diff_poly ℓ j ε τ az bz cz M α run msg)
-
-theorem alphaPoly_natDegree_le (ℓ : ℕ) (j : Fin ℓ) (ε : F) (τ : Fin ℓ → F)
-    (az bz cz : (Fin ℓ → Fin 2) → F) (M : Fin (3 * ℓ + 1) → F) (α : Fin ℓ → F) (run : F)
-    (msg : FrontMsg F) : (alphaPoly ℓ j ε τ az bz cz M α run msg).natDegree ≤ 3 :=
-  (Classical.choose_spec (alpha_diff_poly ℓ j ε τ az bz cz M α run msg)).1
-
-theorem alphaPoly_eval (ℓ : ℕ) (j : Fin ℓ) (ε : F) (τ : Fin ℓ → F)
-    (az bz cz : (Fin ℓ → Fin 2) → F) (M : Fin (3 * ℓ + 1) → F) (α : Fin ℓ → F) (run : F)
-    (msg : FrontMsg F) (Y : F) :
-    (alphaPoly ℓ j ε τ az bz cz M α run msg).eval Y =
-      frontSumAfter (Qfront ℓ ε τ az bz cz M) (Function.update α j Y) (j.val + 1) -
-        frontStep run msg Y :=
-  (Classical.choose_spec (alpha_diff_poly ℓ j ε τ az bz cz M α run msg)).2.1 Y
-
-theorem alphaPoly_ne_zero (ℓ : ℕ) (j : Fin ℓ) (ε : F) (τ : Fin ℓ → F)
-    (az bz cz : (Fin ℓ → Fin 2) → F) (M : Fin (3 * ℓ + 1) → F) (α : Fin ℓ → F) (run : F)
-    (msg : FrontMsg F) (hne : frontSumAfter (Qfront ℓ ε τ az bz cz M) α j.val ≠ run) :
-    alphaPoly ℓ j ε τ az bz cz M α run msg ≠ 0 :=
-  (Classical.choose_spec (alpha_diff_poly ℓ j ε τ az bz cz M α run msg)).2.2 hne
-
 /-- **R06.2 (frozen `G06R2.R06.alpha ℓ j`)**: a false running claim survives the fresh `α_j`
 with probability `≤ 3/|F|`, whatever compressed message was sent (characteristic two). -/
 theorem alpha_holds [Fintype F] [DecidableEq F] (ℓ : ℕ) (j : Fin ℓ) :
@@ -272,51 +202,6 @@ theorem foldRound_poly (μ j r K : ℕ) (hμ : j + 1 + r = μ) (v k : Fin (2 ^ (
   have h3 : (C b * X ^ 2 : F[X]).natDegree ≤ 2 := natDegree_C_mul_X_pow_le _ _
   exact natDegree_add_le_of_degree_le (natDegree_add_le_of_degree_le h1 h2) h3
 
-/-- The next-fold round function and the reconstruction of ANY compressed fold message admit a
-single difference polynomial of `natDegree ≤ 2`, nonzero when the fold claim `PS_j ≠ run`. -/
-theorem fold_diff_poly (μ j r K : ℕ) (hμ : j + 1 + r = μ) (v k : Fin (2 ^ (r + 1)) → Fin K → F)
-    (M : Fin (2 * μ) → F) (θs : List F) (hlen : θs.length = j) (c' run : F) (msg : FoldMsg F) :
-    ∃ D : F[X], D.natDegree ≤ 2 ∧
-      (∀ θ, D.eval θ = PS μ (j + 1) r K (foldCols θ v) (foldCols θ k) M (θs ++ [θ]) c' -
-        foldStep run msg θ) ∧
-      (PS μ j (r + 1) K v k M θs c' ≠ run → D ≠ 0) := by
-  obtain ⟨D, hD, hDe, hDne⟩ := RoundAgreement.diff_poly
-    (fun θ => PS μ (j + 1) r K (foldCols θ v) (foldCols θ k) M (θs ++ [θ]) c')
-    (foldStep run msg) 2 (foldRound_poly μ j r K hμ v k M θs hlen c') (R05.foldStep_poly run msg)
-  refine ⟨D, hD, hDe, fun hne => hDne ?_⟩
-  show PS μ (j + 1) r K (foldCols 0 v) (foldCols 0 k) M (θs ++ [0]) c' +
-      PS μ (j + 1) r K (foldCols 1 v) (foldCols 1 k) M (θs ++ [1]) c' ≠
-        foldStep run msg 0 + foldStep run msg 1
-  rw [← R04.fold_partial μ j r K hμ v k M θs hlen c', R05.foldStep_endpoints]
-  exact hne
-
-/-- **The prefix-fixed fold polynomial** (next-fold round function − reconstruction of `msg`): a
-function of `v k M θs c' run msg` only (all fixed before the fresh `θ`). -/
-noncomputable def foldPoly (μ j r K : ℕ) (hμ : j + 1 + r = μ) (v k : Fin (2 ^ (r + 1)) → Fin K → F)
-    (M : Fin (2 * μ) → F) (θs : List F) (hlen : θs.length = j) (c' run : F) (msg : FoldMsg F) :
-    F[X] :=
-  Classical.choose (fold_diff_poly μ j r K hμ v k M θs hlen c' run msg)
-
-theorem foldPoly_natDegree_le (μ j r K : ℕ) (hμ : j + 1 + r = μ)
-    (v k : Fin (2 ^ (r + 1)) → Fin K → F) (M : Fin (2 * μ) → F) (θs : List F)
-    (hlen : θs.length = j) (c' run : F) (msg : FoldMsg F) :
-    (foldPoly μ j r K hμ v k M θs hlen c' run msg).natDegree ≤ 2 :=
-  (Classical.choose_spec (fold_diff_poly μ j r K hμ v k M θs hlen c' run msg)).1
-
-theorem foldPoly_eval (μ j r K : ℕ) (hμ : j + 1 + r = μ)
-    (v k : Fin (2 ^ (r + 1)) → Fin K → F) (M : Fin (2 * μ) → F) (θs : List F)
-    (hlen : θs.length = j) (c' run : F) (msg : FoldMsg F) (θ : F) :
-    (foldPoly μ j r K hμ v k M θs hlen c' run msg).eval θ =
-      PS μ (j + 1) r K (foldCols θ v) (foldCols θ k) M (θs ++ [θ]) c' - foldStep run msg θ :=
-  (Classical.choose_spec (fold_diff_poly μ j r K hμ v k M θs hlen c' run msg)).2.1 θ
-
-theorem foldPoly_ne_zero (μ j r K : ℕ) (hμ : j + 1 + r = μ)
-    (v k : Fin (2 ^ (r + 1)) → Fin K → F) (M : Fin (2 * μ) → F) (θs : List F)
-    (hlen : θs.length = j) (c' run : F) (msg : FoldMsg F)
-    (hne : PS μ j (r + 1) K v k M θs c' ≠ run) :
-    foldPoly μ j r K hμ v k M θs hlen c' run msg ≠ 0 :=
-  (Classical.choose_spec (fold_diff_poly μ j r K hμ v k M θs hlen c' run msg)).2.2 hne
-
 /-- fold close-case fiber count, any event forcing agreement: at most TWO challenges `θ`.
 Live consumer of the z-lean reusable round-agreement component (quadratic fold messages, `≤ 2`). -/
 theorem card_fold_le [Fintype F] [DecidableEq F] (μ j r K : ℕ) (hμ : j + 1 + r = μ)
@@ -349,10 +234,6 @@ end Fold
 theorem target {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] :
     G06R2.R06.Target (F := F) :=
   ⟨eps_holds, fun ℓ j => alpha_holds ℓ j, fun μ j r K => foldRoot_holds μ j r K⟩
-
-/-- concrete instance: GF(2^128) -/
-theorem target_field128 [DecidableEq Zook.Char2.Capstone.Field128] :
-    G06R2.R06.Target (F := Zook.Char2.Capstone.Field128) := target
 
 /-! ### Conditional fixed-prefix forms (I01 contract coin space `T × F × E`)
 

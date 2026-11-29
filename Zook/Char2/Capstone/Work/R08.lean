@@ -301,11 +301,6 @@ theorem target {F : Type} [Field F] [Fintype F] [DecidableEq F] {p q : ℕ} [Cha
     G06R2.R08.Target cs sh :=
   ⟨lam_holds cs, eta_holds cs sh⟩
 
-/-- concrete instance: GF(2^128) -/
-theorem target_field128 [DecidableEq Zook.Char2.Capstone.Field128] {p q : ℕ}
-    (cs : Zook.Char2.Capstone.Generic.ConstraintSystem Zook.Char2.Capstone.Field128 p q) (sh : Shape) :
-    G06R2.R08.Target cs sh := target cs sh
-
 /-! ### Conditional fixed-prefix forms (I01 contract coin space `T × F × E`)
 
 Prior coins `T` (malicious prover coins; earlier challenges enter through `history`), the FRESH
@@ -317,54 +312,6 @@ For η the prefix includes `λ` and the adaptive `(T, U)` (inside `pubOf`). -/
 section Conditional
 variable {F : Type} [Field F] [Fintype F] {p q : ℕ}
 variable {T E Prefix : Type} [Fintype T] [Fintype E]
-
-/-- **λ round, conditional form** (characteristic two): `Pr[event | cond] ≤ 2/|F|`. -/
-theorem condProb_lam_le [CharP F 2] (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
-    (history : T → Prefix) (pubOf : Prefix → E → FrontPub F p (ell p q))
-    (wOf : Prefix → E → Fin q → F) (MOf : Prefix → E → Fin (3 * ell p q + 1) → F)
-    (auxOf' : Prefix → E → F × F × F × F) (cond : T → E → Bool) (event : T → F → E → Bool)
-    (hne : ∀ t e, cond t e = true →
-      Qfront (ell p q) (pubOf (history t) e).ε (pubOf (history t) e).τ
-        (rowTable cs (pubOf (history t) e).x (wOf (history t) e) .A)
-        (rowTable cs (pubOf (history t) e).x (wOf (history t) e) .B)
-        (rowTable cs (pubOf (history t) e).x (wOf (history t) e) .C)
-        (MOf (history t) e) (pubOf (history t) e).α ≠ (pubOf (history t) e).R)
-    (hroot : ∀ t L e, cond t e = true → event t L e = true →
-      PhiLam cs { pubOf (history t) e with lam := L } (wOf (history t) e) (MOf (history t) e)
-        (auxOf' (history t) e) = 0) :
-    condProb (Ω := T × F × E) (fun ω => event ω.1 ω.2.1 ω.2.2) (fun ω => cond ω.1 ω.2.2) ≤
-      2 / (Fintype.card F : ℚ) := by
-  have h := condProb_triple_fresh_field_polynomial_le history
-    (fun pre e => lamPoly cs (pubOf pre e) (wOf pre e) (MOf pre e) (auxOf' pre e)) cond event 2
-    (fun t e hc => lamPoly_ne_zero cs _ _ _ _ (hne t e hc))
-    (fun t e _ => lamPoly_natDegree_le cs _ _ _ _)
-    (fun t L e hc hev => by rw [lamPoly_eval]; exact hroot t L e hc hev)
-  simpa using h
-
-/-- **η round, conditional form** (characteristic two): `Pr[event | cond] ≤ 2/|F|`. The record
-`pubOf` (fixed before η) carries `λ` and the adaptive `(T, U)`; the event is the batched claim at
-the fresh `η`. -/
-theorem condProb_eta_le [CharP F 2] (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
-    (sh : Shape) (hadm : Level0Adm (N1 p q) sh.level0)
-    (history : T → Prefix) (pubOf : Prefix → E → FrontPub F p (ell p q))
-    (f1Of : Prefix → E → Fin sh.level0.m → Fin sh.level0.K → F) (f2Of : Prefix → E → Fin sh.K2 → F)
-    (cond : T → E → Bool) (event : T → F → E → Bool)
-    (hne : ∀ t e, cond t e = true →
-      PhiLam cs (pubOf (history t) e) (wpart sh.level0 q (f1Of (history t) e))
-        (frontMaskOf sh.level0 q (ell p q) (f1Of (history t) e)) (auxOf sh (f2Of (history t) e)) ≠ 0)
-    (hev : ∀ t η e, cond t e = true → event t η e = true →
-      (∑ c, ∑ i, f1Of (history t) e c i * sigma1 cs { pubOf (history t) e with η := η } sh.level0 c i) +
-        (∑ i, f2Of (history t) e i * sigma2Init { pubOf (history t) e with η := η } sh i) =
-          muBatch cs { pubOf (history t) e with η := η }) :
-    condProb (Ω := T × F × E) (fun ω => event ω.1 ω.2.1 ω.2.2) (fun ω => cond ω.1 ω.2.2) ≤
-      2 / (Fintype.card F : ℚ) := by
-  have h := condProb_triple_fresh_field_polynomial_le history
-    (fun pre e => etaPoly cs (pubOf pre e) (wpart sh.level0 q (f1Of pre e))
-      (frontMaskOf sh.level0 q (ell p q) (f1Of pre e)) (auxOf sh (f2Of pre e))) cond event 2
-    (fun t e hc => etaPoly_ne_zero cs _ _ _ _ (hne t e hc))
-    (fun t e _ => etaPoly_natDegree_le cs _ _ _ _)
-    (fun t η e hc hev' => (batched_iff cs _ sh hadm _ _ η).mp (hev t η e hc hev'))
-  simpa using h
 
 end Conditional
 

@@ -121,13 +121,6 @@ theorem wordCell_flat {n m : ℕ} (W : Fin n → Fin m → F) (y : Fin n) (c : F
   rw [dite_eq_left_of_eq_true (eq_true h)]
   congr 1 <;> apply Fin.ext <;> simp [hdiv, hmod]
 
-/-- `unflatten` of the row-major cell function of `W` is `W` -/
-theorem unflatten_wordCell {n m : ℕ} (W : Fin n → Fin m → F) :
-    unflatten (fun i : Fin (n * m) => wordCell W i.val) = W := by
-  funext y c
-  simp only [unflatten, finProdFinEquiv_apply_val]
-  exact wordCell_flat W y c
-
 end Cells
 
 /-! ## 3. Front messages (SPEC §4; R04.front shape) -/
@@ -301,11 +294,6 @@ def f2Of (sh : Shape) (p2 : Fin sh.aux.κ2 → F) (aux : F × F × F × F)
     else if i.val = sh.aux.κ2 + 2 then aux.2.2.1
     else if i.val = sh.aux.κ2 + 3 then aux.2.2.2
     else maskCell sh Ms (i.val - (sh.aux.κ2 + 4))
-
-theorem f2Of_pad (sh : Shape) (p2 : Fin sh.aux.κ2 → F) (aux : F × F × F × F)
-    (Ms : (s : Fin sh.levels.length) → Fin (2 * (sh.levels.get s).μ) → F) (j : Fin sh.aux.κ2) :
-    f2Of sh p2 aux Ms (w2PadPos sh j) = p2 j := by
-  simp [f2Of, w2PadPos, j.isLt]
 
 theorem auxOf_f2Of (sh : Shape) (p2 : Fin sh.aux.κ2 → F) (aux : F × F × F × F)
     (Ms : (s : Fin sh.levels.length) → Fin (2 * (sh.levels.get s).μ) → F) :
@@ -489,27 +477,10 @@ theorem prover_of_kind (b : CodeFam F) (cs : Zook.Char2.Capstone.Generic.Constra
     prover b cs x w c i ρ pos = proverKind b cs x w c (chv ρ) k pos.val := by
   simp only [prover, hk]
 
-/-- the honest transcript string `j` is the prover on the challenge prefix `ρ_{≤j}` -/
-theorem honest_apply (b : CodeFam F) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
-    [Fintype F] [DecidableEq F] (verifier : QueryFn F p q sh) (x : Fin p → F) (w : Fin q → F)
-    (c : Coins F p q sh) (ρ : Chals F p q sh) (j : Fin (roundsOf p q sh)) :
-    (mkIOP (prover b cs) verifier).honest x w c ρ j = prover b cs x w c j.val (ρ.take j.val (le_of_lt j.isLt)) :=
-  rfl
-
 /-- prefix stability of the prover's challenge view -/
 theorem chv_take [Fintype F] [DecidableEq F] {i : ℕ} (ρ : Seq (Rand F p q sh) i) (m : ℕ) (hm : m ≤ i) :
     chv (ρ.take m hm) = (chv ρ).trunc m :=
   R00.viewOf_take (zeroPf i) ρ m hm
-
-/-- the prover's challenge reads are R00's (for ANY proof prefix) -/
-theorem chv_fch {i : ℕ} (pf : Seq (ProofString (fun _ => F) (len p q sh)) i) (ρ : Seq (Rand F p q sh) i) :
-    (chv ρ).fch = (R00.viewOf pf ρ).fch := rfl
-
-theorem chv_tau {i : ℕ} (pf : Seq (ProofString (fun _ => F) (len p q sh)) i) (ρ : Seq (Rand F p q sh) i) :
-    (chv ρ).tau = (R00.viewOf pf ρ).tau := rfl
-
-theorem chv_sw {i : ℕ} (pf : Seq (ProofString (fun _ => F) (len p q sh)) i) (ρ : Seq (Rand F p q sh) i) :
-    (chv ρ).sw = (R00.viewOf pf ρ).sw := rfl
 
 /-- the front `α` of the view at round `ℓ+3` is the FROZEN `frontAlphaOf` -/
 theorem alpha_chv (ρ : Seq (Rand F p q sh) (ell p q + 2)) :
@@ -519,46 +490,6 @@ theorem alpha_chv (ρ : Seq (Rand F p q sh) (ell p q + 2)) :
   have h1 : 0 < j.val + 3 ∧ j.val + 3 ≤ ell p q + 2 := ⟨by omega, by omega⟩
   simp only [R00.alpha, chv, R00.viewOf, h1, and_self, ↓reduceDIte, G06R2.P00.frontAlphaOf]
   rfl
-
-/-- **P00.W1**: `W1 = Enc^{m0}` of `placeLevel0 (msg1Of w c.1) (pads0 c h0)` -/
-theorem w1_holds [CharP F 2] (b : CodeFam F) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) :
-    G06R2.P00.W1 b (prover (sh := sh) b cs) := by
-  intro x w c ρ h0
-  funext y col
-  simp only [firstWordOf, unflatten]
-  rw [prover_of_kind b cs x w c ρ (roundKind_one (ell p q) sh)]
-  simp only [proverKind, Fin.val_cast, finProdFinEquiv_apply_val]
-  rw [wordCell_flat]
-  simp only [w1Cols, padsL0, h0, ↓reduceDIte]
-
-/-- **P00.W2**: `W2 = Enc_2(p2 ‖ ρ1, ρ2, ρ1ρ2, ρ1·B̃z(α) + ρ2·Ãz(α) ‖ M_0 ‖ … ‖ M_{S−1})` -/
-theorem w2_holds [CharP F 2] (b : CodeFam F) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) :
-    G06R2.P00.W2 cs b (prover (sh := sh) b cs) := by
-  intro x w c ρ h
-  refine ⟨f2H w c (chv ρ) cs x, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · funext i
-    have hk : roundKind (ell p q) sh (ell p q + 2 + 1) = .commitW2 sh.n2 :=
-      Zook.Char2.Capstone.I02.roundKind_commitW2 (ell p q) sh
-    simp only [cellsOf]
-    rw [prover_of_kind b cs x w c ρ hk]
-    have hi : (Fin.cast h.symm i).val < sh.aux.n2 := by
-      simp only [Fin.val_cast]; exact i.isLt
-    simp only [proverKind, hi, ↓reduceDIte]
-    rfl
-  · intro j
-    exact f2Of_pad sh _ _ _ j
-  · rw [f2H, auxOf_f2Of]
-  · rw [f2H, auxOf_f2Of]
-  · rw [f2H, auxOf_f2Of]
-  · rw [f2H, auxOf_f2Of]
-    simp only [aAt, bAt, alpha_chv]
-  · intro s
-    exact stageMaskOf_f2Of sh _ _ _ s
-
-/-- **P00 frozen target** (`G06R2.P00.Target`, rev 3) for the honest prover -/
-theorem target [CharP F 2] (b : CodeFam F) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) :
-    G06R2.P00.Target cs b (prover (sh := sh) b cs) :=
-  ⟨w1_holds b cs, w2_holds b cs⟩
 
 end Lemmas
 

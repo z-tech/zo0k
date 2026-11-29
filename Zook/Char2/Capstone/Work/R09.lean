@@ -77,58 +77,6 @@ theorem prob_C1leaf_le_of_not_sat (cs : Zook.Char2.Capstone.Generic.ConstraintSy
   classical
   exact (prob_congr_iff (fun _ => Iff.rfl)).trans_le (R02.prob_residual_le_of_not_sat cs x w hns)
 
-/-- **R09 closure**: the frozen `G06R2.R09.Target`. -/
-theorem target (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (l0 : LevelShape) :
-    G06R2.R09.Target cs l0 := fun x V hns =>
-  prob_C1leaf_le_of_not_sat cs x (wpart l0 q V) hns
-
-open Classical in
-/-- Contrapositive (recovery) form: a round-1 leaf accepted with probability above `ℓ/|F|`
-forces the ORIGINAL relation at the decoded `wpart`, with public input exactly `x`. -/
-theorem sat_wpart_of_lt_prob (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
-    (l0 : LevelShape) (x : Fin p → F) (V : Fin l0.m → Fin l0.K → F)
-    (h : (ell p q : ℚ) / Fintype.card F <
-      prob (fun τ : Fin (ell p q) → F => decide (C1leaf cs x (wpart l0 q V) τ))) :
-    cs.Sat x (wpart l0 q V) := by
-  by_contra hns
-  exact absurd (target cs l0 x V hns) (not_le.mpr h)
-
-omit [Fintype F] in
-/-- Padding is never assumed honest: for ANY padded witness (padded coordinates arbitrary) the
-round-1 residual root event is the `C1leaf` event of its committed part. -/
-theorem residual_root_iff_C1leaf_unpad (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
-    (x : Fin p → F) (wit : R1CS.Witness F (pow2Size p q)) (τ : Fin (ell p q) → F) :
-    MvPolynomial.eval τ (residualMLE cs x wit) = 0 ↔ C1leaf cs x (pow2Unpad wit) τ := by
-  unfold C1leaf
-  rw [← R01.residualMLE_unpad cs x wit]
-
-open Classical in
-/-- The R09 bound for ANY padded witness, with the original relation read through `pow2Unpad`. -/
-theorem prob_residual_any_padded_le (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
-    (x : Fin p → F) (wit : R1CS.Witness F (pow2Size p q)) (hns : ¬ cs.Sat x (pow2Unpad wit)) :
-    prob (fun τ : Fin (ell p q) → F => decide (MvPolynomial.eval τ (residualMLE cs x wit) = 0)) ≤
-      (ell p q : ℚ) / Fintype.card F := by
-  exact (prob_congr_iff (residual_root_iff_C1leaf_unpad cs x wit)).trans_le
-    (prob_C1leaf_le_of_not_sat cs x (pow2Unpad wit) hns)
-
-/-- Conditional fixed-prefix form (consumer: the RBR round-1 state). The instance and the decoded
-matrix are functions of the prefix `history t` and the extractor coins `e` only, never of `τ`; on
-the conditioning event the extracted `wpart` fails the ORIGINAL relation, and the bad event forces
-the round-1 leaf `C1leaf`. -/
-theorem condProb_C1leaf_wpart_le [DecidableEq F] {T E Prefix : Type} [Fintype T] [Fintype E]
-    (l0 : LevelShape) (history : T → Prefix)
-    (csOf : Prefix → E → Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
-    (xOf : Prefix → E → Fin p → F) (VOf : Prefix → E → Fin l0.m → Fin l0.K → F)
-    (cond : T → E → Bool) (event : T → (Fin (ell p q) → F) → E → Bool)
-    (hns : ∀ t e, cond t e = true →
-      ¬ (csOf (history t) e).Sat (xOf (history t) e) (wpart l0 q (VOf (history t) e)))
-    (hleaf : ∀ t τ e, cond t e = true → event t τ e = true →
-      C1leaf (csOf (history t) e) (xOf (history t) e) (wpart l0 q (VOf (history t) e)) τ) :
-    condProb (Ω := T × (Fin (ell p q) → F) × E) (fun ω => event ω.1 ω.2.1 ω.2.2)
-      (fun ω => cond ω.1 ω.2.2) ≤ (ell p q : ℚ) / Fintype.card F :=
-  R02.condProb_residual_le_of_not_sat history csOf xOf (fun pre e => wpart l0 q (VOf pre e))
-    cond event hns hleaf
-
 end Bound
 
 section PublicInput
@@ -141,23 +89,6 @@ theorem sat_iff_original (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p 
     cs.Sat x w ↔ ∀ i : Fin p ⊕ Fin q,
       (cs.A *ᵥ Sum.elim x w) i * (cs.B *ᵥ Sum.elim x w) i = (cs.C *ᵥ Sum.elim x w) i :=
   Iff.rfl
-
-/-- In the padded round-1 instance the public columns of `z` are exactly the statement `x`, for
-EVERY padded witness (the verifier recomputes the public part from `x`). -/
-theorem z_pow2_public (x : Fin p → F) (wit : R1CS.Witness F (pow2Size p q)) (j : Fin p) :
-    R1CS.𝕫 (pow2Statement (q := q) x) wit
-      (colIndex (pow2Size p q) (pow2_hx p q) (pow2_hw p q) (Sum.inl j)) = x j := by
-  unfold pow2Statement
-  rw [z_pad_colIndex]
-  rfl
-
-/-- ... and the private columns read the unpadded witness, for every padded witness. -/
-theorem z_pow2_private (x : Fin p → F) (wit : R1CS.Witness F (pow2Size p q)) (k : Fin q) :
-    R1CS.𝕫 (pow2Statement (q := q) x) wit
-      (colIndex (pow2Size p q) (pow2_hx p q) (pow2_hw p q) (Sum.inr k)) = pow2Unpad wit k := by
-  unfold pow2Statement
-  rw [z_pad_colIndex]
-  rfl
 
 end PublicInput
 
@@ -188,24 +119,11 @@ theorem extractCore_wpart_range [DecidableEq F] {n : ℕ} (l0 : LevelShape)
 variable [Fintype F] [DecidableEq F]
 
 omit [Fintype F] in
-/-- `D_B` never reads the statement: the public input cannot be overridden by the extractor. -/
-theorem DB_stmt_indep {sh : Shape} (b : CodeFam F) (decCol : ColDecoder F sh.level0.n sh.level0.K)
-    (x x' : Fin p → F) (s : ProofString (fun _ => F) (len p q sh) 1) :
-    DB (p := p) (q := q) b decCol x s = DB b decCol x' s := rfl
-
-omit [Fintype F] in
 /-- Every `D_B` output is `wpart` of some (possibly malicious) decoded `W1` matrix. -/
 theorem DB_eq_wpart {sh : Shape} (b : CodeFam F) (decCol : ColDecoder F sh.level0.n sh.level0.K)
     (x : Fin p → F) (s : ProofString (fun _ => F) (len p q sh) 1) :
     ∃ V : Fin sh.level0.m → Fin sh.level0.K → F, DB b decCol x s = wpart sh.level0 q V :=
   extractCore_wpart_range sh.level0 decCol _ _ _
-
-omit [Fintype F] in
-/-- `E_B` never reads the statement. -/
-theorem EB_stmt_indep {sh : Shape} (b : CodeFam F) (decCol : ColDecoder F sh.level0.n sh.level0.K)
-    (prover : ProverFn F p q sh) (verifier : QueryFn F p q sh) (x x' : Fin p → F)
-    (pfs : Proofs F p q sh) (u : Unit) :
-    EB b decCol prover verifier x pfs u = EB b decCol prover verifier x' pfs u := rfl
 
 omit [Fintype F] in
 /-- Every `E_B` output is `wpart` of some decoded `W1` matrix. -/
@@ -215,31 +133,6 @@ theorem EB_eq_wpart {sh : Shape} (b : CodeFam F) (decCol : ColDecoder F sh.level
     ∃ V : Fin sh.level0.m → Fin sh.level0.K → F,
       EB b decCol prover verifier x pfs u = wpart sh.level0 q V :=
   DB_eq_wpart b decCol x _
-
-open Classical in
-/-- R09 at the frozen `D_B` output. -/
-theorem prob_C1leaf_DB_le (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) {sh : Shape}
-    (b : CodeFam F) (decCol : ColDecoder F sh.level0.n sh.level0.K) (x : Fin p → F)
-    (s : ProofString (fun _ => F) (len p q sh) 1) (hns : ¬ cs.Sat x (DB b decCol x s)) :
-    prob (fun τ : Fin (ell p q) → F => decide (C1leaf cs x (DB b decCol x s) τ)) ≤
-      (ell p q : ℚ) / Fintype.card F := by
-  obtain ⟨V, hV⟩ := DB_eq_wpart b decCol x s
-  rw [hV] at hns ⊢
-  exact target cs sh.level0 x V hns
-
-open Classical in
-/-- R09 at the frozen `E_B` output, for every proof sequence and every statement. -/
-theorem prob_C1leaf_EB_le (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) {sh : Shape}
-    (b : CodeFam F) (decCol : ColDecoder F sh.level0.n sh.level0.K)
-    (prover : ProverFn F p q sh) (verifier : QueryFn F p q sh) (x : Fin p → F)
-    (pfs : Proofs F p q sh) (u : Unit)
-    (hns : ¬ cs.Sat x (EB b decCol prover verifier x pfs u)) :
-    prob (fun τ : Fin (ell p q) → F =>
-        decide (C1leaf cs x (EB b decCol prover verifier x pfs u) τ)) ≤
-      (ell p q : ℚ) / Fintype.card F := by
-  obtain ⟨V, hV⟩ := EB_eq_wpart b decCol prover verifier x pfs u
-  rw [hV] at hns ⊢
-  exact target cs sh.level0 x V hns
 
 end Extracted
 

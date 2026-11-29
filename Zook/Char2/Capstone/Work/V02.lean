@@ -56,22 +56,6 @@ namespace Zook.Char2.Capstone.V02
 section Rows
 variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q : ℕ}
 
-/-- **`V02.decl`** at the declared ledger (`rfl`) -/
-theorem decl (P : Params F p q) (ca : CACounts) (ca2 : ℕ) :
-    G06R2.V02.decl P ca ca2 (declaredLedger ca ca2 q P.shape) :=
-  rfl
-
-/-- `V02.decl` at the integrated producer `V02a.declaredLedger` (`rfl`) -/
-theorem decl_v02a (P : Params F p q) (ca : CACounts) (ca2 : ℕ) :
-    G06R2.V02.decl P ca ca2 (V02a.declaredLedger ca ca2 q P.shape) :=
-  rfl
-
-/-- **`V02.dom` at an admissible shape**: every proved (case-split) row ≤ declared (profile) row,
-every round kind (S03 `caseSplit_le_profile`) -/
-theorem dom (P : Params F p q) (ca : CACounts) (ca2 : ℕ) :
-    G06R2.V02.dom ca ca2 P.shape (ell p q) (Fintype.card F) :=
-  fun k => Zook.Char2.Capstone.S03.caseSplit_le_profile P ca ca2 k
-
 /-- every declared (profile) row is nonnegative, every round kind, admissible shape -/
 theorem profile_nonneg (P : Params F p q) (ca : CACounts) (ca2 : ℕ) (k : RoundKind) :
     0 ≤ kappaProfile ca ca2 P.shape (ell p q) (Fintype.card F) k :=
@@ -83,58 +67,12 @@ theorem nonneg (P : Params F p q) (ca : CACounts) (ca2 : ℕ) :
     G06R2.V02.nonneg (declaredLedger (F := F) (p := p) ca ca2 q P.shape) :=
   fun r _ => profile_nonneg P ca ca2 (roundKind (ell p q) P.shape r)
 
-/-- **`V02.just`** (S04 `just`): under `CodeHyps` every round `1 … k` is certified at the PROVED
-(case-split) value -/
-theorem just (P : Params F p q) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
-    (ca : CACounts) (ca2 : ℕ) : G06R2.V02.just P cs ca ca2 :=
-  Zook.Char2.Capstone.S04.just P cs ca ca2
-
-/-- the declared rows are independent of the statement -/
-theorem stmt_indep (P : Params F p q) (ca : CACounts) (ca2 : ℕ) (r : ℕ) (x y : Fin p → F) :
-    declaredLedger ca ca2 q P.shape r x = declaredLedger ca ca2 q P.shape r y :=
-  rfl
-
-/-- and they ARE justified: under `CodeHyps` every round `1 … k` is certified at the declared
-row too (S04 `target`) -/
-theorem just_declared (P : Params F p q) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
-    (ca : CACounts) (ca2 : ℕ) :
-    G06R2.S04.Target P cs P.code (declaredLedger ca ca2 q P.shape) ca ca2 :=
-  Zook.Char2.Capstone.S04.target P cs P.code ca ca2
-
 end Rows
 
 /-! ## 2. The frozen target -/
 
 section Target
 variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q : ℕ}
-
-/-- **FROZEN `G06R2.V02.Target` at the declared ledger** (slot `κ := declaredLedger ca ca2 q P.shape`,
-producer V02.decl / V02a), for every finite char-2 field, every admissible `P : Params`, every
-constraint system `cs` and every CA-count parameter `ca, ca2` (both G-4 modes). No premise. -/
-theorem target (P : Params F p q) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
-    (ca : CACounts) (ca2 : ℕ) :
-    G06R2.V02.Target P cs ca ca2 (declaredLedger ca ca2 q P.shape) :=
-  ⟨decl P ca ca2, dom P ca ca2, just P cs ca ca2, nonneg P ca ca2⟩
-
-/-- the frozen target at the integrated producer `V02a.declaredLedger` -/
-theorem target_v02a (P : Params F p q) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
-    (ca : CACounts) (ca2 : ℕ) :
-    G06R2.V02.Target P cs ca ca2 (V02a.declaredLedger ca ca2 q P.shape) :=
-  target P cs ca ca2
-
-/-- the frozen target for every ledger satisfying the frozen declaration -/
-theorem target_of_decl (P : Params F p q) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
-    (ca : CACounts) (ca2 : ℕ) (κ : Ledger F p) (h : G06R2.V02.decl P ca ca2 κ) :
-    G06R2.V02.Target P cs ca ca2 κ := by
-  have h' : κ = declaredLedger ca ca2 q P.shape := h
-  subst h'
-  exact target P cs ca ca2
-
-/-- **slot reading**: `V02.Target … κ` holds EXACTLY at the declared ledger -/
-theorem target_iff_decl (P : Params F p q) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
-    (ca : CACounts) (ca2 : ℕ) (κ : Ledger F p) :
-    G06R2.V02.Target P cs ca ca2 κ ↔ G06R2.V02.decl P ca ca2 κ :=
-  ⟨fun h => h.1, target_of_decl P cs ca ca2 κ⟩
 
 /-- **the ledger slot is load-bearing**: the zero ledger FAILS the frozen target (the declared
 `η` row at round `ℓ+4` is `2/|F| > 0`), so `V02.Target` is not a statement about an arbitrary `κ` -/
@@ -148,28 +86,6 @@ theorem not_target_zero (P : Params F p q) (cs : Zook.Char2.Capstone.Generic.Con
     simpa only [declaredLedger, Zook.Char2.Capstone.I02.roundKind_gadget, kappaProfile] using h1
   have : (0 : ℚ) < 2 / (Fintype.card F : ℚ) := by positivity
   linarith
-
-/-- G-4 mode instance: the frozen target at `ca := caOf mode`, `ca2 := n2` (H04's ledger, P05
-`zookLedger P mode`), both modes -/
-theorem target_mode (P : Params F p q) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
-    (mode : G4Mode) :
-    G06R2.V02.Target P cs (caOf mode) P.shape.aux.n2 (P05.zookLedger P mode) :=
-  target P cs (caOf mode) P.shape.aux.n2
-
-/-- factor-1 G-4 mode -/
-theorem target_factor1 (P : Params F p q) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) :
-    G06R2.V02.Target P cs (caOf .factor1) P.shape.aux.n2 (P05.zookLedger P .factor1) :=
-  target_mode P cs .factor1
-
-/-- column-union (fallback) G-4 mode -/
-theorem target_columnUnion (P : Params F p q) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) :
-    G06R2.V02.Target P cs (caOf .columnUnion) P.shape.aux.n2 (P05.zookLedger P .columnUnion) :=
-  target_mode P cs .columnUnion
-
-/-- the named-model instance (P05 `zookLedgerCA`, constraint system `idx.denote`) -/
-theorem target_named (P : Params F p q) (idx : SparseIndex F p q) (ca : CACounts) (ca2 : ℕ) :
-    G06R2.V02.Target P idx.denote ca ca2 (P05.zookLedgerCA P ca ca2) :=
-  target P idx.denote ca ca2
 
 end Target
 
@@ -265,51 +181,6 @@ end Sum
 
 section Links
 variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q : ℕ}
-
-/-- **S06 link**: for every ledger satisfying the frozen `V02.Target` (equivalently `V02.decl`),
-the frozen named-extractor KS target `S06.Target` holds at the slot producers (P01 verifier, R00
-chain), every prover slot -/
-theorem s06_of_target (P : Params F p q) (idx : SparseIndex F p q)
-    (decCol : ColDecoder F P.shape.level0.n P.shape.level0.K) (prover : ProverFn F p q P.shape)
-    (ca : CACounts) (ca2 : ℕ) (κ : Ledger F p) (h : G06R2.V02.Target P idx.denote ca ca2 κ) :
-    G06R2.S06.Target P idx decCol prover (P01.verifier P.code idx.denote) κ
-      (R00.chain idx.denote P.code (P01.verifier P.code idx.denote)) ca ca2 := by
-  have h' : κ = declaredLedger ca ca2 q P.shape := h.1
-  subst h'
-  exact Zook.Char2.Capstone.S06.target P idx decCol prover ca ca2
-
-/-- **M08 link**: the frozen named-simulator target at the same ledger (M08 holds for every `κ`;
-the privacy row is `privacyBudget = 0`, not part of the knowledge ledger) -/
-theorem m08_of_target (P : Params F p q) (idx : SparseIndex F p q) (ca : CACounts) (ca2 : ℕ)
-    (κ : Ledger F p) (_h : G06R2.V02.Target P idx.denote ca ca2 κ) :
-    G06R2.M08.Target P idx (Zook.Char2.Capstone.P00.prover P.code idx.denote)
-      (Zook.Char2.Capstone.P01.verifier P.code idx.denote) κ (Zook.Char2.Capstone.M02.psi P.code idx.denote)
-      Zook.Char2.Capstone.M02.canon :=
-  Zook.Char2.Capstone.M08.target P idx κ
-
-/-- **the named-model package** (P05 `zookLedgerCA`): the frozen `V02.Target`, `S06.Target` and
-`M08.Target` all hold at the SAME declared ledger and the same named slots -/
-theorem named_package (P : Params F p q) (idx : SparseIndex F p q)
-    (decCol : ColDecoder F P.shape.level0.n P.shape.level0.K) (ca : CACounts) (ca2 : ℕ) :
-    G06R2.V02.Target P idx.denote ca ca2 (P05.zookLedgerCA P ca ca2) ∧
-    G06R2.S06.Target P idx decCol (P05.zookProver P idx) (P05.zookVerifier P idx)
-      (P05.zookLedgerCA P ca ca2) (P05.zookChain P idx) ca ca2 ∧
-    G06R2.M08.Target P idx (P05.zookProver P idx) (P05.zookVerifier P idx)
-      (P05.zookLedgerCA P ca ca2) (Zook.Char2.Capstone.M02.psi P.code idx.denote)
-      Zook.Char2.Capstone.M02.canon :=
-  ⟨target_named P idx ca ca2, Zook.Char2.Capstone.S06.s06_named_model P idx decCol ca ca2,
-    Zook.Char2.Capstone.M08.target_namedCA P idx ca ca2⟩
-
-/-- the same at a G-4 mode (`ca := caOf mode`, `ca2 := n2`; P05 `zookLedger P mode`) -/
-theorem named_package_mode (P : Params F p q) (idx : SparseIndex F p q)
-    (decCol : ColDecoder F P.shape.level0.n P.shape.level0.K) (mode : G4Mode) :
-    G06R2.V02.Target P idx.denote (caOf mode) P.shape.aux.n2 (P05.zookLedger P mode) ∧
-    G06R2.S06.Target P idx decCol (P05.zookProver P idx) (P05.zookVerifier P idx)
-      (P05.zookLedger P mode) (P05.zookChain P idx) (caOf mode) P.shape.aux.n2 ∧
-    G06R2.M08.Target P idx (P05.zookProver P idx) (P05.zookVerifier P idx)
-      (P05.zookLedger P mode) (Zook.Char2.Capstone.M02.psi P.code idx.denote)
-      Zook.Char2.Capstone.M02.canon :=
-  named_package P idx decCol (caOf mode) P.shape.aux.n2
 
 end Links
 

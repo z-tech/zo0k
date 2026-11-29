@@ -69,10 +69,6 @@ G06 (coordinator), consumers S05/S06/I04/I05/I07. -/
 section Seq
 variable {α : ℕ → Type}
 
-theorem glue_apply_lt {i n : ℕ} (s : Seq α i) (rest : (j : Fin n) → i ≤ j.val → α (j.val + 1))
-    (j : Fin n) (h : j.val < i) : s.glue rest j = s ⟨j.val, h⟩ := by
-  simp [Seq.glue, h]
-
 theorem snoc_apply_lt {i : ℕ} (s : Seq α i) (a : α (i + 1)) (j : Fin (i + 1)) (h : j.val < i) :
     s.snoc a j = s ⟨j.val, h⟩ := by
   simp only [Seq.snoc, Fin.snoc, h, dite_true, cast_eq]
@@ -356,17 +352,6 @@ end ChalView
 
 section Cells
 variable {F : Type} {p q : ℕ} {sh : Shape}
-
-/-- an oracle string of round `r` as rows × columns (row-major cell `x·m + c`), given I03's length
-equation `len p q sh r = n * m` -/
-def wordOf {r n m : ℕ} (h : len p q sh r = n * m) (s : ProofString (fun _ => F) (len p q sh) r) :
-    Fin n → Fin m → F :=
-  unflatten (fun i => s (Fin.cast h.symm i))
-
-/-- a non-oracle string of round `r` as a cell vector of length `N` -/
-def cellsOf {r N : ℕ} (h : len p q sh r = N) (s : ProofString (fun _ => F) (len p q sh) r) :
-    Fin N → F :=
-  fun i => s (Fin.cast h.symm i)
 
 end Cells
 
@@ -1257,12 +1242,6 @@ end R08
 /-! ## R09 — extracted witness and the original relation (round 1 = G04 `hsome`, on `wpart`) -/
 namespace R09
 
-open Classical in
-def Target (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (l0 : LevelShape) : Prop :=
-  ∀ (x : Fin p → F) (V : Fin l0.m → Fin l0.K → F), ¬ cs.Sat x (wpart l0 q V) →
-    prob (fun τ : Fin (ell p q) → F => decide (C1leaf cs x (wpart l0 q V) τ)) ≤
-      (ell p q : ℚ) / Fintype.card F
-
 end R09
 
 
@@ -1366,13 +1345,6 @@ def qSpec (sh : Shape) (qOf : Chals F p q sh → (s : Fin sh.levels.length) →
       ChalView.asTerminal (roundKind (ell p q) sh (j.val + 1)) (ρ j) =
         some ⟨(sh.levels.get s).t, (sh.levels.get s).n, sh.aux.t2, sh.aux.n2, (qOf ρ s, s2Of ρ)⟩)
 
-/-- M02.2 canonicalization laws: idempotent, real histories canonical, `Ψ` reads canonical slots -/
-def canonSpec {sh : Shape} (readList : ReadList F p q sh) (obs : ObsFn F p q sh) (Psi : PsiFn F p q sh)
-    (canon : CanonFn F p q sh) : Prop :=
-  (∀ ρ y, canon ρ (canon ρ y) = canon ρ y) ∧
-  (∀ x w c ρ, canon ρ (obs x w c ρ) = obs x w c ρ) ∧
-  (∀ x ρ y, AgreeOn (readList ρ) (Psi x ρ (canon ρ y)) (Psi x ρ y))
-
 end M02
 
 /-! ## M03 — the explicit witness-free simulator (named) -/
@@ -1385,25 +1357,10 @@ def simOf {sh : Shape} (verifier : QueryFn F p q sh) (Psi : M02.PsiFn F p q sh) 
       View (Fin p → F) (fun _ => F) (len p q sh) (Rand F p q sh) (roundsOf p q sh) :=
   fun x ρy => (x, ρy.1, ((verifier x ρy.1).run (Psi x ρy.1 (canon ρy.1 ρy.2))).2)
 
-omit [CharP F 2] in
-/-- M03 target: the delivered simulator IS `simOf` (slot pin) -/
-def Target [CharP F 2] {sh : Shape} (sim : (Fin p → F) → Chals F p q sh × SimCoins F (ell p q) sh →
-      View (Fin p → F) (fun _ => F) (len p q sh) (Rand F p q sh) (roundsOf p q sh))
-    (verifier : QueryFn F p q sh) (Psi : M02.PsiFn F p q sh) (canon : M02.CanonFn F p q sh) : Prop :=
-  sim = simOf verifier Psi canon
-
 end M03
 
 /-! ## M04 — L-TRI (generic) and the front/gadget/fold-message blocks -/
 namespace M04
-
-/-- M04.0 generic L-TRI step: a uniformity-preserving `y1` plus a surjective additive block with
-an ARBITRARY shift of earlier coins is uniformity-preserving (iterate for `2S+5` blocks). -/
-def ltri : Prop :=
-  ∀ (C1 B1 C2 B2 : Type) [Fintype C1] [Fintype B1] [AddCommGroup C2] [AddCommGroup B2] [Fintype C2]
-    [Fintype B2] (y1 : C1 → B1), (∀ ev : B1 → Bool, prob (fun c => ev (y1 c)) = prob ev) →
-    ∀ (A : C2 →+ B2), Function.Surjective A → ∀ (s : C1 → B2) (ev : B1 × B2 → Bool),
-      prob (fun c : C1 × C2 => ev (y1 c.1, A c.2 + s c.1)) = prob ev
 
 /-- `T_sc` layout: cell 0 = `µ̃`, cell `1+3j+e` = `(c0,c2,c3)_e` of round `j+1` -/
 def frontObsVec (ℓ : ℕ) (M : Fin (3 * ℓ + 1) → F) : Fin (3 * ℓ + 1) → F := fun i =>
@@ -1434,10 +1391,6 @@ def AgreeBeforeMask {sh : Shape} (s : ℕ) (c c' : Coins F p q sh) : Prop :=
 def fold {sh : Shape} (obs : M02.ObsFn F p q sh) (s : Fin sh.levels.length) : Prop :=
   ∀ x w ρ (c c' : Coins F p q sh), AgreeBeforeMask s.val c c' →
     (obs x w c ρ).2.2.2.1 s - stageObserve _ (c.2.2.2.1 s) = (obs x w c' ρ).2.2.2.1 s - stageObserve _ (c'.2.2.2.1 s)
-
-omit [CharP F 2] in
-def Target [CharP F 2] {sh : Shape} (obs : M02.ObsFn F p q sh) : Prop :=
-  ltri ∧ front obs ∧ gadget obs ∧ ∀ s, fold obs s
 
 end M04
 
@@ -1481,12 +1434,6 @@ def unif {sh : Shape} (b : CodeFam F) (obs : M02.ObsFn F p q sh) (canon : M02.Ca
   Adm p q sh → PADHyps b sh → ∀ x w ρ (ev : SimCoins F (ell p q) sh → Bool),
     prob (fun c : Coins F p q sh => ev (canon ρ (obs x w c ρ))) = prob (fun y : SimCoins F (ell p q) sh => ev (canon ρ y))
 
-omit [CharP F 2] in
-def Target [CharP F 2] {sh : Shape} (b : CodeFam F) (obs : M02.ObsFn F p q sh)
-    (canon : M02.CanonFn F p q sh) (qOf : Chals F p q sh → (s : Fin sh.levels.length) → QueryTuple (sh.levels.get s).t (sh.levels.get s).n)
-    (s2Of : Chals F p q sh → QueryTuple sh.aux.t2 sh.aux.n2) : Prop :=
-  (∀ s, rows b obs qOf s) ∧ w2 b obs s2Of ∧ responses obs ∧ unif b obs canon
-
 end M05
 
 /-! ## M07 — projection to the exact Query view (exact equality, `ζ = 0`) -/
@@ -1523,27 +1470,6 @@ end M08
 /-! ## I02 — transcript rounds and challenge indices -/
 namespace I02
 
-/-- I02.1 front kinds -/
-def frontKinds (ℓ : ℕ) (sh : Shape) : Prop :=
-  roundKind ℓ sh 1 = .commitW1 (sh.level0.n * sh.level0.m) ℓ ∧ roundKind ℓ sh 2 = .maskSum ∧
-    (∀ j, 1 ≤ j → j ≤ ℓ → roundKind ℓ sh (2 + j) = .front j) ∧
-    roundKind ℓ sh (ℓ + 3) = .commitW2 sh.n2 ∧ roundKind ℓ sh (ℓ + 4) = .gadget
-
-/-- I02.2 fold kinds (indexed by `(s, j)`) -/
-def foldKinds (ℓ : ℕ) (sh : Shape) : Prop :=
-  ∀ s, s < sh.S → ∀ j, 1 ≤ j → j ≤ (sh.levelAt s).μ → roundKind ℓ sh (foldIdx ℓ sh s j) = .fold s j
-
-/-- I02.3 switch kinds (indexed by `s`, `s + 1 < S`) -/
-def switchKinds (ℓ : ℕ) (sh : Shape) : Prop :=
-  ∀ s, s + 1 < sh.S → roundKind ℓ sh (switchIdx ℓ sh s) =
-    .switch s ((sh.levelAt (s + 1)).n * (sh.levelAt (s + 1)).m) (sh.levelAt s).t (sh.levelAt s).n
-
-/-- I02.4 blinder and terminal kinds -/
-def endKinds (ℓ : ℕ) (sh : Shape) : Prop :=
-  sh.levels ≠ [] →
-    roundKind ℓ sh (blindIdx ℓ sh) = .blinders (sh.last.n + sh.n2 + 1) ∧
-    roundKind ℓ sh (termIdx ℓ sh) = .terminal (sh.NS + sh.K2) sh.last.t sh.last.n sh.aux.t2 sh.aux.n2
-
 /-- I02.5 every actual round is exactly one of the phases -/
 def partition (ℓ : ℕ) (sh : Shape) : Prop :=
   sh.levels ≠ [] → ∀ r, 1 ≤ r → r ≤ (schedule ℓ sh).length →
@@ -1558,40 +1484,10 @@ def order (ℓ : ℕ) (sh : Shape) : Prop :=
   (∀ s, s + 1 < sh.S → ∀ j, 1 ≤ j → switchIdx ℓ sh s < foldIdx ℓ sh (s + 1) j) ∧
   (sh.levels ≠ [] → blindIdx ℓ sh + 1 = termIdx ℓ sh)
 
-/-- I02.7 actual challenge laws: field rounds are `F` exactly; switch rounds are
-`QueryTuple × F^t`; terminal rounds the query pair (uniform laws transport along `≃`) -/
-def chalLaws (p q : ℕ) (sh : Shape) : Prop :=
-  ∀ r : ℕ,
-    (∀ c₀ : Rand F p q sh r, (ChalView.asField (roundKind (ell p q) sh r) c₀).isSome →
-      ∃ e : Rand F p q sh r ≃ F, ∀ c, ChalView.asField (roundKind (ell p q) sh r) c = some (e c)) ∧
-    (∀ s n t d, roundKind (ell p q) sh r = .switch s n t d →
-      ∃ e : Rand F p q sh r ≃ QueryTuple t d × (Fin t → F),
-        ∀ c, ChalView.asSwitch (roundKind (ell p q) sh r) c = some ⟨t, d, e c⟩)
-
-def Target (p q : ℕ) (sh : Shape) : Prop :=
-  frontKinds (ell p q) sh ∧ foldKinds (ell p q) sh ∧ switchKinds (ell p q) sh ∧ endKinds (ell p q) sh ∧
-    partition (ell p q) sh ∧ order (ell p q) sh ∧ chalLaws (F := F) p q sh
-
 end I02
 
 /-! ## I03 — field-cell maps of every string (flattening; one read per field cell) -/
 namespace I03
-
-/-- I03.1 proof-string lengths per phase (feeds `wordOf`/`cellsOf`) -/
-def lens (p q : ℕ) (sh : Shape) : Prop :=
-  let ℓ := ell p q
-  len p q sh 2 = 1 ∧ (∀ j, 1 ≤ j → j ≤ ℓ → len p q sh (2 + j) = 3) ∧ len p q sh (ℓ + 3) = sh.n2 ∧
-    len p q sh (ℓ + 4) = 2 ∧
-    (∀ s j, s < sh.S → 1 ≤ j → j ≤ (sh.levelAt s).μ → len p q sh (foldIdx ℓ sh s j) = 2) ∧
-    (∀ s, s + 1 < sh.S → len p q sh (switchIdx ℓ sh s) = (sh.levelAt (s + 1)).n * (sh.levelAt (s + 1)).m) ∧
-    (sh.levels ≠ [] → len p q sh (blindIdx ℓ sh) = sh.last.n + sh.n2 + 1 ∧
-      len p q sh (termIdx ℓ sh) = sh.NS + sh.K2)
-
-/-- I03.2 the row-major reshape is an equivalence for every oracle string -/
-def wordBij (p q : ℕ) (sh : Shape) : Prop :=
-  ∀ r n m (h : len p q sh r = n * m), Function.Bijective (wordOf (F := F) h)
-
-def Target (p q : ℕ) (sh : Shape) : Prop := lens p q sh ∧ wordBij (F := F) p q sh
 
 end I03
 
@@ -1641,37 +1537,6 @@ def frontAlphaOf {sh : Shape} {i : ℕ} (hi : ell p q + 2 ≤ i) (ρ : Seq (Rand
   fun j => (ChalView.asField (roundKind (ell p q) sh (j.val + 2 + 1))
     (ρ ⟨j.val + 2, by have := j.isLt; omega⟩)).getD 0
 
-omit [CharP F 2] in
-/-- P00.1 `W1 = Enc^{m0}(LAY-DP columns of msg1)`, placed by THE frozen `placeLevel0` (O11), with
-the pads PINNED to the level-0 pad coins `c.2.2.1 ⟨0, _⟩` (rev 3, REVIEW §4 non-blocking) -/
-def W1 [CharP F 2] {sh : Shape} (b : CodeFam F) (prover : ProverFn F p q sh) : Prop :=
-  ∀ x w (c : Coins F p q sh) (ρ : Seq (Rand F p q sh) 0) (h0 : 0 < sh.levels.length),
-    firstWordOf (prover x w c 0 ρ) =
-      encInter b sh.level0.n sh.level0.K sh.level0.m
-        (placeLevel0 sh.level0 (R07.msg1Of w c.1) (pads0 c h0))
-
-omit [CharP F 2] in
-/-- P00.2 `W2 = Enc_2(p2 ‖ ρ1, ρ2, ρ1ρ2, σ ‖ M_0 ‖ … ‖ M_{S−1})` (pad-first; INV-3 round `ℓ+3`),
-with the `σ` cell PINNED to SPEC §4 `σ = ρ1·b + ρ2·a`, `a = Ãz(α)`, `b = B̃z(α)` for the
-statement `x`, witness `w` and the front challenges `α` of `ρ` (rev 3; hence the `cs` argument) -/
-def W2 [CharP F 2] (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) {sh : Shape} (b : CodeFam F)
-    (prover : ProverFn F p q sh) : Prop :=
-  ∀ x w (c : Coins F p q sh) (ρ : Seq (Rand F p q sh) (ell p q + 2))
-    (h : len p q sh (ell p q + 2 + 1) = sh.n2),
-    ∃ f2 : Fin sh.K2 → F,
-      cellsOf h (prover x w c (ell p q + 2) ρ) = enc b sh.aux.n2 sh.K2 f2 ∧
-      (∀ j : Fin sh.aux.κ2, f2 (w2PadPos sh j) = c.2.2.2.2.1 j) ∧
-      (auxOf sh f2).1 = c.2.1.1 ∧ (auxOf sh f2).2.1 = c.2.1.2 ∧ (auxOf sh f2).2.2.1 = c.2.1.1 * c.2.1.2 ∧
-      (auxOf sh f2).2.2.2 =
-        c.2.1.1 * mleEval (rowTable cs x w .B) (frontAlphaOf le_rfl ρ) +
-          c.2.1.2 * mleEval (rowTable cs x w .A) (frontAlphaOf le_rfl ρ) ∧
-      (∀ s : Fin sh.levels.length, stageMaskOf sh f2 s (sh.levels.get s).μ = c.2.2.2.1 s)
-
-omit [CharP F 2] in
-def Target [CharP F 2] (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) {sh : Shape}
-    (b : CodeFam F) (prover : ProverFn F p q sh) : Prop :=
-  W1 b prover ∧ W2 cs b prover
-
 end P00
 
 /-! ## P01 — total Query verifier: reads, HYP-RP -/
@@ -1685,10 +1550,6 @@ def reads {sh : Shape} (verifier : QueryFn F p q sh) (readList : ReadList F p q 
 def hypRP {sh : Shape} (verifier : QueryFn F p q sh)
     (decisionCore : (Fin p → F) → Proofs F p q sh → Chals F p q sh → Bool) : Prop :=
   ∀ x pf ρ, ((verifier x ρ).run pf).1 = decisionCore x pf ρ
-
-def Target {sh : Shape} (verifier : QueryFn F p q sh) (readList : ReadList F p q sh)
-    (decisionCore : (Fin p → F) → Proofs F p q sh → Chals F p q sh → Bool) : Prop :=
-  reads verifier readList ∧ hypRP verifier decisionCore
 
 end P01
 
@@ -1761,11 +1622,6 @@ end P04
 
 /-! ## P05 — the named data-only model (stable name must unfold to `mkModel`) -/
 namespace P05
-
-def Target (P : Params F p q) (idx : SparseIndex F p q) (prover : ProverFn F p q P.shape)
-    (verifier : QueryFn F p q P.shape) (κ : Ledger F p)
-    (model : Zook.Char2.Capstone.Generic.Candidate F idx.denote) : Prop :=
-  model = mkModel P idx prover verifier κ
 
 end P05
 
@@ -1924,20 +1780,6 @@ def LeafCert (P : Params F p q) (cs : Zook.Char2.Capstone.Generic.ConstraintSyst
   | .barrier, _ => True
 
 namespace S00
-/-- S00.1 INV-1: initial `σ2` zero on pads and mask cells -/
-def inv1 : Prop :=
-  ∀ (sh : Shape) (pub : FrontPub F p (ell p q)) (i : Fin sh.K2),
-    (i.val < sh.aux.κ2 ∨ sh.aux.κ2 + 4 ≤ i.val) → sigma2Init pub sh i = 0
-/-- S00.2 INV-4: every switch kernel is zero on the fresh pads -/
-def inv4 : Prop :=
-  ∀ (b : CodeFam F) (l l' : LevelShape) (k' : Fin l.K → F) (t : ℕ) (Q : QueryTuple t l.n) (ζ : Fin t → F)
-    (c : Fin l'.m) (j : Fin l'.κ), switchKernel b l l' k' Q ζ c (padPos l' j) = 0
-/-- S00.3 INV-4 at level 0: `σ1` zero on `W1`'s pads -/
-def inv4σ1 : Prop :=
-  ∀ (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (pub : FrontPub F p (ell p q)) (l0 : LevelShape)
-    (c : Fin l0.m) (j : Fin l0.κ), sigma1 cs pub l0 c (padPos l0 j) = 0
-def Target (sh : Shape) : Prop :=
-  inv1 (F := F) (p := p) (q := q) ∧ inv4 (F := F) ∧ inv4σ1 (F := F) (p := p) (q := q) ∧ I02.order (ell p q) sh
 end S00
 
 namespace S01
@@ -1954,11 +1796,6 @@ def Target (P : Params F p q) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem
 end S02
 
 namespace S03
-/-- linking/aggregation/code stages: rounds `ℓ+3 .. k` (λ, η, folds, switches, γ, terminal) -/
-def Target (P : Params F p q) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (b : CodeFam F)
-    (κ : Ledger F p) (ca : CACounts) (ca2 : ℕ) : Prop :=
-  CodeHyps b P.shape ca ca2 →
-    ∀ x r, ell p q + 3 ≤ r → r ≤ roundsOf p q P.shape → LeafCert P cs b x (roundKind (ell p q) P.shape r) (κ r x)
 end S03
 
 namespace S04
@@ -2042,11 +1879,6 @@ def sumEq (ca : CACounts) (ca2 : ℕ) (sh : Shape) (ℓ cardF : ℕ) : Prop :=
 /-- the NUMERIC budget premise (not a security conclusion; discharged per profile by V04) -/
 def budgetHyp (ca : CACounts) (ca2 : ℕ) (P : Params F p q) : Prop :=
   closedForm ca ca2 P.shape (ell p q) (Fintype.card F) ≤ P.knowledgeBudget ∧ P.knowledgeBudget < 1
-def Target (P : Params F p q) (idx : SparseIndex F p q) (prover : ProverFn F p q P.shape)
-    (verifier : QueryFn F p q P.shape) (ca : CACounts) (ca2 : ℕ) : Prop :=
-  sumEq ca ca2 P.shape (ell p q) (Fintype.card F) ∧
-    (budgetHyp ca ca2 P →
-      Zook.Char2.Capstone.Generic.Targets.budgetsFor (mkModel P idx prover verifier (declaredLedger ca ca2 q P.shape)))
 end V03
 
 /-! ## H00 — the GENERIC capstone: any code family satisfying the explicit code hypotheses -/
@@ -2361,10 +2193,10 @@ example : Prop := I05.Target idx0.denote paramsGeneric.code dec0 prover0 verifie
 example : Prop := S05.Target idx0.denote paramsGeneric.code dec0 prover0 verifier0 C0
 example : Prop := P02.Target idx0.denote paramsGeneric.code prover0 verifier0 C0
 example : Prop := P03.Target idx0.denote paramsGeneric.code prover0 verifier0 C0
-example : Prop := P00.Target idx0.denote paramsGeneric.code prover0
+
 example : Prop := S01.Target paramsGeneric idx0 prover0 verifier0 κ0
 example : Prop := V01.Target paramsGeneric idx0 prover0 verifier0 κ0
-example : Prop := V03.Target paramsGeneric idx0 prover0 verifier0 (caOf .factor1) 16
+
 example : Prop := H00.Target paramsGeneric idx0 dec0 prover0 verifier0 C0 (fun _ _ _ => fun _ _ => 0) (fun _ y => y)
   (caOf .columnUnion) 16
 example : Prop := S04.Target paramsGeneric idx0.denote paramsGeneric.code κ0 (caOf .factor1) 16
@@ -2372,7 +2204,7 @@ example : Prop := I06.Target idx0.denote paramsGeneric.code dec0 C0 κ0 (caOf .f
 example : Prop := C06.Target shapeN12 paramsGeneric.code (caOf .factor1) 16
 example : Prop := F04.Target
 example : Prop := I07.Target
-example : Prop := I02.Target (F := GF8) 1 1 shapeN12
+
 example : Prop := RS.discharge (F := GF8) (p := 1) (q := 1) .factor1
 example : Prop := H04.Target .factor1 (fun _ _ _ _ _ _ _ _ => 0) (fun _ _ _ _ => .done true)
   (fun _ _ => none) (fun _ _ _ _ _ _ => true) (fun _ _ _ _ _ => fun _ _ => 0) (fun _ _ _ y => y)

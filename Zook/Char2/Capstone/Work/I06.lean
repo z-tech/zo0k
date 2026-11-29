@@ -72,14 +72,6 @@ structure Agree (m : ℕ) (V V' : R00.TView F p q sh) : Prop where
 
 variable {m : ℕ} {V V' : R00.TView F p q sh}
 
-theorem Agree.mono (h : Agree m V V') {m' : ℕ} (hm : m' ≤ m) : Agree m' V V' :=
-  ⟨fun r h1 h2 => h.cell r h1 (h2.trans hm), fun r h1 h2 => h.fch r h1 (h2.trans hm), h.tau,
-    fun r h1 h2 => h.sw r h1 (h2.trans hm)⟩
-
-theorem Agree.symm (h : Agree m V V') : Agree m V' V :=
-  ⟨fun r h1 h2 => (h.cell r h1 h2).symm, fun r h1 h2 => (h.fch r h1 h2).symm, h.tau.symm,
-    fun r h1 h2 => (h.sw r h1 h2).symm⟩
-
 /-! ### index facts -/
 
 omit [Field F] [Fintype F] [DecidableEq F] in
@@ -298,14 +290,6 @@ theorem stageIn_eq_of (h : Agree m V V') (cs : Zook.Char2.Capstone.Generic.Const
     R00.stageIn V cs b x s = R00.stageIn V' cs b x s :=
   stageIn_eq h cs b x (le_trans (stageBase_ge _ _ _) hm) s
     fun _ h' => le_trans (switchIdx_le_stageBase _ _ h' hs) hm
-
-theorem switchClaim_iff (h : Agree m V V') (b : CodeFam F) (l l' : LevelShape) (s : ℕ)
-    (st : R00.StageIn F sh.K2) (f2 : Fin sh.K2 → F) (hm : switchIdx (ell p q) sh s ≤ m) :
-    R00.switchClaim V b l l' s st f2 ↔ R00.switchClaim V' b l l' s st f2 := by
-  have hm' : foldIdx (ell p q) sh s (sh.levelAt s).μ ≤ m := by rw [switchIdx_eq] at hm; omega
-  unfold R00.switchClaim
-  rw [h.cell _ (switchIdx_pos _ _ _) hm, kEnd_eq h st _ s hm', σ2End_eq h st s hm',
-    runEnd_eq h st s hm', FEnd_eq h st _ s hm', h.sw _ (switchIdx_pos _ _ _) hm]
 
 theorem frontClaim_iff (h : Agree m V V') (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
     (b : CodeFam F) (x : Fin p → F) (i : ℕ) (hm : ell p q + 2 ≤ m) :
@@ -1048,65 +1032,6 @@ theorem target (P : Params F p q) (cs : Zook.Char2.Capstone.Generic.ConstraintSy
       (declaredLedger ca ca2 q P.shape) ca ca2 :=
   target_of_dom P cs b decCol _ (P01.hypRP_holds b cs) _ ca ca2 (dom_declared P ca ca2)
 
-/-- the same at the integrated producer `V02a.declaredLedger` (definitionally the frozen one) -/
-theorem target_v02a (P : Params F p q) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
-    (b : CodeFam F) (decCol : ColDecoder F P.shape.level0.n P.shape.level0.K) (ca : CACounts) (ca2 : ℕ) :
-    G06R2.I06.Target cs b decCol (R00.chain cs b (P01.verifier b cs))
-      (V02a.declaredLedger ca ca2 q P.shape) ca ca2 :=
-  target P cs b decCol ca ca2
-
-/-- the same for every ledger satisfying the frozen declaration `V02.decl` -/
-theorem target_of_decl (P : Params F p q) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
-    (b : CodeFam F) (decCol : ColDecoder F P.shape.level0.n P.shape.level0.K) (ca : CACounts) (ca2 : ℕ)
-    (κ : Ledger F p) (hdecl : V02.decl P ca ca2 κ) :
-    G06R2.I06.Target cs b decCol (R00.chain cs b (P01.verifier b cs)) κ ca ca2 := by
-  have h : κ = declaredLedger ca ca2 q P.shape := hdecl
-  subst h
-  exact target P cs b decCol ca ca2
-
-/-- the same at the PROVED (case-split) column itself -/
-theorem target_caseSplit (P : Params F p q) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
-    (b : CodeFam F) (decCol : ColDecoder F P.shape.level0.n P.shape.level0.K) (ca : CACounts) (ca2 : ℕ) :
-    G06R2.I06.Target cs b decCol (R00.chain cs b (P01.verifier b cs))
-      (fun r _ => kappaCaseSplit ca ca2 P.shape (ell p q) (Fintype.card F) (roundKind (ell p q) P.shape r))
-      ca ca2 :=
-  target_of_dom P cs b decCol _ (P01.hypRP_holds b cs) _ ca ca2 fun _ _ _ _ => le_rfl
-
-/-- the parameter bundle of an admissible shape (code `b`; the terminal accounting and budget
-fields are irrelevant to I06) -/
-def admParams (sh : Shape) (hA : Adm p q sh) (b : CodeFam F) : Params F p q where
-  shape := sh
-  adm := hA
-  code := b
-  terminal := { reading := .ua, bound := sh.NS }
-  terminalOK := by unfold TerminalOK terminalCells; exact le_rfl
-  knowledgeBudget := 0
-
-/-- **I06 in the frozen binder shape (free `cs`, `sh`, `b`, `decCol`, `ca`, `ca2`) with the
-admissibility premise `Adm p q sh`** (repaired form (c)), at the slot producers. -/
-theorem target_adm (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) {sh : Shape}
-    (hA : Adm p q sh) (b : CodeFam F) (decCol : ColDecoder F sh.level0.n sh.level0.K)
-    (ca : CACounts) (ca2 : ℕ) :
-    G06R2.I06.Target cs b decCol (R00.chain cs b (P01.verifier b cs)) (declaredLedger ca ca2 q sh) ca ca2 :=
-  target (admParams sh hA b) cs b decCol ca ca2
-
-/-- `target_adm` for every dominating ledger and every HYP-RP verifier -/
-theorem target_adm_of_dom (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) {sh : Shape}
-    (hA : Adm p q sh) (b : CodeFam F) (decCol : ColDecoder F sh.level0.n sh.level0.K)
-    (verifier : QueryFn F p q sh) (hRP : G06R2.P01.hypRP verifier (P01.decisionCore b cs))
-    (κ : Ledger F p) (ca : CACounts) (ca2 : ℕ)
-    (hdom : ∀ x r, 1 ≤ r → r ≤ roundsOf p q sh →
-      kappaCaseSplit ca ca2 sh (ell p q) (Fintype.card F) (roundKind (ell p q) sh r) ≤ κ r x) :
-    G06R2.I06.Target cs b decCol (R00.chain cs b verifier) κ ca ca2 :=
-  target_of_dom (admParams sh hA b) cs b decCol verifier hRP κ ca ca2 hdom
-
-/-- the H00/S06 instance: code `P.code`, constraint system `idx.denote` -/
-theorem target_model (P : Params F p q) (idx : SparseIndex F p q)
-    (decCol : ColDecoder F P.shape.level0.n P.shape.level0.K) (ca : CACounts) (ca2 : ℕ) :
-    G06R2.I06.Target idx.denote P.code decCol (R00.chain idx.denote P.code (P01.verifier P.code idx.denote))
-      (declaredLedger ca ca2 q P.shape) ca ca2 :=
-  target P idx.denote P.code decCol ca ca2
-
 /-- every proved (case-split) row is nonnegative -/
 theorem caseSplit_nonneg (ca : CACounts) (ca2 : ℕ) (sh : Shape) (ℓ : ℕ) (k : RoundKind) :
     0 ≤ kappaCaseSplit ca ca2 sh ℓ (Fintype.card F) k := by
@@ -1115,25 +1040,6 @@ theorem caseSplit_nonneg (ca : CACounts) (ca2 : ℕ) (sh : Shape) (ℓ : ℕ) (k
   | terminal c t n t2 n2 => exact Zook.Char2.Capstone.C06.termBound_nonneg _ _ _ _ _ _
   | barrier => exact le_rfl
   | _ => simp only [kappaCaseSplit]; positivity
-
-/-- **I01 lift of every I06 step** (the conditional RBR form consumed by I07/S06): at the slot
-producers, on the contract coin space `T × Rand (n+2) × E` (ANY prior coins through ANY prefix map
-`P₁`, the fresh challenge, independent extractor coins `E`),
-`Pr[chainBad (n+1) | C (n+1) = false] ≤ κ (n+2) x`; zero conditioning mass included
-(S02 `condProb_chainBad_le` on I01 `condProb_triple_le_of_fiber`). -/
-theorem condProb_step (P : Params F p q) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
-    (b : CodeFam F) (decCol : ColDecoder F P.shape.level0.n P.shape.level0.K) (ca : CACounts) (ca2 : ℕ)
-    (hC : CodeHyps b P.shape ca ca2)
-    (hDC : C07.DC b P.shape.level0.n P.shape.level0.K P.shape.level0.rad decCol)
-    {T E : Type} [Fintype T] [Fintype E] (n : ℕ) (hn : n + 1 < roundsOf p q P.shape) (x : Fin p → F)
-    (P₁ : T → Seq (ProofString (fun _ => F) (len p q P.shape)) (n + 2) × Seq (Rand F p q P.shape) (n + 1)) :
-    condProb (Ω := T × Rand F p q P.shape (n + 2) × E)
-      (fun ω => chainBad (R00.chain cs b (P01.verifier b cs)) (n + 1) x (P₁ ω.1).1 ((P₁ ω.1).2.snoc ω.2.1))
-      (fun ω => !R00.chain cs b (P01.verifier b cs) (n + 1) x ((P₁ ω.1).1.take (n + 1) (Nat.le_succ _))
-        (P₁ ω.1).2) ≤ declaredLedger ca ca2 q P.shape (n + 2) x :=
-  S02.condProb_chainBad_le _ _ n hn ((target P cs b decCol ca ca2 hC hDC).2 n) x
-    ((caseSplit_nonneg ca ca2 P.shape (ell p q) _).trans (dom_declared P ca ca2 x (n + 2) (by omega) hn))
-    P₁
 
 /-- the declared ledger is nonnegative on every actual round (I07's premise form) -/
 theorem declared_nonneg (P : Params F p q) (ca : CACounts) (ca2 : ℕ) :

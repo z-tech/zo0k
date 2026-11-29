@@ -91,46 +91,6 @@ theorem decision_honest (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q
   exact (P01.decision_eq_decisionCore b cs (P00.prover b cs) x _ ρ).trans
     ((P01.decisionCore_iff b cs x _ ρ).2 (P03.termOK_H b cs (P01.verifier b cs) x w c ρ hadm hsat _ _))
 
-/-- the decision core (`P01.decisionCore`, P04's decision conjunct) accepts the honest transcript -/
-theorem decisionCore_honest (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (b : CodeFam F)
-    (hadm : Adm p q sh) (x : Fin p → F) (w : Fin q → F) (c : Coins F p q sh) (ρ : Chals F p q sh)
-    (hsat : cs.Sat x w) :
-    P01.decisionCore b cs x ((mkIOP (P00.prover b cs) (P01.verifier b cs)).honest x w c ρ) ρ = true := by
-  exact (P01.decision_eq_decisionCore b cs (P00.prover b cs) x _ ρ).symm.trans
-    (decision_honest cs b hadm x w c ρ hsat)
-
-/-- the last link of the R00 claim chain (`C k = decision`, R00 `chain_last`) holds on the honest
-transcript, with no code hypothesis -/
-theorem chain_last_honest (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (b : CodeFam F)
-    (hadm : Adm p q sh) (x : Fin p → F) (w : Fin q → F) (c : Coins F p q sh) (ρ : Chals F p q sh)
-    (hsat : cs.Sat x w) :
-    R00.chain cs b (P01.verifier b cs) (roundsOf p q sh) x
-      ((mkIOP (P00.prover b cs) (P01.verifier b cs)).honest x w c ρ) ρ = true := by
-  exact (P01.chain_last_eq_decisionCore b cs (P00.prover b cs) x _ ρ).trans
-    (decisionCore_honest cs b hadm x w c ρ hsat)
-
-/-- consistency with P04: its decision conjunct (`decision = decisionCore`) at the honest
-transcript, together with honest acceptance -/
-theorem p04_decision_conj (P : Params F p q) (idx : SparseIndex F p q) (x : Fin p → F)
-    (w : Fin q → F) (c : Coins F p q P.shape) (ρ : Chals F p q P.shape) (hsat : idx.denote.Sat x w) :
-    (mkIOP (P00.prover P.code idx.denote) (P01.verifier P.code idx.denote)).decision x
-        ((mkIOP (P00.prover P.code idx.denote) (P01.verifier P.code idx.denote)).honest x w c ρ) ρ =
-      P01.decisionCore P.code idx.denote x
-        ((mkIOP (P00.prover P.code idx.denote) (P01.verifier P.code idx.denote)).honest x w c ρ) ρ ∧
-    P01.decisionCore P.code idx.denote x
-        ((mkIOP (P00.prover P.code idx.denote) (P01.verifier P.code idx.denote)).honest x w c ρ) ρ =
-      true :=
-  ⟨(P04.target_params P idx P.adm x w c ρ hsat).2,
-    decisionCore_honest idx.denote P.code P.adm x w c ρ hsat⟩
-
-/-- P03's `UHyps`-conditional `decision_honest` is the special case of `decision_honest` -/
-theorem p03_decision_honest_of (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (b : CodeFam F)
-    (hadm : Adm p q sh) (_hU : UHyps b sh) (x : Fin p → F) (w : Fin q → F) (c : Coins F p q sh)
-    (ρ : Chals F p q sh) (hsat : cs.Sat x w) :
-    (mkIOP (P00.prover b cs) (P01.verifier b cs)).decision x
-      ((mkIOP (P00.prover b cs) (P01.verifier b cs)).honest x w c ρ) ρ = true :=
-  decision_honest cs b hadm x w c ρ hsat
-
 end Honest
 
 /-! ## 3. The frozen target -/
@@ -171,14 +131,6 @@ end Main
 
 section GF128
 open Zook.Char2.Capstone
-
-noncomputable local instance : DecidableEq Field128 := Classical.decEq _
-
-/-- S01 for the GF(2^128) named model at RS parameters `P` -/
-theorem completeness_zookModel128 {p q : ℕ} (P : RSParams Field128 p q)
-    (idx : SparseIndex Field128 p q) (mode : G4Mode) :
-    Zook.Char2.Capstone.Generic.Targets.completenessFor (P05.zookModel128 P idx mode) :=
-  completeness_zookModel P.toParams idx mode
 
 end GF128
 

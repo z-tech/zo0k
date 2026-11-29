@@ -107,8 +107,6 @@ def allTable : ℕ → Shape
 /-- the unified table as a per-mode profile (the SAME shape in both G-4 modes) -/
 def allProfile (_mode : G4Mode) : ℕ → Shape := allTable
 
-theorem allProfile_eq (mode : G4Mode) : allProfile mode = allTable := rfl
-
 /-- the nine exponents `16, …, 24` -/
 def allExps : List ℕ := [16, 17, 18, 19, 20, 21, 22, 23, 24]
 
@@ -594,14 +592,6 @@ theorem v04shape_allProfile (mode : G4Mode) :
 /-- **THE NINE-SIZE CARD**, both G-4 modes, at the unified table -/
 theorem v04profileAll (mode : G4Mode) : V04profileAll mode {} (allProfile mode) :=
   v04shape_allProfile mode
-
-theorem v04profileAll_factor1 : V04profileAll .factor1 {} (allProfile .factor1) := v04profileAll _
-theorem v04profileAll_columnUnion : V04profileAll .columnUnion {} (allProfile .columnUnion) :=
-  v04profileAll _
-
-/-- one table for both ledgers: the same shapes satisfy the card in both modes -/
-theorem v04profileAll_both : V04profileAll .factor1 {} allTable ∧ V04profileAll .columnUnion {} allTable :=
-  ⟨fun k h16 h24 => (v04shape_allTable k h16 h24).1, fun k h16 h24 => (v04shape_allTable k h16 h24).2⟩
 
 /-- the card for the rule's own output -/
 theorem v04profileAll_rule (mode : G4Mode) : V04profileAll mode {} (fun k => allRule 64 (2 ^ k - 64)) := by

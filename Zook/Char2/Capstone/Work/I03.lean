@@ -71,11 +71,6 @@ theorem len_blind : len p q sh (blindIdx (ell p q) sh) = sh.last.n + sh.n2 + 1 :
 theorem len_term : len p q sh (termIdx (ell p q) sh) = sh.NS + sh.K2 := by
   rw [len_eq, I02.roundKind_term]; rfl
 
-theorem lens_all : I03.lens p q sh :=
-  ⟨len_maskSum p q sh, fun _ h1 h2 => len_front p q sh h1 h2, len_commitW2 p q sh,
-    len_gadget p q sh, fun _ _ hs h1 h2 => len_fold p q sh hs h1 h2,
-    fun _ hs => len_switch p q sh hs, fun _ => ⟨len_blind p q sh, len_term p q sh⟩⟩
-
 end Lens
 
 /-! ## The reshape maps are equivalences -/
@@ -91,44 +86,15 @@ def cellIdx {r n m : ℕ} (h : len p q sh r = n * m) (x : Fin n) (c : Fin m) : F
 def cellIdxEquiv {r n m : ℕ} (h : len p q sh r = n * m) : Fin n × Fin m ≃ Fin (len p q sh r) :=
   finProdFinEquiv.trans (finCongr h.symm)
 
-theorem cellIdxEquiv_apply {r n m : ℕ} (h : len p q sh r = n * m) (x : Fin n) (c : Fin m) :
-    cellIdxEquiv h (x, c) = cellIdx h x c := rfl
-
-theorem wordOf_apply {r n m : ℕ} (h : len p q sh r = n * m)
-    (s : ProofString (fun _ => F) (len p q sh) r) (x : Fin n) (c : Fin m) :
-    wordOf h s x c = s (cellIdx h x c) := rfl
-
-theorem cellIdx_injective {r n m : ℕ} (h : len p q sh r = n * m) {x x' : Fin n} {c c' : Fin m}
-    (he : cellIdx h x c = cellIdx h x' c') : x = x' ∧ c = c' := by
-  have := (cellIdxEquiv h).injective (a₁ := (x, c)) (a₂ := (x', c')) he
-  exact Prod.mk.inj this
-
 /-- `wordOf` as an equivalence of the string with its `n × m` word -/
 def wordEquiv {r n m : ℕ} (h : len p q sh r = n * m) :
     ProofString (fun _ => F) (len p q sh) r ≃ (Fin n → Fin m → F) :=
   ((cellIdxEquiv h).arrowCongr (Equiv.refl F)).symm.trans (Equiv.curry (Fin n) (Fin m) F)
 
-theorem wordEquiv_apply {r n m : ℕ} (h : len p q sh r = n * m)
-    (s : ProofString (fun _ => F) (len p q sh) r) : wordEquiv h s = wordOf h s := by
-  funext x c
-  simp [wordEquiv, Equiv.arrowCongr, wordOf_apply, cellIdxEquiv_apply]
-
-theorem wordOf_bijective {r n m : ℕ} (h : len p q sh r = n * m) :
-    Function.Bijective (wordOf (F := F) h) := by
-  have : (wordOf (F := F) h) = wordEquiv h := funext fun s => (wordEquiv_apply h s).symm
-  rw [this]; exact (wordEquiv h).bijective
-
-theorem wordBij_all : I03.wordBij (F := F) p q sh :=
-  fun _ _ _ h => wordOf_bijective h
-
 /-- `cellsOf` (scalar, non-oracle messages) as an equivalence -/
 def cellsEquiv {r N : ℕ} (h : len p q sh r = N) :
     ProofString (fun _ => F) (len p q sh) r ≃ (Fin N → F) :=
   (finCongr h).arrowCongr (Equiv.refl F)
-
-theorem cellsEquiv_apply {r N : ℕ} (h : len p q sh r = N)
-    (s : ProofString (fun _ => F) (len p q sh) r) : cellsEquiv h s = cellsOf h s := by
-  funext i; simp [cellsEquiv, Equiv.arrowCongr, cellsOf]
 
 /-! ### Rows are exactly `m` field cells -/
 
@@ -136,16 +102,8 @@ theorem cellsEquiv_apply {r N : ℕ} (h : len p q sh r = N)
 def rowCells {r n m : ℕ} (h : len p q sh r = n * m) (x : Fin n) : Finset (Fin (len p q sh r)) :=
   Finset.univ.image (cellIdx h x)
 
-theorem mem_rowCells {r n m : ℕ} (h : len p q sh r = n * m) (x : Fin n)
-    (pos : Fin (len p q sh r)) : pos ∈ rowCells h x ↔ ∃ c, cellIdx h x c = pos := by
-  simp [rowCells]
-
 end Cells
 
 /-! ## The frozen target -/
-
-/-- **I03** (frozen `G06R2.I03.Target`), for every `F`, `p`, `q`, `sh`. -/
-theorem target {F : Type} (p q : ℕ) (sh : Shape) : I03.Target (F := F) p q sh :=
-  ⟨lens_all p q sh, wordBij_all⟩
 
 end Zook.Char2.Capstone.I03

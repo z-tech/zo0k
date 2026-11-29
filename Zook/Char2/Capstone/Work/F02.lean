@@ -260,23 +260,6 @@ theorem padded_relation_iff {p q : ℕ} (sz : R1CS.Size) (hm : p + q ≤ sz.m)
     R1CS.relation_embed_iff F (squareSize p q) sz hm (squareSize_n_x_le hx) hw]
   exact (relation_iff_sat cs _ _).trans (by simp [unpadWitness])
 
-/-- Padded honest direction (via ArkLib's `embed_preserves_relation`). -/
-theorem padded_relation_of_sat {p q : ℕ} (sz : R1CS.Size) (hm : p + q ≤ sz.m)
-    (hx : p ≤ sz.n_x) (hw : q ≤ sz.n_w) (cs : Zook.R1CS F (Fin p) (Fin q)) (v : Fin p → F)
-    (w : Fin q → F)
-    (h : cs.Sat v w) :
-    R1CS.relation F sz (padStatement p q sz v) (padMatrices sz cs) (padWitness p q sz w) :=
-  (R1CS.embed_preserves_relation F (squareSize p q) sz hm (squareSize_n_x_le hx) hw _ _ _).2
-    (relation_of_sat cs v w h)
-
-/-- Padded extraction direction: arbitrary satisfying witness, same public input. -/
-theorem padded_sat_of_relation {p q : ℕ} (sz : R1CS.Size) (hm : p + q ≤ sz.m)
-    (hx : p ≤ sz.n_x) (hw : q ≤ sz.n_w) (cs : Zook.R1CS F (Fin p) (Fin q)) (v : Fin p → F)
-    (wit : R1CS.Witness F sz)
-    (h : R1CS.relation F sz (padStatement p q sz v) (padMatrices sz cs) wit) :
-    cs.Sat v (unpadWitness p q sz hw wit) :=
-  (padded_relation_iff sz hm hx hw cs v wit).1 h
-
 /-- Pullback inverts honest padding (via ArkLib's `pullbackWitness_embedWitness`). -/
 @[simp] theorem unpadWitness_padWitness {p q : ℕ} (sz : R1CS.Size) (hw : q ≤ sz.n_w)
     (w : Fin q → F) :
@@ -299,31 +282,6 @@ end Padded
 section Capstone
 
 variable {p q : ℕ}
-
-theorem capstone_relation_iff (cs : ConstraintSystem p q)
-    (x : R1CS.Statement Field128 (squareSize p q)) (wit : R1CS.Witness Field128 (squareSize p q)) :
-    R1CS.relation Field128 (squareSize p q) x (toArkMatrices cs) wit ↔
-      cs.Sat (ofArkStatement x) (ofArkWitness wit) :=
-  relation_iff_sat cs x wit
-
-theorem capstone_sat_of_relation (cs : ConstraintSystem p q) (v : Fin p → Field128)
-    (wit : R1CS.Witness Field128 (squareSize p q))
-    (h : R1CS.relation Field128 (squareSize p q) (toArkStatement v) (toArkMatrices cs) wit) :
-    cs.Sat v (ofArkWitness wit) :=
-  sat_of_relation cs v wit h
-
-theorem capstone_relation_of_sat (cs : ConstraintSystem p q) (v : Fin p → Field128)
-    (w : Fin q → Field128) (h : cs.Sat v w) :
-    R1CS.relation Field128 (squareSize p q) (toArkStatement v) (toArkMatrices cs)
-      (toArkWitness w) :=
-  relation_of_sat cs v w h
-
-theorem capstone_padded_relation_iff (sz : R1CS.Size) (hm : p + q ≤ sz.m)
-    (hx : p ≤ sz.n_x) (hw : q ≤ sz.n_w) (cs : ConstraintSystem p q) (v : Fin p → Field128)
-    (wit : R1CS.Witness Field128 sz) :
-    R1CS.relation Field128 sz (padStatement p q sz v) (padMatrices sz cs) wit ↔
-      cs.Sat v (unpadWitness p q sz hw wit) :=
-  padded_relation_iff sz hm hx hw cs v wit
 
 end Capstone
 

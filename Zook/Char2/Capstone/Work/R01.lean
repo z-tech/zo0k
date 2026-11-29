@@ -120,27 +120,6 @@ theorem rowComb : G06R2.R01.rowComb (F := F) (p := p) (q := q) := by
   refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun b _ => ?_
   ring
 
-/-- The residual polynomial of an ARBITRARY padded witness equals that of its committed part:
-padded witness variables are never assumed honest. -/
-theorem residualMLE_unpad (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (x : Fin p → F)
-    (wit : R1CS.Witness F (pow2Size p q)) :
-    residualMLE cs x wit = residualMLE cs x (pow2Witness (pow2Unpad wit)) := by
-  unfold residualMLE
-  rw [cubeResidual_congr cs x wit (pow2Witness (pow2Unpad wit)) (pow2Unpad_pow2Witness _).symm]
-
-/-- `satIff` for an arbitrary padded witness (no honesty assumption on padded variables). -/
-theorem sat_iff_residualMLE_any (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
-    (x : Fin p → F) (wit : R1CS.Witness F (pow2Size p q)) :
-    cs.Sat x (pow2Unpad wit) ↔ residualMLE cs x wit = 0 :=
-  sat_iff_residualMLE_eq_zero cs x wit
-
-/-- `satIff` at the committed witness of the frozen LAY-DP index map (`wpart = msgCell` on
-`[0, q)`), for every (possibly malicious) decoded `W1` matrix `V`. -/
-theorem sat_wpart_iff (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (x : Fin p → F)
-    (l0 : LevelShape) (V : Fin l0.m → Fin l0.K → F) :
-    cs.Sat x (wpart l0 q V) ↔ residualMLE cs x (pow2Witness (wpart l0 q V)) = 0 :=
-  satIff cs x (wpart l0 q V)
-
 end Generic
 
 section CharTwo

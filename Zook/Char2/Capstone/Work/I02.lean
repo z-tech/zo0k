@@ -193,16 +193,6 @@ theorem roundKind_of_getElem? {r : ℕ} {k : RoundKind} (h : (schedule ℓ sh)[r
     roundKind ℓ sh (r + 1) = k := by
   rw [roundKind_succ, List.getD_eq_getElem?_getD, h, Option.getD_some]
 
-/-- out-of-range (low): round `0` is the barrier -/
-theorem roundKind_zero : roundKind ℓ sh 0 = .barrier := rfl
-
-/-- out-of-range (high): every round past `k` is the barrier -/
-theorem roundKind_gt_length {r : ℕ} (h : (schedule ℓ sh).length < r) :
-    roundKind ℓ sh r = .barrier := by
-  obtain ⟨r, rfl⟩ : ∃ r', r = r' + 1 := ⟨r - 1, by omega⟩
-  rw [roundKind_succ, List.getD_eq_getElem?_getD, List.getElem?_eq_none (by omega)]
-  rfl
-
 /-- a back position `k` is schedule position `ℓ + 4 + k` (round `ℓ + 5 + k`) -/
 theorem schedule_back {k : ℕ} {x : RoundKind} (h : (back sh)[k]? = some x) :
     (schedule ℓ sh)[ℓ + 4 + k]? = some x := by
@@ -288,20 +278,6 @@ theorem roundKind_term : roundKind ℓ sh (termIdx ℓ sh) =
 
 /-! ### Target components (generic in `ℓ`) -/
 
-theorem frontKinds_all : I02.frontKinds ℓ sh :=
-  ⟨roundKind_one ℓ sh, roundKind_two ℓ sh, fun _ h1 h2 => roundKind_front ℓ sh h1 h2,
-    roundKind_commitW2 ℓ sh, roundKind_gadget ℓ sh⟩
-
-theorem foldKinds_all : I02.foldKinds ℓ sh :=
-  fun _ hs _ h1 h2 => roundKind_fold ℓ sh hs h1 h2
-
-theorem switchKinds_all : I02.switchKinds ℓ sh :=
-  fun _ hs => roundKind_switch ℓ sh hs
-
-/-- holds even for `sh.levels = []` (the hypothesis of `endKinds` is not needed) -/
-theorem endKinds_all : I02.endKinds ℓ sh :=
-  fun _ => ⟨roundKind_blind ℓ sh, roundKind_term ℓ sh⟩
-
 theorem partition_all : I02.partition ℓ sh := by
   intro _ r h1 h2
   obtain ⟨r, rfl⟩ : ∃ r', r = r' + 1 := ⟨r - 1, by omega⟩
@@ -350,28 +326,6 @@ end Sched
 
 /-! ## Challenge laws -/
 
-/-- the challenge-type facts, for an ARBITRARY round kind -/
-theorem chalLaws_kind {F : Type} (k : RoundKind) :
-    (∀ c₀ : k.Chal F, (ChalView.asField k c₀).isSome →
-      ∃ e : k.Chal F ≃ F, ∀ c, ChalView.asField k c = some (e c)) ∧
-    (∀ s n t d, k = .switch s n t d →
-      ∃ e : k.Chal F ≃ QueryTuple t d × (Fin t → F),
-        ∀ c, ChalView.asSwitch k c = some ⟨t, d, e c⟩) := by
-  refine ⟨?_, ?_⟩
-  · intro c₀ h
-    cases k <;> simp [ChalView.asField] at h <;> exact ⟨Equiv.refl _, fun _ => rfl⟩
-  · intro s n t d h
-    subst h
-    exact ⟨Equiv.refl _, fun _ => rfl⟩
-
-theorem chalLaws_all {F : Type} (p q : ℕ) (sh : Shape) : I02.chalLaws (F := F) p q sh :=
-  fun r => chalLaws_kind (F := F) (roundKind (ell p q) sh r)
-
 /-! ## The frozen target -/
-
-/-- **I02** (frozen `G06R2.I02.Target`), for every `F`, `p`, `q`, `sh`. -/
-theorem target {F : Type} (p q : ℕ) (sh : Shape) : I02.Target (F := F) p q sh :=
-  ⟨frontKinds_all _ sh, foldKinds_all _ sh, switchKinds_all _ sh, endKinds_all _ sh,
-    partition_all _ sh, order_all _ sh, chalLaws_all p q sh⟩
 
 end Zook.Char2.Capstone.I02

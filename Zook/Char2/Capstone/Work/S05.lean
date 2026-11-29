@@ -50,32 +50,6 @@ namespace Zook.Char2.Capstone.S05
 section Last
 variable {F : Type} [Field F] [DecidableEq F] {p q : ℕ} {sh : Shape}
 
-/-- **S05, repaired frozen form**: if the claim family's last member is the decision bit
-(`R00.Last`), acceptance forces a valid decoded first message or a chain bad event. EVERY field,
-shape, code `b`, decoder, prover and verifier slot; malformed transcripts included. -/
-theorem target_of_last [CharP F 2] (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
-    (b : CodeFam F) (decCol : ColDecoder F sh.level0.n sh.level0.K) (prover : ProverFn F p q sh)
-    (verifier : QueryFn F p q sh) (C : ClaimFamily F p q sh)
-    (hlast : G06R2.R00.Last prover verifier C) :
-    G06R2.S05.Target cs b decCol prover verifier C :=
-  Zook.Char2.Capstone.I05.terminalLaw_of_chain (mkIOP prover verifier) cs.Sat (DB b decCol)
-    (roundsOf_pos p q sh) C hlast
-
-/-- **final rejection law** for ANY claim family satisfying `R00.Last`: if the frozen native state
-built from the S05 terminal law is `false` after the last verifier move, the ACTUAL decision bit
-rejects (every statement, every malformed transcript, every challenge string). -/
-theorem full [CharP F 2] (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (b : CodeFam F)
-    (decCol : ColDecoder F sh.level0.n sh.level0.K) (prover : ProverFn F p q sh)
-    (verifier : QueryFn F p q sh) (C : ClaimFamily F p q sh)
-    (hlast : G06R2.R00.Last prover verifier C) (x : Fin p → F) (pf : Proofs F p q sh)
-    (ρ : Chals F p q sh)
-    (h : (nativeState (mkIOP prover verifier) cs.Sat (DB b decCol) (chainBad C)
-      (roundsOf_pos p q sh) (target_of_last cs b decCol prover verifier C hlast)).afterVerifier
-        x (roundsOf p q sh) pf ρ = false) :
-    (mkIOP prover verifier).decision x pf ρ = false :=
-  (nativeState (mkIOP prover verifier) cs.Sat (DB b decCol) (chainBad C) (roundsOf_pos p q sh)
-    (target_of_last cs b decCol prover verifier C hlast)).full x pf ρ h
-
 end Last
 
 /-! ## 2. The target closed at R00's claim chain -/
@@ -91,25 +65,7 @@ theorem target [CharP F 2] (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F 
     G06R2.S05.Target cs b decCol prover verifier (Zook.Char2.Capstone.R00.chain cs b verifier) :=
   Zook.Char2.Capstone.I05.terminalLaw_chain cs b decCol prover verifier
 
-/-- `target` is the repaired form at R00's chain with `R00.Last := R00.chain_last` -/
-theorem target_eq_of_last [CharP F 2] (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
-    (b : CodeFam F) (decCol : ColDecoder F sh.level0.n sh.level0.K) (prover : ProverFn F p q sh)
-    (verifier : QueryFn F p q sh) :
-    target cs b decCol prover verifier =
-      target_of_last cs b decCol prover verifier (Zook.Char2.Capstone.R00.chain cs b verifier)
-        (Zook.Char2.Capstone.R00.chain_last cs b prover verifier) := rfl
-
 /-! ## 3. Consequences: final rejection law and relation recovery -/
-
-/-- the final rejection law of I05's closed state `chainState` (built from `target`) -/
-theorem full_chain [CharP F 2] (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
-    (b : CodeFam F) (decCol : ColDecoder F sh.level0.n sh.level0.K) (prover : ProverFn F p q sh)
-    (verifier : QueryFn F p q sh) (x : Fin p → F) (pf : Proofs F p q sh) (ρ : Chals F p q sh)
-    (h : (nativeState (mkIOP prover verifier) cs.Sat (DB b decCol)
-      (chainBad (Zook.Char2.Capstone.R00.chain cs b verifier)) (roundsOf_pos p q sh)
-      (target cs b decCol prover verifier)).afterVerifier x (roundsOf p q sh) pf ρ = false) :
-    (mkIOP prover verifier).decision x pf ρ = false :=
-  Zook.Char2.Capstone.I05.chainState_full cs b decCol prover verifier x pf ρ h
 
 /-- **relation recovery for the named extractor** `E_B` (reads only `Π₁`, coin `Unit`): an
 accepting transcript (arbitrary, possibly malformed) has a satisfying extracted witness for the
@@ -143,26 +99,6 @@ theorem accept_original [CharP F 2] (cs : Zook.Char2.Capstone.Generic.Constraint
   · obtain ⟨V, hV⟩ := Zook.Char2.Capstone.R09.EB_eq_wpart b decCol prover verifier x pf ()
     exact Or.inl ⟨V, hV, (Zook.Char2.Capstone.R09.sat_iff_original cs x _).1 hs⟩
   · exact Or.inr hb
-
-/-- S05 at the P01 verifier slot `V^sm = P01.verifier b cs` (every prover) -/
-theorem target_P01 [CharP F 2] (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
-    (b : CodeFam F) (decCol : ColDecoder F sh.level0.n sh.level0.K) (prover : ProverFn F p q sh) :
-    G06R2.S05.Target cs b decCol prover (Zook.Char2.Capstone.P01.verifier b cs)
-      (Zook.Char2.Capstone.R00.chain cs b (Zook.Char2.Capstone.P01.verifier b cs)) :=
-  target cs b decCol prover _
-
-/-- an accepting SPEC §7.2 decision core (P01 `decisionCore`, recomputed on ARBITRARY strings)
-forces a satisfying decoded first message or a bad event of R00's chain -/
-theorem accept_decisionCore [CharP F 2] (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
-    (b : CodeFam F) (decCol : ColDecoder F sh.level0.n sh.level0.K) (prover : ProverFn F p q sh)
-    (x : Fin p → F) (pf : Proofs F p q sh) (ρ : Chals F p q sh)
-    (hacc : Zook.Char2.Capstone.P01.decisionCore b cs x pf ρ = true) :
-    cs.Sat x (DB b decCol x (pf ⟨0, roundsOf_pos p q sh⟩)) ∨
-      ∃ j : Fin (roundsOf p q sh),
-        chainBad (Zook.Char2.Capstone.R00.chain cs b (Zook.Char2.Capstone.P01.verifier b cs)) j.val x
-          (pf.take (j.val + 1) j.isLt) (ρ.take (j.val + 1) j.isLt) = true :=
-  target_P01 cs b decCol prover x pf ρ
-    ((Zook.Char2.Capstone.P01.decision_eq_decisionCore b cs prover x pf ρ).trans hacc)
 
 end Chain
 

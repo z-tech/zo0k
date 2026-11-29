@@ -87,20 +87,6 @@ def declaredLedger {F : Type} [Fintype F] {p : ℕ} (ca : CACounts) (ca2 : ℕ) 
     Ledger F p :=
   fun r _ => kappaProfile ca ca2 sh (ell p q) (Fintype.card F) (roundKind (ell p q) sh r)
 
-/-- The declared privacy error: identically `privacyBudget = 0` (HVZK is exact; frozen `mkModel`). -/
-def declaredPrivacy {F : Type} {p : ℕ} : (Fin p → F) → ℚ := fun _ => privacyBudget
-
-/-- The declared query bounds (the frozen interface `queries`). -/
-def declaredQueries {F : Type} (p q : ℕ) (sh : Shape) : ℕ → (Fin p → F) → ℕ :=
-  queries p q sh
-
-/-- The declared `Bounds` record exactly as the frozen `mkModel` builds it (data only). -/
-def declaredBounds {F : Type} [Fintype F] {p : ℕ} (ca : CACounts) (ca2 : ℕ) (q : ℕ) (sh : Shape) :
-    ProofTargets.Bounds (Fin p → F) where
-  knowledgeError := declaredLedger ca ca2 q sh
-  privacyError := declaredPrivacy
-  queries := declaredQueries p q sh
-
 /-- the ledger rows do not depend on the statement (definitional) -/
 theorem declaredLedger_stmt_indep {F : Type} [Fintype F] {p : ℕ} (ca : CACounts) (ca2 q : ℕ)
     (sh : Shape) (r : ℕ) (x x' : Fin p → F) :

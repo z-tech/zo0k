@@ -117,35 +117,7 @@ theorem target : G06R2.I07.Target := by
   exact ⟨I05.terminalLaw_of_chain π R D hk C hlast,
     knowledgeSoundWith_of_claimChain π R D hk C κ hlast hκ h1 hstep⟩
 
-/-- the contract predicate `IOP.KnowledgeSound` (Review, unchanged) from the same premises; the
-extractor coins are `Unit` (finite, nonempty) -/
-theorem knowledgeSound_of_claimChain [∀ j, Fintype (Rand j)] [∀ j, Nonempty (Rand j)]
-    (π : IOP Stmt Wit Sym len Rand Coins) (R : Stmt → Wit → Prop) [∀ x w, Decidable (R x w)]
-    (D : Stmt → ProofString Sym len 1 → Wit) (hk : 0 < π.rounds)
-    (C : (j : ℕ) → Stmt → Seq (ProofString Sym len) j → Seq Rand j → Bool) (κ : ℕ → Stmt → ℚ)
-    (hlast : ∀ x pf ρ, C π.rounds x pf ρ = π.decision x pf ρ)
-    (hκ : ∀ x n, n < π.rounds → 0 ≤ κ (n + 1) x)
-    (h1 : ∀ x (pf : Seq (ProofString Sym len) 1) (ρ : Seq Rand 0),
-      ¬ R x (D x (pf ⟨0, Nat.succ_pos 0⟩)) → prob (fun r : Rand 1 => C 1 x pf (ρ.snoc r)) ≤ κ 1 x)
-    (hstep : ∀ x n, n + 1 < π.rounds → ∀ (pf : Seq (ProofString Sym len) (n + 2)) (ρ : Seq Rand (n + 1)),
-      C (n + 1) x (pf.take (n + 1) (Nat.le_succ _)) ρ = false →
-        prob (fun r : Rand (n + 2) => C (n + 2) x pf (ρ.snoc r)) ≤ κ (n + 2) x) :
-    π.KnowledgeSound R κ :=
-  ⟨Unit, inferInstance, inferInstance, firstMessageExtractor π D hk, _,
-    knowledgeSoundWith_of_claimChain π R D hk C κ hlast hκ h1 hstep⟩
-
 end Generic
-
-/-- the named target on a capstone candidate implies the EXISTING `Generic.Targets.knowledgeFor`
-(G04_final `TargetForm.knowledgeFor_of_knowledgeWithFor`, re-proved against the frozen
-`knowledgeWithFor`) -/
-theorem knowledgeFor_of_knowledgeWithFor {F : Type} [Field F] [CharP F 2] {p q : ℕ}
-    {cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q} (model : Zook.Char2.Capstone.Generic.Candidate F cs)
-    (C : Type) [Fintype C] [Nonempty C]
-    (E : (Fin p → F) → Seq (ProofString (fun _ => F) model.len) model.protocol.rounds → C → (Fin q → F))
-    (S : model.protocol.StateFunction) (h : knowledgeWithFor model C E S) :
-    Zook.Char2.Capstone.Generic.Targets.knowledgeFor model :=
-  ⟨C, inferInstance, inferInstance, E, S, h⟩
 
 /-! ## 2. The instance at the integrated slots -/
 
@@ -178,48 +150,6 @@ theorem instance_mk (P : Params F p q) (idx : SparseIndex F p q)
     (V02a.declaredLedger ca ca2 q P.shape)
     (I05.terminalLaw_chain idx.denote P.code decCol prover (P01.verifier P.code idx.denote))
     hκ h1 hstep
-
-/-- **`I07.instance`: the frozen target's conclusion at the P05 named model.** For every
-`P : Params` (admissible), sparse index, C07 decoder slot and CA counts, under exactly `CodeHyps`
-and `C07.DC`: with the P00 prover, the P01 verifier, the V02a declared ledger as the contract's
-`κ`, the extractor `E_B` and the native state on R00's chain,
-`∃ hterm, knowledgeWithFor (zookModelCA P idx ca ca2) Unit E_B (nativeState … hterm)`. -/
-theorem «instance» (P : Params F p q) (idx : SparseIndex F p q)
-    (decCol : ColDecoder F P.shape.level0.n P.shape.level0.K) (ca : CACounts) (ca2 : ℕ)
-    (hC : CodeHyps P.code P.shape ca ca2)
-    (hDC : C07.DC P.code P.shape.level0.n P.shape.level0.K P.shape.level0.rad decCol) :
-    ∃ hterm : TerminalLaw (P05.zookIOP P idx) idx.denote.Sat (DB P.code decCol)
-        (chainBad (P05.zookChain P idx)) (roundsOf_pos p q P.shape),
-      knowledgeWithFor (P05.zookModelCA P idx ca ca2) Unit
-        (EB P.code decCol (P05.zookProver P idx) (P05.zookVerifier P idx))
-        (nativeState (P05.zookIOP P idx) idx.denote.Sat (DB P.code decCol)
-          (chainBad (P05.zookChain P idx)) (roundsOf_pos p q P.shape) hterm) :=
-  ⟨_, instance_mk P idx decCol (P05.zookProver P idx) ca ca2 hC hDC⟩
-
-/-- the instance has EXACTLY the type of the frozen `G06R2.S06.Target` at the P05 named slots
-(P00 prover, P01 verifier, V02a ledger, R00 chain); stated here for the S06 consumer -/
-theorem s06_named (P : Params F p q) (idx : SparseIndex F p q)
-    (decCol : ColDecoder F P.shape.level0.n P.shape.level0.K) (ca : CACounts) (ca2 : ℕ) :
-    G06R2.S06.Target P idx decCol (P05.zookProver P idx) (P05.zookVerifier P idx)
-      (P05.zookLedgerCA P ca ca2) (P05.zookChain P idx) ca ca2 :=
-  fun hC hDC => «instance» P idx decCol ca ca2 hC hDC
-
-/-- the contract's `KnowledgeSound` (Review, unchanged) for the named model, whose error function
-is the model's `bounds.knowledgeError = V02a.declaredLedger ca ca2 q P.shape` -/
-theorem knowledgeFor_model (P : Params F p q) (idx : SparseIndex F p q)
-    (decCol : ColDecoder F P.shape.level0.n P.shape.level0.K) (ca : CACounts) (ca2 : ℕ)
-    (hC : CodeHyps P.code P.shape ca ca2)
-    (hDC : C07.DC P.code P.shape.level0.n P.shape.level0.K P.shape.level0.rad decCol) :
-    Zook.Char2.Capstone.Generic.Targets.knowledgeFor (P05.zookModelCA P idx ca ca2) :=
-  knowledgeFor_of_knowledgeWithFor _ Unit _ _ (instance_mk P idx decCol (P05.zookProver P idx) ca ca2 hC hDC)
-
-/-- the same at the G-4 mode form `zookModel P idx mode` (ledger `caOf mode`, `ca2 = n2`) -/
-theorem knowledgeFor_model_mode (P : Params F p q) (idx : SparseIndex F p q)
-    (decCol : ColDecoder F P.shape.level0.n P.shape.level0.K) (mode : G4Mode)
-    (hC : CodeHyps P.code P.shape (caOf mode) P.shape.aux.n2)
-    (hDC : C07.DC P.code P.shape.level0.n P.shape.level0.K P.shape.level0.rad decCol) :
-    Zook.Char2.Capstone.Generic.Targets.knowledgeFor (P05.zookModel P idx mode) :=
-  knowledgeFor_model P idx decCol (caOf mode) P.shape.aux.n2 hC hDC
 
 end Instance
 

@@ -77,97 +77,12 @@ variable {F : Type} [Field F] [DecidableEq F] {p q : ℕ} {sh : Shape}
   (hterm : TerminalLaw (mkIOP prover verifier) cs.Sat (DB b decCol) (chainBad C)
     (roundsOf_pos p q sh))
 
-/-- **`empty`** for the actual state: `false` on the empty transcript, for every statement -/
-theorem empty (x : Fin p → F) (pf : Seq (ProofString (fun _ => F) (len p q sh)) 0)
-    (ρ : Seq (Rand F p q sh) 0) :
-    (nativeState (mkIOP prover verifier) cs.Sat (DB b decCol) (chainBad C) (roundsOf_pos p q sh)
-      hterm).afterVerifier x 0 pf ρ = false :=
-  (nativeState (mkIOP prover verifier) cs.Sat (DB b decCol) (chainBad C) (roundsOf_pos p q sh)
-      hterm).empty x pf ρ
-
-/-- **`proverMoves`** for the actual state, exactly the Review field: a prover move keeps a
-`false` state `false`, for every prefix and every (malformed) next string -/
-theorem proverMoves (x : Fin p → F) (i : ℕ) (pf : Seq (ProofString (fun _ => F) (len p q sh)) i)
-    (ρ : Seq (Rand F p q sh) i) (hi : i < (mkIOP prover verifier).rounds)
-    (h : (nativeState (mkIOP prover verifier) cs.Sat (DB b decCol) (chainBad C)
-      (roundsOf_pos p q sh) hterm).afterVerifier x i pf ρ = false)
-    (s : ProofString (fun _ => F) (len p q sh) (i + 1)) :
-    (nativeState (mkIOP prover verifier) cs.Sat (DB b decCol) (chainBad C) (roundsOf_pos p q sh)
-      hterm).afterProver x i (pf.snoc s) ρ = false :=
-  (nativeState (mkIOP prover verifier) cs.Sat (DB b decCol) (chainBad C) (roundsOf_pos p q sh)
-      hterm).proverMoves x i pf ρ hi h s
-
-/-- **first-message law** for the actual state (definitional: the `else false` branch) -/
-theorem afterProver_zero (x : Fin p → F) (pf : Seq (ProofString (fun _ => F) (len p q sh)) 1)
-    (ρ : Seq (Rand F p q sh) 0) :
-    (nativeState (mkIOP prover verifier) cs.Sat (DB b decCol) (chainBad C) (roundsOf_pos p q sh)
-      hterm).afterProver x 0 pf ρ = false := rfl
-
-/-- the actual state, characterized: `[0 < i] ∧ (Sat(x, D_B Π₁) ∨ ∃ j < i, chainBad C j)` -/
-theorem afterVerifier_eq_true_iff (x : Fin p → F) (i : ℕ)
-    (pf : Seq (ProofString (fun _ => F) (len p q sh)) i) (ρ : Seq (Rand F p q sh) i) :
-    (nativeState (mkIOP prover verifier) cs.Sat (DB b decCol) (chainBad C) (roundsOf_pos p q sh)
-      hterm).afterVerifier x i pf ρ = true ↔
-      ∃ h : 0 < i, cs.Sat x (DB b decCol x (pf ⟨0, h⟩)) ∨
-        ∃ j : Fin i, chainBad C j.val x (pf.take (j.val + 1) j.isLt) (ρ.take (j.val + 1) j.isLt) =
-          true :=
-  native_afterVerifier_eq_true_iff (mkIOP prover verifier) cs.Sat (DB b decCol) (chainBad C)
-    (roundsOf_pos p q sh) hterm x i pf ρ
-
-/-- **`full`** for the actual state, from the given terminal law `hterm` (S05's content) -/
-theorem full (x : Fin p → F) (pf : Proofs F p q sh) (ρ : Chals F p q sh)
-    (h : (nativeState (mkIOP prover verifier) cs.Sat (DB b decCol) (chainBad C)
-      (roundsOf_pos p q sh) hterm).afterVerifier x (roundsOf p q sh) pf ρ = false) :
-    (mkIOP prover verifier).decision x pf ρ = false :=
-  (nativeState (mkIOP prover verifier) cs.Sat (DB b decCol) (chainBad C) (roundsOf_pos p q sh)
-      hterm).full x pf ρ h
-
-/-- the named extractor `E_B` on ANY glued transcript (malicious prefix `pf` of `n+1` strings, ANY
-adaptive continuation `rest`, any statement, any coin) is `D_B` of the prefix's first string -/
-theorem eb_glue (x x' : Fin p → F) (n : ℕ) (pf : Seq (ProofString (fun _ => F) (len p q sh)) (n + 1))
-    (rest : (j : Fin (mkIOP prover verifier).rounds) → n + 1 ≤ j.val →
-      ProofString (fun _ => F) (len p q sh) (j.val + 1)) (c : Unit) :
-    EB b decCol prover verifier x (pf.glue rest) c = DB b decCol x' (pf ⟨0, Nat.succ_pos n⟩) := by
-  show DB b decCol x ((pf.glue rest) ⟨0, roundsOf_pos p q sh⟩) = _
-  rw [glue_apply_lt pf rest ⟨0, roundsOf_pos p q sh⟩ (Nat.succ_pos n)]
-  rfl
-
 end Actual
 
 /-! ## 4. The decoded first-word witness (I04 `db_agree`, R00 `D1`) -/
 
 section Decoded
 variable {F : Type} [Field F] [Fintype F] [DecidableEq F] {p q : ℕ} {sh : Shape}
-
-/-- for EVERY nonempty prefix, `D_B Π₁` is the `wpart` of R00's analysis decoding `D1` of the
-prefix's view (DC + level-0 U; the SAME `D1` every claim of `R00.chain` uses) -/
-theorem db_eq_D1 (b : CodeFam F) (decCol : ColDecoder F sh.level0.n sh.level0.K)
-    (hDC : C07.DC b sh.level0.n sh.level0.K sh.level0.rad decCol) (hU : (levelCode b sh.level0).U)
-    (x : Fin p → F) {j : ℕ} (pf : Seq (ProofString (fun _ => F) (len p q sh)) j)
-    (ρ : Seq (Rand F p q sh) j) (hj : 0 < j) :
-    DB b decCol x (pf ⟨0, hj⟩) = (R00.D1 (R00.viewOf pf ρ) b).elim 0 (wpart sh.level0 q) := by
-  rw [Zook.Char2.Capstone.I04.db_agree b decCol hDC hU x, R00.D1, R00.W1w_viewOf pf ρ hj]
-
-/-- the actual state in R00's vocabulary: `[0 < i] ∧ (Sat(x, wpart D1) ∨ ∃ j < i, chainBad C j)` -/
-theorem afterVerifier_eq_true_iff_D1 (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
-    (b : CodeFam F) (decCol : ColDecoder F sh.level0.n sh.level0.K)
-    (prover : ProverFn F p q sh) (verifier : QueryFn F p q sh) (C : ClaimFamily F p q sh)
-    (hterm : TerminalLaw (mkIOP prover verifier) cs.Sat (DB b decCol) (chainBad C)
-      (roundsOf_pos p q sh))
-    (hDC : C07.DC b sh.level0.n sh.level0.K sh.level0.rad decCol) (hU : (levelCode b sh.level0).U)
-    (x : Fin p → F) (i : ℕ) (pf : Seq (ProofString (fun _ => F) (len p q sh)) i)
-    (ρ : Seq (Rand F p q sh) i) :
-    (nativeState (mkIOP prover verifier) cs.Sat (DB b decCol) (chainBad C) (roundsOf_pos p q sh)
-      hterm).afterVerifier x i pf ρ = true ↔
-      0 < i ∧ (cs.Sat x ((R00.D1 (R00.viewOf pf ρ) b).elim 0 (wpart sh.level0 q)) ∨
-        ∃ j : Fin i, chainBad C j.val x (pf.take (j.val + 1) j.isLt) (ρ.take (j.val + 1) j.isLt) =
-          true) := by
-  rw [afterVerifier_eq_true_iff]
-  constructor
-  · rintro ⟨h, hs⟩
-    exact ⟨h, by rwa [← db_eq_D1 b decCol hDC hU x pf ρ h]⟩
-  · rintro ⟨h, hs⟩
-    exact ⟨h, by rwa [db_eq_D1 b decCol hDC hU x pf ρ h]⟩
 
 end Decoded
 
@@ -199,38 +114,6 @@ theorem terminalLaw_chain [CharP F 2] (cs : Zook.Char2.Capstone.Generic.Constrai
       (roundsOf_pos p q sh) :=
   terminalLaw_of_chain (mkIOP prover verifier) cs.Sat (DB b decCol) (roundsOf_pos p q sh)
     (R00.chain cs b verifier) (R00.chain_last cs b prover verifier)
-
-/-- **the actual Review state for R00's claim family**: the frozen `nativeState` at the frozen
-slots, with its terminal law discharged (no hypothesis) -/
-noncomputable def chainState [CharP F 2] (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
-    (b : CodeFam F) (decCol : ColDecoder F sh.level0.n sh.level0.K) (prover : ProverFn F p q sh)
-    (verifier : QueryFn F p q sh) : (mkIOP prover verifier).StateFunction :=
-  nativeState (mkIOP prover verifier) cs.Sat (DB b decCol) (chainBad (R00.chain cs b verifier))
-    (roundsOf_pos p q sh) (terminalLaw_chain cs b decCol prover verifier)
-
-/-- `chainState` is literally the frozen `nativeState` at R00's family -/
-theorem chainState_def [CharP F 2] (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
-    (b : CodeFam F) (decCol : ColDecoder F sh.level0.n sh.level0.K) (prover : ProverFn F p q sh)
-    (verifier : QueryFn F p q sh) :
-    chainState cs b decCol prover verifier =
-      nativeState (mkIOP prover verifier) cs.Sat (DB b decCol) (chainBad (R00.chain cs b verifier))
-        (roundsOf_pos p q sh) (terminalLaw_chain cs b decCol prover verifier) := rfl
-
-/-- final rejection law of `chainState`: a `false` final state forces the actual decision bit to
-reject (every statement, every malformed transcript) -/
-theorem chainState_full [CharP F 2] (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
-    (b : CodeFam F) (decCol : ColDecoder F sh.level0.n sh.level0.K) (prover : ProverFn F p q sh)
-    (verifier : QueryFn F p q sh) (x : Fin p → F) (pf : Proofs F p q sh) (ρ : Chals F p q sh)
-    (h : (chainState cs b decCol prover verifier).afterVerifier x (roundsOf p q sh) pf ρ = false) :
-    (mkIOP prover verifier).decision x pf ρ = false :=
-  (chainState cs b decCol prover verifier).full x pf ρ h
-
-/-- first-message law of `chainState` -/
-theorem chainState_afterProver_zero [CharP F 2] (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
-    (b : CodeFam F) (decCol : ColDecoder F sh.level0.n sh.level0.K) (prover : ProverFn F p q sh)
-    (verifier : QueryFn F p q sh) (x : Fin p → F)
-    (pf : Seq (ProofString (fun _ => F) (len p q sh)) 1) (ρ : Seq (Rand F p q sh) 0) :
-    (chainState cs b decCol prover verifier).afterProver x 0 pf ρ = false := rfl
 
 end ChainState
 
