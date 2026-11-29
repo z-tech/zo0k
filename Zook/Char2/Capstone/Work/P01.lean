@@ -2,6 +2,7 @@ import Zook.Char2.Capstone.Work.R00
 import Zook.Char2.Capstone.Work.M02
 import Zook.Char2.Capstone.Work.V00
 import Zook.Char2.Capstone.Work.I02
+import IOPKnowledge.Query
 
 /-!
 # P01 — the total explicit Query verifier `V^sm` of `B^sm[Σ]` (SPEC v3.3 §7.2)
@@ -45,8 +46,9 @@ Contents.
 
 Reuse: integrated R00 (stage machine, `viewOf`, `stageIn`, γ-claim arguments), M02 (read list,
 `qSet`/`s2Of`, `chalAt`/`qOfChal`), V00 (`readSet`, `run_snd_eq`, read-step lemmas,
-`queryComplexity_of_readsWithin`), I02/I03 (round kinds and lengths). Mathlib only otherwise;
-z-lean/ArkLib have nothing on the contract's `IOPContract.Query`.
+`queryComplexity_of_readsWithin`), I02/I03 (round kinds and lengths). The generic read program of §1 (`readAll`, `overlay`,
+`readThenDecide` and their read-set / answer-table / decision laws) and V00's read-set laws are
+z-lean's `IOPKnowledge.Query`; this file re-exports them under their old names.
 
 No `sorry`, no `axiom`, no `native_decide`. No witness argument anywhere (by the slot type), no
 witness search, no security conclusion. Efficiency (verifier work) is NOT claimed (B01).
@@ -63,181 +65,38 @@ namespace Zook.Char2.Capstone.P01
 section ReadProgram
 variable {F : Type} {len : ℕ → ℕ} {k : ℕ}
 
-/-- a cell address `(j, pos)`: position `pos` of proof string `j` -/
-abbrev Pos (len : ℕ → ℕ) (k : ℕ) : Type := Σ j : Fin k, Fin (len (j.val + 1))
-
-/-- overwrite one cell (indices compared by value: no cast) -/
-def setCell (A : Seq (ProofString (fun _ => F) len) k) (j : Fin k) (pos : Fin (len (j.val + 1)))
-    (a : F) : Seq (ProofString (fun _ => F) len) k :=
-  fun j' pos' => if j'.val = j.val ∧ pos'.val = pos.val then a else A j' pos'
-
-/-- read the cells of `L` in order, recording each answer into `A`; then `done (cont A)` -/
-def readAll (cont : Seq (ProofString (fun _ => F) len) k → Bool) :
-    List (Pos len k) → Seq (ProofString (fun _ => F) len) k → Query (fun _ => F) len k
-  | [], A => .done (cont A)
-  | e :: L, A => .read e.1 e.2 (fun a => readAll cont L (setCell A e.1 e.2 a))
-
-/-- the record of a run of `readAll` on `pf`: `A` overwritten by `pf` at the cells of `L` -/
-def overlay (pf : Seq (ProofString (fun _ => F) len) k) (L : List (Pos len k))
-    (A : Seq (ProofString (fun _ => F) len) k) : Seq (ProofString (fun _ => F) len) k :=
-  L.foldl (fun acc e => setCell acc e.1 e.2 (pf e.1 e.2)) A
-
-theorem run_readAll_fst (cont : Seq (ProofString (fun _ => F) len) k → Bool)
-    (pf : Seq (ProofString (fun _ => F) len) k) (L : List (Pos len k))
-    (A : Seq (ProofString (fun _ => F) len) k) :
-    ((readAll cont L A).run pf).1 = cont (overlay pf L A) := by
-  induction L generalizing A with
-  | nil => rfl
-  | cons e L ih => exact ih _
-
-/-- `(j, pos)` is a cell of `L` (index comparison by value) -/
-def InL (L : List (Pos len k)) (j : Fin k) (pos : Fin (len (j.val + 1))) : Prop :=
-  ∃ e ∈ L, e.1.val = j.val ∧ e.2.val = pos.val
-
-theorem seq_apply_congr (pf : Seq (ProofString (fun _ => F) len) k) {j j' : Fin k}
-    {pos : Fin (len (j.val + 1))} {pos' : Fin (len (j'.val + 1))} (hj : j.val = j'.val)
-    (hp : pos.val = pos'.val) : pf j pos = pf j' pos' := by
-  obtain rfl : j = j' := Fin.ext hj
-  obtain rfl : pos = pos' := Fin.ext hp
-  rfl
-
-theorem overlay_of_InL (pf : Seq (ProofString (fun _ => F) len) k) (L : List (Pos len k))
-    (A : Seq (ProofString (fun _ => F) len) k) {j : Fin k} {pos : Fin (len (j.val + 1))}
-    (h : InL L j pos) : overlay pf L A j pos = pf j pos := by
-  induction L generalizing A with
-  | nil => obtain ⟨e, he, -⟩ := h; simp at he
-  | cons e L ih =>
-    show overlay pf L (setCell A e.1 e.2 (pf e.1 e.2)) j pos = pf j pos
-    by_cases hL : InL L j pos
-    · exact ih _ hL
-    · obtain ⟨e', he', h1, h2⟩ := h
-      rcases List.mem_cons.1 he' with rfl | he''
-      · have hnil : ∀ (L' : List (Pos len k)) (A' : Seq (ProofString (fun _ => F) len) k),
-            ¬ InL L' j pos → overlay pf L' A' j pos = A' j pos := by
-          intro L'
-          induction L' with
-          | nil => intro A' _; rfl
-          | cons e'' L'' ih' =>
-            intro A' hn
-            show overlay pf L'' (setCell A' e''.1 e''.2 (pf e''.1 e''.2)) j pos = A' j pos
-            rw [ih' _ (fun hh => hn (by
-              obtain ⟨e3, he3, h3, h4⟩ := hh
-              exact ⟨e3, List.mem_cons_of_mem _ he3, h3, h4⟩))]
-            have hne : ¬ (j.val = e''.1.val ∧ pos.val = e''.2.val) := fun hh =>
-              hn ⟨e'', List.mem_cons_self, hh.1.symm, hh.2.symm⟩
-            exact ite_eq_right_of_eq_false _ _ (eq_false hne)
-        rw [hnil L _ hL]
-        simp only [setCell]
-        split_ifs with hh
-        · exact seq_apply_congr pf h1 h2
-        · exact absurd ⟨h1.symm, h2.symm⟩ hh
-      · exact absurd ⟨e', he'', h1, h2⟩ hL
+-- The generic non-adaptive read program now lives in z-lean's `IOPKnowledge.Query`; its public
+-- names stay here. The four lemmas whose statements mention the frozen `G06R2.ReadsWithin` /
+-- `G06R2.AgreeOn` are thin theorems through `V00.readsWithin_iff`.
+export IOPKnowledge.Query
+  (Pos setCell readAll overlay run_readAll_fst InL seq_apply_congr overlay_of_InL
+    mem_readSet_readAll posList mem_posList InL_posList readThenDecide readSet_readThenDecide
+    run_readThenDecide_snd)
 
 /-- every read of `readAll` is inside `R` when the cells of `L` are -/
 theorem readsWithin_readAll (R : (j : Fin k) → Finset (Fin (len (j.val + 1))))
     (cont : Seq (ProofString (fun _ => F) len) k → Bool) (L : List (Pos len k))
     (hL : ∀ e ∈ L, e.2 ∈ R e.1) (A : Seq (ProofString (fun _ => F) len) k) :
-    ReadsWithin R (readAll cont L A) := by
-  induction L generalizing A with
-  | nil => trivial
-  | cons e L ih =>
-    exact ⟨hL e List.mem_cons_self,
-      fun a => ih (fun e' he' => hL e' (List.mem_cons_of_mem _ he')) _⟩
-
-/-- the distinct cells read by `readAll` on ANY proof sequence are exactly the cells of `L` -/
-theorem mem_readSet_readAll (cont : Seq (ProofString (fun _ => F) len) k → Bool)
-    (pf : Seq (ProofString (fun _ => F) len) k) (L : List (Pos len k))
-    (A : Seq (ProofString (fun _ => F) len) k) (j : Fin k) (pos : Fin (len (j.val + 1))) :
-    pos ∈ V00.readSet pf (readAll cont L A) j ↔ InL L j pos := by
-  induction L generalizing A with
-  | nil => simp [readAll, InL]
-  | cons e L ih =>
-    obtain ⟨j0, p0⟩ := e
-    show pos ∈ V00.readSet pf (Query.read j0 p0 (fun a => readAll cont L (setCell A j0 p0 a))) j ↔ _
-    by_cases hj : j = j0
-    · subst hj
-      rw [V00.readSet_read_self, Finset.mem_insert, ih]
-      constructor
-      · rintro (rfl | ⟨e, he, h1, h2⟩)
-        · exact ⟨⟨j, pos⟩, List.mem_cons_self, rfl, rfl⟩
-        · exact ⟨e, List.mem_cons_of_mem _ he, h1, h2⟩
-      · rintro ⟨e, he, h1, h2⟩
-        rcases List.mem_cons.1 he with rfl | he'
-        · exact Or.inl (Fin.ext h2.symm)
-        · exact Or.inr ⟨e, he', h1, h2⟩
-    · rw [V00.readSet_read_of_ne pf p0 _ hj, ih]
-      constructor
-      · rintro ⟨e, he, h1, h2⟩
-        exact ⟨e, List.mem_cons_of_mem _ he, h1, h2⟩
-      · rintro ⟨e, he, h1, h2⟩
-        rcases List.mem_cons.1 he with rfl | he'
-        · exact absurd (Fin.ext h1.symm) hj
-        · exact ⟨e, he', h1, h2⟩
-
-/-- the cells of a read list, round by round, each round in increasing position -/
-def posList (R : (j : Fin k) → Finset (Fin (len (j.val + 1)))) : List (Pos len k) :=
-  (List.finRange k).flatMap (fun j => ((R j).sort (· ≤ ·)).map (fun pos => (⟨j, pos⟩ : Pos len k)))
-
-theorem mem_posList (R : (j : Fin k) → Finset (Fin (len (j.val + 1)))) (e : Pos len k) :
-    e ∈ posList R ↔ e.2 ∈ R e.1 := by
-  simp only [posList, List.mem_flatMap, List.mem_finRange, true_and, List.mem_map,
-    Finset.mem_sort]
-  constructor
-  · rintro ⟨j, pos, hpos, rfl⟩
-    exact hpos
-  · intro h
-    exact ⟨e.1, e.2, h, rfl⟩
-
-theorem InL_posList (R : (j : Fin k) → Finset (Fin (len (j.val + 1)))) (j : Fin k)
-    (pos : Fin (len (j.val + 1))) : InL (posList R) j pos ↔ pos ∈ R j := by
-  constructor
-  · rintro ⟨⟨j', pos'⟩, he, h1, h2⟩
-    rw [mem_posList] at he
-    obtain rfl : j' = j := Fin.ext h1
-    obtain rfl : pos' = pos := Fin.ext h2
-    exact he
-  · intro h
-    exact ⟨⟨j, pos⟩, (mem_posList R _).2 h, rfl, rfl⟩
+    ReadsWithin R (readAll cont L A) :=
+  (V00.readsWithin_iff _).2 (IOPKnowledge.Query.readsWithin_readAll R cont L hL A)
 
 theorem agreeOn_overlay (R : (j : Fin k) → Finset (Fin (len (j.val + 1))))
     (pf A : Seq (ProofString (fun _ => F) len) k) : AgreeOn R (overlay pf (posList R) A) pf :=
-  fun _ _ h => overlay_of_InL pf _ A ((InL_posList R _ _).2 h)
+  IOPKnowledge.Query.agreeOn_overlay R pf A
 
 variable [Zero F]
 
-/-- **The non-adaptive read program**: read every cell of `R` once (positions are fixed by `R`
-alone, never by an answer), then output `dec` of the answers (unread cells `0`). Total: every
-proof sequence reaches a leaf after the same reads. -/
-def readThenDecide (R : (j : Fin k) → Finset (Fin (len (j.val + 1))))
-    (dec : Seq (ProofString (fun _ => F) len) k → Bool) : Query (fun _ => F) len k :=
-  readAll dec (posList R) (fun _ _ => 0)
-
 theorem readsWithin_readThenDecide (R : (j : Fin k) → Finset (Fin (len (j.val + 1))))
     (dec : Seq (ProofString (fun _ => F) len) k → Bool) : ReadsWithin R (readThenDecide R dec) :=
-  readsWithin_readAll R dec _ (fun e he => (mem_posList R e).1 he) _
-
-/-- the distinct cells read on every path (any proof sequence, accept or reject) are exactly `R` -/
-theorem readSet_readThenDecide (R : (j : Fin k) → Finset (Fin (len (j.val + 1))))
-    (dec : Seq (ProofString (fun _ => F) len) k → Bool) (pf : Seq (ProofString (fun _ => F) len) k)
-    (j : Fin k) : V00.readSet pf (readThenDecide R dec) j = R j := by
-  ext pos
-  rw [readThenDecide, mem_readSet_readAll, InL_posList]
-
-/-- the answer table: the TRUE cells of `R`, `none` elsewhere (repeated slots are one cell) -/
-theorem run_readThenDecide_snd (R : (j : Fin k) → Finset (Fin (len (j.val + 1))))
-    (dec : Seq (ProofString (fun _ => F) len) k → Bool) (pf : Seq (ProofString (fun _ => F) len) k)
-    (j : Fin k) (pos : Fin (len (j.val + 1))) :
-    ((readThenDecide R dec).run pf).2 j pos = if pos ∈ R j then some (pf j pos) else none := by
-  rw [V00.run_snd_eq, readSet_readThenDecide]
+  (V00.readsWithin_iff _).2 (IOPKnowledge.Query.readsWithin_readThenDecide R dec)
 
 /-- **decision bit**: on an ARBITRARY proof sequence, a `dec` that only depends on the cells of
 `R` is computed exactly -/
 theorem run_readThenDecide_fst (R : (j : Fin k) → Finset (Fin (len (j.val + 1))))
     (dec : Seq (ProofString (fun _ => F) len) k → Bool)
     (hloc : ∀ pf pf', AgreeOn R pf pf' → dec pf = dec pf')
-    (pf : Seq (ProofString (fun _ => F) len) k) : ((readThenDecide R dec).run pf).1 = dec pf := by
-  rw [readThenDecide, run_readAll_fst]
-  exact hloc _ _ (agreeOn_overlay R pf _)
+    (pf : Seq (ProofString (fun _ => F) len) k) : ((readThenDecide R dec).run pf).1 = dec pf :=
+  IOPKnowledge.Query.run_readThenDecide_fst R dec hloc pf
 
 end ReadProgram
 
