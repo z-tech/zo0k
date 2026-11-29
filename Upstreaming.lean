@@ -22,7 +22,7 @@ the `Upstream` library in the `sumcheck` (z-lean) dependency.)
 | Module | Content | Destination |
 |---|---|---|
 | `Lift` | the IOP contract transfers along a statement encoding | ArkLib (oracle reductions) |
-| `NovelBasis`, `NovelBasisDegree`, `NovelBasisFFT` | LCH14 degree, domain and forward-transform correctness, including zero padding | z-lean |
+| `NovelBasis`, `NovelBasisDegree`, `NovelBasisFFT` | LCH14 degree, domain and forward-transform correctness, including zero padding | z-lean (moved) |
 | `InterleavedDistance` | row minimum distance and unique decoding without a column-count loss | z-lean |
 | `NovelBasisRank`, `NovelBasisPad` | prefix evaluation rank, actual aligned-pad factor and affine nonvanishing | z-lean |
 | `SumcheckAgreement` | Mathlib round-function adapter to z-lean’s existing sumcheck agreement bound | z-lean sumcheck API |
