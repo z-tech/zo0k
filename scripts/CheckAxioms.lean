@@ -14,6 +14,7 @@ run_cmd do
     ``LinearCodes.Sampling.exists_sample,
     ``Upstreaming.Folding.foldsN_congr,
     ``Upstreaming.SumcheckAgreement.card_agree_le,
+    ``IOPKnowledge.RoundReduction.card_agree_le_poly,
     ``Zook.Char2.Capstone.R06.alpha_holds]
   for name in names do
     let axioms ← Lean.collectAxioms name
