@@ -24,17 +24,13 @@ statement then violates the terminal law (`target_false_of_unsat`, concretely ov
 `exists_not_target`). The slot `C` is the claim chain of R00, whose leaf form `R00.Last` (last
 claim = decision bit) is the hypothesis G06.md §S05 lists for this card. Delivered:
 
-* §1 `target_of_last` — the REPAIRED frozen form: `R00.Last prover verifier C → S05.Target … C`
-  for EVERY field, shape, code, decoder, prover, verifier and `C` (G04_final
-  `terminalLaw_of_chain`, re-proved in I05). `R00.Last` is a definitional/structural fact about the
-  claim chain (its last member IS the decision bit), not a security conclusion.
-* §2 `target` — the target CLOSED at `C := R00.chain cs b verifier` (I05 `terminalLaw_chain` via
-  `R00.chain_last`), no hypothesis beyond the frozen binders (plus `[Fintype F]`, needed only to
-  FORM `R00.chain`); `target_eq_of_last` shows it is `target_of_last` at R00's chain.
-* §3 consequences: `full` / `full_chain` (a final `false` state forces the ACTUAL decision bit to
-  reject), and the P01 verifier slot
-  (`target_P01`, `accept_decisionCore`: an accepting SPEC §7.2 decision core).
-* §4 the counterexample for an arbitrary `C`.
+* `target` — the target CLOSED at `C := R00.chain cs b verifier` (I05 `terminalLaw_chain` via
+  `R00.chain_last`), for every prover/verifier slot, code, decoder and shape, no hypothesis beyond
+  the frozen binders (plus `[Fintype F]`, needed only to FORM `R00.chain`). `R00.Last` (the last
+  claim IS the decision bit) is a structural fact about the chain, not a security conclusion.
+* the counterexample for an arbitrary `C`: `acceptAll`, `constFalse`, `chainBad_constFalse`,
+  `target_false_of_unsat`, `unsatCS`, `unsatCS_unsat`, `not_target_const_false`,
+  `exists_not_target`.
 
 No `sorry`, no `axiom`, no `native_decide`.
 -/

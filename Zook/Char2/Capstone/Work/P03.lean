@@ -8,32 +8,18 @@ Task P03 ("Honest encoding/terminal completeness"), against the FROZEN
 `Zook.Char2/Capstone/TargetsRev2.lean` rev 5+ (target `G06R2.P03.Target cs b prover verifier C`, premises
 `Adm p q sh → UHyps b sh → …`).
 
-**Main result** (§8, `target`): for the integrated slots — the honest prover `P00.prover b cs`, the
-verifier `P01.verifier b cs` and the claim chain `R00.chain cs b (P01.verifier b cs)` — every claim
-of the chain holds on every honest prefix at every round that is neither `≤ ℓ+4` nor a fold round,
-i.e. at
-* every switch round `switchIdx s` (`s + 1 < S`): `SwitchAfter`, via `R00.switchClaim_iff_start`
-  (M01.stageStart) and P02's honest stage-start claim `claimFold_H (s+1) 0`;
-* the blinder round `blindIdx = k − 1`: `CGamma`, with `v_a = g_a + γ v^{(S)}`, `v2 = g2 + γ f2`
-  (both decoded at distance 0; `enc` is linear) and the sum identity `R07.termHonest_holds` fed by
-  P02's last-stage end identity (`stage_all` + `end_eq`);
-* the terminal round `k`: `C k` is the decision bit (`R00.chain_last`), which for P01's verifier is
-  `decisionCore` (`P01.chain_last_eq_decisionCore`, from `hypRP_holds`), i.e. `TermChecks` on the
-  γ-claim objects with `u_a ‖ u2 = (g_a + γ v^{(S)}) ‖ (g2 + γ f2)`: the sum check is
-  `R07.termHonest_holds`, and the spot checks hold at EVERY query position (so for every `Q`, `S2`,
-  repeated positions included).
-The claim views are truncations of the full honest view `P02.HV` (`R00.viewOf_take`); every γ/terminal
-object reads only rounds `≤ k−1` resp. `≤ k` (`gamma_congr`), and the prover's internal challenge
-views agree with `HV` on the rounds it reads (`P02.AgrC`).
-
-Verifier facts used (producer P01, integrated): `P01.chain_last_eq_decisionCore`,
-`P01.decisionCore_iff` (definition of `decisionCore` as `termOK`). The switch and blinder rounds
-need nothing from the verifier (`R00.chain` consults it only at `r = k`).
+**Main result** (§8, `termOK_H`): for the integrated slots — the honest prover `P00.prover b cs`
+and the verifier `P01.verifier b cs` — the terminal checks hold on the full honest view
+`P02.HV` for EVERY pair of query tuples `(Q, S2)` (repeated positions included). The sum check is
+`R07.termHonest_holds`, fed by P02's last-stage end identity (`stage_all` + `end_eq`) through the
+blinder-round objects `v_a = g_a + γ v^{(S)}`, `v2 = g2 + γ f2` (`Ga_H`, `G2_H`, `ua_H`, `u2_H`,
+`term_parts`). S01 consumes `termOK_H` for perfect completeness. The frozen `P03.Target` itself
+is not proved here.
 
 **Control (§1–§6, namespace `Control`)**: the rev-4 body (no `Adm`) is refuted at the no-level shape
 (`Control.p03_preRepair_false`, `Control.p02_preRepair_false`), kept as a documented regression
 control stated on `Control.preP03` / `Control.preP02` (the rev-4 bodies; `target_iff_pre` shows the
-frozen target is exactly `Adm → preP03`).
+frozen target is exactly `Adm → preP03`; `shE_not_adm`: the control shape is not admissible).
 
 No `sorry`, no `axiom`, no `native_decide`.
 -/

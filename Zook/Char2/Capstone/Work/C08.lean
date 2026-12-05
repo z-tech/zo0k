@@ -16,15 +16,15 @@ Frozen targets (read-only, `Zook.Char2/Capstone/TargetsRev2.lean`):
   `[B, B+κ)` on the AFFINE domain, INV-7) and at the pad-first `W2`.
 
 Delivered (namespace `Zook.Char2.Capstone.C08`):
-* `exists_shift` — generic: PAD-type surjectivity at the DISTINCT rows of a tuple realizes any
-  source on the whole tuple (repeats included) by one pad shift;
-* `rawOfPAD`, `rawOfPADAux`, `target` — the generic part, by uniformity of the
-  additive observation map on distinct rows and replay of the original queries;
-* `rs_level_pad`, `rs_aux_pad`, `rs_target` — the RS instance: `basis_{2^k+j} = basis_{2^k} ·
-  basis_j` (`Upstreaming.NovelBasisPad.pad_eval_factor`), the common factor is nonzero on the
-  affine domain (`basis_eval_affine_ne_zero`), and the novel-basis prefix evaluation at
-  `r ≤ κ` distinct points is surjective (`prefix_evaluation_surjective`); domain injectivity
-  is C00 `levelDom_injective` / `auxDom_injective`.
+* `levelRow`, `auxRow` and their surjectivity under PAD (`levelRow_surjective`,
+  `auxRow_surjective`);
+* `rs_level_pad`, `rs_aux_pad` — the RS instance: the aligned high pad block has full row rank at
+  any `r ≤ κ` distinct points of the affine domain (`levelDom_affine`, `pad_of_block`;
+  `Upstreaming.NovelBasisPad.pad_eval_factor`); domain injectivity is C00 `levelDom_injective` /
+  `auxDom_injective`;
+* `rsParams_padHyps` — the privacy premises `PADHyps` for every RS bundle (consumer M05 / H04).
+
+The frozen `C08.Target` and `RS.C08` themselves are not proved in this file.
 -/
 
 open IOPContract Zook.Char2.Bsm2

@@ -28,9 +28,9 @@ Contents.
    **`chain_last`** proves the frozen `G06R2.R00.Last prover verifier (chain cs b verifier)` for
    EVERY prover and verifier (so in particular for the P00/P01 slots once they exist).
 5. **Adjacent-interface agreement lemmas** (§5), for each arrow of the chain (I06 consumes them
-   with `LeafCert`):
-   * view ↔ frozen objects: `W1w_viewOf`, `D1_viewOf_full` (`W1` of the claims = the word `E_B`
-     decodes), `fch_viewOf`, `tau_viewOf`, `sw_viewOf` (≡ `ChalView`), `viewOf_take`,
+   with the leaf certificates):
+   * view ↔ frozen objects: `W1w_viewOf` (`W1` of the claims = the word `E_B` decodes),
+     `fch_viewOf`, `tau_viewOf`, `sw_viewOf`, `viewOf_take`,
      `viewOf_take_snoc` (the I06 prefix shape), `claimAt_of_kind`, `chain_of_ne`;
    * τ→ε: `C1leaf_iff_mle` (premises `R01.mleAgree`, `R01.resTable`);
    * front rounds and λ: `frontSumAfter_congr`, `frontRun_succ`, `frontSumAfter_full` (code-free);
@@ -38,14 +38,11 @@ Contents.
    * fold end→switch/γ: `foldClaim_end_iff` (premise `M01.maskCoeffEq`), `stageEnd_of_gammaPre`
      (premises `C02.decSpecOfU`, `W2` U);
    * switch→next stage: `switchClaim_iff_start` (premise `M01.stageStart`);
-   * `μ_s = 0` stages: `foldClaim_start_end`; level-shape transport: `levelAt_eq_get`,
+   * level-shape transport: `levelAt_eq_get`,
      `levelAt_zero`, `levelAt_last`;
    * non-degeneracy: `chain_zero`.
    Every premise is a frozen G06 target with a named producer; none is a security conclusion.
-6. **Stage-certificate inventory** (§6): `Stage`, `Oracle`, `Access`, `retained`, `oracleRound`,
-   `stageRound`, and the retained-oracle ordering invariant (INV-3): `retained_fold_before`,
-   `retained_switch_before` (premise `G06R2.I02.order`, producer I02), `retained_gamma_before`
-   (premise `levels ≠ []`).
+6. **Stage-certificate inventory** (§6): `Stage`, `Oracle`, `Access`, `oracleRound`.
 7. γ→decision is NOT bridged here: it is HYP-RP (`P01.hypRP`) plus TERM (P01/P03/S05).
 
 No `sorry`, no `axiom`, no `native_decide`. No `Prop` field anywhere: every structure is data.
@@ -552,7 +549,7 @@ theorem DClaim_r0 (b : CodeFam F) (l : LevelShape) (j r : ℕ) (hr : r = 0) (O :
 
 /-- **fold end → stage end** (premise `M01.maskCoeffEq`, producer M01): the claim after the last
 fold of stage `s` (`D_{s,μ_s}`, `DClaim` at `r = 0`) is `StageEnd` with the updated
-`σ2^{(s+1)}` (the form consumed by `LeafCert .switch` and, via U, by `GammaPre`). -/
+`σ2^{(s+1)}` (the form consumed by the switch leaf certificate and, via U, by `GammaPre`). -/
 theorem foldClaim_end_iff (hmc : M01.maskCoeffEq (F := F)) (b : CodeFam F) (V : TView F p q sh)
     (s : ℕ) (st : StageIn F sh.K2) (f2 : Fin sh.K2 → F) :
     foldClaim V b (sh.levelAt s) s (sh.levelAt s).μ st f2 ↔
@@ -563,8 +560,8 @@ theorem foldClaim_end_iff (hmc : M01.maskCoeffEq (F := F)) (b : CodeFam F) (V : 
   simp only [StageEnd, PS_end, add_assoc, boundary_value hmc V s st f2]
   rfl
 
-/-- `levelAt s` is the frozen `levels.get ⟨s, _⟩` used by `LeafCert` (the claims take the level
-shape as an argument, so this equation rewrites them) -/
+/-- `levelAt s` is the frozen `levels.get ⟨s, _⟩` used by the leaf certificates (the claims take the
+level shape as an argument, so this equation rewrites them) -/
 theorem levelAt_eq_get (sh : Shape) (s : ℕ) (h : s < sh.levels.length) :
     sh.levelAt s = sh.levels.get ⟨s, h⟩ := by
   simp [Shape.levelAt, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem h]
@@ -622,7 +619,7 @@ theorem frontRun_succ {ℓ : ℕ} (μt : F) (msgs : Fin ℓ → FrontMsg F) (α 
   simp [frontRun, h]
 
 /-- round 1 → round 2 (premises `R01.mleAgree`, `R01.resTable`, producer R01): `C1leaf` is the
-vanishing of the cube MLE `mleEval (Az∘Bz + Cz)` consumed by `LeafCert .maskSum` -/
+vanishing of the cube MLE `mleEval (Az∘Bz + Cz)` consumed by the mask-sum leaf certificate -/
 theorem C1leaf_iff_mle (hmle : R01.mleAgree (F := F) (p := p) (q := q))
     (hres : R01.resTable (F := F) (p := p) (q := q))
     (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (x : Fin p → F) (w : Fin q → F)

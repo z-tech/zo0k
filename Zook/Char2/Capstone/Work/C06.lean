@@ -33,15 +33,11 @@ the counted/sampled event:
 * `term`  — `Pr_{(Q,S2)}[TermChecks] ≤ max ((A/n)^t) ((A2/n2)^t2)` given `¬ C_γ`: `C05.termIncl`
             names the failing coordinate (prefix-determined) and C04 `termCoord` evaluates it.
 
-Delivered beyond the frozen target (for S03/S04/I06 consumers):
-* `prob_fold_le`, `prob_gamma_le` — the `|F|`-denominator probability forms;
-* `condProb_fold_le`, `condProb_switch_le`, `condProb_gamma_le`, `condProb_term_le` — the
-  conditional forms on I01's contract coin space `T × Chal × E` (prior coins `T`, fresh challenge,
-  independent extractor coins `E`); every prefix datum is a function of `(history t, e)`, so it is
-  fixed before the fresh challenge BY TYPE;
-* `premises_of_codeHyps` — every code / admissibility premise of the four `C06.Target` conjuncts
-  at a `Params` bundle follows from `CodeHyps P.code P.shape ca ca2` (H00's premise; RS producers
-  C02/C03) and `P.adm` (F04 `stepAdm`), with the `auxCode` ↔ `codeAt` identification.
+Delivered (namespace `Zook.Char2.Capstone.C06`): `fold_holds`, `switch_holds`, `gamma_holds`,
+`term_holds` (the four children), the `|F|`-denominator probability forms `prob_fold_le`,
+`prob_gamma_le`, and helpers `foldCode`, `switchAfter_iff_affine`, `card_zero_eq_agree`,
+`switchBound_nonneg`, `termBound_nonneg`, `codeAt_U_iff`. The conjunction `C06.Target` itself is
+not assembled here.
 
 No `sorry`, no `admit`, no `axiom`, no `native_decide`.
 -/

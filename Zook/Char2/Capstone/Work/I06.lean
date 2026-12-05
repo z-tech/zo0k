@@ -24,10 +24,9 @@ switch source level has `rad > n`, so the declared switch row is negative, while
 * `target` (the slot producers, admissible shape): for every `P : Params` (so `Adm p q P.shape`),
   `cs`, `b`, `decCol`, `ca`, `ca2`,
   `I06.Target cs b decCol (R00.chain cs b (P01.verifier b cs)) (declaredLedger ca ca2 q P.shape) ca ca2`;
-  `target_adm` is the same in the frozen binder shape with the premise `Adm p q sh`;
-  `target_v02a`, `target_of_decl`, `target_caseSplit`, `target_model` (H00/S06 instance);
-* `target_of_dom` / `target_adm_of_dom`: every ledger dominating the proved (case-split) column on
-  rounds `1 … k`, and every verifier whose Query bit is the P01 decision core (HYP-RP).
+* `target_of_dom`: every ledger dominating the proved (case-split) column on rounds `1 … k`, and
+  every verifier whose Query bit is the P01 decision core (HYP-RP); `dom_declared`,
+  `caseSplit_nonneg`, `declared_nonneg` for the declared ledger.
 
 Proof structure (the native route; no ArkLib/z-lean protocol layer):
 1. `Agree m V V'` (§1): two transcript views agree on rounds `≤ m`; every derived object of R00's
@@ -43,8 +42,9 @@ Proof structure (the native route; no ArkLib/z-lean protocol layer):
    frozen kinds. The decision round is unfolded without casts (`chain_term`, HYP-RP).
 4. Per-round steps (§4) for rounds `ℓ+3 … k`: λ (R08.1), η (R08.2, `Level0Adm`), fold
    (C06 F^sm: U, CA), switch (C06 SW: `StepAdm`, U), γ (C06 N6′: U, CA(1)), terminal (C06 TERM).
-   Rounds `1 … ℓ+2` are the integrated S02 chain steps (`S02.round1`, `S02.roundSteps`).
-5. Assembly (§5) along I02's partition (S04 `round_cases`), the declared ledger dominating the
+   Rounds `1 … ℓ+2` are the integrated S02 chain steps (`S02.round1`, `S02.roundStep_eps`,
+   `S02.roundStep_alpha`).
+5. Assembly (§5) along I02's partition (`I02.site`), the declared ledger dominating the
    proved column at admissible shapes (S03 `caseSplit_le_profile`).
 
 Premises: exactly the frozen `CodeHyps` and `C07.DC`, plus `Adm` (inside `Params`) and the slot

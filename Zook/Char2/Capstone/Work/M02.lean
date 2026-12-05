@@ -9,7 +9,7 @@ import Zook.Char2.Capstone.Work.F04
 
 Task M02 ("Define full observable history and leakage ledger"), against the FROZEN
 `Zook.Char2/Capstone/TargetsRev2.lean` (namespace `G06R2.M02`: slots `ObsFn`, `PsiFn`, `CanonFn`,
-`qOf`, `s2Of`; laws `qSpec`, `canonSpec`). Definitions only, plus their structural lemmas: nothing
+`qOf`, `s2Of`; law `qSpec`). Definitions only, plus their structural lemmas: nothing
 here is, or assumes, a privacy/soundness conclusion.
 
 Contents.
@@ -24,20 +24,13 @@ Contents.
 5. **The witness-free virtual proof** `psi b cs : PsiFn` (§5): the canonical reading `readY` of `Y`,
    the verifier's own recomputation (`run`, `k'`, `σ2`, `z_q`, SPEC §7.2) and the derived cells
    `G_a[q] = enc(u_a)[q] − γ z_q`, `G2[x] = enc_2(u2)[x] − γ W2[x]`, `µ' = ⟨u_a,k'⟩+⟨u2,σ2⟩−γ·run`.
-6. **`canonSpec_holds`** (frozen `M02.canonSpec`, for EVERY read list and every prover) and the
-   core identities `coreOf_psi : coreOf ρ (psi … x ρ y) = canon ρ y`, `coreOf_psi_obs`.
-7. **Read list, revealed/hidden cells, the full history** (§7): `readsOfKind`, `revealed`, `hidden`,
+6. **Read list, revealed/hidden cells, the full history** (§7): `readsOfKind`, `revealed`, `hidden`,
    `readList : ReadList` (SPEC §7.2), `history ρ pf : List Entry` (every read cell, then the
    challenge, round by round), its length, membership and the projection to Review's `View`.
-8. **Leakage ledger** (§8): per round kind the revealed-cell budget `budgetOfKind`, the table
-   `ledger`, the pad-budget lemmas (`|set Q_s| ≤ t_s ≤ κ_s`, `|set S2| ≤ t2 ≤ κ2`, producer F04),
-   `readBound = simDim + derivedCells`, `|SimCoins| = |F|^simDim`, and `psi_hidden` (every
-   never-revealed cell of `Ψ` is `0`: unread cells are not simulated).
-9. **Sanity** (§9): `muPrime_check` (the derived `µ'` solves the terminal check by algebra) and
-   `obsOf_separates` (a dishonest prover slot makes `obs` witness-dependent: the history carries no
-   privacy conclusion; privacy is M04/M05's theorem about P00's prover).
+8. **Leakage ledger** (§8): the row type `LedgerRow` and the pad-budget lemmas
+   (`card_qSet_le`, `card_s2Set_le`, `card_revealed_le_queries`).
 
-Consumers: P04 (★) uses `coreOf_psi_obs` and `view_eq_projectView`; M03/M07 use `psi`, `canon`,
+Consumers: P04 (★) uses `coreView_cell` and `view_eq_projectView`; M03/M07 use `psi`, `canon`,
 `simOf_eq_projectView`; M04/M05 use `obsOf`, `qOf`, `s2Of`, `canon`. There is ONE stage recurrence,
 R00's: `Ψ` (§5: `muPrime`, `blindCell`) evaluates `R00.stageIn` on `coreView ρ V`, the R00 view of the
 observed core (O03; the baseline copy of the recurrence lives only in `checks/O03SimEq.lean`, with the
@@ -243,7 +236,7 @@ def coreOf (ρ : Chals F p q sh) (pf : Proofs F p q sh) : SimCoins F (ell p q) s
    fun i => cellAt pf (termIdx (ell p q) sh) i.val,
    fun i => cellAt pf (termIdx (ell p q) sh) (sh.NS + i.val))
 
-/-- the honest proof strings of a prover slot (exactly `IOP.honest`, see `honestOf_eq`) -/
+/-- the honest proof strings of a prover slot (exactly `IOP.honest`) -/
 def honestOf (prover : ProverFn F p q sh) (x : Fin p → F) (w : Fin q → F) (c : Coins F p q sh)
     (ρ : Chals F p q sh) : Proofs F p q sh :=
   fun j => prover x w c j.val (ρ.take j.val (le_of_lt j.isLt))

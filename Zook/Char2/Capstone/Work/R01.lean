@@ -20,14 +20,9 @@ Delivered.
   columns of the padded matrices vanish (`padMatrices_col_eq_zero`), witness columns read
   `w_i` (`z_pad_colIndex`, `pow2Unpad_pow2Witness`).
 * `resTable` : `cubeResidual = Az∘Bz + Cz` in characteristic two (F03 `arkResidual` is `AzBz − Cz`).
-* `target`   : the frozen closure `G06R2.R01.Target` (with its `[CharP F 2]`).
-
-Extra corollaries (not part of the frozen target):
-* `residualMLE_unpad` / `sat_iff_residualMLE_any` : the residual polynomial of ANY padded witness
-  equals that of its committed part; no assumption that padded variables are honest/zero.
-* `sat_wpart_iff` : `satIff` read at the committed witness `wpart l0 q V` of the frozen LAY-DP index
-  map (`msgCell`), for every `V`.
 * `C1leaf_iff_mle_charTwo` : R00's `C1leaf_iff_mle` with both R01 premises discharged.
+
+The conjunction `G06R2.R01.Target` itself is not assembled here.
 
 No `sorry`, no `axiom`, no `native_decide`.
 -/

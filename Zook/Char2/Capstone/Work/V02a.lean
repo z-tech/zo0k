@@ -17,17 +17,15 @@ column (the looser, contract-facing "profile ledger, used in §13": fold `(n_s +
 switch `(1 − δ_s)^{t_s} + 1/|F|`, blinders `(n_{S−1} + n2 + 1)/|F|` — in terms of CA counts
 `(ca_{S−1}(1) + ca2 + 1)/|F|`, terminal `max((1 − δ)^t, (1 − δ2)^{t2})`).  `declaredLedger` is
 exactly that column.  The PROVED case-split column (`max(e_s, 2)/|F|`, `(A/n)^t (1 − 1/|F|) + 1/|F|`,
-…) is declared as `kappaCaseSplit` only as REFERENCE data, because V02.dom / V02.just compare the
-two; it is NOT the declared ledger.
+…) is the frozen `kappaCaseSplit`; it is NOT the declared ledger.
 
 **Parameters.**  The CA counts are a PARAMETER `ca : CACounts` (`ca l w` = correlated-agreement
 count of level `l`'s code at width `w`) and `ca2 : ℕ` (for `W2`, width 1).  G-4 (factor-1 versus
-column-union) is just the choice of `ca`: `caFactor1` / `caColumnUnion` below.  The counts are
+column-union) is just the choice of `ca` (frozen `caOf`).  The counts are
 discharged later by C03/C06 (`CodeHyps ... ca ca2`), never here.
 
-Definitions are statement-for-statement the frozen `G06R2.kappaProfile / kappaCaseSplit /
-declaredLedger / caOf`; `the design notes` proves each agrees with the frozen
-one by `rfl`.
+Definitions (`CACounts`, `Ledger`, `kappaProfile`, `declaredLedger`) are statement-for-statement
+the frozen `G06R2` ones.
 -/
 
 namespace Zook.Char2

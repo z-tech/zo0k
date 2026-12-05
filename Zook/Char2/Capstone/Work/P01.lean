@@ -32,13 +32,10 @@ Contents.
 4. **Locality** (§3): `decisionCore_congr` — the decision core reads only the cells of
    `M02.readList ρ` (stage-by-stage agreement `stageIn_agree`, fold locality `R00.foldsN_congr_cols`, and
    the switch/terminal query tuples lie in `M02.qSet`).
-5. **The frozen target** (§4): `reads_holds`, `hypRP_holds`, **`target`**
-   `: G06R2.P01.Target (verifier b cs) M02.readList (decisionCore b cs)` for every field, shape,
-   code family, constraint system (no hypothesis). Corollaries: `perRound_holds`
-   (`G06R2.V01.perRound M02.readList`), `queryComplexity_verifier`, **`queriesFor_verifier`**
-   (`G06R2.V01.Target` for every prover, `κ`), `chain_last_eq_decisionCore` (R00's last claim IS
-   the decision core), `decisionCore_iff_termChecks` (the decision core is `TermChecks` on R00's
-   γ-claim arguments).
+5. **The frozen target's components** (§4): `reads_holds`, `hypRP_holds`,
+   `decision_eq_decisionCore`, `readSet_verifier`, `run_verifier_snd`; corollaries
+   `card_readList_le`, `perRound_holds` (`G06R2.V01.perRound M02.readList`),
+   `queryComplexity_verifier`, **`queriesFor_verifier`** (`G06R2.V01.Target` for every prover, `κ`).
 6. **Non-vacuity** (§5): `decisionCore_nonconst` / `verifier_nonconst` — for EVERY statement,
    challenge sequence, code family and constraint system some proof sequence is accepted and
    some is rejected (`decisionCore_muOnly`: on "zero except `µ'`" the decision is the single

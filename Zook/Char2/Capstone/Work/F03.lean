@@ -19,12 +19,10 @@ Layout (inherited from F02 / ArkLib 51a35e41, recorded here once):
 * **Power of two.** `pow2Size p q := (Spartan.PublicParams.forSize (squareSize p q)).toSizeR1CS`:
   `m = 2 ^ clog₂ (p+q)`, `n_x = n_w = 2 ^ clog₂ (max p q)`, `n = 2 ^ (clog₂ (max p q) + 1)`.
   Zero/one dimensions (`p = 0`, `q = 0`, `p + q ≤ 1`) need no admissibility hypothesis: every
-  padded dimension is a power of two, hence `≥ 1` (`pow2Size_pos`; `pow2Size 0 0` example).
+  padded dimension is a power of two, hence `≥ 1` (`pow2Size 0 0` example).
 * **Hypercube.** `cubeIndex := finFunctionFinEquiv : (Fin ℓ → Fin 2) ≃ Fin (2 ^ ℓ)`, which is
-  **LSB-first**: coordinate `i` is bit `i`, of weight `2 ^ i` (`cubeIndex_val`,
-  `cubeIndex_symm_val`). This is the convention of ArkLib's `MLE'`, `Matrix.toMLE` and Spartan.
-  `cubeIndexMSB` is the MSB-first variant (coordinate `0` most significant), which is z-lean's
-  `SumcheckProtocol.reverseFin` convention; `cubeIndexMSB b = cubeIndex (b ∘ Fin.rev)`.
+  **LSB-first**: coordinate `i` is bit `i`, of weight `2 ^ i` (`cubeIndex_symm_val`). This is the
+  convention of ArkLib's `MLE'`, `Matrix.toMLE` and Spartan.
 * **Constant coordinate.** Neither relation has an implicit constant. An affine system over
   `p` public inputs is encoded with `p + 1` public inputs whose coordinate `0` is pinned PUBLICLY
   to `1` (`withOne v = Fin.cons 1 v`). It lands at padded column `0`, hypercube point `0`.

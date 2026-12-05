@@ -21,15 +21,11 @@ Supporting API (beyond the frozen target; for V01/V02/P01/M07/I04 consumers):
   `if pos ∈ readSet pf Q j then some (pf j pos) else none` (answers are the TRUE cells);
 * `readSet_subset_of_readsWithin` / `card_readSet_le` — a non-adaptive read list bounds the read
   set and its card on every path, whatever the decision bit (early rejection included);
-* `numReads pf Q` (number of read steps on the path) and `sum_card_readSet_le_numReads`,
-  `card_readSet_le_numReads` — distinct reads never exceed read steps;
-* `readsWithin_mono` (= `V00.mono`), `readsWithin_union_left/right`, `readsWithin_inter`;
-* composition `Query.bind'` (`bind`), with `run_bind_fst`, `readSet_bind` (union of the two
-  phases' read sets) and `readsWithin_bind`;
-* flattened vector reads `readVec j ps cont` (read the positions `ps` of string `j` in order, then
-  continue on the answer list), with `run_readVec_fst`, `readSet_readVec_self` (`ps.toFinset ∪ …`),
-  `readSet_readVec_of_ne`, `readsWithin_readVec`, and `toFinset_ofFn_cellIdx` (reading row `x`
-  of an I03 word reads exactly the `m` cells of row `x`);
+* `numReads pf Q` (number of read steps on the path) and `sum_card_readSet_le_numReads` —
+  distinct reads never exceed read steps;
+* `readsWithin_mono` (= `V00.mono`), `readsWithin_union_right`;
+* composition `bind` and flattened vector reads `readVec j ps cont` (read the positions `ps` of
+  string `j` in order, then continue on the answer list);
 * contract bridge `queryComplexity_of_readsWithin` — read lists with card `≤ q` give
   `IOP.QueryComplexity q`.
 

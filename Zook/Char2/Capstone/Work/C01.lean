@@ -19,7 +19,7 @@ After the coordinator's fix D-C01 the frozen def takes an explicit `[CharP F 2]`
 (`RS.C01 : {F} → [Field F] → [CharP F 2] → (ℕ → F) → ℕ → Prop`). Control: without it the INJ
 conjunct is FALSE in odd characteristic (`counterexample_char3` on `C01OldReading`: `F = ZMod 3`,
 `β ≡ 1`, `e = 4`, a legal `RSLevel 4` level with `n = 8`, `K = 6`); the range conjunct holds over
-every field. `c01` needs no `Fintype`/`DecidableEq`.
+every field.
 
 Contents
 * `msgPoly β d K c = ∑ᵢ C(cᵢ)·X_i^{(d)}`: the message polynomial in the novel basis.
@@ -28,8 +28,12 @@ Contents
   ArkLib's `ReedSolomon.code` on the RS domain (`NovelBasisRank.prefix_span_degreeLT`,
   `exists_prefix_coefficients`).
 * `enc_rsFam_injective` (char 2): rank / INJ at any `K ≤ n` with `n = 2^d` points.
-* `level_inj`, `aux_inj`, `range_levelCode`, `range_auxCode`: per RS level and for `W2`.
-* `c01`: the frozen target; `target_rsParams`: for every `RSParams` (O1 from F04).
+* `normalizers_below`; `levelEvaluation`, `auxEvaluation`: the encoder as an evaluation code at
+  every RS level and for `W2` (the form C02/C03 consume).
+* Control data: `lvl8`, `lvl8_rsLevel`, `wpoly_one_ne_zero`, `normalizers_one`, `C01OldReading`,
+  `counterexample_char3`.
+
+The frozen `RS.C01` itself is not proved in this file.
 -/
 
 open Zook.Char2.Bsm2

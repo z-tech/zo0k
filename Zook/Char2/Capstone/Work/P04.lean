@@ -24,23 +24,22 @@ string, which `Ψ` rebuilds from the core vector `Y = obs` by the verifier's own
 The route:
 1. (§2–§3) There is one stage recurrence, R00's: `Ψ` evaluates it on `M02.coreView ρ (readY ρ (coreOf ρ pf))`,
    the claims and the decision on `viewOf pf ρ`. For EVERY proof sequence `pf` the two views agree on
-   the observed cells (`obsAgree`, from the O01 reader identities and the cell lemmas) and on the
-   queried oracle rows (`rowsAgree`, `row_eq`), so R00's congruence law (`R00.stageIn_congr`,
+   the observed cells and on the queried oracle rows (`coreAgreement`, from `core_read` and
+   `row_eq`), so R00's congruence law (`R00.stageIn_congr`,
    `R00.stageEnd_congr`, `R00.FEnd_stageIn_congr`) gives kernels, `σ2`, running claims and the folded
    read rows.
 2. (§4) `blind_read`: if the terminal checks hold on `pf` (`P01.termOK`, the decision core's own
    predicate: `TermChecks` at `(Q_{S−1}, S2)` on R00's γ-claim objects), each read cell of
    `G_a ‖ G2 ‖ µ'` is the cell `Ψ(coreOf pf)` derives. Every read `G_a` row is a slot of `Q_{S−1}`
    (`termQ_surj`), every read `G2` cell a slot of `S2`.
-3. (§5) `psi_read`: with the core cells (`coreOf_psi` content, kind by kind over
+3. (§5) `psi_read`: with the core cells (`psiKind_read`, kind by kind over
    I02), `Ψ(coreOf pf)` agrees with `pf` on the whole read list `M02.readList ρ`.
 4. (§6) the honest transcript passes the terminal checks by P03's `termOK_H` (premises `Adm` and
-   `Sat` only), and `obs = coreOf ρ honest` (`M02.obsOf_eq`). The answer tables agree by local
-   L-READ (`M02.run_congr`, the verifier reads within the read list: `P01.reads_holds`); the
+   `Sat` only; `termOK_honest`), and `obs = coreOf ρ honest` (`M02.obsOf_eq`). The answer tables
+   agree by local L-READ (the verifier reads within the read list: `P01.reads_holds`); the
    decision conjunct is `P01.decision_eq_decisionCore` (HYP-RP).
-Corollaries (the shared object of completeness and ZK): `view_eq_simOf` (the honest view IS the
-frozen simulator form `M03.simOf V Ψ canon` at `(ρ, obs)`), `view_eq_projectView_psi`,
-`decision_eq_psi`, `derived_honest` (the three derived-cell families explicitly).
+Corollary (the shared object of completeness and ZK): `view_eq_simOf` (the honest view IS the
+frozen simulator form `M03.simOf V Ψ canon` at `(ρ, obs)`).
 
 **Control (§7, namespace `Control`)**: the rev-4 body (no `Adm`) is refuted in Lean at P03's
 no-level control instance (`Control.p04_preRepair_false`; `µ'` honest `0` vs `Ψ` `−1`), confirming
@@ -123,8 +122,8 @@ end Reads
 
 There is one stage recurrence (R00's). `Ψ` evaluates it on `M02.coreView ρ V`, `V = readY ρ (coreOf ρ pf)`;
 the claims and the decision evaluate it on `R00.viewOf pf ρ`. The two views agree on the observed
-cells (`obsAgree`: challenges, front/`(T,U)`/fold cells) and on the queried oracle rows
-(`rowsAgree`: `y ∈ set Q_s`, `row_eq`), so R00's congruence law `R00.stageIn_congr` applies; no
+cells (challenges, front/`(T,U)`/fold cells) and on the queried oracle rows
+(`y ∈ set Q_s`, `row_eq`), so R00's congruence law `R00.stageIn_congr` applies; no
 whole-oracle equality is used or implied. -/
 
 section Stage
@@ -286,7 +285,7 @@ theorem psiKind_read (hne : sh.levels ≠ []) (b : CodeFam F)
 
 /-- **(★) for accepted transcripts**: if the terminal checks hold on `pf` (the decision core's
 predicate), then `Ψ` applied to the core projection of `pf` reproduces EVERY read cell of `pf`:
-the core cells (`coreOf_psi`) and the derived cells `G_a, G2, µ'` (`blind_read`). -/
+the core cells (`psiKind_read`) and the derived cells `G_a, G2, µ'` (`blind_read`). -/
 theorem psi_read (hne : sh.levels ≠ []) (b : CodeFam F)
     (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (x : Fin p → F)
     (hT : P01.termOK b cs x (R00.viewOf pf ρ) (P01.termQ ρ) (M02.s2Of ρ))
@@ -319,7 +318,7 @@ theorem termOK_honest (hadm : Adm p q sh) (x : Fin p → F) (w : Fin q → F) (c
   P03.termOK_H b cs (P01.verifier b cs) x w c ρ hadm hsat _ _
 
 /-- **(★)** every read cell of the honest transcript equals the cell of `Ψ(obs)`: the core cells
-(`coreOf_psi_obs`) and the derived cells `G_a`, `G2`, `µ'` -/
+(`core_read`) and the derived cells `G_a`, `G2`, `µ'` -/
 theorem honest_agreeOn_psi (hadm : Adm p q sh) (x : Fin p → F) (w : Fin q → F)
     (c : Coins F p q sh) (ρ : Chals F p q sh) (hsat : cs.Sat x w) :
     AgreeOn (M02.readList ρ) ((mkIOP (P00.prover b cs) (P01.verifier b cs)).honest x w c ρ)

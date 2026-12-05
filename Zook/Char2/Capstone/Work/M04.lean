@@ -17,32 +17,16 @@ honest transcript of the P00 prover; the coordinator's instantiation, `the desig
 
 Contents.
 
-1. **`ltri_holds`** (child M04.0, generic): the L-TRI step, from `M00.prob_masked_surjective`
-   (fibre-uniform translate of a surjective additive map), `C04.prob_prod_eq_sum_div` (averaging
-   over the earlier coins). Holds for EMPTY coin spaces too (no `Nonempty` premise).
-2. **The honest transcript cells** (`cellAt_honest`): every cell of a genuine round of the honest
-   transcript is P00's `proverKind` cell of that round's kind, at the challenge view of the prefix
-   `ρ_{<r}` (the same view for every coin vector).
-3. **`front_holds`** (M04.1, A2): `T_sc − frontObsVec(m) = ε·Δ_P(w,ρ)` is coin-free.
-   **`gadget_holds`** (M04.2): `(T,U) − (ρ1,ρ2) = λ(a,b)` is coin-free.
-   **`fold_holds`** (M04.3): the fold messages of stage `s` minus `SM3(M_s)` depend only on the
-   front masks and the pads `p_{≤ s}` (`colsAt_congr`: the stage columns are a function of those),
-   hence only on blocks before `M_s`. No mask `M_{s'}` and no later coin enters.
-4. **`target`** : `G06R2.M04.Target (M02.obsOf (P00.prover b cs))` for every characteristic-two
-   finite field, code family, constraint system and shape.
-5. **The joint law of the whole prefix** (acceptance; NOT marginals, NOT per stage):
-   `prefix_law_of` — for EVERY obs slot satisfying `front ∧ gadget ∧ ∀ s, fold` (the
-   block-triangular structure with bijective, challenge-free diagonal blocks `frontObsVec` and
-   `stageObserve`), the joint law of `(T_sc, (T,U), (c0,c2)_{s,j} for all s, j)` under uniform
-   coins is EXACTLY uniform, for every `x`, every `w` (satisfying or not), every `ρ` (zeros and
-   repeats included). Proof: the coin map `c ↦ (prefix, unobserved coins)` is injective
-   (strong induction over the stage index: once `M_{<s}` agree, `fold` pins `SM3(M_s)`) between
-   types of equal cardinality, hence a bijection — every fibre of the prefix map has the same size.
-   `prefix_law_honest` instantiates it at the honest prover; `prefix_law_canon` is the simulator's
-   (canonical uniform `Y`) prefix law; **`prefix_joint_law`** equates the joint law of
-   (challenges, honest-transcript prefix cells) under `Coins × Chals` with that of
-   (challenges, simulated-transcript prefix cells `coreOf ρ (Ψ_ρ(canon ρ y))`) under
-   `Chals × SimCoins` (the M03 simulator's coin space), for every event.
+1. **`front_holds`** (M04.1, A2): `T_sc − frontObsVec(m) = ε·Δ_P(w,ρ)` is coin-free
+   (`frontObsVec_cell`, `frontObsVec_injective`, `tsc_sub_eq`).
+2. **`gadget_holds`** (M04.2): `(T,U) − (ρ1,ρ2) = λ(a,b)` is coin-free.
+3. **`fold_holds`** (M04.3): the fold messages of stage `s` minus `SM3(M_s)` depend only on the
+   front masks and the pads `p_{≤ s}` (`colsAt_congr`: the stage columns are a function of those;
+   `fold_sub_eq`), hence only on blocks before `M_s`. No mask `M_{s'}` and no later coin enters.
+4. **Control** `not_front_zeroObs`: the front conjunct fails for the zero observation slot.
+
+M05 consumes the three conjuncts for the joint law of the prefix. The child `ltri` and the
+conjunction `M04.Target` are not assembled here.
 
 No `sorry`, no `axiom`, no `native_decide`. No frozen file is edited.
 -/

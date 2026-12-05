@@ -43,24 +43,20 @@ Noncomputability (precise): `bwDecCol` is a `noncomputable def` because
       `novelCoeffs` (`coeff`, `leadingCoeff`, `-`, `*`) is itself noncomputable in Lean.
   The decoder's VALUE does not depend on the choice in (1): `bwDecCol_eq_some_iff` /
   `bwDecCol_eq_none_iff` characterize it extensionally (some `v` iff `v` is within `e`; none iff no
-  message is). Section 6 proves that swapping `linsolve` for ANY solver satisfying linsolve's
-  two-sided specification gives the same decoder correctness (`decoderWith_eq_some`, a small
-  adapter), but a Lean-computable (`#eval`) decoder would additionally need computable polynomial
-  arithmetic (e.g. CompPoly) and bridging lemmas: NOT done, NOT claimed (D-4 stays OUT).
+  message is). A Lean-computable (`#eval`) decoder would need computable polynomial arithmetic
+  (e.g. CompPoly) and bridging lemmas: NOT done, NOT claimed (D-4 stays OUT).
 
 Delivered (namespace `Zook.Char2.Capstone.C07`):
-* §1 `triCoeffs`, `triCoeffs_sum` (left inverse), `sum_triCoeffs` (right inverse), any field.
-* §2 `novelCoeffs`, `novelCoeffs_msgPoly`, `msgPoly_novelCoeffs`.
-* §3 generic DC facts (any code, any decoder): `dc_unique`, `decAll_of_close`,
-  `decAll_of_decSpec_some`, `close_one_iff`, `eq_decSpec_of_dc`.
-* §4 `colDom`, `bwDecCol`, `bwDecCol_dc` (DC), `bwDecCol_sound`, `bwDecCol_eq_some_iff`,
+* §1 `triCoeffs`, `triCoeffs_succ`, `triCoeffs_eq`, any field.
+* §2 `novelCoeffs`, `basis_triangular`, `novelCoeffs_msgPoly`, `msgPoly_novelCoeffs`.
+* §3 generic DC facts (any code, any decoder): `colDist_eq_hammingDist`, `dc_unique`,
+  `colDist_le_of_close`, `decAll_of_close`, `close_of_decSpec_some`, `decAll_of_decSpec_some`,
+  `close_one_iff`, `eq_decSpec_of_dc`.
+* §4 `colDom`, `bwDecCol`, `bwDecCol_eq_some_iff_decoder`, `enc_eq_eval_comp`,
+  `colDom_injective`, `bwDecCol_dc` (DC), `bwDecCol_sound`, `bwDecCol_eq_some_iff`,
   `bwDecCol_eq_none_iff`, `bwDecCol_eq_decSpec` (column agreement with the analysis decoder).
-* §5 RS slot `decColRS P`, frozen `rs_c07 : RS.C07 P (decColRS P)`, `c07_target :
-  C07.Target P.toParams (decColRS P)`, plus soundness/none/decSpec-agreement at level 0.
-  `decColRS_def` pins the slot definition by `rfl`.
-* §6 solver-swap adapter `SolverSpec`, `decoderWith`, `decoderWith_linsolve` (rfl),
-  `linsolve_spec`, `decoderWith_eq_some`, `hammingDist_le_of_decoderWith_eq_some`, and at column
-  level `bwDecColWith`, `bwDecColWith_linsolve` (rfl), `bwDecColWith_dc`, `bwDecColWith_sound`.
+* §5 RS slot `decColRS P` (`decColRS_def` pins it by `rfl`), `level0_rsLevel`, `level0_O1`, frozen
+  `rs_c07 : RS.C07 P (decColRS P)` and `c07_target : C07.Target P.toParams (decColRS P)`.
 -/
 
 open Zook.Char2.Bsm2

@@ -26,35 +26,22 @@ def I07.Target : Prop :=
 
 Delivered (namespace `Zook.Char2.Capstone.I07`):
 
-* §1 generic (ANY IOP / relation / first-message decoder / claim chain / ledger):
-  - `fiber_bound`: at a FIXED prefix `(Π_{≤n+1}, ρ_{≤n})` whose native state is `false`, and for
-    ANY adaptive continuation `rest : Rand (n+1) → …` (the malicious `P₂`), the KnowledgeSound
-    integrand has probability `≤ κ (n+1) x` over the fresh challenge and the (`Unit`) extractor coins;
-  - `knowledgeSoundWith_of_claimChain_of_terminal`: the named target for EVERY terminal-law
-    witness `hterm` (from ledger nonnegativity, round 1 and the step bounds; the last-claim premise
-    is not needed once `hterm` is given), through I01's `rbr_round_condProb_le_of_fiber`
-    (fixed-prefix fiber ⇒ the exact conditional inequality on `T × Rand (n+1) × Unit`, zero
-    conditioning mass included);
-  - `knowledgeSoundWith_of_claimChain`: the same at `hterm := I05.terminalLaw_of_chain … hlast`;
-  - **`target : G06R2.I07.Target`** (the frozen statement, no extra premise);
-  - `knowledgeSound_of_claimChain`: the contract predicate `IOP.KnowledgeSound` (Review, unchanged);
-  - `knowledgeFor_of_knowledgeWithFor` (G04_final `TargetForm`): named target ⇒
-    `Generic.Targets.knowledgeFor` on a capstone candidate.
-* §2 the instance at the integrated slots (I06 `target` fed to `target`'s proof):
+* §1 generic (ANY IOP / relation / first-message decoder / claim chain / ledger), now in z-lean
+  `IOPKnowledge.ClaimChain` and re-exported: `knowledgeSoundWith_of_claimChain_of_terminal` (the
+  named target for EVERY terminal-law witness `hterm`, from ledger nonnegativity, round 1 and the
+  step bounds, through the fixed-prefix fiber bound and the exact conditional inequality) and
+  `knowledgeSoundWith_of_claimChain` (the same at `hterm := terminalLaw_of_chain … hlast`).
+* §2 the instance at the integrated slots:
   - `instance_mk`: for EVERY `P : Params` (so `Adm p q P.shape`), sparse index, decoder slot,
     prover slot, CA counts, under exactly `CodeHyps` and `C07.DC`:
     `knowledgeWithFor (mkModel P idx prover (P01.verifier …) (V02a.declaredLedger ca ca2 q P.shape))
        Unit (EB P.code decCol prover (P01.verifier …)) (nativeState … (chainBad (R00.chain …)) … hterm)`
-    with `hterm := I05.terminalLaw_chain …`;
-  - **`«instance»`**: the same at the P05 named model `zookModelCA P idx ca ca2`
-    (P00 prover, P01 verifier, V02a ledger), in the ∃-`hterm` form of the frozen target, which is
-    literally the body of `G06R2.S06.Target` at the P05 named slots (`s06_named`);
-  - `knowledgeFor_model`: the contract's `KnowledgeSound` for the named model, whose error function
-    `κ` IS the model's `bounds.knowledgeError = V02a.declaredLedger ca ca2 q P.shape`.
+    with `hterm := I05.terminalLaw_chain …`. S06 assembles its target from this.
+
+The frozen `I07.Target` itself is not proved in this file.
 
 Ledger facts: the generic theorem takes nonnegativity on rounds `1 … k` as a premise (frozen); at
-the instance it is DISCHARGED by I06 `declared_nonneg` (I06 `caseSplit_nonneg` + S03
-`caseSplit_le_profile` at admissible shapes). No budget fact is used (budgets belong to
+the instance it is DISCHARGED by I06 `declared_nonneg`. No budget fact is used (budgets belong to
 `BoundsValid`, V03).
 
 No `sorry`, no `axiom`, no `native_decide`. Neither protocol layer (z-lean `InteractiveProtocol`,

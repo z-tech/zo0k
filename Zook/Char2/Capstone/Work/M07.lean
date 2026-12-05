@@ -17,17 +17,7 @@ system, code family and shape:
   real honest execution (coins `Coins × Chals`) EQUALS the probability under the witness-free
   simulator `M03.simOf` (coins `Chals × SimCoins`). It is an exact equality, error `0`, about the
   whole joint law. No marginal is used.
-* `history_law`: the stronger statement on M02's FULL observable history (every read cell of every
-  round, in round order, plus every challenge). Repeated reads are one cell. The real history law
-  equals the simulated history law for every test.
-* `real_projection` / `sim_projection`: the exact projection identities. The real `View` is
-  `projectView` of the real history, and the simulator's output is `projectView` of the simulated
-  history. `view_law_of_history` pulls every View test back along this projection.
-* `run_law`: the complete `Query.run` output (decision bit AND answer table) has the same joint law
-  under real and simulated executions. The history keeps enough information to reproduce decisions.
-* `target_params` (H00/M08 instantiation `(idx.denote, P.code, P.shape)`), `law_params` (`Adm`
-  discharged by `P.adm`), `law_rs` / `target_rs` (RS bundles: `Adm` from `P.adm`, `PADHyps` from
-  `C08.rsParams_padHyps`, so no premise remains except `Sat`).
+* `target_params`: the H00/M08 instantiation `(idx.denote, P.code, P.shape)`.
 
 Proof. P04 `view_eq_simOf` (premises `Adm`, `Sat`) rewrites the real `View` at `(c, ρ)` as
 `M03.simOf V Ψ canon x (ρ, obs x w c ρ)`. That is a function of `ρ` and of the canonical core vector
@@ -38,7 +28,7 @@ re-exported as `Generic.prob_joint_of_fiber`) turns the per-`ρ` equality into e
 over `Coins × Chals` versus `Chals × SimCoins`. M06's stagewise composition is NOT needed here: M05
 already gives the joint law of the whole core vector, not stage by stage.
 
-Reuse: Mathlib (`Finset.sum_congr`, `List.map_congr_left`, `Finset.mem_sort`) + integrated P04,
+Reuse: Mathlib (`Finset.sum_congr`, `Finset.mem_sort`) + integrated P04,
 M05, M02, M03 (frozen `simOf`), P01 (`reads_holds`), C08 (`rsParams_padHyps`), M00/C04 (prob
 lemmas). The fibre-to-joint transfer is the z-lean library theorem `IOPKnowledge.JointLaw.prob_joint_of_fiber`.
 -/

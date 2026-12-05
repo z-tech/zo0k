@@ -32,13 +32,16 @@ Route (factor 1, ArkLib `51a35e41`; no new assumption):
 
 The four T2 bridges of `the design notes`:
 * (i)  event ↔ supremum: `isMCA_of_far_of_close`, `prEvent_lineClose_le` (`le_iSup`);
-* (ii) code identification: C01 `range_levelCode` / `range_auxCode`, consumed by
+* (ii) code identification: C01 `levelEvaluation` / `auxEvaluation`, consumed by
   `encI_mem_interleaved` / `exists_encI_of_mem_interleaved` (row-wise interleaving =
   ArkLib `moduleInterleavedCode`, membership column-by-column);
-* (iii) `ℝ≥0∞ → ℚ` via I00 (`seedProb_lineClose_le`), contract `prob` (`prob_lineClose_le`);
-* (iv) relUDR: `relRad_le_relUDR` (ArkLib `ReedSolomon.dist_eq_of_le`, `2·rad + K ≤ n`), the
-  radius cast `relRad = rad/n` and its agreement with the shape's rational `δ` (`relRad_coe`,
-  `card_ge_iff`).
+* (iii) `ℝ≥0∞ → ℚ` via I00 (`seedProb_lineClose_le`);
+* (iv) relUDR: `relRad_le_relUDR` (ArkLib `ReedSolomon.dist_eq_of_le`, `2·rad + K ≤ n`) and the
+  radius cast `relRad = rad/n` (`relRad_pos`, `near_iff`).
+
+Results: `ca_of_rs` (generic CA instance, factor 1), `ca_mono`, `le_caCount`, `ca_of_evaluation`,
+`rs_c03` (the frozen `RS.C03`, both G-4 modes), `target_rsParams` and `caHyps_rsParams` (every
+`RSParams` bundle, O1 discharged by F04).
 
 `SampleableType F` is only used inside proofs (`SampleableType.ofFintype F`, i.e. `ofEquiv` of
 `Fintype.equivFin`); no exported statement except `prEvent_lineClose_le` mentions it, and that one

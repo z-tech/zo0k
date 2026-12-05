@@ -38,9 +38,8 @@ Contents.
    `prover b cs : ProverFn F p q sh` — CAUSAL BY TYPE (round `i+1` sees only `ρ_{≤i}`), total
    (out-of-range rounds are `barrier` strings of length 0; `levels = []` uses zero pads), lengths
    by type (`len p q sh (i+1)`).
-8. **Structural lemmas and the frozen target** (§8): `prover_of_kind`, `chv_take` (prefix
-   stability), `w1_holds`,
-   `w2_holds`, **`target`** : `G06R2.P00.Target cs b (prover b cs)`.
+8. **Structural lemmas** (§8): `prover_of_kind` (per-kind unfolding) and `chv_take` (prefix
+   stability of the challenge view). The frozen `P00.Target` itself is not proved here.
 
 No honest-prover completeness claim is made here (P02/P03). No `sorry`, no `axiom`, no
 `native_decide`. No `Prop` field anywhere.

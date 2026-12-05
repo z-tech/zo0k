@@ -4,22 +4,20 @@ import Zook.Char2.Capstone.TargetsRev2
 /-!
 # I02: transcript rounds and challenge indices (Interfaces REVISION 2)
 
-Proves the FROZEN target `G06R2.I02.Target` (`Zook.Char2/Capstone/TargetsRev2.lean`) for EVERY
-`p q : ℕ`, every `sh : Shape` and every challenge alphabet `F : Type`:
+Index facts for the FROZEN round schedule (`Zook.Char2/Capstone/TargetsRev2.lean`), for EVERY
+`ℓ`, every `sh : Shape` and every challenge alphabet:
 
-* `frontKinds`  rounds `1 … ℓ+4` are `commitW1, maskSum, front 1 … front ℓ, commitW2, gadget`;
-* `foldKinds`   round `foldIdx ℓ sh s j` is `fold s j` (`s < S`, `1 ≤ j ≤ μ_s`);
-* `switchKinds` round `switchIdx ℓ sh s` is the `s → s+1` switch (`s + 1 < S`);
-* `endKinds`    rounds `k-1`, `k` are the blinders and terminal rounds;
-* `partition`   every actual round `1 ≤ r ≤ k` is front, a fold, a switch, blinders or terminal;
-* `order`       INV-3 as index inequalities;
-* `chalLaws`    the actual challenge type of every round with a field view IS `F` (`Equiv.refl`),
-                and of every switch round IS `QueryTuple t n × F^t`.
+* the layout of the back half (`pre`, `stageBase`, `emitted`, `back_fold`, `back_switch`,
+  `back_cover`) and the schedule itself (`schedule_eq`, `length_schedule_eq`, `schedule_front`,
+  `schedule_back`);
+* the kind of each round: `roundKind_two`, `roundKind_front`, `roundKind_commitW2`,
+  `roundKind_gadget`, `roundKind_fold`, `roundKind_switch`, `roundKind_blind`, `roundKind_term`
+  (with `blindIdx_eq`, `termIdx_eq`);
+* coverage and order: `positions`, `site`, `eq_blind_of_kind`, `order_all` (INV-3 as index
+  inequalities).
 
-The `ℓ`-generic index lemmas (`roundKind_*`, …) hold for arbitrary `ℓ`; the target
-instantiates them at `ℓ = ell p q`.  Out-of-range behaviour is total by construction of the frozen
-`roundKind` (round `0` and rounds `> k` are `.barrier`); `roundKind_zero` and
-`roundKind_gt_length` record this.
+Out-of-range behaviour is total by construction of the frozen `roundKind` (round `0` and rounds
+`> k` are `.barrier`). The frozen `I02.Target` itself is not assembled here.
 
 Only the frozen interface definitions are used; Mathlib/core list lemmas only (no z-lean, no
 ArkLib protocol layer).

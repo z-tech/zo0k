@@ -11,8 +11,7 @@ Frozen targets (read-only, `Zook.Char2/Capstone/TargetsRev2.lean`):
   `W_j(β_j) ≠ 0` for `j < e`, for EVERY RS parameter bundle `RSParams F p q`, derived from its
   field `BetaIndependent` clause in characteristic two.
 
-Delivered here:
-* `Zook.Char2.Capstone.F04.target : G06R2.F04.Target`;
+Delivered here (the frozen `F04.Target` itself is not assembled):
 * `Zook.Char2.Capstone.F04.rs_normalizers : ∀ P : RSParams F p q, G06R2.RS.F04normalizers P`
   (via `normalizers_of_betaIndependent`, a protocol-neutral statement about `Wpoly`);
 * named side-condition lemmas consumed downstream (nonempty level list and domains, positive

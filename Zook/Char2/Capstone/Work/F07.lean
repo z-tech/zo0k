@@ -11,11 +11,9 @@ The main target (`Zook.Char2.Capstone.Generic`, F06) is parameterized over a fie
    field-size hypothesis (`2 < Fintype.card F`, i.e. `F ≠ GF(2)` in characteristic two) and proving
    it is necessary (`zmod_two_rejects_nonboolean`), and routes the square-layout examples through
    the F02 relation-encoding contract (`squareEncoding`, `RelEncoding.of_rel`, `.dec_rel`);
-2. provides a generic IOP/Model transport along a statement map and witness encode/decode
-   (`pullbackIOP`, `pullbackModel`) whose two relation premises are exactly
-   `RelEncoding.of_rel` and `RelEncoding.dec_rel`, bundled as `capstone_pullbackModel_of_encoding`
-   (valid for `squareEncoding`, `paddedEncoding`, `pow2Encoding` and `affineEncoding`; no
-   per-layout copy exists); `affineModelOfCandidate` instantiates it with `affineEncoding` (F03).
+2. reads a generic candidate for the homogenized system as a model for the affine relation at
+   pinned public inputs (`affineModelOfCandidate`, `capstone_affineModelOfCandidate`, through
+   `affineEncoding`, F03).
 
 No security theorem is claimed: every transfer theorem takes the source model's property as
 a premise. The probability modules I00/I01/M00/M06 need no lift.
@@ -57,12 +55,12 @@ theorem accepts_nonboolean_witness_iff :
   ⟨fun ⟨g, h0, h1, _⟩ => ⟨g, h0, h1⟩,
     fun ⟨g, h0, h1⟩ => ⟨g, h0, h1, free_coordinate_arbitrary g 0 (Or.inl rfl)⟩⟩
 
-/-- Generic form of F05 `target_accepts_nonboolean_witness`. -/
+/-- Generic form of an F05 regression example. -/
 theorem generic_target_accepts_nonboolean_witness [Fintype F] (hcard : 2 < Fintype.card F) :
     ∃ g : F, g ≠ 0 ∧ g ≠ 1 ∧ (exSys F).Sat (withOne (fun _ : Fin 1 => g)) ![0, g] :=
   (accepts_nonboolean_witness_iff F).2 (exists_non_bit F hcard)
 
-/-- Generic form of F05 `ark_relation_accepts_nonboolean_witness`. -/
+/-- Generic form of an F05 regression example. -/
 theorem generic_ark_relation_accepts_nonboolean_witness [Fintype F]
     (hcard : 2 < Fintype.card F) :
     ∃ g : F, g ≠ 0 ∧ g ≠ 1 ∧
@@ -72,7 +70,7 @@ theorem generic_ark_relation_accepts_nonboolean_witness [Fintype F]
   obtain ⟨g, h0, h1, h⟩ := generic_target_accepts_nonboolean_witness F hcard
   exact ⟨g, h0, h1, (squareEncoding (exSys F)).of_rel h⟩
 
-/-- Generic form of F05 `pow2_relation_accepts_nonboolean_witness`. -/
+/-- Generic form of an F05 regression example. -/
 theorem generic_pow2_relation_accepts_nonboolean_witness [Fintype F]
     (hcard : 2 < Fintype.card F) :
     ∃ g : F, g ≠ 0 ∧ g ≠ 1 ∧ ∀ wit : R1CS.Witness F (pow2Size 2 2),
@@ -82,21 +80,21 @@ theorem generic_pow2_relation_accepts_nonboolean_witness [Fintype F]
   obtain ⟨g, h0, h1, h⟩ := generic_target_accepts_nonboolean_witness F hcard
   exact ⟨g, h0, h1, fun wit hw => by rw [pow2_relation_iff, hw]; exact h⟩
 
-/-- Generic form of F05 `target_public_binding` (no field-size hypothesis). -/
+/-- Generic form of an F05 regression example (no field-size hypothesis). -/
 theorem generic_target_public_binding (x x' : F) (hne : x' ≠ x) :
     (exSys F).Sat (withOne (fun _ : Fin 1 => x)) ![0, x] ∧
     ¬ (exSys F).Sat (withOne (fun _ : Fin 1 => x')) ![0, x] :=
   ⟨free_coordinate_arbitrary x 0 (Or.inl rfl), public_binding x x' 0 x hne
     (free_coordinate_arbitrary x 0 (Or.inl rfl))⟩
 
-/-- Generic form of F05 `ark_public_binding`. -/
+/-- Generic form of an F05 regression example. -/
 theorem generic_ark_public_binding (x x' : F) (hne : x' ≠ x) :
     ¬ R1CS.relation F (squareSize 2 2)
         (toArkStatement (withOne (fun _ : Fin 1 => x'))) (toArkMatrices (exSys F))
         (toArkWitness ![0, x]) := fun h =>
   (generic_target_public_binding F x x' hne).2 ((squareEncoding (exSys F)).dec_rel h)
 
-/-- Generic form of F05 `target_unpinned_accepts_wrong`. -/
+/-- Generic form of an F05 regression example. -/
 theorem generic_target_unpinned_accepts_wrong (x : F) (hx : x ≠ 0) :
     (exSys F).Sat ![0, x] ![0, 0] ∧
       ¬ (exSys F).Sat (withOne (fun _ : Fin 1 => x)) ![0, 0] :=

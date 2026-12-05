@@ -41,8 +41,8 @@ Delivered (namespace `Zook.Char2.Capstone.V04`):
 3. **`RS.admissibleN (smrRule mode) RS.smrExps` for both G-4 modes** (§4). Stronger, the whole
    grid `6 ≤ k ≤ 24` × `λ_q ∈ [101, 129]` (`grid`): at every other `N = 2^k` NO `λ_q` gives an
    RS-admissible SM-R shape (`noShape`); the fixed-`λ_q` form of the REVIEW D4 sweep
-   `RS.admissibleN (smrAt λ) RS.smrExps` holds exactly for `λ_q ∈ [101, 104]`
-   (`admissibleN_smrAt`), while for `λ_q ∈ [105, 129]` the set is `{2^16, 2^20, 2^24}`
+   `RS.admissibleN (smrAt λ) RS.smrExps` holds exactly for `λ_q ∈ [101, 104]`,
+   while for `λ_q ∈ [105, 129]` the set is `{2^16, 2^20, 2^24}`
    (`admissibleN_smrAt_high`, `not_admissibleN_smrAt_high`).
 4. **`RS.V04profile` at the exhibited profiles, both modes** (§5): `v04profile_factor1 :
    RS.V04profile .factor1 {} Profiles.smrProfile`, `v04profile_columnUnion :

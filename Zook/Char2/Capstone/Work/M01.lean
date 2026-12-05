@@ -4,8 +4,9 @@ import Upstreaming.SuffixMask
 
 /-! # M01: characteristic-two mask algebra and observation inverses (SM1–SM3, σ2, A1)
 
-Closes the frozen card target `G06R2.M01.Target` (Zook.Char2/Capstone/TargetsRev2.lean) for every
-field of characteristic two: `Zook.Char2.Capstone.M01.target`.
+Proves the components of the frozen card target `G06R2.M01.Target`
+(Zook.Char2/Capstone/TargetsRev2.lean) that the capstone uses, for every field of characteristic
+two: `sm1_holds`, `stageStart_holds`, `maskCoeffEq_holds`, `sm23_holds`, `frontA1_holds`.
 
 Two layers.
 
@@ -23,15 +24,14 @@ Two layers.
    * SM1, stage start, SM2/SM3 (`sm23`), A1 (`frontA1`) hold for EVERY coin vector (malicious
      masks included) and EVERY prefix challenge (`θs`, `α`; zero values included): no
      nonvanishing or distinctness premise appears anywhere.
-   * `maskCoeffEq`, `sm3Bij`, `frontBij` hold over EVERY field (no characteristic premise);
-     the bijections come with EXPLICIT inverses (`stageObsInv`, `frontObsInv`) and equivalences
-     (`stageObsEquiv : F^{2μ} ≃ (F×F)^μ`, `frontObsEquiv : F^{3ℓ+1} ≃ F × (F³)^ℓ`, `ℓ ≥ 1`), so the
-     full observation has rank `2μ` (resp. `3ℓ+1`): every mask coordinate is independent and the
-     whole coin vector is a bijective image of the transmitted coefficients.
+   * `maskCoeffEq` holds over EVERY field (no characteristic premise). The observation maps are
+     invertible: the equivalence `stageObsEquiv : F^{2μ} ≃ (F×F)^μ` and the injective front
+     observation `frontObs` (`frontObs_injective`, `ℓ ≥ 1`), so every mask coordinate is
+     independent and the whole coin vector is determined by the transmitted coefficients.
 
 `G06R2.M01.Target` elaborates as `{F : Type} → [Field F] → Prop`: the section's `[CharP F 2]` is
-NOT captured by the definition. Characteristic two is therefore a premise of `target`; it is
-necessary (SM1 fails over `ZMod 3`, see `the design notes`).
+NOT captured by the definition. Characteristic two is therefore a premise of the lemmas above; it
+is necessary (SM1 fails over `ZMod 3`, see `the design notes`).
 -/
 
 namespace Zook.Char2.Capstone.M01.Generic

@@ -22,25 +22,15 @@ def V02.Target P cs ca ca2 κ := decl P ca ca2 κ ∧ dom ca ca2 P.shape (ell p 
 ```
 
 `κ` is the G06 ledger SLOT (producer `V02.decl`, integrated as `V02a.declaredLedger`, the ledger
-`P05`, `S06`, `H00`, `H04` use). `V02.Target … κ` CONTAINS `decl`, so it holds exactly at the
-declared ledger (`target_iff_decl`; the zero ledger fails it, `not_target_zero`); it is proved there for every finite char-2 field, every
-admissible `P : Params`, every constraint system, and EVERY CA-count parameter `ca, ca2` (so both
-G-4 modes, `caOf .factor1` and `caOf .columnUnion`, with `ca2 = n2`).
+`P05`, `S06`, `H00`, `H04` use).
 
-Closure of each conjunct against the integrated lemmas:
-* `decl`   — `rfl` (V02a / frozen `declaredLedger`);
-* `dom`    — S03 `caseSplit_le_profile` at the admissible shape `P.shape` (`P.adm`: `rad < n`
-             per level and for `W2`; `|F| ≥ 1`). With a FREE shape `V02.dom` is false
-             (`dom_free_false`: a level with `rad > n`); `V02.Target` only uses `P.shape`;
-* `just`   — S04 `just` (the proved column certifies every round `1 … k` under `CodeHyps`);
-* `nonneg` — I06 `caseSplit_nonneg` + S03 `caseSplit_le_profile`, for EVERY `r` (including the
-             barrier `r = 0` and past-the-end rounds, whose row is the barrier row `0`).
-
-Also delivered: the ledger sum identity `V03.sumEq` (the frozen closed form `V03.closedForm`
-equals `Σ_r κ_r` over the actual schedule), for EVERY shape, `ℓ`, `|F|` and CA counts — an
-identity, not a budget inequality (budgets and the `2^-100` profile checks stay V03/V04); and the
-links: the ledger V02 verifies is the one `S06.target` (named-extractor KS), `M08.target` (named
-simulator) and the P05 named models carry.
+Delivered: `profile_nonneg` and `nonneg` (every declared row is nonnegative, for EVERY `r`,
+including the barrier rows), and the ledger sum identity `sumEq` (the frozen closed form
+`V03.closedForm` equals `Σ_r κ_r` over the actual schedule, for EVERY shape, `ℓ`, `|F|` and CA
+counts), with `sumEq_params` at a model's parameters — an identity, not a budget inequality
+(budgets and the `2^-100` profile checks stay V03/V04). Control: `dom_free_false` — `V02.dom`
+with a FREE shape is false (a level with `rad > n`), so `V02.Target` must use `P.shape`. The
+conjunction `V02.Target` itself is not assembled here.
 
 No `sorry`, no `axiom`, no `native_decide`; no new hypothesis.
 -/

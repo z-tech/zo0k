@@ -17,15 +17,14 @@ Three carriers express "probability over uniform finite coins":
 * VCVio's `Pr{let ω ← $ᵗ Ω}[…]` (`ℝ≥0∞`), which is what ArkLib `51a35e41` states its
   round-by-round errors with (VCVio `fc54dd3d`).
 
-Hypotheses are explicit. Every statement about `prob` holds for any `Fintype` instance.
-Statements that need a nonempty coin space say so (`[Nonempty Ω]`); `prob_of_isEmpty`
-records the degenerate empty case that the contract excludes. Conditioning on a
-zero-mass event is handled explicitly (`condProb_eq_zero_of_prob_eq_zero`). The VCVio
-bridges hold for EVERY `SampleableType` instance, because uniformity
-(`evalDist_selectElem_eq_uniform`) is a field of that class, not an assumption here; a
-`SampleableType` instance already implies `Nonempty` and `Finite`. The sampler never fails
-(`prFail_uniformSample`), so no failure mass is dropped. Casts go only from `ℚ` to `ℝ`/`ℝ≥0∞`
-(through `ENNReal.ofReal` of a nonnegative rational); no real-to-rational coercion is used.
+Hypotheses are explicit. Every statement about `prob` holds for any `Fintype` instance. Statements
+that need a nonempty coin space say so (`[Nonempty Ω]`). The VCVio bridges
+(`prEvent_uniformSample_eq_ofReal_prob_decide`, `prEvent_uniformSample_eq_ofReal_seedProb`,
+`prEvent_le_coe_iff_seedProb_le`) hold for EVERY `SampleableType` instance, because uniformity is a
+field of that class, not an assumption here; a `SampleableType` instance already implies `Nonempty`
+and `Finite`, and its sampler never fails, so no failure mass is dropped. Casts go only from `ℚ` to
+`ℝ`/`ℝ≥0∞` (through `ENNReal.ofReal` of a nonnegative rational); no real-to-rational coercion is
+used.
 
 This module imports neither z-lean's `InteractiveProtocol` nor ArkLib's `OracleReduction`, so it
 can be imported next to either side.

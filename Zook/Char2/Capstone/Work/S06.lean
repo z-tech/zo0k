@@ -32,20 +32,14 @@ The free `verifier`/`κ`/`C` slots make the bare statement false at arbitrary sl
   `S06.Target P idx decCol prover (P01.verifier P.code idx.denote) (declaredLedger ca ca2 q P.shape)
      (R00.chain idx.denote P.code (P01.verifier P.code idx.denote)) ca ca2`
   — exactly H00's conjunct form, with the frozen `G06R2.declaredLedger`;
-* `target_named`: the same at the P00 prover (P05 named slots, `I07.s06_named`);
+* `target_named`: the same at the P00 prover (P05 named slots);
 * `terminal`: the `∃ hterm` witness is S05's `target` at `C := R00.chain` (frozen `S05.Target`);
-* `knowledgeSound`, `knowledgeSound_model(_mode)`: the UNCHANGED contract predicate
-  `IOP.KnowledgeSound idx.denote.Sat κ` with `κ` = the explicit declared ledger, for the frozen
-  `mkModel` at any prover slot and for `P05.zookModelCA` / `P05.zookModel`
-  (`Generic.Targets.knowledgeFor`);
 * RS bundles, unconditionally: `rs_discharge` (the frozen `RS.discharge`, assembled from the
-  integrated C01/C02/C03/C08), `codeHyps_rs`, `target_rs`, `knowledgeFor_rs`, and the GF(2^128)
-  corollaries `knowledgeFor_128` (every RS bundle), `knowledgeFor_128_rsParams20` (SM-R profile).
+  integrated C01/C02/C03/C08) and `codeHyps_rs`.
 
-The proof is assembly only: I07 `instance_mk` (whose four generic premises are I06
-`target`) supplies the body for the `hterm` of I05/S05; the premises are exactly the frozen
-`CodeHyps` and `C07.DC`. No budget fact, no `sorry`, no `axiom`, no `native_decide`.
--/
+The proof is assembly only: I07 `instance_mk` supplies the body for the `hterm` of I05/S05; the
+premises are exactly the frozen `CodeHyps` and `C07.DC`. No budget fact, no `sorry`, no `axiom`, no
+`native_decide`. -/
 
 
 open IOPContract Zook.Char2.Bsm2 G06R2
