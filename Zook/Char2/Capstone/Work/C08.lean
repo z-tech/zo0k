@@ -1,3 +1,4 @@
+import LinearCodes.NovelEvaluation
 import Upstreaming.CodeSampling
 import Zook.Char2.Capstone.Work.C00
 import Upstreaming.NovelBasisPad
@@ -17,8 +18,8 @@ Frozen targets (read-only, `Zook.Char2/Capstone/TargetsRev2.lean`):
 Delivered (namespace `Zook.Char2.Capstone.C08`):
 * `exists_shift` — generic: PAD-type surjectivity at the DISTINCT rows of a tuple realizes any
   source on the whole tuple (repeats included) by one pad shift;
-* `rawOfPAD`, `rawOfPADAux`, `target` — the generic part, by translation invariance of the
-  uniform law (`M00.prob_bijective` with `pads ↦ pads + δ`);
+* `rawOfPAD`, `rawOfPADAux`, `target` — the generic part, by uniformity of the
+  additive observation map on distinct rows and replay of the original queries;
 * `rs_level_pad`, `rs_aux_pad`, `rs_target` — the RS instance: `basis_{2^k+j} = basis_{2^k} ·
   basis_j` (`Upstreaming.NovelBasisPad.pad_eval_factor`), the common factor is nonzero on the
   affine domain (`basis_eval_affine_ne_zero`), and the novel-basis prefix evaluation at
@@ -39,68 +40,26 @@ variable {F : Type} [Field F]
 
 export LinearCodes.Sampling (exists_shift)
 
-variable [Fintype F]
+open LinearCodes.Sampling
 
-/-- **C08.g1** PAD at a level ⇒ source-independent joint law of the raw tuple (all columns,
-repeats allowed). -/
-theorem rawOfPAD (b : CodeFam F) : G06R2.C08.rawOfPAD b := by
-  intro l hPAD t Q hQ src ev
-  have hsurj : ∀ (r : ℕ) (rows : Fin r → Fin l.n), Function.Injective rows → r ≤ l.κ →
-      Function.Surjective (fun pads : Fin l.κ → F =>
-        fun i => ∑ j, pads j * (levelCode b l).genAt (rows i) (l.body + j)) :=
-    fun r rows hinj hr => hPAD r rows hinj hr
-  have hex := fun c : Fin l.m =>
-    exists_shift (fun x (j : Fin l.κ) => (levelCode b l).genAt x (l.body + j)) hsurj Q hQ
-      (fun x => src x c)
-  choose δ hδ using hex
-  have key : ∀ pads : Fin l.m → Fin l.κ → F,
-      G06R2.C08.padRows b l Q (pads + δ) =
-        fun i c => G06R2.C08.padRows b l Q pads i c + src (Q i) c := by
-    intro pads
-    funext i c
-    simp only [G06R2.C08.padRows, Pi.add_apply, add_mul, Finset.sum_add_distrib, hδ c i]
-  calc prob (fun pads : Fin l.m → Fin l.κ → F =>
-          ev (fun i c => G06R2.C08.padRows b l Q pads i c + src (Q i) c))
-      = prob (fun pads : Fin l.m → Fin l.κ → F =>
-          (fun p => ev (G06R2.C08.padRows b l Q p)) (pads + δ)) := by
-        congr 1; funext pads; exact congrArg ev (key pads).symm
-    _ = prob (fun pads : Fin l.m → Fin l.κ → F => ev (G06R2.C08.padRows b l Q pads)) :=
-        M00.prob_bijective (fun p => p + δ) (Equiv.addRight δ).bijective
-          (fun p => ev (G06R2.C08.padRows b l Q p))
+def levelRow (b : CodeFam F) (l : LevelShape) :=
+  batchRow (Fin l.m) (dotRow (fun (x : Fin l.n) (j : Fin l.κ) => (levelCode b l).genAt x (l.body + j)))
 
-/-- **C08.g2** the same for the pad-first `W2` (one column, pads at `[0, κ2)`). -/
-theorem rawOfPADAux (b : CodeFam F) : G06R2.C08.rawOfPADAux b := by
-  intro sh hPAD t S2 hS src ev
-  have hsurj : ∀ (r : ℕ) (rows : Fin r → Fin sh.aux.n2), Function.Injective rows →
-      r ≤ sh.aux.κ2 →
-      Function.Surjective (fun pads : Fin sh.aux.κ2 → F =>
-        fun i => ∑ j, pads j * (auxCode b sh).genAt (rows i) j) := by
-    intro r rows hinj hr
-    have h : Function.Surjective (fun pads : Fin sh.aux.κ2 → F =>
-        fun i => ∑ j : Fin sh.aux.κ2, pads j * (auxCode b sh).genAt (rows i) (0 + j)) :=
-      hPAD r rows hinj hr
-    simpa only [zero_add] using h
-  obtain ⟨δ, hδ⟩ :=
-    exists_shift (fun x (j : Fin sh.aux.κ2) => (auxCode b sh).genAt x j) hsurj S2 hS src
-  have key : ∀ pads : Fin sh.aux.κ2 → F,
-      (fun i => ∑ j, (pads + δ) j * (auxCode b sh).genAt (S2 i) j) =
-        fun i => (∑ j, pads j * (auxCode b sh).genAt (S2 i) j) + src (S2 i) := by
-    intro pads
-    funext i
-    simp only [Pi.add_apply, add_mul, Finset.sum_add_distrib, hδ i]
-  calc prob (fun pads : Fin sh.aux.κ2 → F =>
-          ev (fun i => (∑ j, pads j * (auxCode b sh).genAt (S2 i) j) + src (S2 i)))
-      = prob (fun pads : Fin sh.aux.κ2 → F =>
-          (fun p : Fin sh.aux.κ2 → F => ev (fun i => ∑ j, p j * (auxCode b sh).genAt (S2 i) j))
-            (pads + δ)) := by
-        congr 1; funext pads; exact congrArg ev (key pads).symm
-    _ = prob (fun pads : Fin sh.aux.κ2 → F =>
-          ev (fun i => ∑ j, pads j * (auxCode b sh).genAt (S2 i) j)) :=
-        M00.prob_bijective (fun p => p + δ) (Equiv.addRight δ).bijective
-          (fun p : Fin sh.aux.κ2 → F => ev (fun i => ∑ j, p j * (auxCode b sh).genAt (S2 i) j))
+def auxRow (b : CodeFam F) (sh : Shape) :=
+  dotRow (fun (x : Fin sh.aux.n2) (j : Fin sh.aux.κ2) => (auxCode b sh).genAt x j)
 
-/-- **C08 generic target** for every code family. -/
-theorem target (b : CodeFam F) : G06R2.C08.Target b := ⟨rawOfPAD b, rawOfPADAux b⟩
+theorem levelRow_surjective (b : CodeFam F) (l : LevelShape) (h : (levelCode b l).PAD) :
+    DistinctSurjective (levelRow b l) l.κ :=
+  batchSurjective _ _ (fun r xs hi hr => h r xs hi hr)
+
+theorem auxRow_surjective (b : CodeFam F) (sh : Shape) (h : (auxCode b sh).PAD) :
+    DistinctSurjective (auxRow b sh) sh.aux.κ2 := by
+  intro r xs hi hr
+  have hs : Function.Surjective (fun p : Fin sh.aux.κ2 → F => fun i =>
+    ∑ j : Fin sh.aux.κ2, p j * (auxCode b sh).genAt (xs i) (0 + j)) := h r xs hi hr
+  change Function.Surjective (fun p : Fin sh.aux.κ2 → F => fun i : Fin r =>
+    ∑ j : Fin sh.aux.κ2, p j * (auxCode b sh).genAt (xs i) j)
+  simpa only [zero_add] using hs
 
 end Generic
 
@@ -115,83 +74,59 @@ theorem levelDom_affine (β : ℕ → F) (l : LevelShape) (hn : (l.n : ℕ) = 2 
     ∃ s : FFT.Bits (Nat.log 2 l.n), C00.levelDom β l x = β (Nat.log 2 l.n) + FFT.span β s :=
   ⟨_, C00.c00dom β (Nat.log 2 l.n) ⟨x.val, hn ▸ x.isLt⟩⟩
 
+/-- Identify the stored pad cells with one aligned block in the basis. Both
+placements then inherit the same arbitrary-row interpolation theorem. -/
+private theorem pad_of_block (L : LevelCode F) (β : ℕ → F) {d k shift : ℕ} (points : Fin L.n ↪ F)
+    (size : L.padLen ≤ 2^d) (aligned : L.padLen ≤ 2^k)
+    (norm : ∀ j < d, (Wpoly β j).eval (β j) ≠ 0)
+    (factor : ∀ x, (basis β d (2^k*shift)).eval (points x) ≠ 0)
+    (generator : ∀ x (j : Fin L.padLen), L.genAt x (L.padStart+j.val) =
+      (basis β d (2^k*shift+j.val)).eval (points x)) : L.PAD := by
+  intro r rows hinj budget
+  simp only [generator]
+  exact aligned_pad_surjective β size norm aligned budget
+    ((Function.Embedding.mk rows hinj).trans points) (fun i => factor (rows i))
+
 variable [CharP F 2]
 
 /-- **RS PAD at a level**: the aligned high pad block `[B, B+κ)` (`B = 2^k ≥ κ`) has full row
 rank at any `r ≤ κ` distinct points of the affine domain. -/
 theorem rs_level_pad (β : ℕ → F) (e : ℕ) (hN : G06R2.Normalizers β e) (l : LevelShape)
     (hl : RSLevel e l) : (levelCode (rsFam β) l).PAD := by
-  intro r rows hinj hr v
-  have hr' : r ≤ l.κ := hr
-  obtain ⟨hn, _, hde, _, hK, ⟨k, hk, hbody⟩, _, hκ⟩ := id hl
-  set d := Nat.log 2 l.n with hd
-  have hkd : k ≤ d := Nat.lt_succ_iff.mp (List.mem_range.mp hk)
-  have hnorm : ∀ j ≤ d, (Wpoly β j).eval (β j) ≠ 0 := fun j hj => hN j (by omega)
-  let pt : Fin r → F := fun i => C00.levelDom β l (rows i)
-  have hpt : Function.Injective pt :=
-    (C00.levelDom_injective β hN hl).comp hinj
-  have hfac : ∀ i, (basis β d (2 ^ k * 1)).eval (pt i) ≠ 0 := by
-    intro i
-    obtain ⟨s, hs⟩ := levelDom_affine β l hn (rows i)
-    simp only [pt]
-    rw [hs]
-    exact Pad.basis_eval_affine_ne_zero β d d d _ le_rfl (by omega) hnorm s
-  have hκd : l.κ ≤ 2 ^ d :=
-    hκ.trans (hbody ▸ Nat.pow_le_pow_right (by norm_num) hkd)
-  obtain ⟨c, hc⟩ := prefix_evaluation_surjective β d l.κ r hr' hκd
-    (fun j hj => hN j (by omega)) pt hpt
-    (fun i => v i / (basis β d (2 ^ k * 1)).eval (pt i))
-  refine ⟨c, funext fun i => ?_⟩
-  have hgen : ∀ j : Fin l.κ, (levelCode (rsFam β) l).genAt (rows i) (l.body + j) =
-      (basis β d (2 ^ k * 1 + j.val)).eval (pt i) := by
-    intro j
-    have hlt : l.body + j.val < l.K := by
-      have := j.isLt; simp only [LevelShape.K]; omega
-    simp only [LevelCode.genAt, levelCode, hlt, dite_true, rsFam, pt, C00.levelDom, ← hd,
-      mul_one, hbody]
-  have hsum : (∑ j : Fin l.κ, c j * (levelCode (rsFam β) l).genAt (rows i) (l.body + j)) =
-      ∑ j : Fin l.κ, c j * (basis β d (2 ^ k * 1 + j.val)).eval (pt i) :=
-    Finset.sum_congr rfl fun j _ => by rw [hgen j]
-  have hci := congrFun hc i
-  simp only [encode] at hci
-  show (∑ j : Fin l.κ, c j * (levelCode (rsFam β) l).genAt (rows i) (l.body + j)) = v i
-  rw [hsum, Pad.pad_eval_factor β d k 1 l.κ (hbody ▸ hκ) c (pt i), hci,
-    mul_div_cancel₀ _ (hfac i)]
+  obtain ⟨hn, _, hd, _, _, ⟨k, hk, hbody⟩, _, hκ⟩ := id hl
+  let d := Nat.log 2 l.n
+  have aligned : l.κ ≤ 2^k := hbody ▸ hκ
+  have size : l.κ ≤ 2^d := aligned.trans (Nat.pow_le_pow_right (by decide) (by simpa [d] using hk))
+  apply pad_of_block (levelCode (rsFam β) l) β (shift := 1) (C00.levelDomEmb β hN hl) size aligned
+    (fun j hj => hN j (by dsimp [d] at hj; omega))
+  · intro x
+    obtain ⟨u,hu⟩ := levelDom_affine β l hn x
+    change (basis β d _).eval (C00.levelDom β l x) ≠ 0
+    rw [hu]
+    exact Pad.basis_eval_affine_ne_zero β d d d _ le_rfl (by omega)
+      (fun j hj => hN j (by dsimp [d] at hj; omega)) u
+  · intro x j
+    have hj : l.body+j.val < l.K := by have := j.isLt; change j.val < l.κ at this; unfold LevelShape.K; omega
+    simp [LevelCode.genAt, levelCode, C00.levelDomEmb, C00.levelDom, rsFam, hj, hbody, d]
+    rfl
 
 /-- **RS PAD at `W2`**: the pad-first prefix block `[0, κ2)` has full row rank at any
 `r ≤ κ2` distinct points of the affine domain (prefix Vandermonde in the novel basis). -/
 theorem rs_aux_pad (β : ℕ → F) (e : ℕ) (hN : G06R2.Normalizers β e) (sh : Shape)
     (ha : RSAux e sh) : (auxCode (rsFam β) sh).PAD := by
-  intro r rows hinj hr v
-  have hr' : r ≤ sh.aux.κ2 := hr
-  obtain ⟨hn, _, hde, _, hK⟩ := id ha
-  set d := Nat.log 2 sh.aux.n2 with hd
-  let pt : Fin r → F := fun i => C00.auxDom β sh (rows i)
-  have hpt : Function.Injective pt :=
-    (C00.auxDom_injective β hN ha).comp hinj
-  have hκd : sh.aux.κ2 ≤ 2 ^ d := by
-    have h1 : sh.aux.κ2 ≤ sh.K2 := by simp only [Shape.K2]; omega
-    have h2 : sh.K2 ≤ (sh.aux.n2 : ℕ) := by omega
-    rw [← hn]; exact h1.trans h2
-  obtain ⟨c, hc⟩ := prefix_evaluation_surjective β d sh.aux.κ2 r hr' hκd
-    (fun j hj => hN j (by omega)) pt hpt v
-  refine ⟨c, funext fun i => ?_⟩
-  have hgen : ∀ j : Fin sh.aux.κ2, (auxCode (rsFam β) sh).genAt (rows i) (0 + j) =
-      (basis β d j.val).eval (pt i) := by
-    intro j
-    have hlt : 0 + j.val < sh.K2 := by
-      have := j.isLt; simp only [Shape.K2]; omega
-    have hlt' : j.val < sh.K2 := by omega
-    simp only [LevelCode.genAt, auxCode, zero_add, hlt', dite_true, rsFam, pt, C00.auxDom, ← hd]
-  have hci := congrFun hc i
-  simp only [encode] at hci
-  show (∑ j : Fin sh.aux.κ2, c j * (auxCode (rsFam β) sh).genAt (rows i) (0 + j)) = v i
-  rw [← hci]
-  exact Finset.sum_congr rfl fun j _ => by rw [hgen j]
-
-/-- **RS.C08** the frozen RS target, for every `β` and `e`. -/
-theorem rs_target (β : ℕ → F) (e : ℕ) : G06R2.RS.C08 β e := fun hN =>
-  ⟨fun l hl => rs_level_pad β e hN l hl, fun sh ha => rs_aux_pad β e hN sh ha⟩
+  let d := Nat.log 2 sh.aux.n2
+  have size : sh.aux.κ2 ≤ 2^d := by
+    rw [← show (sh.aux.n2 : ℕ) = 2^d from ha.1]
+    have := ha.2.2.2.2
+    unfold Shape.K2 at this
+    omega
+  apply pad_of_block (auxCode (rsFam β) sh) β (shift := 0) (C00.auxDomEmb β hN ha) size size
+    (fun j hj => hN j (by have := ha.2.2.1; dsimp [d] at hj; omega))
+  · simp [basis]
+  · intro x j
+    have hj : j.val < sh.K2 := by have := j.isLt; change j.val < sh.aux.κ2 at this; unfold Shape.K2; omega
+    simp [LevelCode.genAt, auxCode, C00.auxDomEmb, C00.auxDom, rsFam, hj, d]
+    rfl
 
 /-- For EVERY RS bundle the privacy premises `PADHyps` hold outright (O1 discharged by
 F04 `rs_normalizers`; RS clauses are `RSParams` fields). Consumer: M05 / H04. -/

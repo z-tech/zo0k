@@ -41,12 +41,6 @@ abbrev CACounts : Type := LevelShape → ℕ → ℕ
 (Same type as the frozen slot `G06R2.Ledger F p`.) -/
 abbrev Ledger (F : Type) (p : ℕ) : Type := ℕ → (Fin p → F) → ℚ
 
-/-- G-4, factor 1: `ε_s = n_s / |F|` at every width (ArkLib `mcaError_interleaved_eq`). -/
-def caFactor1 : CACounts := fun l _ => (l.n : ℕ)
-
-/-- G-4, column-union fallback: `e_s(w) = w · n_s`. -/
-def caColumnUnion : CACounts := fun l w => w * (l.n : ℕ)
-
 /-- agreement bound `A = n − rad − 1` -/
 def agreeA (n rad : ℕ) : ℕ := n - rad - 1
 
@@ -63,34 +57,11 @@ def kappaProfile (ca : CACounts) (ca2 : ℕ) (sh : Shape) (ℓ cardF : ℕ) : Ro
   | .terminal _ _ _ _ _ => max ((1 - sh.last.δ) ^ sh.last.t) ((1 - sh.δ2) ^ sh.aux.t2)
   | .barrier => 0
 
-/-- SPEC v3.3 §8.3 PROVED (case-split) column: REFERENCE data for V02.dom / V02.just,
-NOT the declared ledger. -/
-def kappaCaseSplit (ca : CACounts) (ca2 : ℕ) (sh : Shape) (ℓ cardF : ℕ) : RoundKind → ℚ
-  | .commitW1 _ _ => (ℓ : ℚ) / cardF
-  | .maskSum => 1 / cardF
-  | .front _ => 3 / cardF
-  | .commitW2 _ => 2 / cardF
-  | .gadget => 2 / cardF
-  | .fold s j => (max (ca (sh.levelAt s) (2 ^ ((sh.levelAt s).μ - j))) 2 : ℕ) / (cardF : ℚ)
-  | .switch s _ _ _ =>
-      ((agreeA (sh.levelAt s).n (sh.levelAt s).rad : ℚ) / ((sh.levelAt s).n : ℕ)) ^ (sh.levelAt s).t *
-        (1 - 1 / (cardF : ℚ)) + 1 / (cardF : ℚ)
-  | .blinders _ => (max (max (ca sh.last 1) ca2) 1 : ℕ) / (cardF : ℚ)
-  | .terminal _ _ _ _ _ =>
-      max (((agreeA sh.last.n sh.last.rad : ℚ) / (sh.last.n : ℕ)) ^ sh.last.t)
-        (((agreeA sh.aux.n2 sh.aux.rad2 : ℚ) / (sh.aux.n2 : ℕ)) ^ sh.aux.t2)
-  | .barrier => 0
-
 /-- **The declared per-round knowledge-error ledger** `κ_r` (statement-independent rows; round
 `0` and the barrier row are `0`).  Rational; nonnegativity is NOT asserted here (V02). -/
 def declaredLedger {F : Type} [Fintype F] {p : ℕ} (ca : CACounts) (ca2 : ℕ) (q : ℕ) (sh : Shape) :
     Ledger F p :=
   fun r _ => kappaProfile ca ca2 sh (ell p q) (Fintype.card F) (roundKind (ell p q) sh r)
-
-/-- the ledger rows do not depend on the statement (definitional) -/
-theorem declaredLedger_stmt_indep {F : Type} [Fintype F] {p : ℕ} (ca : CACounts) (ca2 q : ℕ)
-    (sh : Shape) (r : ℕ) (x x' : Fin p → F) :
-    declaredLedger ca ca2 q sh r x = declaredLedger ca ca2 q sh r x' := rfl
 
 end V02a
 end Bsm2

@@ -1,3 +1,5 @@
+import IOPKnowledge.Security
+import IOPKnowledge.Query
 import Zook.Char2.Capstone.InterfacesRev2
 import Zook.Char2.Capstone.Field
 import Zook.Char2.Capstone.Work.I01
@@ -62,116 +64,9 @@ open scoped BigOperators
 
 namespace G06R2
 
-/-! ## 1. Named-extractor infrastructure (VERBATIM from `the design notes`
-and `TargetForm.lean`; namespace renamed `G04Final` → `G06Draft`).  Producer of the repo copy:
-G06 (coordinator), consumers S05/S06/I04/I05/I07. -/
-
-section Seq
-variable {α : ℕ → Type}
-
-theorem snoc_apply_lt {i : ℕ} (s : Seq α i) (a : α (i + 1)) (j : Fin (i + 1)) (h : j.val < i) :
-    s.snoc a j = s ⟨j.val, h⟩ := by
-  simp only [Seq.snoc, Fin.snoc, h, dite_true, cast_eq]
-  rfl
-
-theorem take_snoc_of_le {i m : ℕ} (s : Seq α i) (a : α (i + 1)) (hm : m ≤ i) :
-    (s.snoc a).take m (Nat.le_succ_of_le hm) = s.take m hm := by
-  funext j
-  exact snoc_apply_lt s a _ (Nat.lt_of_lt_of_le j.isLt hm)
-
-end Seq
-
-section GenericIOP
-variable {Stmt Wit Coins : Type} {Sym : ℕ → Type} {len : ℕ → ℕ} {Rand : ℕ → Type}
-
-section Native
-variable (π : IOP Stmt Wit Sym len Rand Coins) (R : Stmt → Wit → Prop)
-  [∀ x w, Decidable (R x w)] (D : Stmt → ProofString Sym len 1 → Wit)
-  (bad : (j : ℕ) → Stmt → Seq (ProofString Sym len) (j + 1) → Seq Rand (j + 1) → Bool)
-
-def badBefore (x : Stmt) {p q : ℕ} (m : ℕ) (pf : Seq (ProofString Sym len) p) (ρ : Seq Rand q)
-    (hp : m ≤ p) (hq : m ≤ q) : Bool :=
-  decide (∃ j : Fin m, bad j.val x (pf.take (j.val + 1) (Nat.lt_of_lt_of_le j.isLt hp))
-    (ρ.take (j.val + 1) (Nat.lt_of_lt_of_le j.isLt hq)) = true)
-
-def firstValid (x : Stmt) {i : ℕ} (pf : Seq (ProofString Sym len) i) (h : 0 < i) : Bool :=
-  decide (R x (D x (pf ⟨0, h⟩)))
-
-/-- Terminal law consumed by `full` (S05's content). -/
-def TerminalLaw (hk : 0 < π.rounds) : Prop :=
-  ∀ x pf ρ, π.decision x pf ρ = true →
-    R x (D x (pf ⟨0, hk⟩)) ∨
-      ∃ j : Fin π.rounds, bad j.val x (pf.take (j.val + 1) j.isLt) (ρ.take (j.val + 1) j.isLt) = true
-
-/-- The native contract state (G04-D5). Structural fields are the G04_final proofs, verbatim. -/
-def nativeState (hk : 0 < π.rounds) (hterm : TerminalLaw π R D bad hk) : π.StateFunction where
-  afterVerifier x i pf ρ :=
-    if h : 0 < i then firstValid R D x pf h || badBefore bad x i pf ρ le_rfl le_rfl else false
-  afterProver x i pf ρ :=
-    if h : 0 < i then
-      firstValid R D x pf (Nat.succ_pos i) || badBefore bad x i pf ρ (Nat.le_succ i) le_rfl
-    else false
-  empty x pf ρ := by simp
-  proverMoves x i pf ρ _ h s := by
-    by_cases h0 : 0 < i
-    · have hfirst : firstValid R D x (pf.snoc s) (Nat.succ_pos i) = firstValid R D x pf h0 := by
-        simp only [firstValid, snoc_apply_lt pf s ⟨0, Nat.succ_pos i⟩ h0]
-      have hbad : badBefore bad x i (pf.snoc s) ρ (Nat.le_succ i) le_rfl =
-          badBefore bad x i pf ρ le_rfl le_rfl := by
-        unfold badBefore
-        congr 1
-        apply propext
-        refine exists_congr fun j => ?_
-        rw [take_snoc_of_le pf s (Nat.lt_of_lt_of_le j.isLt le_rfl)]
-      simp only [h0, dite_true] at h ⊢
-      rw [hfirst, hbad]
-      exact h
-    · simp [h0]
-  full x pf ρ h := by
-    by_contra hdec
-    have hacc : π.decision x pf ρ = true := by simpa using hdec
-    apply absurd h
-    simp only [hk, dite_true, Bool.or_eq_false_iff, not_and, Bool.not_eq_false]
-    intro hv
-    rcases hterm x pf ρ hacc with hR | ⟨j, hj⟩
-    · simp [firstValid, hR] at hv
-    · simp only [badBefore, decide_eq_true_eq]
-      exact ⟨j, hj⟩
-
-end Native
-
-/-- Bad events of a claim chain: `bad 0 = C 1`, `bad (j+1) = ¬C (j+1) ∧ C (j+2)`. -/
-def chainBad (C : (j : ℕ) → Stmt → Seq (ProofString Sym len) j → Seq Rand j → Bool) :
-    (j : ℕ) → Stmt → Seq (ProofString Sym len) (j + 1) → Seq Rand (j + 1) → Bool
-  | 0, x, pf, ρ => C 1 x pf ρ
-  | j + 1, x, pf, ρ =>
-      !(C (j + 1) x (pf.take (j + 1) (Nat.le_succ _)) (ρ.take (j + 1) (Nat.le_succ _))) &&
-        C (j + 2) x pf ρ
-
-/-- **G04-D3 named target**: the body of `IOP.KnowledgeSound` for GIVEN coins `C`, extractor `E`
-and state `S` (`IOP.KnowledgeSound ↔ ∃ C E S, KnowledgeSoundWith …` is `Iff.rfl`). -/
-def KnowledgeSoundWith (π : IOP Stmt Wit Sym len Rand Coins) [∀ j, Fintype (Rand j)]
-    (R : Stmt → Wit → Prop) [∀ x w, Decidable (R x w)] (κ : ℕ → Stmt → ℚ)
-    (C : Type) [Fintype C] (E : Stmt → Seq (ProofString Sym len) π.rounds → C → Wit)
-    (S : π.StateFunction) : Prop :=
-  ∀ (x : Stmt) (n : ℕ), n < π.rounds →
-    ∀ (T : Type) [Fintype T] [Nonempty T] (Aux : Type)
-      (P₁ : T → Seq (ProofString Sym len) (n + 1) × Seq Rand n × Aux)
-      (P₂ : Aux → Rand (n + 1) → (j : Fin π.rounds) → n + 1 ≤ j.val →
-        ProofString Sym len (j.val + 1)),
-      condProb (Ω := T × Rand (n + 1) × C)
-        (fun ω =>
-          !decide (R x (E x ((P₁ ω.1).1.glue (P₂ (P₁ ω.1).2.2 ω.2.1)) ω.2.2)) &&
-            S.afterVerifier x (n + 1) (P₁ ω.1).1 ((P₁ ω.1).2.1.snoc ω.2.1))
-        (fun ω => !S.afterProver x n (P₁ ω.1).1 (P₁ ω.1).2.1)
-        ≤ κ (n + 1) x
-
-/-- The first-message extractor (reads only `Π₁`; coins `Unit`; no challenge in its type). -/
-def firstMessageExtractor (π : IOP Stmt Wit Sym len Rand Coins) (D : Stmt → ProofString Sym len 1 → Wit)
-    (hk : 0 < π.rounds) : Stmt → Seq (ProofString Sym len) π.rounds → Unit → Wit :=
-  fun x pfs _ => D x (pfs ⟨0, hk⟩)
-
-end GenericIOP
+/-! The protocol-neutral named-extractor definitions live in z-lean. -/
+export IOPKnowledge (snoc_apply_lt take_snoc_of_le badBefore firstValid TerminalLaw nativeState
+  chainBad KnowledgeSoundWith firstMessageExtractor)
 
 /-- G04_final `TargetForm.knowledgeWithFor` on the real capstone candidate. -/
 def knowledgeWithFor {F : Type} [Field F] [CharP F 2] {p q : ℕ}
@@ -348,27 +243,8 @@ def asTerminal : (k : RoundKind) → k.Chal F →
 
 end ChalView
 
-/-! ## 4. Cell maps (I03) and Query read discipline (V00) -/
 
-section Cells
-variable {F : Type} {p q : ℕ} {sh : Shape}
-
-end Cells
-
-section QueryRead
-variable {Sym : ℕ → Type} {len : ℕ → ℕ} {k : ℕ}
-
-/-- every path of the Query tree reads only positions in `R` (non-adaptive read list) -/
-def ReadsWithin (R : (j : Fin k) → Finset (Fin (len (j.val + 1)))) : Query Sym len k → Prop
-  | .done _ => True
-  | .read j pos next => pos ∈ R j ∧ ∀ a, ReadsWithin R (next a)
-
-/-- two proof sequences agree on the cells of `R` -/
-def AgreeOn (R : (j : Fin k) → Finset (Fin (len (j.val + 1))))
-    (pf pf' : Seq (ProofString Sym len) k) : Prop :=
-  ∀ j pos, pos ∈ R j → pf j pos = pf' j pos
-
-end QueryRead
+export IOPKnowledge.Query (ReadsWithin AgreeOn)
 
 
 /-! ## 5. Code vocabulary (rev 2): the abstract record `LevelCode` with U/INJ/CA/PAD, and the
@@ -687,39 +563,6 @@ other defs are its indexed children. Hypotheses name their producer in the docst
 section CardTargets
 variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q : ℕ}
 
-/-! ## F04 — code-free side conditions (from rev-2 `Params`; RS-specific ones: `RS.F04`) -/
-namespace F04
-
-/-- F04.1 (indexed by level `s`) -/
-def level (P : Params F p q) (s : Fin P.shape.levels.length) : Prop :=
-  let l := P.shape.levels.get s
-  l.K ≤ l.n ∧ l.rad < l.n ∧ 1 ≤ l.t ∧ l.t ≤ l.κ ∧ 1 ≤ l.body ∧ agreeA l.n l.rad + l.rad + 1 = l.n
-
-/-- F04.2 `W2` -/
-def aux (P : Params F p q) : Prop :=
-  P.shape.K2 ≤ P.shape.aux.n2 ∧ P.shape.aux.rad2 < P.shape.aux.n2 ∧ 1 ≤ P.shape.aux.t2 ∧
-    P.shape.aux.t2 ≤ P.shape.aux.κ2 ∧ P.shape.aux.κ2 + 4 ≤ P.shape.K2
-
-/-- F04.3 level-0 capacity (feeds `wpart`, `msgCell_placeLevel0`, `C09.pair0`) -/
-def level0 (P : Params F p q) : Prop :=
-  q ≤ P.shape.level0.m * (P.shape.level0.body + P.shape.level0.carried) ∧
-    N1 p q ≤ P.shape.level0.m * (P.shape.level0.body + P.shape.level0.carried) ∧
-    0 < P.shape.level0.body
-
-/-- F04.4 LAY-DP step `(s, s+1)` -/
-def step (P : Params F p q) (s : Fin P.shape.levels.length) (h : s.val + 1 < P.shape.levels.length) :
-    Prop :=
-  StepAdm (P.shape.levels.get s) (P.shape.levels.get ⟨s.val + 1, h⟩)
-
-/-- F04.5 extractor radius relation (G04 `hrad`) -/
-def radDC (P : Params F p q) : Prop :=
-  (P.shape.level0.n : ℕ) ≤ (P.shape.level0.n - P.shape.level0.rad) + P.shape.level0.rad
-
-def Target : Prop :=
-  ∀ (F : Type) [Field F] [Fintype F] [DecidableEq F] [CharP F 2] (p q : ℕ) (P : Params F p q),
-    (∀ s, level P s) ∧ aux P ∧ level0 P ∧ (∀ s h, step P s h) ∧ radDC P
-
-end F04
 
 /-! ## C02 (generic part) — consequences of U for ANY code (z-lean-able) -/
 namespace C02
@@ -743,23 +586,10 @@ def decSpecOfU : Prop :=
 /-- C02.g4 U ⇒ INJ (so INJ is never an extra assumption when U holds) -/
 def injOfU : Prop := ∀ (L : LevelCode F), L.U → L.Inj
 
-def Target : Prop :=
-  closeBridge (F := F) ∧ unique (F := F) ∧ decSpecOfU (F := F) ∧ injOfU (F := F)
-
 end C02
 
 /-! ## C04 — query sampling law (with replacement, INV-6), any length `n` -/
 namespace C04
-
-def queryLaw : Prop :=
-  ∀ (t : ℕ) (n : ℕ+) (D : Finset (Fin n)),
-    prob (fun Q : QueryTuple t n => decide (∀ i, Q i ∈ D)) = ((D.card : ℚ) / (n : ℕ)) ^ t
-
-def zetaLaw (F : Type) [Field F] [Fintype F] [DecidableEq F] : Prop :=
-  ∀ (t : ℕ) (n : ℕ+) (a : F) (r : Fin n → F) (A : ℕ),
-    (Finset.univ.filter fun x => r x = 0).card ≤ A →
-      prob (fun ω : QueryTuple t n × (Fin t → F) => decide (a + ∑ i, ω.2 i * r (ω.1 i) = 0)) ≤
-        ((A : ℚ) / (n : ℕ)) ^ t * (1 - 1 / (Fintype.card F : ℚ)) + 1 / (Fintype.card F : ℚ)
 
 def termCoord : Prop :=
   ∀ (t : ℕ) (n : ℕ+) (t2 : ℕ) (n2 : ℕ+) (D : Finset (Fin n)) (D2 : Finset (Fin n2)),
@@ -767,8 +597,6 @@ def termCoord : Prop :=
         ((D.card : ℚ) / (n : ℕ)) ^ t ∧
       prob (fun ω : QueryTuple t n × QueryTuple t2 n2 => decide (∀ i, ω.2 i ∈ D2)) =
         ((D2.card : ℚ) / (n2 : ℕ)) ^ t2
-
-def Target (F : Type) [Field F] [Fintype F] [DecidableEq F] : Prop := queryLaw ∧ zetaLaw F ∧ termCoord
 
 end C04
 
@@ -829,10 +657,6 @@ def termIncl (b : CodeFam F) : Prop :=
       (agreeRows b la.n la.K 1 (fun _ => ua) (fun x _ => Ga x + γ * Fw x)).card + la.rad < la.n ∨
       (agreeRows b n2 K2 1 (fun _ => u2) (fun x _ => G2 x + γ * W2 x)).card + rad2 < n2
 
-omit [CharP F 2] in
-def Target [CharP F 2] (b : CodeFam F) : Prop :=
-  foldFar b ∧ foldClose b ∧ switchIff b ∧ switchNone b ∧ gammaRoot b ∧ termIncl b
-
 end C05
 
 /-! ## C06 — per-phase leaf bounds for ANY code; every code premise explicit -/
@@ -880,17 +704,6 @@ def term (b : CodeFam F) (la : LevelShape) (n2 : ℕ+) (K2 rad2 t2 : ℕ) : Prop
           decide (TermChecks b la n2 K2 Ga Fw G2 W2 k' σ2 μ' γ run ua u2 ω.1 ω.2)) ≤
         max (((agreeA la.n la.rad : ℚ) / (la.n : ℕ)) ^ la.t) (((agreeA n2 rad2 : ℚ) / (n2 : ℕ)) ^ t2)
 
-omit [CharP F 2] in
-/-- C06 closure at a shape, for ANY code family and CA counts -/
-def Target [CharP F 2] (sh : Shape) (b : CodeFam F) (ca : CACounts) (ca2 : ℕ) : Prop :=
-  (∀ (s : Fin sh.levels.length) (j : ℕ), j < (sh.levels.get s).μ →
-      let l := sh.levels.get s
-      fold b l j (l.μ - j - 1) (ca l (2 ^ (l.μ - j - 1)))) ∧
-  (∀ (s : Fin sh.levels.length) (h : s.val + 1 < sh.levels.length),
-      switch b (sh.levels.get s) (sh.levels.get ⟨s.val + 1, h⟩)) ∧
-  gamma b sh.last sh.aux.n2 sh.K2 sh.aux.rad2 (ca sh.last 1) ca2 ∧
-  term b sh.last sh.aux.n2 sh.K2 sh.aux.rad2 sh.aux.t2
-
 end C06
 
 /-! ## C07 — explicit column decoder for ANY code (D-4 OUT: completeness, not computability) -/
@@ -912,26 +725,6 @@ namespace C08
 def padRows (b : CodeFam F) (l : LevelShape) {r : ℕ} (rows : Fin r → Fin l.n) :
     (Fin l.m → Fin l.κ → F) → Fin r → Fin l.m → F :=
   fun pads i c => ∑ j, pads c j * (levelCode b l).genAt (rows i) (l.body + j)
-
-/-- C08.g1 PAD (per column, distinct rows) ⇒ the raw tuple's joint law is source-independent,
-jointly in all columns, repeats allowed -/
-def rawOfPAD (b : CodeFam F) : Prop :=
-  ∀ (l : LevelShape), (levelCode b l).PAD →
-    ∀ (t : ℕ) (Q : QueryTuple t l.n), (Finset.univ.image Q).card ≤ l.κ →
-      ∀ (src : Fin l.n → Fin l.m → F) (ev : (Fin t → Fin l.m → F) → Bool),
-        prob (fun pads : Fin l.m → Fin l.κ → F => ev (fun i c => padRows b l Q pads i c + src (Q i) c)) =
-          prob (fun pads : Fin l.m → Fin l.κ → F => ev (padRows b l Q pads))
-
-/-- C08.g2 same for the pad-first `W2` -/
-def rawOfPADAux (b : CodeFam F) : Prop :=
-  ∀ (sh : Shape), (auxCode b sh).PAD →
-    ∀ (t : ℕ) (S2 : QueryTuple t sh.aux.n2), (Finset.univ.image S2).card ≤ sh.aux.κ2 →
-      ∀ (src : Fin sh.aux.n2 → F) (ev : (Fin t → F) → Bool),
-        prob (fun pads : Fin sh.aux.κ2 → F =>
-            ev (fun i => (∑ j, pads j * (auxCode b sh).genAt (S2 i) j) + src (S2 i))) =
-          prob (fun pads : Fin sh.aux.κ2 → F => ev (fun i => ∑ j, pads j * (auxCode b sh).genAt (S2 i) j))
-
-def Target (b : CodeFam F) : Prop := rawOfPAD b ∧ rawOfPADAux b
 
 end C08
 
@@ -962,9 +755,6 @@ def eqwFold : Prop :=
 def blinderLin (b : CodeFam F) : Prop :=
   ∀ (n : ℕ+) (K : ℕ) (g v : Fin K → F) (γ : F) x,
     enc b n K (fun i => g i + γ * v i) x = enc b n K g x + γ * enc b n K v x
-
-def Target (b : CodeFam F) : Prop :=
-  pair0 (F := F) ∧ pairNext (F := F) ∧ placeNextInv (F := F) ∧ foldEnc b ∧ eqwFold (F := F) ∧ blinderLin b
 
 end C09
 
@@ -1013,15 +803,6 @@ def resTable : Prop :=
     cubeResidual cs x (pow2Witness w) b =
       rowTable cs x w .A b * rowTable cs x w .B b + rowTable cs x w .C b
 
-omit [CharP F 2] in
-/-- R01 closure (characteristic two: `resTable` reads `AzBz + Cz`, F03 has `AzBz − Cz`; rev 3 D5).
-NOTE: the child `resTable` itself keeps NO `[CharP F 2]` binder in rev 3 because the integrated
-`Work/R00.lean` (`C1leaf_iff_mle`, section `Bridges`, no CharP) takes it as a premise; see
-REV3_CHANGELOG. -/
-def Target [CharP F 2] : Prop :=
-  satIff (F := F) (p := p) (q := q) ∧ mleAgree (F := F) (p := p) (q := q) ∧
-    rowComb (F := F) (p := p) (q := q) ∧ resTable (F := F) (p := p) (q := q)
-
 end R01
 
 /-! ## R02 — row randomization (τ round, Schwartz–Zippel, `ℓ/|F|`) -/
@@ -1058,9 +839,6 @@ def partialSum : Prop :=
   ∀ ℓ (G : (Fin ℓ → F) → F) (α : Fin ℓ → F) (j : Fin ℓ),
     frontSumAfter G (Function.update α j 0) (j.val + 1) +
       frontSumAfter G (Function.update α j 1) (j.val + 1) = frontSumAfter G α j.val
-
-omit [CharP F 2] in
-def Target [CharP F 2] : Prop := sumQ (F := F) ∧ degree3 (F := F) ∧ partialSum (F := F)
 
 end R03
 
@@ -1145,10 +923,6 @@ def foldRoot [CharP F 2] (μ j r K : ℕ) : Prop :=
       (Finset.univ.filter fun θ : F =>
         PS μ (j + 1) r K (foldCols θ v) (foldCols θ k) M (θs ++ [θ]) c' = foldStep run msg θ).card ≤ 2
 
-omit [CharP F 2] in
-def Target [CharP F 2] : Prop :=
-  eps (F := F) ∧ (∀ ℓ j, alpha (F := F) ℓ j) ∧ (∀ μ j r K, foldRoot (F := F) μ j r K)
-
 end R06
 
 /-! ## R07 — terminal algebra and hidden linear-claim linking (I4, I5, L-COMP, stage end) -/
@@ -1204,10 +978,6 @@ def termHonest : Prop :=
       TermStmt.Check (⟨k', σ2, run, (∑ i, ga i * k' i) + (∑ i, g2 i * σ2 i), γ⟩ : TermStmt F NS K2)
         ⟨fun i => ga i + γ * v i, fun i => g2 i + γ * f2 i⟩
 
-omit [CharP F 2] in
-def Target [CharP F 2] (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (sh : Shape) : Prop :=
-  I4 cs sh ∧ I5 cs ∧ comp cs sh ∧ stageEnd (F := F) ∧ termHonest (F := F)
-
 end R07
 
 
@@ -1233,16 +1003,8 @@ def eta [CharP F 2] (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (s
           (∑ i, f2 i * sigma2Init { pub with η := E } sh i) = muBatch cs { pub with η := E }))
         ≤ 2 / (Fintype.card F : ℚ)
 
-omit [CharP F 2] in
-def Target [CharP F 2] (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (sh : Shape) : Prop :=
-  lam cs ∧ eta cs sh
-
 end R08
 
-/-! ## R09 — extracted witness and the original relation (round 1 = G04 `hsome`, on `wpart`) -/
-namespace R09
-
-end R09
 
 
 end CardTargets
@@ -1311,12 +1073,6 @@ def frontA1 [CharP F 2] : Prop :=
 /-- M01.7 front observation `(µ̃, (c0,c2,c3)_j)` is a bijection of the `3ℓ+1` coins (`ℓ ≥ 1`) -/
 def frontBij : Prop :=
   ∀ ℓ, 1 ≤ ℓ → Function.Bijective (fun M : Fin (3 * ℓ + 1) → F => (frontObsMu ℓ M, frontObserve ℓ M))
-
-omit [CharP F 2] in
-/-- M01 closure; `[CharP F 2]` explicit (rev 3: false over `ZMod 3`, REVIEW D5) -/
-def Target [CharP F 2] : Prop :=
-  sm1 (F := F) ∧ stageStart (F := F) ∧ maskCoeffEq (F := F) ∧ sm23 (F := F) ∧ sm3Bij (F := F) ∧
-    frontA1 (F := F) ∧ frontBij (F := F)
 
 end M01
 
@@ -1486,34 +1242,7 @@ def order (ℓ : ℕ) (sh : Shape) : Prop :=
 
 end I02
 
-/-! ## I03 — field-cell maps of every string (flattening; one read per field cell) -/
-namespace I03
 
-end I03
-
-/-! ## V00 — generic Query support / distinct-read lemmas (z-lean adapter if absent) -/
-namespace V00
-
-/-- V00.1 (L-READ) a Query tree reading inside `R` sees only the cells of `R` -/
-def lread : Prop :=
-  ∀ (Sym : ℕ → Type) (len : ℕ → ℕ) (k : ℕ) (R : (j : Fin k) → Finset (Fin (len (j.val + 1))))
-    (Q : Query Sym len k) (pf pf' : Seq (ProofString Sym len) k),
-    ReadsWithin R Q → AgreeOn R pf pf' → Q.run pf = Q.run pf'
-
-/-- V00.2 distinct reads of string `j` are bounded by `|R j|` (repeats count once) -/
-def card : Prop :=
-  ∀ (Sym : ℕ → Type) (len : ℕ → ℕ) (k : ℕ) (R : (j : Fin k) → Finset (Fin (len (j.val + 1))))
-    (Q : Query Sym len k), ReadsWithin R Q → ∀ (pf : Seq (ProofString Sym len) k) (j : Fin k),
-      (Finset.univ.filter fun pos => ((Q.run pf).2 j pos).isSome).card ≤ (R j).card
-
-/-- V00.3 monotonicity (composition / unions) -/
-def mono : Prop :=
-  ∀ (Sym : ℕ → Type) (len : ℕ → ℕ) (k : ℕ) (R R' : (j : Fin k) → Finset (Fin (len (j.val + 1))))
-    (Q : Query Sym len k), ReadsWithin R Q → (∀ j, R j ⊆ R' j) → ReadsWithin R' Q
-
-def Target : Prop := lread ∧ card ∧ mono
-
-end V00
 
 /-! ## P00 — coins and causal honest prover (slot `ProverFn`; causality and lengths by type) -/
 namespace P00
@@ -1620,10 +1349,6 @@ def Target [CharP F 2] (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
 
 end P04
 
-/-! ## P05 — the named data-only model (stable name must unfold to `mkModel`) -/
-namespace P05
-
-end P05
 
 /-! ## I04 — permitted extractor `E_B` and access factorization -/
 namespace I04
@@ -1653,22 +1378,6 @@ def Target (P : Params F p q) (decCol : ColDecoder F P.shape.level0.n P.shape.le
 
 end I04
 
-/-! ## I05 — exact Review state (structural laws are `nativeState`'s fields) -/
-namespace I05
-
-omit [CharP F 2] in
-/-- I05 (rev 3: explicit `[CharP F 2]`, REVIEW D5. The free `cs`/`b`/`{sh}` are KEPT — REVIEW §4
-non-blocking restatement over `P : Params` NOT applied: `the design notes` instantiates
-this target with `(idx.denote, paramsGeneric.code, …)`; H00-level users pass `idx.denote`, `P.code`, `P.shape`.) -/
-def Target [CharP F 2] (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) {sh : Shape} (b : CodeFam F)
-    (decCol : ColDecoder F sh.level0.n sh.level0.K) (prover : ProverFn F p q sh)
-    (verifier : QueryFn F p q sh) (C : ClaimFamily F p q sh) : Prop :=
-  ∀ hterm : TerminalLaw (mkIOP prover verifier) cs.Sat (DB b decCol) (chainBad C) (roundsOf_pos p q sh),
-    ∀ x (pf : Seq (ProofString (fun _ => F) (len p q sh)) 1) (ρ : Seq (Rand F p q sh) 0),
-      (nativeState (mkIOP prover verifier) cs.Sat (DB b decCol) (chainBad C) (roundsOf_pos p q sh)
-        hterm).afterProver x 0 pf ρ = false
-
-end I05
 
 /-! ## I06 — protocol claim chain: round 1 and every local round (G04 `hnone/hsome`, `hstep`) -/
 namespace I06
@@ -1699,88 +1408,8 @@ def Target [CharP F 2] (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
 
 end I06
 
-/-! ## I07 — generic transfer to the Review conditional form (named extractor, native state) -/
-namespace I07
-
-/-- the G04_final `knowledgeSoundWith_of_claimChain`, as a target statement (∃ over the
-proof-irrelevant terminal-law witness, so the target is not vacuous) -/
-def Target : Prop :=
-  ∀ (Stmt Wit Coins : Type) (Sym : ℕ → Type) (len : ℕ → ℕ) (Rand : ℕ → Type)
-    [∀ j, Fintype (Rand j)] (π : IOP Stmt Wit Sym len Rand Coins) (R : Stmt → Wit → Prop)
-    [∀ x w, Decidable (R x w)] (D : Stmt → ProofString Sym len 1 → Wit) (hk : 0 < π.rounds)
-    (C : (j : ℕ) → Stmt → Seq (ProofString Sym len) j → Seq Rand j → Bool) (κ : ℕ → Stmt → ℚ),
-    (∀ x pf ρ, C π.rounds x pf ρ = π.decision x pf ρ) →
-    (∀ x n, n < π.rounds → 0 ≤ κ (n + 1) x) →
-    (∀ x (pf : Seq (ProofString Sym len) 1) (ρ : Seq Rand 0), ¬ R x (D x (pf ⟨0, Nat.succ_pos 0⟩)) →
-      prob (fun r : Rand 1 => C 1 x pf (ρ.snoc r)) ≤ κ 1 x) →
-    (∀ x n, n + 1 < π.rounds → ∀ (pf : Seq (ProofString Sym len) (n + 2)) (ρ : Seq Rand (n + 1)),
-      C (n + 1) x (pf.take (n + 1) (Nat.le_succ _)) ρ = false →
-        prob (fun r : Rand (n + 2) => C (n + 2) x pf (ρ.snoc r)) ≤ κ (n + 2) x) →
-    ∃ hterm : TerminalLaw π R D (chainBad C) hk,
-      KnowledgeSoundWith π R κ Unit (firstMessageExtractor π D hk) (nativeState π R D (chainBad C) hk hterm)
-
-end I07
 
 /-! ## S-family — leaf certificates per round kind, composition, terminal law, closure -/
-
-open Classical in
-/-- the leaf certificate of a round kind at the model's parameters, with row value `κr` (S02/S03
-instantiate R/C leaf lemmas; the declared row must dominate the proved one, V02) -/
-def LeafCert (P : Params F p q) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (b : CodeFam F)
-    (x : Fin p → F) : RoundKind → ℚ → Prop
-  | .commitW1 _ _, κr => ∀ V : Fin P.shape.level0.m → Fin P.shape.level0.K → F,
-      ¬ cs.Sat x (wpart P.shape.level0 q V) →
-        prob (fun τ : Fin (ell p q) → F => decide (C1leaf cs x (wpart P.shape.level0 q V) τ)) ≤ κr
-  | .maskSum, κr => 1 ≤ ell p q → ∀ (τ α : Fin (ell p q) → F) (az bz cz : (Fin (ell p q) → Fin 2) → F)
-      (M : Fin (3 * ell p q + 1) → F) (μt : F), mleEval (fun b => az b * bz b + cz b) τ ≠ 0 →
-        prob (fun ε : F => decide (frontSumAfter (Qfront (ell p q) ε τ az bz cz M) α 0 = μt)) ≤ κr
-  | .front j, κr => ∀ (h : j - 1 < ell p q) (ε : F) (τ : Fin (ell p q) → F)
-      (az bz cz : (Fin (ell p q) → Fin 2) → F) (M : Fin (3 * ell p q + 1) → F) (α : Fin (ell p q) → F)
-      (run : F) (msg : FrontMsg F), frontSumAfter (Qfront (ell p q) ε τ az bz cz M) α (j - 1) ≠ run →
-        prob (fun Y : F => decide (frontSumAfter (Qfront (ell p q) ε τ az bz cz M)
-          (Function.update α ⟨j - 1, h⟩ Y) j = frontStep run msg Y)) ≤ κr
-  | .commitW2 _, κr => ∀ (pub : FrontPub F p (ell p q)) (w : Fin q → F) (M : Fin (3 * ell p q + 1) → F)
-      (aux : F × F × F × F), pub.x = x →
-      Qfront (ell p q) pub.ε pub.τ (rowTable cs pub.x w .A) (rowTable cs pub.x w .B) (rowTable cs pub.x w .C)
-        M pub.α ≠ pub.R →
-        prob (fun L : F => decide (PhiLam cs { pub with lam := L } w M aux = 0)) ≤ κr
-  | .gadget, κr => ∀ (pub : FrontPub F p (ell p q)) (f1 : Fin P.shape.level0.m → Fin P.shape.level0.K → F)
-      (f2 : Fin P.shape.K2 → F), pub.x = x →
-      PhiLam cs pub (wpart P.shape.level0 q f1) (frontMaskOf P.shape.level0 q (ell p q) f1) (auxOf P.shape f2) ≠ 0 →
-        prob (fun E : F => decide (
-          (∑ c, ∑ i, f1 c i * sigma1 cs { pub with η := E } P.shape.level0 c i) +
-            (∑ i, f2 i * sigma2Init { pub with η := E } P.shape i) = muBatch cs { pub with η := E })) ≤ κr
-  | .fold s j, κr => ∀ (hs : s < P.shape.levels.length),
-      let l := P.shape.levels.get ⟨s, hs⟩
-      1 ≤ j → j ≤ l.μ →
-      ∀ (O : Fin l.n → Fin (2 ^ (l.μ - j + 1)) → F) (k : Fin (2 ^ (l.μ - j + 1)) → Fin l.K → F)
-        (M : Fin (2 * l.μ) → F) (θs : List F) (c' run : F) (msg : FoldMsg F), θs.length = j - 1 →
-        ¬ DClaim b l (j - 1) (l.μ - j + 1) O k M θs c' run →
-          prob (fun θ : F => decide (DClaim b l j (l.μ - j) (fun y => foldCols θ (O y)) (foldCols θ k) M
-            (θs ++ [θ]) c' (foldStep run msg θ))) ≤ κr
-  | .switch s _ _ _, κr => ∀ (h : s + 1 < P.shape.levels.length),
-      let l := P.shape.levels.get ⟨s, Nat.lt_of_succ_lt h⟩
-      let l' := P.shape.levels.get ⟨s + 1, h⟩
-      ∀ (Onext : Fin l'.n → Fin l'.m → F) (Fs : Fin l.n → F) (k' : Fin l.K → F) (c run : F),
-        ¬ StageEnd b l Fs k' c run →
-          prob (fun ω : QueryTuple l.t l.n × (Fin l.t → F) =>
-            decide (SwitchAfter b l l' Onext k' c run Fs ω.1 ω.2)) ≤ κr
-  | .blinders _, κr => ∀ (Ga Fw : Fin P.shape.last.n → F) (G2 W2 : Fin P.shape.aux.n2 → F)
-      (k' : Fin P.shape.last.K → F) (σ2 : Fin P.shape.K2 → F) (μ' run : F),
-      ¬ GammaPre b P.shape.last P.shape.aux.n2 P.shape.K2 P.shape.aux.rad2 Fw W2 k' σ2 run →
-        prob (fun γ : F => decide (CGamma b P.shape.last P.shape.aux.n2 P.shape.K2 P.shape.aux.rad2
-          Ga Fw G2 W2 k' σ2 μ' γ run)) ≤ κr
-  | .terminal _ _ _ _ _, κr => ∀ (Ga Fw : Fin P.shape.last.n → F) (G2 W2 : Fin P.shape.aux.n2 → F)
-      (k' : Fin P.shape.last.K → F) (σ2 : Fin P.shape.K2 → F) (μ' γ run : F) (ua : Fin P.shape.last.K → F)
-      (u2 : Fin P.shape.K2 → F),
-      ¬ CGamma b P.shape.last P.shape.aux.n2 P.shape.K2 P.shape.aux.rad2 Ga Fw G2 W2 k' σ2 μ' γ run →
-        prob (fun ω : QueryTuple P.shape.last.t P.shape.last.n × QueryTuple P.shape.aux.t2 P.shape.aux.n2 =>
-          decide (TermChecks b P.shape.last P.shape.aux.n2 P.shape.K2 Ga Fw G2 W2 k' σ2 μ' γ run ua u2
-            ω.1 ω.2)) ≤ κr
-  | .barrier, _ => True
-
-namespace S00
-end S00
 
 namespace S01
 def Target (P : Params F p q) (idx : SparseIndex F p q) (prover : ProverFn F p q P.shape)
@@ -1788,23 +1417,7 @@ def Target (P : Params F p q) (idx : SparseIndex F p q) (prover : ProverFn F p q
   Zook.Char2.Capstone.Generic.Targets.completenessFor (mkModel P idx prover verifier κ)
 end S01
 
-namespace S02
-/-- row + sumcheck stages: Review rounds `1 .. ℓ+2` (τ, ε, α_j) -/
-def Target (P : Params F p q) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (b : CodeFam F)
-    (κ : Ledger F p) : Prop :=
-  ∀ x r, 1 ≤ r → r ≤ ell p q + 2 → LeafCert P cs b x (roundKind (ell p q) P.shape r) (κ r x)
-end S02
 
-namespace S03
-end S03
-
-namespace S04
-/-- the concrete component-event family covers EVERY round (with I02.partition) -/
-def Target (P : Params F p q) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (b : CodeFam F)
-    (κ : Ledger F p) (ca : CACounts) (ca2 : ℕ) : Prop :=
-  CodeHyps b P.shape ca ca2 →
-    ∀ x r, 1 ≤ r → r ≤ roundsOf p q P.shape → LeafCert P cs b x (roundKind (ell p q) P.shape r) (κ r x)
-end S04
 
 namespace S05
 omit [CharP F 2] in
@@ -1852,16 +1465,7 @@ def decl (P : Params F p q) (ca : CACounts) (ca2 : ℕ) (κ : Ledger F p) : Prop
 /-- V02.dom: proved (case-split) column ≤ declared (profile) column, every kind -/
 def dom (ca : CACounts) (ca2 : ℕ) (sh : Shape) (ℓ cardF : ℕ) : Prop :=
   ∀ k, kappaCaseSplit ca ca2 sh ℓ cardF k ≤ kappaProfile ca ca2 sh ℓ cardF k
-/-- V02.just: under the code hypotheses every row is justified at the PROVED value -/
-def just (P : Params F p q) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (ca : CACounts)
-    (ca2 : ℕ) : Prop :=
-  CodeHyps P.code P.shape ca ca2 → ∀ x r, 1 ≤ r → r ≤ roundsOf p q P.shape →
-    LeafCert P cs P.code x (roundKind (ell p q) P.shape r)
-      (kappaCaseSplit ca ca2 P.shape (ell p q) (Fintype.card F) (roundKind (ell p q) P.shape r))
 def nonneg (κ : Ledger F p) : Prop := ∀ r x, 0 ≤ κ r x
-def Target (P : Params F p q) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (ca : CACounts)
-    (ca2 : ℕ) (κ : Ledger F p) : Prop :=
-  decl P ca ca2 κ ∧ dom ca ca2 P.shape (ell p q) (Fintype.card F) ∧ just P cs ca ca2 ∧ nonneg κ
 end V02
 
 namespace V03
@@ -1938,22 +1542,12 @@ def C01 [CharP F 2] (β : ℕ → F) (e : ℕ) : Prop :=
         ((ReedSolomon.code ⟨fun x : Fin (2 ^ d) => domN β d x, hinj⟩ K : Submodule F (Fin (2 ^ d) → F)) :
           Set (Fin (2 ^ d) → F)))
 
-/-- RS.C02 U at every RS level and `W2` (MDS distance `n − K + 1 > 2·rad`) -/
-def C02 [CharP F 2] (β : ℕ → F) (e : ℕ) : Prop :=
-  Normalizers β e → (∀ l, RSLevel e l → (levelCode (rsFam β) l).U) ∧
-    (∀ sh : Shape, RSAux e sh → (auxCode (rsFam β) sh).U)
-
 /-- RS.C03 CA at every width with count `caCount mode n` (factor 1: ArkLib
 `rs_mcaError_le_of_le_relUDR` + `mcaError_interleaved_eq` + T2 bridges + RS.C01; fallback: union) -/
 def C03 [CharP F 2] (β : ℕ → F) (e : ℕ) (mode : G4Mode) : Prop :=
   Normalizers β e →
     (∀ l, RSLevel e l → ∀ w, 1 ≤ w → (levelCode (rsFam β) l).CA w (caCount mode l.n w)) ∧
     (∀ sh : Shape, RSAux e sh → (auxCode (rsFam β) sh).CA 1 sh.aux.n2)
-
-/-- RS.C08 PAD at every RS level (aligned high block, AFFINE domain — INV-7) and pad-first `W2` -/
-def C08 [CharP F 2] (β : ℕ → F) (e : ℕ) : Prop :=
-  Normalizers β e → (∀ l, RSLevel e l → (levelCode (rsFam β) l).PAD) ∧
-    (∀ sh : Shape, RSAux e sh → (auxCode (rsFam β) sh).PAD)
 
 /-- RS.C07 the explicit decoder (BW + degree check + `NovelCoefficients`; D-4 adapter scope OUT) -/
 def C07 (P : RSParams F p q) (decCol : ColDecoder F P.shape.level0.n P.shape.level0.K) : Prop :=
@@ -2189,7 +1783,6 @@ def dec0 : ColDecoder GF8 shapeN12.level0.n shapeN12.level0.K := fun _ => none
 
 example : Prop := S06.Target paramsGeneric idx0 dec0 prover0 verifier0 κ0 C0 (caOf .factor1) 16
 example : Prop := I04.Target paramsGeneric dec0 prover0 verifier0
-example : Prop := I05.Target idx0.denote paramsGeneric.code dec0 prover0 verifier0 C0
 example : Prop := S05.Target idx0.denote paramsGeneric.code dec0 prover0 verifier0 C0
 example : Prop := P02.Target idx0.denote paramsGeneric.code prover0 verifier0 C0
 example : Prop := P03.Target idx0.denote paramsGeneric.code prover0 verifier0 C0
@@ -2199,11 +1792,7 @@ example : Prop := V01.Target paramsGeneric idx0 prover0 verifier0 κ0
 
 example : Prop := H00.Target paramsGeneric idx0 dec0 prover0 verifier0 C0 (fun _ _ _ => fun _ _ => 0) (fun _ y => y)
   (caOf .columnUnion) 16
-example : Prop := S04.Target paramsGeneric idx0.denote paramsGeneric.code κ0 (caOf .factor1) 16
 example : Prop := I06.Target idx0.denote paramsGeneric.code dec0 C0 κ0 (caOf .factor1) 16
-example : Prop := C06.Target shapeN12 paramsGeneric.code (caOf .factor1) 16
-example : Prop := F04.Target
-example : Prop := I07.Target
 
 example : Prop := RS.discharge (F := GF8) (p := 1) (q := 1) .factor1
 example : Prop := H04.Target .factor1 (fun _ _ _ _ _ _ _ _ => 0) (fun _ _ _ _ => .done true)
@@ -2230,4 +1819,3 @@ end G06R2.Sanity
 #print axioms G06R2.H00.Target
 #print axioms G06R2.RS.discharge
 #print axioms G06R2.H04.Target
-#print axioms G06R2.LeafCert

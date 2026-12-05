@@ -43,7 +43,7 @@ Delivered (namespace `Zook.Char2.Capstone.V03`):
   `level_pow_le_of_nat` / `aux_pow_le_of_nat` (`(n−rad)^t·b ≤ a·n^t ⇒ (1−δ)^t ≤ a/b`) that turns
   every query-term check into a kernel `Nat` comparison.
 * **§4 RS / V04 bridges.** `budgetHyp_of_V04shape`, `budgetHyp_of_V04profile` (H04's numeric
-  premise from V04's frozen statements, every field with `|F| ≥ 2^128`), `budgets128`, and the
+  premise from V04's frozen statements, every field with `|F| ≥ 2^128`), and the
   V04 helper `ell_two_pow` (`ell 64 (2^k − 64) = k`, `k ≥ 6`).
 * **§5 necessity / non-vacuity.** `not_budgetHyp_shapeN12`: the frozen generic admissible shape
   `shapeN12` has `closedForm > 1` (query part `79/48`), so `budgetHyp` FAILS for every budget and
@@ -54,7 +54,6 @@ Delivered (namespace `Zook.Char2.Capstone.V03`):
 
 No `sorry`, no `axiom`, no `native_decide`; no new hypothesis beyond the frozen ones.
 -/
-
 
 open IOPContract Zook.Char2.Bsm2 G06R2
 open scoped BigOperators
@@ -76,9 +75,9 @@ theorem sum_declared_eq (P : Params F p q) (ca : CACounts) (ca2 : ℕ) (x : Fin 
 
 /-- the closed form is nonnegative at every admissible shape (sum of nonnegative rows, V02) -/
 theorem closedForm_nonneg_params (P : Params F p q) (ca : CACounts) (ca2 : ℕ) :
-    0 ≤ V03.closedForm ca ca2 P.shape (ell p q) (Fintype.card F) := by
-  rw [← sum_declared_eq P ca ca2 0]
-  exact Finset.sum_nonneg fun j _ => Zook.Char2.Capstone.V02.nonneg P ca ca2 _ _
+    0 ≤ V03.closedForm ca ca2 P.shape (ell p q) (Fintype.card F) :=
+  (Finset.sum_nonneg fun j _ => Zook.Char2.Capstone.V02.nonneg P ca ca2 (j.val + 1) 0).trans_eq
+    (sum_declared_eq P ca ca2 0)
 
 /-- **the budget conjunct of the frozen `V03.Target`**: under the numeric premise `budgetHyp`,
 every `BoundsValid` clause of the model with the DECLARED ledger holds, for every prover/verifier
@@ -88,15 +87,11 @@ theorem budgets (P : Params F p q) (idx : SparseIndex F p q) (prover : ProverFn 
     Zook.Char2.Capstone.Generic.Targets.budgetsFor
       (mkModel P idx prover verifier (declaredLedger ca ca2 q P.shape)) := by
   intro x
-  have hsum := sum_declared_eq P ca ca2 x
-  have h0 := closedForm_nonneg_params P ca ca2
-  refine ⟨fun j => Zook.Char2.Capstone.V02.nonneg P ca ca2 _ x, le_of_eq rfl, h0.trans hb.1, hb.2,
-    le_of_eq rfl, ?_, ?_, le_of_eq rfl⟩
+  refine ⟨fun j => Zook.Char2.Capstone.V02.nonneg P ca ca2 _ x, le_of_eq rfl,
+    (closedForm_nonneg_params P ca ca2).trans hb.1, hb.2, le_of_eq rfl, ?_, ?_, le_of_eq rfl⟩
   · show privacyBudget < 1
     norm_num [privacyBudget]
-  · show (∑ j : Fin (roundsOf p q P.shape), declaredLedger ca ca2 q P.shape (j.val + 1) x) ≤
-      P.knowledgeBudget
-    rw [hsum]; exact hb.1
+  · exact (sum_declared_eq P ca ca2 x).trans_le hb.1
 
 /-- **the premise is exactly right**: `budgetHyp` IS the budget clause of the declared model
 (`⇐`: evaluate `BoundsValid` at the statement `0`). So `V03.Target`'s implication cannot be
@@ -108,10 +103,7 @@ theorem budgetHyp_iff_budgetsFor (P : Params F p q) (idx : SparseIndex F p q)
         (mkModel P idx prover verifier (declaredLedger ca ca2 q P.shape)) := by
   refine ⟨budgets P idx prover verifier ca ca2, fun h => ?_⟩
   obtain ⟨-, -, -, h1, -, -, hs, -⟩ := h 0
-  refine ⟨?_, h1⟩
-  have hs' : (∑ j : Fin (roundsOf p q P.shape), declaredLedger ca ca2 q P.shape (j.val + 1)
-      (0 : Fin p → F)) ≤ P.knowledgeBudget := hs
-  rwa [sum_declared_eq] at hs'
+  exact ⟨(sum_declared_eq P ca ca2 0).symm.trans_le hs, h1⟩
 
 end Target
 
@@ -192,9 +184,7 @@ is at most the budget, whatever the field size -/
 theorem budgetHyp_queryPart_le (P : Params F p q) (ca : CACounts) (ca2 : ℕ)
     (h : V03.budgetHyp ca ca2 P) : queryPart P.shape ≤ P.knowledgeBudget := by
   have h0 : (0 : ℚ) ≤ (fieldNum ca ca2 P.shape (ell p q) : ℚ) / Fintype.card F := by positivity
-  have := h.1
-  rw [closedForm_eq] at this
-  linarith
+  linarith [h.1, closedForm_eq ca ca2 P.shape (ell p q) (Fintype.card F)]
 
 end Params
 
@@ -205,12 +195,8 @@ variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q : ℕ
 
 /-- `ℓ` at the profile sizes `N = 2^k`, `p = 64` (every `k ≥ 6`; V04 helper) -/
 theorem ell_two_pow (k : ℕ) (hk : 6 ≤ k) : ell 64 (2 ^ k - 64) = k := by
-  have h : 64 ≤ 2 ^ k := by
-    calc 64 = 2 ^ 6 := by norm_num
-      _ ≤ 2 ^ k := Nat.pow_le_pow_right (by norm_num) hk
-  unfold ell
-  rw [Nat.add_sub_cancel' h]
-  exact Nat.clog_pow 2 k (by norm_num)
+  have h : 64 ≤ 2 ^ k := (Nat.pow_le_pow_right (by norm_num) hk : 2 ^ 6 ≤ 2 ^ k)
+  rw [ell, Nat.add_sub_cancel' h, Nat.clog_pow 2 k (by norm_num)]
 
 /-- **from `RS.V04shape` to `budgetHyp`**: the frozen per-shape V04 clause (closed form at
 `|F| = 2^128` `≤ 2^-100`) gives H04's premise `V03.budgetHyp (caOf mode) n2 P.toParams` for every
@@ -220,9 +206,8 @@ theorem budgetHyp_of_V04shape (P : RSParams F p q) (mode : G4Mode) (acct : Termi
     (hB : P.knowledgeBudget = 1 / 2 ^ 100) :
     V03.budgetHyp (caOf mode) P.shape.aux.n2 P.toParams := by
   have hB' : P.toParams.knowledgeBudget = 1 / 2 ^ 100 := hB
-  refine budgetHyp_of_card_ge P.toParams _ _ (c := 2 ^ 128) (by positivity) hcard ?_ ?_
-  · rw [hB']; exact hV.2.2.2.2
-  · rw [hB']; norm_num
+  exact budgetHyp_of_card_ge P.toParams _ _ (c := 2 ^ 128) (by positivity) hcard
+    (hV.2.2.2.2.trans_eq hB'.symm) (by rw [hB']; norm_num)
 
 /-- **from `RS.V04profile` to `budgetHyp`** at every exhibited size `k ∈ smrExps` (`p = 64`,
 `q = 2^k − 64`) for every RS bundle whose shape is the profile's -/
@@ -231,21 +216,7 @@ theorem budgetHyp_of_V04profile (mode : G4Mode) (acct : TerminalAcct) (prof : �
     (P : RSParams F 64 (2 ^ k - 64)) (hsh : P.shape = prof k) (hcard : 2 ^ 128 ≤ Fintype.card F)
     (hB : P.knowledgeBudget = 1 / 2 ^ 100) :
     V03.budgetHyp (caOf mode) P.shape.aux.n2 P.toParams := by
-  have h := hV k hk
-  rw [← hsh] at h
-  exact budgetHyp_of_V04shape P mode acct hcard h hB
-
-/-- the frozen target's budget conclusion at the GF(2^128) named model (P05 `zookModel128`),
-from V04's per-shape clause -/
-theorem budgets128 [DecidableEq Zook.Char2.Capstone.Field128] {p q : ℕ}
-    (P : RSParams Zook.Char2.Capstone.Field128 p q) (idx : SparseIndex Zook.Char2.Capstone.Field128 p q)
-    (mode : G4Mode) (acct : TerminalAcct) (hV : RS.V04shape mode acct p q P.shape)
-    (hB : P.knowledgeBudget = 1 / 2 ^ 100) :
-    Zook.Char2.Capstone.Generic.Targets.budgetsFor
-      (mkModel P.toParams idx (P05.zookProver P.toParams idx) (P05.zookVerifier P.toParams idx)
-        (declaredLedger (caOf mode) P.shape.aux.n2 q P.shape)) :=
-  budgets P.toParams idx _ _ _ _
-    (budgetHyp_of_V04shape P mode acct Zook.Char2.Capstone.field128_fintype_card.ge hV hB)
+  exact budgetHyp_of_V04shape P mode acct hcard (hsh ▸ hV k hk) hB
 
 end RSBridge
 
@@ -266,8 +237,7 @@ theorem not_budgetHyp_shapeN12 (P : Params F p q) (hsh : P.shape = shapeN12) (ca
   intro h
   have := budgetHyp_queryPart_le P ca ca2 h
   rw [hsh, queryPart_shapeN12] at this
-  have := h.2
-  linarith
+  linarith [h.2]
 
 /-- hence the declared model's budget clause FAILS at the frozen admissible bundle
 `paramsGeneric` (GF(2^8)): admissibility alone does not give `budgetsFor`, so `V03.Target`'s
@@ -281,11 +251,6 @@ theorem not_budgetsFor_paramsGeneric (idx : SparseIndex GF8 1 1)
   exact not_budgetHyp_shapeN12 paramsGeneric rfl ca ca2
 
 /-! ### Non-vacuity: the premise holds at the GF(2^128) SM-R 2^20 bundle, both G-4 modes -/
-
-section NonVacuity
-open Zook.Char2.Capstone
-
-end NonVacuity
 
 end Necessity
 

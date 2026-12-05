@@ -1,3 +1,4 @@
+import IOPKnowledge.MaskCoordinates
 import Zook.Char2.Capstone.TargetsRev2
 import Upstreaming.SuffixMask
 
@@ -64,16 +65,13 @@ theorem stageX_eq (μ k r : ℕ) (θs : List F) (b : Fin (2 ^ r)) :
   by_cases hi : i.val < k <;> simp [stageX, cubePt, bitPt, bitB, hi]
 
 theorem sum_bitB (f : F → F) : ∑ v : Bool, f (bitB v) = f 0 + f 1 := by
-  rw [Fintype.sum_bool]
-  simp only [bitB, ite_true, Bool.false_eq_true, ite_false]
-  exact add_comm _ _
+  simp [bitB, add_comm]
 
 theorem sum_bitFin2 (f : F → F) : ∑ v : Fin 2, f ((v : ℕ) : F) = f 0 + f 1 := by
   simp [Fin.sum_univ_two]
 
 theorem stageUni_zero (μ : ℕ) (M : Fin (2 * μ) → F) (j : ℕ) : stageUni μ M j 0 = 0 := by
-  unfold stageUni
-  split_ifs <;> simp
+  simp [stageUni]
 
 theorem coin_of_lt {k : ℕ} (M : Fin k → F) (i : Fin k) : coin M i.val = M i := by
   simp [coin, i.isLt]
@@ -100,8 +98,7 @@ theorem stage_partial (μ k r : ℕ) (h : k + r = μ) (M : Fin (2 * μ) → F) (
       (fun j y => stageUni μ M (j.val + 1) y) (fun j => stageUni_zero μ M (j.val + 1)))
 
 theorem stageUni_one_one (μ : ℕ) (M : Fin (2 * μ) → F) : stageUni μ M 1 1 = 0 := by
-  simp only [stageUni, ite_true, one_pow]
-  rw [CharTwo.add_self_eq_zero, mul_zero]
+  simp [stageUni, CharTwo.add_self_eq_zero]
 
 /-- **M01.1 (SM1).** -/
 theorem sm1_holds : M01.sm1 (F := F) := by
@@ -117,21 +114,16 @@ omit [CharP F 2] in
 theorem sum_last_indicator (μ : ℕ) :
     ∑ b : Fin (2 ^ μ), (if b.val + 1 = 2 ^ μ then (1 : F) else 0) = 1 := by
   have hpos := Nat.two_pow_pos μ
-  rw [Finset.sum_eq_single ⟨2 ^ μ - 1, by omega⟩]
-  · exact ite_eq_left (show 2 ^ μ - 1 + 1 = 2 ^ μ by omega)
-  · intro b _ hb
-    refine ite_eq_right fun e => hb (Fin.ext ?_)
-    show b.val = 2 ^ μ - 1
-    omega
-  · intro h'; exact absurd (mem_univ _) h'
+  rw [Fintype.sum_eq_single ⟨2 ^ μ - 1, by omega⟩
+    fun b hb => ite_eq_right fun e => hb (Fin.ext (by change b.val = 2 ^ μ - 1; omega))]
+  exact ite_eq_left (show 2 ^ μ - 1 + 1 = 2 ^ μ by omega)
 
 /-- **M01.2 (stage start).** -/
 theorem stageStart_holds : M01.stageStart (F := F) := by
   intro μ K v k M c'
   unfold PS
   rw [Finset.sum_add_distrib, Finset.sum_add_distrib, sm1_holds μ M]
-  simp only [List.prod_nil, mul_one, add_zero]
-  rw [← Finset.mul_sum, sum_last_indicator μ, mul_one]
+  simp only [List.prod_nil, mul_one, add_zero, ← Finset.mul_sum, sum_last_indicator μ]
 
 end CharTwo
 
@@ -185,31 +177,19 @@ theorem maskCoeffEq_holds : M01.maskCoeffEq (F := F) := by
     rw [hR, hL, sum_range_pairs, Finset.sum_range_succ']
     have h0 : stageUni (n + 1) M (0 + 1) (thetaAt θ 0) * suffixProd θ 0 =
         coin M 0 * maskCoeffN (n + 1) θ 0 := by
-      simp only [stageUni, maskCoeffN, zero_add, ite_true]
-      rw [ite_eq_right (by omega)]
-      ring
+      simp only [stageUni, maskCoeffN]
+      split_ifs <;> first | omega | ring
     have hlast : coin M (2 * n + 1) = coin M (2 * n + 1) * maskCoeffN (n + 1) θ (2 * n + 1) := by
-      simp only [maskCoeffN]
-      rw [ite_eq_left (by ring), mul_one]
+      simp [maskCoeffN, show 2 * n + 1 + 1 = 2 * (n + 1) by ring]
     have hmid : ∀ j ∈ range n,
         stageUni (n + 1) M (j + 1 + 1) (thetaAt θ (j + 1)) * suffixProd θ (j + 1) =
           coin M (2 * j + 1) * maskCoeffN (n + 1) θ (2 * j + 1) +
             coin M (2 * j + 2) * maskCoeffN (n + 1) θ (2 * j + 2) := by
       intro j hj
       rw [Finset.mem_range] at hj
-      have c1 : ¬ (j + 1 + 1 = 1) := by omega
-      have c2 : ¬ (2 * j + 1 + 1 = 2 * (n + 1)) := by omega
-      have c3 : ¬ (2 * j + 1 = 0) := by omega
-      have c4 : (2 * j + 1) % 2 = 1 := by omega
-      have c5 : ¬ (2 * j + 2 + 1 = 2 * (n + 1)) := by omega
-      have c6 : ¬ (2 * j + 2 = 0) := by omega
-      have c7 : ¬ ((2 * j + 2) % 2 = 1) := by omega
-      simp only [stageUni, maskCoeffN]
-      rw [ite_eq_right c1, ite_eq_right c2, ite_eq_right c3, ite_eq_left c4, ite_eq_right c5,
-        ite_eq_right c6, ite_eq_right c7, show 2 * (j + 1 + 1) - 3 = 2 * j + 1 by omega,
-        show 2 * (j + 1 + 1) - 2 = 2 * j + 2 by omega]
-      simp only [show (2 * j + 1 + 1) / 2 = j + 1 by omega]
-      ring
+      simp only [stageUni, maskCoeffN, show 2 * (j + 1 + 1) - 3 = 2 * j + 1 by omega,
+        show 2 * (j + 1 + 1) - 2 = 2 * j + 2 by omega, show (2 * j + 1 + 1) / 2 = j + 1 by omega]
+      split_ifs <;> first | omega | contradiction | ring
     rw [Finset.sum_congr rfl hmid, h0, ← hlast]
     ring
 
@@ -234,15 +214,9 @@ theorem getD_append_single (θs : List F) (Y : F) (j : ℕ) (hlen : θs.length =
     (fun i : Fin μ => (θs ++ [Y]).getD i.val 0) =
       Function.update (fun i : Fin μ => θs.getD i.val 0) ⟨j, hj⟩ Y := by
   funext i
-  by_cases hij : i = ⟨j, hj⟩
-  · subst hij
-    simp [List.getD_eq_getElem?_getD, hlen]
-  · rw [Function.update_of_ne hij]
-    have hv : i.val ≠ j := fun e => hij (Fin.ext e)
-    simp only [List.getD_eq_getElem?_getD]
-    rcases Nat.lt_or_gt_of_ne hv with hlt | hgt
-    · rw [List.getElem?_append_left (by omega)]
-    · rw [List.getElem?_eq_none (by simp; omega), List.getElem?_eq_none (by omega)]
+  simp only [Function.update_apply, Fin.ext_iff, List.getD_eq_getElem?_getD, List.getElem?_append,
+    hlen, List.getElem?_singleton]
+  split_ifs <;> simp_all <;> omega
 
 omit [CharP F 2] in
 /-- coefficient matching for SM2/SM3 with the bound-prefix contribution `C` abstracted -/
@@ -251,11 +225,9 @@ theorem sm23_algebra (μ j : ℕ) (hj : j < μ) (M : Fin (2 * μ) → F) (C Y : 
         (if _h : j + 1 < μ then stageUni μ M (j + 1 + 1) 1 else 0)) =
       (stageObserve μ M ⟨j, hj⟩).1 + (C + (if j = 0 then coin M 0 else coin M (2 * j - 1))) * Y +
         (stageObserve μ M ⟨j, hj⟩).2 * Y ^ 2 := by
-  have e1 : 2 * (j + 1) - 3 = 2 * j - 1 := by omega
-  have e2 : 2 * (j + 1) - 2 = 2 * j := by omega
-  have e3 : 2 * (j + 1 + 1) - 3 = 2 * j + 1 := by omega
-  have e4 : 2 * (j + 1 + 1) - 2 = 2 * j + 2 := by omega
-  simp only [stageObserve, stageUni, e1, e2, e3, e4]
+  simp only [stageObserve, stageUni, show 2 * (j + 1) - 3 = 2 * j - 1 by omega,
+    show 2 * (j + 1) - 2 = 2 * j by omega, show 2 * (j + 1 + 1) - 3 = 2 * j + 1 by omega,
+    show 2 * (j + 1 + 1) - 2 = 2 * j + 2 by omega]
   split_ifs <;> first | omega | ring
 
 /-- **M01.4 (SM2/SM3).** For every prefix `θs` of length `j` (every value, zeros included) the
@@ -296,11 +268,7 @@ theorem frontA1_holds : M01.frontA1 (F := F) := by
     sum_ite_val_eq (j.val + 1) (fun jj : Fin ℓ => frontS ℓ M jj 1)]
   simp only [frontObserve, frontS, Fin.sum_univ_three, Fin.val_zero, Fin.val_one, Fin.val_two,
     add_zero, zero_add, one_pow, mul_one]
-  by_cases hlt : j.val + 1 < ℓ
-  · rw [ite_eq_left hlt, ite_eq_left hlt, dite_eq_left hlt]
-    ring
-  · rw [ite_eq_right hlt, ite_eq_right hlt, dite_eq_right hlt]
-    ring
+  split_ifs <;> ring
 
 end Observe
 
@@ -309,247 +277,78 @@ end Observe
 section Inverse
 variable {F : Type} [Field F]
 
-/-- observation at a natural-number round (zero outside) -/
-def obsAt {μ : ℕ} {β : Type} [Zero β] (o : Fin μ → β) (j : ℕ) : β :=
-  if h : j < μ then o ⟨j, h⟩ else 0
+open IOPKnowledge.MaskCoordinates
 
-/-- inverse of `stageObserve` on natural-number coin indices: even coin `2j` is `c2` of round
-`j`; odd coin `2j+1` is `c0` of round `j` minus the next even coin (or `c0` itself at the end) -/
-def stageInvN (μ : ℕ) (o : Fin μ → F × F) (n : ℕ) : F :=
-  if n % 2 = 0 then (obsAt o (n / 2)).2
-  else if n / 2 + 1 < μ then (obsAt o (n / 2)).1 - (obsAt o (n / 2 + 1)).2
-  else (obsAt o (n / 2)).1
+private def pairLayout (n : ℕ) : (Fin (2*n) → F) ≃ (Fin n → F × F) :=
+  (blocks 2 n _).trans (Equiv.piCongrRight fun _ => (finTwoArrowEquiv F).trans (Equiv.prodComm _ _))
 
-/-- **the explicit SM3 inverse** `(F×F)^μ → F^{2μ}` -/
-def stageObsInv (μ : ℕ) (o : Fin μ → F × F) : Fin (2 * μ) → F := fun i => stageInvN μ o i.val
+private def sides (n : ℕ) : (Fin n → F × F) ≃ (Fin n → F) × (Fin n → F) :=
+  Equiv.arrowProdEquivProdArrow _ _ _
 
-theorem coin_stageObsInv (μ : ℕ) (o : Fin μ → F × F) {n : ℕ} (h : n < 2 * μ) :
-    coin (stageObsInv μ o) n = stageInvN μ o n := by
-  simp [coin, h, stageObsInv]
+private def next {n : ℕ} (v : Fin n → F) (j : Fin n) : F :=
+  if h : j.val+1 < n then v ⟨j.val+1,h⟩ else 0
 
-theorem obsAt_of_lt {μ : ℕ} {β : Type} [Zero β] (o : Fin μ → β) {j : ℕ} (h : j < μ) :
-    obsAt o j = o ⟨j, h⟩ := by
-  simp [obsAt, h]
+private def stageCoordinates (n : ℕ) : (Fin (2*n) → F) ≃ (Fin n → F × F) :=
+  (pairLayout n).trans ((sides n).trans ((shear next).trans (sides n).symm))
 
-theorem stageInvN_even (μ : ℕ) (o : Fin μ → F × F) (j : ℕ) :
-    stageInvN μ o (2 * j) = (obsAt o j).2 := by
-  unfold stageInvN
-  rw [ite_eq_left (show 2 * j % 2 = 0 by omega), show 2 * j / 2 = j by omega]
+private theorem stageCoordinates_eq (n : ℕ) (v : Fin (2*n) → F) :
+    stageCoordinates n v = stageObserve n v := by
+  funext j
+  change (blocks 2 n F v j 1 + next (fun i => blocks 2 n F v i 0) j, blocks 2 n F v j 0) = _
+  simp only [stageObserve, stageUni, stageTail, next, blocks_apply, coin]
+  have hj := j.isLt
+  ext <;> split_ifs <;> simp_all <;> first | omega | (congr 1 <;> exact congrArg v (Fin.ext (by omega))) | (exact congrArg v (Fin.ext (by omega))) | (simp_all [Nat.mul_add, Fin.ext_iff] <;> grind)
 
-theorem stageInvN_odd (μ : ℕ) (o : Fin μ → F × F) (j : ℕ) :
-    stageInvN μ o (2 * j + 1) =
-      if j + 1 < μ then (obsAt o j).1 - (obsAt o (j + 1)).2 else (obsAt o j).1 := by
-  unfold stageInvN
-  rw [ite_eq_right (show ¬ (2 * j + 1) % 2 = 0 by omega), show (2 * j + 1) / 2 = j by omega]
+def stageObsEquiv (n : ℕ) : (Fin (2*n) → F) ≃ (Fin n → F × F) where
+  toFun := stageObserve n
+  invFun := (stageCoordinates n).symm
+  left_inv v := by rw [← stageCoordinates_eq]; exact (stageCoordinates n).left_inv v
+  right_inv t := by rw [← stageCoordinates_eq]; exact (stageCoordinates n).right_inv t
 
-/-- right inverse: `stageObserve ∘ stageObsInv = id` -/
-theorem stageObserve_stageObsInv (μ : ℕ) (o : Fin μ → F × F) :
-    stageObserve μ (stageObsInv μ o) = o := by
-  funext ⟨j, hj⟩
-  refine Prod.ext ?_ ?_
-  · simp only [stageObserve]
-    by_cases hlt : j + 1 < μ
-    · rw [ite_eq_left hlt]
-      unfold stageUni
-      rw [ite_eq_right (show ¬ (j + 2 = 1) by omega), show 2 * (j + 2) - 3 = 2 * j + 1 by omega,
-        show 2 * (j + 2) - 2 = 2 * (j + 1) by omega,
-        coin_stageObsInv μ o (n := 2 * j + 1) (by omega),
-        coin_stageObsInv μ o (n := 2 * (j + 1)) (by omega), stageInvN_odd, stageInvN_even,
-        ite_eq_left hlt, obsAt_of_lt o hj, obsAt_of_lt o hlt]
-      ring
-    · rw [ite_eq_right hlt]
-      unfold stageTail
-      rw [ite_eq_right (show ¬ (μ = 0) by omega), show 2 * μ - 1 = 2 * j + 1 by omega,
-        coin_stageObsInv μ o (n := 2 * j + 1) (by omega), stageInvN_odd, ite_eq_right hlt,
-        obsAt_of_lt o hj]
-  · simp only [stageObserve]
-    by_cases h0 : j = 0
-    · subst h0
-      rw [ite_eq_left rfl, coin_stageObsInv μ o (n := 0) (by omega)]
-      exact (stageInvN_even μ o 0).trans (congrArg Prod.snd (obsAt_of_lt o hj))
-    · rw [ite_eq_right h0, show 2 * (j + 1) - 2 = 2 * j by omega,
-        coin_stageObsInv μ o (n := 2 * j) (by omega), stageInvN_even, obsAt_of_lt o hj]
+private def triple : (Fin 3 → F) ≃ F × F × F where
+  toFun f := (f 2, f 0, f 1)
+  invFun t := ![t.2.1, t.2.2, t.1]
+  left_inv f := funext fun i => by fin_cases i <;> rfl
+  right_inv _ := rfl
 
-/-- `stageObserve` is injective (every coin is recovered from at most two observed values) -/
-theorem stageObserve_injective (μ : ℕ) : Function.Injective (stageObserve (F := F) μ) := by
-  intro M M' hMM
-  have hob : ∀ j (hj : j < μ), stageObserve μ M ⟨j, hj⟩ = stageObserve μ M' ⟨j, hj⟩ :=
-    fun j hj => congrFun hMM ⟨j, hj⟩
-  have hev : ∀ j, j < μ → coin M (2 * j) = coin M' (2 * j) := by
-    intro j hj
-    have h2 := congrArg Prod.snd (hob j hj)
-    simp only [stageObserve] at h2
-    by_cases h0 : j = 0
-    · subst h0
-      rw [ite_eq_left rfl, ite_eq_left rfl] at h2
-      exact h2
-    · rw [ite_eq_right h0, ite_eq_right h0, show 2 * (j + 1) - 2 = 2 * j by omega] at h2
-      exact h2
-  have hodd : ∀ j, j < μ → coin M (2 * j + 1) = coin M' (2 * j + 1) := by
-    intro j hj
-    have h1 := congrArg Prod.fst (hob j hj)
-    simp only [stageObserve] at h1
-    by_cases hlt : j + 1 < μ
-    · rw [ite_eq_left hlt, ite_eq_left hlt] at h1
-      unfold stageUni at h1
-      rw [ite_eq_right (show ¬ (j + 2 = 1) by omega), ite_eq_right (show ¬ (j + 2 = 1) by omega),
-        show 2 * (j + 2) - 3 = 2 * j + 1 by omega, show 2 * (j + 2) - 2 = 2 * (j + 1) by omega,
-        hev (j + 1) hlt] at h1
-      linear_combination h1
-    · rw [ite_eq_right hlt, ite_eq_right hlt] at h1
-      unfold stageTail at h1
-      rw [ite_eq_right (show ¬ (μ = 0) by omega), ite_eq_right (show ¬ (μ = 0) by omega),
-        show 2 * μ - 1 = 2 * j + 1 by omega] at h1
-      exact h1
-  funext i
-  rw [← coin_of_lt M i, ← coin_of_lt M' i]
-  obtain ⟨j, hj | hj⟩ : ∃ j, i.val = 2 * j ∨ i.val = 2 * j + 1 := ⟨i.val / 2, by omega⟩
-  · rw [hj]; exact hev j (by have := i.isLt; omega)
-  · rw [hj]; exact hodd j (by have := i.isLt; omega)
+private def frontLayout (n : ℕ) : (Fin (3*n+1) → F) ≃ F × (Fin n → F × F × F) :=
+  (Fin.consEquiv (fun _ => F)).symm.trans ((Equiv.refl F).prodCongr
+    ((blocks 3 n F).trans (Equiv.piCongrRight fun _ => triple)))
 
-/-- left inverse: `stageObsInv ∘ stageObserve = id` -/
-theorem stageObsInv_stageObserve (μ : ℕ) (M : Fin (2 * μ) → F) :
-    stageObsInv μ (stageObserve μ M) = M :=
-  stageObserve_injective μ (stageObserve_stageObsInv μ (stageObserve μ M))
+private def frontSides (n : ℕ) : (F × (Fin n → F × F × F)) ≃
+    (F × (Fin n → F)) × (Fin n → F × F) where
+  toFun t := ((t.1,fun j => (t.2 j).1), fun j => (t.2 j).2)
+  invFun t := (t.1.1, fun j => (t.1.2 j, t.2 j))
+  left_inv _ := rfl
+  right_inv _ := rfl
 
-/-- **M01.5 (SM3).** -/
-theorem sm3Bij_holds : M01.sm3Bij (F := F) := fun μ =>
-  ⟨stageObserve_injective μ, fun o => ⟨stageObsInv μ o, stageObserve_stageObsInv μ o⟩⟩
+private def frontShift {n : ℕ} (v : Fin n → F × F) : F × (Fin n → F) :=
+  let sum := fun j => (v j).1 + (v j).2
+  (if h : 0 < n then sum ⟨0,h⟩ else 0, next sum)
 
-/-- the SM3 observation as an explicit equivalence `F^{2μ} ≃ (F×F)^μ` -/
-def stageObsEquiv (μ : ℕ) : (Fin (2 * μ) → F) ≃ (Fin μ → F × F) where
-  toFun := stageObserve μ
-  invFun := stageObsInv μ
-  left_inv := stageObsInv_stageObserve μ
-  right_inv := stageObserve_stageObsInv μ
+private def frontCoordinates (n : ℕ) : (Fin (3*n+1) → F) ≃ F × (Fin n → F × F × F) :=
+  (frontLayout n).trans ((frontSides n).trans ((shear frontShift).trans (frontSides n).symm))
 
-/-- inverse of the front observation on natural-number coin indices -/
-def frontInvN (ℓ : ℕ) (mu : F) (o : Fin ℓ → F × F × F) (n : ℕ) : F :=
-  if n % 3 = 1 then (obsAt o (n / 3)).2.1
-  else if n % 3 = 2 then (obsAt o (n / 3)).2.2
-  else if n = 0 then mu - (obsAt o 0).2.1 - (obsAt o 0).2.2
-  else if n / 3 < ℓ then
-    (obsAt o (n / 3 - 1)).1 - (obsAt o (n / 3)).2.1 - (obsAt o (n / 3)).2.2
-  else (obsAt o (n / 3 - 1)).1
-
-/-- **the explicit A1 inverse** `F × (F³)^ℓ → F^{3ℓ+1}` -/
-def frontObsInv (ℓ : ℕ) (x : F × (Fin ℓ → F × F × F)) : Fin (3 * ℓ + 1) → F :=
-  fun i => frontInvN ℓ x.1 x.2 i.val
-
-theorem coin_frontObsInv (ℓ : ℕ) (mu : F) (o : Fin ℓ → F × F × F) {n : ℕ} (h : n < 3 * ℓ + 1) :
-    coin (frontObsInv ℓ (mu, o)) n = frontInvN ℓ mu o n := by
-  simp [coin, h, frontObsInv]
-
-theorem frontInvN_zero (ℓ : ℕ) (mu : F) (o : Fin ℓ → F × F × F) :
-    frontInvN ℓ mu o 0 = mu - (obsAt o 0).2.1 - (obsAt o 0).2.2 := by
-  unfold frontInvN
-  rw [ite_eq_right (show ¬ (0 % 3 = 1) by omega), ite_eq_right (show ¬ (0 % 3 = 2) by omega),
-    ite_eq_left rfl]
-
-theorem frontInvN_one (ℓ : ℕ) (mu : F) (o : Fin ℓ → F × F × F) (j : ℕ) :
-    frontInvN ℓ mu o (3 * j + 1) = (obsAt o j).2.1 := by
-  unfold frontInvN
-  rw [ite_eq_left (show (3 * j + 1) % 3 = 1 by omega), show (3 * j + 1) / 3 = j by omega]
-
-theorem frontInvN_two (ℓ : ℕ) (mu : F) (o : Fin ℓ → F × F × F) (j : ℕ) :
-    frontInvN ℓ mu o (3 * j + 2) = (obsAt o j).2.2 := by
-  unfold frontInvN
-  rw [ite_eq_right (show ¬ ((3 * j + 2) % 3 = 1) by omega),
-    ite_eq_left (show (3 * j + 2) % 3 = 2 by omega), show (3 * j + 2) / 3 = j by omega]
-
-theorem frontInvN_succ (ℓ : ℕ) (mu : F) (o : Fin ℓ → F × F × F) (m : ℕ) :
-    frontInvN ℓ mu o (3 * (m + 1)) =
-      if m + 1 < ℓ then (obsAt o m).1 - (obsAt o (m + 1)).2.1 - (obsAt o (m + 1)).2.2
-      else (obsAt o m).1 := by
-  unfold frontInvN
-  rw [ite_eq_right (show ¬ ((3 * (m + 1)) % 3 = 1) by omega),
-    ite_eq_right (show ¬ ((3 * (m + 1)) % 3 = 2) by omega),
-    ite_eq_right (show ¬ (3 * (m + 1) = 0) by omega), show 3 * (m + 1) / 3 = m + 1 by omega,
-    show m + 1 - 1 = m by omega]
-
-/-- the front observation map of M01.7 -/
 def frontObs (ℓ : ℕ) (M : Fin (3 * ℓ + 1) → F) : F × (Fin ℓ → F × F × F) :=
   (frontObsMu ℓ M, frontObserve ℓ M)
 
-theorem frontObs_frontObsInv (ℓ : ℕ) (hℓ : 1 ≤ ℓ) (x : F × (Fin ℓ → F × F × F)) :
-    frontObs ℓ (frontObsInv ℓ x) = x := by
-  obtain ⟨mu, o⟩ := x
-  refine Prod.ext ?_ ?_
-  · show frontObsMu ℓ (frontObsInv ℓ (mu, o)) = mu
-    unfold frontObsMu
-    have e1 := frontInvN_one ℓ mu o 0
-    have e2 := frontInvN_two ℓ mu o 0
-    rw [coin_frontObsInv ℓ mu o (n := 0) (by omega), coin_frontObsInv ℓ mu o (n := 1) (by omega),
-      coin_frontObsInv ℓ mu o (n := 2) (by omega), frontInvN_zero]
-    rw [show (1 : ℕ) = 3 * 0 + 1 from rfl, show (2 : ℕ) = 3 * 0 + 2 from rfl, e1, e2]
-    ring
-  · funext ⟨j, hj⟩
-    show frontObserve ℓ (frontObsInv ℓ (mu, o)) ⟨j, hj⟩ = o ⟨j, hj⟩
-    refine Prod.ext ?_ (Prod.ext ?_ ?_)
-    · simp only [frontObserve]
-      by_cases hlt : j + 1 < ℓ
-      · rw [ite_eq_left hlt, coin_frontObsInv ℓ mu o (n := 3 * (j + 1)) (by omega),
-          coin_frontObsInv ℓ mu o (n := 3 * (j + 1) + 1) (by omega),
-          coin_frontObsInv ℓ mu o (n := 3 * (j + 1) + 2) (by omega), frontInvN_succ,
-          frontInvN_one, frontInvN_two, ite_eq_left hlt, obsAt_of_lt o hj, obsAt_of_lt o hlt]
-        ring
-      · obtain rfl : ℓ = j + 1 := by omega
-        rw [ite_eq_right hlt, coin_frontObsInv (j + 1) mu o (n := 3 * (j + 1)) (by omega),
-          frontInvN_succ, ite_eq_right hlt, obsAt_of_lt o hj]
-    · simp only [frontObserve]
-      rw [coin_frontObsInv ℓ mu o (n := 3 * j + 1) (by omega), frontInvN_one, obsAt_of_lt o hj]
-    · simp only [frontObserve]
-      rw [coin_frontObsInv ℓ mu o (n := 3 * j + 2) (by omega), frontInvN_two, obsAt_of_lt o hj]
+private theorem frontCoordinates_eq (n : ℕ) (v : Fin (3*n+1) → F) :
+    frontCoordinates n v = frontObs n v := by
+  let tail := fun i : Fin (3*n) => v i.succ
+  let cols := blocks 3 n F tail
+  change (v 0 + (if h : 0 < n then cols ⟨0,h⟩ 0 + cols ⟨0,h⟩ 1 else 0),
+    fun j => (cols j 2 + next (fun i => cols i 0 + cols i 1) j, cols j 0, cols j 1)) = _
+  apply Prod.ext
+  · simp only [frontObs, frontObsMu, cols, tail, blocks_apply, coin]
+    split_ifs <;> simp_all [add_assoc] <;> omega
+  · funext j
+    have hj := j.isLt
+    simp only [cols, tail, blocks_apply, next, frontObs, frontObserve, coin]
+    ext <;> split_ifs <;> simp_all [add_assoc] <;> first | omega | (congr 1 <;> exact congrArg v (Fin.ext (by omega))) | (exact congrArg v (Fin.ext (by omega))) | (simp_all [Nat.mul_add, Fin.ext_iff] <;> grind)
 
-theorem frontObs_injective (ℓ : ℕ) (hℓ : 1 ≤ ℓ) : Function.Injective (frontObs (F := F) ℓ) := by
-  intro M M' hMM
-  have hmu : frontObsMu ℓ M = frontObsMu ℓ M' := congrArg Prod.fst hMM
-  have hob : ∀ j (hj : j < ℓ), frontObserve ℓ M ⟨j, hj⟩ = frontObserve ℓ M' ⟨j, hj⟩ :=
-    fun j hj => congrFun (congrArg Prod.snd hMM) ⟨j, hj⟩
-  have h1 : ∀ j, j < ℓ → coin M (3 * j + 1) = coin M' (3 * j + 1) := fun j hj => by
-    have := congrArg (fun z => z.2.1) (hob j hj)
-    simpa [frontObserve] using this
-  have h2 : ∀ j, j < ℓ → coin M (3 * j + 2) = coin M' (3 * j + 2) := fun j hj => by
-    have := congrArg (fun z => z.2.2) (hob j hj)
-    simpa [frontObserve] using this
-  have h0 : ∀ m, m ≤ ℓ → coin M (3 * m) = coin M' (3 * m) := by
-    intro m hm
-    rcases Nat.eq_zero_or_pos m with rfl | hpos
-    · simp only [frontObsMu] at hmu
-      have e1 := h1 0 (by omega)
-      have e2 := h2 0 (by omega)
-      simp only [mul_zero, zero_add] at e1 e2 ⊢
-      rw [e1, e2] at hmu
-      simpa using hmu
-    · have h3 := congrArg Prod.fst (hob (m - 1) (by omega))
-      simp only [frontObserve] at h3
-      by_cases hlt : m - 1 + 1 < ℓ
-      · rw [ite_eq_left hlt, ite_eq_left hlt, show m - 1 + 1 = m by omega, h1 m (by omega),
-          h2 m (by omega)] at h3
-        simpa using h3
-      · rw [ite_eq_right hlt, ite_eq_right hlt] at h3
-        rw [show 3 * m = 3 * ℓ by omega]
-        exact h3
-  funext i
-  rw [← coin_of_lt M i, ← coin_of_lt M' i]
-  obtain ⟨m, hm | hm | hm⟩ : ∃ m, i.val = 3 * m ∨ i.val = 3 * m + 1 ∨ i.val = 3 * m + 2 :=
-    ⟨i.val / 3, by omega⟩
-  · rw [hm]; exact h0 m (by have := i.isLt; omega)
-  · rw [hm]; exact h1 m (by have := i.isLt; omega)
-  · rw [hm]; exact h2 m (by have := i.isLt; omega)
-
-/-- **M01.7 (front bijection).** -/
-theorem frontBij_holds : M01.frontBij (F := F) := fun ℓ hℓ =>
-  ⟨frontObs_injective ℓ hℓ, fun x => ⟨frontObsInv ℓ x, frontObs_frontObsInv ℓ hℓ x⟩⟩
+theorem frontObs_injective (ℓ : ℕ) (_h : 1 ≤ ℓ) : Function.Injective (frontObs (F := F) ℓ) :=
+  fun _ _ h => (frontCoordinates ℓ).injective (by simpa only [frontCoordinates_eq] using h)
 
 end Inverse
-
-/-- **M01 closure.** The frozen `G06R2.M01.Target` holds for every field of characteristic two
-(SM1, stage start, `maskCoeff`, SM2/SM3 for every prefix challenge, SM3 bijection, A1 for every
-`α`, front bijection). `G06R2.M01.Target` itself only carries `[Field F]`; characteristic two is
-this theorem's (necessary) premise. -/
-theorem target {F : Type} [Field F] [CharP F 2] : G06R2.M01.Target (F := F) :=
-  ⟨sm1_holds, stageStart_holds, maskCoeffEq_holds, sm23_holds, sm3Bij_holds, frontA1_holds,
-    frontBij_holds⟩
 
 end Zook.Char2.Capstone.M01

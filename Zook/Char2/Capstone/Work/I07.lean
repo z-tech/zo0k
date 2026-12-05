@@ -40,7 +40,7 @@ Delivered (namespace `Zook.Char2.Capstone.I07`):
   - `knowledgeSound_of_claimChain`: the contract predicate `IOP.KnowledgeSound` (Review, unchanged);
   - `knowledgeFor_of_knowledgeWithFor` (G04_final `TargetForm`): named target ⇒
     `Generic.Targets.knowledgeFor` on a capstone candidate.
-* §2 the instance at the integrated slots (I06 `i07_premises` fed to `target`'s proof):
+* §2 the instance at the integrated slots (I06 `target` fed to `target`'s proof):
   - `instance_mk`: for EVERY `P : Params` (so `Adm p q P.shape`), sparse index, decoder slot,
     prover slot, CA counts, under exactly `CodeHyps` and `C07.DC`:
     `knowledgeWithFor (mkModel P idx prover (P01.verifier …) (V02a.declaredLedger ca ca2 q P.shape))
@@ -68,56 +68,8 @@ namespace Zook.Char2.Capstone.I07
 
 /-! ## 1. The generic lift -/
 
-section Generic
-variable {Stmt Wit Coins : Type} {Sym : ℕ → Type} {len : ℕ → ℕ} {Rand : ℕ → Type}
-
-/-- **The generic lift, for EVERY terminal-law witness.** Thin wrapper over z-lean's
-`IOPKnowledge.ClaimChain.knowledgeSoundWith_of_claimChain_of_terminal`: ledger nonnegativity, the
-round-1 extraction bound and the local step bounds give the NAMED knowledge-soundness target for
-the first-message extractor (coins `Unit`) and the native chain state. The library theorem is
-stated over the `IOPKnowledge` copies of the generic security definitions; those are definitionally
-equal to the frozen `G06R2` ones (identical `def` bodies over the shared `IOPContract` interface,
-`StateFunction` fields closed under proof irrelevance), so the transport is by `rfl`. -/
-theorem knowledgeSoundWith_of_claimChain_of_terminal [∀ j, Fintype (Rand j)]
-    (π : IOP Stmt Wit Sym len Rand Coins) (R : Stmt → Wit → Prop) [∀ x w, Decidable (R x w)]
-    (D : Stmt → ProofString Sym len 1 → Wit) (hk : 0 < π.rounds)
-    (C : (j : ℕ) → Stmt → Seq (ProofString Sym len) j → Seq Rand j → Bool) (κ : ℕ → Stmt → ℚ)
-    (hterm : TerminalLaw π R D (chainBad C) hk)
-    (hκ : ∀ x n, n < π.rounds → 0 ≤ κ (n + 1) x)
-    (h1 : ∀ x (pf : Seq (ProofString Sym len) 1) (ρ : Seq Rand 0),
-      ¬ R x (D x (pf ⟨0, Nat.succ_pos 0⟩)) → prob (fun r : Rand 1 => C 1 x pf (ρ.snoc r)) ≤ κ 1 x)
-    (hstep : ∀ x n, n + 1 < π.rounds → ∀ (pf : Seq (ProofString Sym len) (n + 2)) (ρ : Seq Rand (n + 1)),
-      C (n + 1) x (pf.take (n + 1) (Nat.le_succ _)) ρ = false →
-        prob (fun r : Rand (n + 2) => C (n + 2) x pf (ρ.snoc r)) ≤ κ (n + 2) x) :
-    KnowledgeSoundWith π R κ Unit (firstMessageExtractor π D hk)
-      (nativeState π R D (chainBad C) hk hterm) :=
-  IOPKnowledge.ClaimChain.knowledgeSoundWith_of_claimChain_of_terminal
-    π R D hk C κ hterm hκ h1 hstep
-
-/-- **The generic lift** at the canonical terminal-law witness of a claim chain whose last claim is
-the decision bit (I05 `terminalLaw_of_chain`). -/
-theorem knowledgeSoundWith_of_claimChain [∀ j, Fintype (Rand j)]
-    (π : IOP Stmt Wit Sym len Rand Coins) (R : Stmt → Wit → Prop) [∀ x w, Decidable (R x w)]
-    (D : Stmt → ProofString Sym len 1 → Wit) (hk : 0 < π.rounds)
-    (C : (j : ℕ) → Stmt → Seq (ProofString Sym len) j → Seq Rand j → Bool) (κ : ℕ → Stmt → ℚ)
-    (hlast : ∀ x pf ρ, C π.rounds x pf ρ = π.decision x pf ρ)
-    (hκ : ∀ x n, n < π.rounds → 0 ≤ κ (n + 1) x)
-    (h1 : ∀ x (pf : Seq (ProofString Sym len) 1) (ρ : Seq Rand 0),
-      ¬ R x (D x (pf ⟨0, Nat.succ_pos 0⟩)) → prob (fun r : Rand 1 => C 1 x pf (ρ.snoc r)) ≤ κ 1 x)
-    (hstep : ∀ x n, n + 1 < π.rounds → ∀ (pf : Seq (ProofString Sym len) (n + 2)) (ρ : Seq Rand (n + 1)),
-      C (n + 1) x (pf.take (n + 1) (Nat.le_succ _)) ρ = false →
-        prob (fun r : Rand (n + 2) => C (n + 2) x pf (ρ.snoc r)) ≤ κ (n + 2) x) :
-    KnowledgeSoundWith π R κ Unit (firstMessageExtractor π D hk)
-      (nativeState π R D (chainBad C) hk (I05.terminalLaw_of_chain π R D hk C hlast)) :=
-  knowledgeSoundWith_of_claimChain_of_terminal π R D hk C κ _ hκ h1 hstep
-
-/-- **I07 (frozen `G06R2.I07.Target`, rev 7).** -/
-theorem target : G06R2.I07.Target := by
-  intro Stmt Wit Coins Sym len Rand _ π R _ D hk C κ hlast hκ h1 hstep
-  exact ⟨I05.terminalLaw_of_chain π R D hk C hlast,
-    knowledgeSoundWith_of_claimChain π R D hk C κ hlast hκ h1 hstep⟩
-
-end Generic
+export IOPKnowledge.ClaimChain
+  (knowledgeSoundWith_of_claimChain_of_terminal knowledgeSoundWith_of_claimChain)
 
 /-! ## 2. The instance at the integrated slots -/
 
@@ -129,7 +81,7 @@ variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q : ℕ
 exactly the frozen premises `CodeHyps` and `C07.DC`: named-extractor knowledge soundness of the
 frozen model `mkModel P idx prover (P01.verifier …) (V02a.declaredLedger …)` with the extractor
 `E_B` (reads `Π₁` only, coins `Unit`) and the native state on R00's claim chain. The four generic
-premises are I06 `i07_premises` (last claim = decision via R00, ledger ≥ 0 via I06/S03, round 1
+premises are I06 `target` (last claim = decision via R00, ledger ≥ 0 via I06/S03, round 1
 and every step via I06). -/
 theorem instance_mk (P : Params F p q) (idx : SparseIndex F p q)
     (decCol : ColDecoder F P.shape.level0.n P.shape.level0.K) (prover : ProverFn F p q P.shape)
@@ -142,14 +94,13 @@ theorem instance_mk (P : Params F p q) (idx : SparseIndex F p q)
         (chainBad (R00.chain idx.denote P.code (P01.verifier P.code idx.denote)))
         (roundsOf_pos p q P.shape)
         (I05.terminalLaw_chain idx.denote P.code decCol prover (P01.verifier P.code idx.denote))) := by
-  obtain ⟨hlast, hκ, h1, hstep⟩ :=
-    I06.i07_premises P idx.denote P.code decCol prover ca ca2 hC hDC
+  have steps := I06.target P idx.denote P.code decCol ca ca2 hC hDC
   exact knowledgeSoundWith_of_claimChain_of_terminal (mkIOP prover (P01.verifier P.code idx.denote))
     idx.denote.Sat (DB P.code decCol) (roundsOf_pos p q P.shape)
     (R00.chain idx.denote P.code (P01.verifier P.code idx.denote))
     (V02a.declaredLedger ca ca2 q P.shape)
     (I05.terminalLaw_chain idx.denote P.code decCol prover (P01.verifier P.code idx.denote))
-    hκ h1 hstep
+    (I06.declared_nonneg P ca ca2) steps.1 (fun x n hn => steps.2 n hn x)
 
 end Instance
 

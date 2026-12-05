@@ -1,5 +1,8 @@
+import Zook.Char2.Capstone.Work.HonestWire
+import Zook.Char2.Capstone.Work.TranscriptPrefix
 import Zook.Char2.Capstone.Work.R04
 import Zook.Char2.Capstone.Work.R07
+import Zook.Char2.Capstone.Work.C09
 import Zook.Char2.Capstone.Work.C02
 
 /-!
@@ -38,7 +41,6 @@ Proof structure.
 No `sorry`, no `axiom`, no `native_decide`.
 -/
 
-
 open IOPContract Zook.Char2.Bsm2 G06R2
 open scoped BigOperators
 
@@ -46,117 +48,8 @@ namespace Zook.Char2.Capstone.P02
 
 /-! ## 1. Prefix agreement of transcript views -/
 
-section Agree
-variable {F : Type} [Field F] [Fintype F] [DecidableEq F] {p q : ℕ} {sh : Shape}
-
-/-- two views agree on the challenges of rounds `1..m` (and on `τ` when `0 < m`) -/
-def AgrC (m : ℕ) (V V' : R00.TView F p q sh) : Prop :=
-  (∀ r, 0 < r → r ≤ m → V.fch r = V'.fch r) ∧ (∀ r, 0 < r → r ≤ m → V.sw r = V'.sw r) ∧
-    (0 < m → V.tau = V'.tau)
-
-theorem AgrC.symm {m : ℕ} {V V' : R00.TView F p q sh} (h : AgrC m V V') : AgrC m V' V :=
-  ⟨fun r h0 hr => (h.1 r h0 hr).symm, fun r h0 hr => (h.2.1 r h0 hr).symm, fun h0 => (h.2.2 h0).symm⟩
-
-theorem agrC_trunc (V : R00.TView F p q sh) (m : ℕ) : AgrC m (V.trunc m) V := by
-  aesop (add simp [Zook.Char2.Capstone.P02.AgrC, Zook.Char2.Capstone.R00.TView.trunc])
-
-/-! ### Front objects -/
-
-theorem eps_congr {m : ℕ} {V V' : R00.TView F p q sh} (h : AgrC m V V') (hm : 2 ≤ m) :
-    R00.eps V = R00.eps V' := h.1 2 (by norm_num) hm
-
-theorem alpha_congr {m : ℕ} {V V' : R00.TView F p q sh} (h : AgrC m V V') (i : Fin (ell p q))
-    (hi : i.val + 3 ≤ m) : R00.alpha V i = R00.alpha V' i := h.1 _ (by omega) hi
-
-theorem alpha_eq {m : ℕ} {V V' : R00.TView F p q sh} (h : AgrC m V V') (hm : ell p q + 2 ≤ m) :
-    R00.alpha V = R00.alpha V' := funext fun i => alpha_congr h i (by have := i.isLt; omega)
-
-theorem tau_congr {m : ℕ} {V V' : R00.TView F p q sh} (h : AgrC m V V') (hm : 1 ≤ m) :
-    V.tau = V'.tau := h.2.2 hm
-
-/-! ### Stage objects -/
-
-theorem stageBase_ge (ℓ : ℕ) (sh : Shape) (s : ℕ) : ℓ + 4 ≤ stageBase ℓ sh s := by
-  rw [I02.stageBase_eq]; omega
-
-theorem stageBase_mono (ℓ : ℕ) (sh : Shape) {a b : ℕ} (h : a ≤ b) :
-    stageBase ℓ sh a ≤ stageBase ℓ sh b := by
-  rw [I02.stageBase_eq, I02.stageBase_eq]
-  have := I02.pre_mono sh.levels a b h
-  omega
-
-theorem theta_congr {m : ℕ} {V V' : R00.TView F p q sh} (h : AgrC m V V') (s j : ℕ)
-    (hj : foldIdx (ell p q) sh s j ≤ m) : R00.theta V s j = R00.theta V' s j := by
-  have := stageBase_ge (ell p q) sh s
-  exact h.1 _ (by unfold foldIdx; omega) hj
-
-omit [Fintype F] [DecidableEq F] in
-theorem foldsN_congr {W : Type} [Add W] [SMul F W] (μ : ℕ) (θ θ' : ℕ → F) (g : ℕ → W) :
-    ∀ j, (∀ i, 1 ≤ i → i ≤ j → θ i = θ' i) → R00.foldsN μ θ j g = R00.foldsN μ θ' j g :=
-  Upstreaming.Folding.foldsN_congr μ θ θ' g
-
-/-- the thetas of stage `s` up to fold `j` agree -/
-theorem thetas_congr {m : ℕ} {V V' : R00.TView F p q sh} (h : AgrC m V V') (s j : ℕ)
-    (hj : foldIdx (ell p q) sh s j ≤ m) :
-    ∀ i, 1 ≤ i → i ≤ j → R00.theta V s i = R00.theta V' s i := by
-  intro i _ hi
-  exact theta_congr h s i (by unfold foldIdx at hj ⊢; omega)
-
-theorem sigma1_congr (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
-    (P P' : FrontPub F p (ell p q)) (hτ : P.τ = P'.τ) (hε : P.ε = P'.ε) (hα : P.α = P'.α)
-    (hl : P.lam = P'.lam) (hη : P.η = P'.η) (l : LevelShape) :
-    sigma1 cs P l = sigma1 cs P' l := by
-  unfold sigma1; congr 1; funext i; simp only [sigma1Msg, hτ, hε, hα, hl, hη]
-
-theorem sigma2Init_congr (P P' : FrontPub F p (ell p q)) (hτ : P.τ = P'.τ) (hε : P.ε = P'.ε)
-    (hα : P.α = P'.α) (hl : P.lam = P'.lam) (hη : P.η = P'.η) (sh : Shape) :
-    sigma2Init P sh = sigma2Init P' sh := by
-  funext i; simp only [sigma2Init, hτ, hε, hα, hl, hη]
-
-theorem kEnd_congr {V V' : R00.TView F p q sh} {st st' : R00.StageIn F sh.K2} (l : LevelShape) (s : ℕ)
-    (hθ : ∀ i, 1 ≤ i → i ≤ (sh.levelAt s).μ → R00.theta V s i = R00.theta V' s i)
-    (hk : st.ker = st'.ker) : R00.kEnd V st l s = R00.kEnd V' st' l s := by
-  funext i
-  simp only [R00.kEnd, R00.kerAt, hk]
-  rw [foldsN_congr _ _ _ _ _ hθ]
-
-/-- the stage-`s` kernel and `σ2` read only the challenges of rounds `≤ stageBase s` -/
-theorem stageIn_kerσ_congr {m : ℕ} {V V' : R00.TView F p q sh} (hc : AgrC m V V')
-    (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (b : CodeFam F) (x : Fin p → F) :
-    ∀ s, s < sh.S → stageBase (ell p q) sh s ≤ m →
-      (R00.stageIn V cs b x s).ker = (R00.stageIn V' cs b x s).ker ∧
-        (R00.stageIn V cs b x s).σ2 = (R00.stageIn V' cs b x s).σ2 := by
-  intro s
-  induction s with
-  | zero =>
-    intro _ hm
-    have hm' : ell p q + 4 ≤ m := by simpa [stageBase] using hm
-    have hτ := tau_congr hc (by omega)
-    have hε := eps_congr hc (by omega)
-    have hα := alpha_eq hc (by omega)
-    have hl := hc.1 (ell p q + 3) (by omega) (by omega)
-    have hη := hc.1 (ell p q + 4) (by omega) hm'
-    simp only [R00.stageIn, R00.start0]
-    exact ⟨by rw [sigma1_congr cs (R00.pub V x) (R00.pub V' x) hτ hε hα hl hη],
-      sigma2Init_congr (R00.pub V x) (R00.pub V' x) hτ hε hα hl hη sh⟩
-  | succ s ih =>
-    intro hs hm
-    have hsucc := R00.stageBase_succ (ell p q) sh s (by omega)
-    obtain ⟨hk, hσ⟩ := ih (by omega) (by omega)
-    have hθ : ∀ i, 1 ≤ i → i ≤ (sh.levelAt s).μ → R00.theta V s i = R00.theta V' s i :=
-      thetas_congr hc s (sh.levelAt s).μ (by unfold foldIdx; omega)
-    have hsw : V.sw (switchIdx (ell p q) sh s) = V'.sw (switchIdx (ell p q) sh s) :=
-      hc.2.1 _ (by have := stageBase_ge (ell p q) sh s; unfold switchIdx; omega)
-        (by unfold switchIdx; omega)
-    have hkE : ∀ l, R00.kEnd V (R00.stageIn V cs b x s) l s = R00.kEnd V' (R00.stageIn V' cs b x s) l s :=
-      fun l => kEnd_congr l s hθ hk
-    have hvec : R00.thetaVec V s = R00.thetaVec V' s := by
-      funext i; exact hθ (i.val + 1) (by omega) (by have := i.isLt; omega)
-    refine ⟨?_, ?_⟩
-    · simp only [R00.stageIn, R00.switchStep, R00.swChal, hkE, hsw]
-    · simp only [R00.stageIn, R00.switchStep, R00.σ2End, hσ, hvec]
-
-end Agree
+export TranscriptPrefix (AgrC agrC_trunc eps_congr alpha_congr alpha_eq tau_congr
+  stageBase_ge stageBase_mono theta_congr foldsN_congr thetas_congr kEnd_congr stageIn_kerσ_congr)
 
 /-! ## 2. The honest prover reads only earlier challenges (prover-side congruence) -/
 
@@ -175,24 +68,10 @@ theorem f2H_congr {m : ℕ} {V V' : R00.TView F p q sh} (h : AgrC m V V') (hm : 
     P00.f2H w c V cs x = P00.f2H w c V' cs x := by
   simp only [P00.f2H, P00.aAt, P00.bAt, alpha_eq h hm]
 
-theorem aAt_congr {m : ℕ} {V V' : R00.TView F p q sh} (h : AgrC m V V') (hm : ell p q + 2 ≤ m) :
-    P00.aAt w V cs x = P00.aAt w V' cs x := by
-  simp only [P00.aAt, alpha_eq h hm]
-
-theorem bAt_congr {m : ℕ} {V V' : R00.TView F p q sh} (h : AgrC m V V') (hm : ell p q + 2 ≤ m) :
-    P00.bAt w V cs x = P00.bAt w V' cs x := by
-  simp only [P00.bAt, alpha_eq h hm]
-
 theorem colsAt_congr {V V' : R00.TView F p q sh} :
     ∀ s, (∀ s', s' < s → ∀ i, 1 ≤ i → i ≤ (sh.levelAt s').μ → R00.theta V s' i = R00.theta V' s' i) →
-      P00.colsAt w c V s = P00.colsAt w c V' s := by
-  intro s
-  induction s with
-  | zero => intro _; rfl
-  | succ s ih =>
-    intro h
-    simp only [P00.colsAt]
-    rw [ih (fun s' hs' => h s' (by omega)), foldsN_congr _ _ _ _ _ (h s (by omega))]
+      P00.colsAt w c V s = P00.colsAt w c V' s :=
+  fun s => P00.colsAt_local w rfl s (fun _ _ => rfl)
 
 /-- the thetas of every stage `< s` are read by round `stageBase s − 1` -/
 theorem thetas_before {m : ℕ} {V V' : R00.TView F p q sh} (h : AgrC m V V') (s : ℕ) (hs : s ≤ sh.S)
@@ -212,18 +91,11 @@ theorem foldMsgAt_congr {m : ℕ} {V V' : R00.TView F p q sh} (h : AgrC m V V') 
     P00.foldMsgAt w c V b cs x s j = P00.foldMsgAt w c V' b cs x s j := by
   have hb : stageBase (ell p q) sh s ≤ m := by unfold foldIdx at hm; omega
   unfold P00.foldMsgAt
-  have hk := (stageIn_kerσ_congr h cs b x s hs hb).1
+  have hk := (stageIn_kerσ_congr h cs b x s hs.le hb).1
   have hθ : ∀ i, 1 ≤ i → i ≤ j - 1 → R00.theta V s i = R00.theta V' s i :=
     thetas_congr h s (j - 1) (by unfold foldIdx at hm ⊢; omega)
   simp only [R00.kerAt, hk, colsAt_congr_m w c h s (by omega) (by omega),
     foldsN_congr _ _ _ _ _ hθ]
-
-theorem oracleCols_congr {m : ℕ} {V V' : R00.TView F p q sh} (h : AgrC m V V') (s : ℕ)
-    (hs : s + 1 < sh.S) (hm : switchIdx (ell p q) sh s ≤ m + 1) :
-    P00.oracleCols w c V (s + 1) = P00.oracleCols w c V' (s + 1) := by
-  have e := R00.stageBase_succ (ell p q) sh s (by omega)
-  unfold P00.oracleCols
-  rw [colsAt_congr_m w c h (s + 1) (by omega) (by unfold switchIdx at hm; omega)]
 
 end ProverCongr
 
@@ -249,30 +121,9 @@ theorem agrC_HG (m : ℕ) : AgrC m (HV b cs verifier x w c ρ) (GV ρ) :=
 
 theorem agrC_trunc_G (i : ℕ) : AgrC i ((GV ρ).trunc i) (GV ρ) := agrC_trunc _ i
 
-theorem honest_cell (i pos : ℕ) (hi : i + 1 ≤ roundsOf p q sh) (hpos : pos < len p q sh (i + 1)) :
-    (HV b cs verifier x w c ρ).cell (i + 1) pos =
-      P00.proverKind b cs x w c ((GV ρ).trunc i) (roundKind (ell p q) sh (i + 1)) pos := by
-  have h1 : 0 < i + 1 ∧ i + 1 ≤ roundsOf p q sh := ⟨Nat.succ_pos i, hi⟩
-  simp only [HV, R00.viewOf, h1, and_self, ↓reduceDIte, R00.cellD]
-  rw [dite_eq_left_of_eq_true (eq_true (by simpa using hpos))]
-  change P00.prover b cs x w c i (ρ.take i (by omega)) ⟨pos, by simpa using hpos⟩ = _
-  simp only [P00.prover]
-  rw [P00.chv_take]
-
-theorem rounds_ge (hne : sh.levels ≠ []) : ell p q + 6 ≤ roundsOf p q sh := by
-  unfold roundsOf
-  rw [length_schedule (ell p q) sh hne]
-  have : 1 ≤ sh.S := by
-    unfold Shape.S; cases h : sh.levels with
-    | nil => exact absurd h hne
-    | cons _ _ => simp
-  omega
-
-theorem honest_cell' (r pos : ℕ) (h0 : 0 < r) (hr : r ≤ roundsOf p q sh) (hpos : pos < len p q sh r) :
-    (HV b cs verifier x w c ρ).cell r pos =
-      P00.proverKind b cs x w c ((GV ρ).trunc (r - 1)) (roundKind (ell p q) sh r) pos := by
-  obtain ⟨i, rfl⟩ : ∃ i, r = i + 1 := ⟨r - 1, by omega⟩
-  exact honest_cell b cs verifier x w c ρ i pos hr hpos
+theorem honest_kind {r : ℕ} {k : RoundKind} (hk : roundKind (ell p q) sh r = k) (i : ℕ) (hi : i < k.cells) :
+    (HV b cs verifier x w c ρ).cell r i = P00.proverKind b cs x w c ((GV ρ).trunc (r-1)) k i :=
+  HonestWire.cell b cs x w ρ c hk i hi
 
 end HonestView
 
@@ -286,24 +137,9 @@ variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q : ℕ
 
 theorem levels_ne (hL0 : Level0Adm (N1 p q) sh.level0) : sh.levels ≠ [] := by
   intro h
-  have e : sh.level0 = default := by simp [Shape.level0, h]
-  unfold Level0Adm at hL0
-  rw [e] at hL0
-  have h1 : (default : LevelShape).body = 0 := rfl
-  have h2 : (default : LevelShape).carried = 0 := rfl
-  rw [h1, h2] at hL0
-  unfold N1 at hL0
-  omega
-
-theorem W1w_H : R00.W1w (HV b cs verifier x w c ρ) =
-    encInter b sh.level0.n sh.level0.K sh.level0.m (P00.w1Cols w c) := by
-  funext y col
-  have hlt : y.val * sh.level0.m + col.val < len p q sh 1 := by
-    rw [len_one]; nlinarith [y.isLt, col.isLt]
-  simp only [R00.W1w]
-  rw [honest_cell' b cs verifier x w c ρ 1 _ (by norm_num) (roundsOf_pos p q sh) hlt, roundKind_one]
-  simp only [P00.proverKind]
-  rw [show y.val * sh.level0.m + col.val = col.val + sh.level0.m * y.val by ring, P00.wordCell_flat]
+  rw [Level0Adm, show sh.level0 = default by simp [Shape.level0, h]] at hL0
+  change N1 p q ≤ _ * (0 + 0) at hL0
+  simp [N1] at hL0
 
 theorem wpart_w1 (hL0 : Level0Adm (N1 p q) sh.level0) : wpart sh.level0 q (P00.w1Cols w c) = w := by
   funext i
@@ -321,12 +157,10 @@ theorem fmask_w1 (hL0 : Level0Adm (N1 p q) sh.level0) :
   rw [R07.msgCell_placeLevel0' _ _ _ _ (lt_of_lt_of_le (by unfold N1; omega) hL0)]
   simp [R07.msg1Of, coin, hi]
 
-theorem C1leaf_of_sat (hsat : cs.Sat x w) (τ : Fin (ell p q) → F) : C1leaf cs x w τ := by
-  unfold C1leaf; rw [(R01.satIff cs x w).1 hsat]; exact (MvPolynomial.eval τ).map_zero
-
 theorem hres_of_sat (hsat : cs.Sat x w) (τ : Fin (ell p q) → F) :
     mleEval (fun bb => rowTable cs x w .A bb * rowTable cs x w .B bb + rowTable cs x w .C bb) τ = 0 :=
-  (R01.C1leaf_iff_mle_charTwo cs x w τ).1 (C1leaf_of_sat cs x w hsat τ)
+  (R01.C1leaf_iff_mle_charTwo cs x w τ).1 (by
+    rw [C1leaf, (R01.satIff cs x w).1 hsat]; exact (MvPolynomial.eval τ).map_zero)
 
 theorem Qp_H (hL0 : Level0Adm (N1 p q) sh.level0) (V : R00.TView F p q sh) :
     R00.Qp V cs x (P00.w1Cols w c) =
@@ -341,7 +175,6 @@ theorem fmsg_H (hne : sh.levels ≠ []) :
     R00.fmsg (HV b cs verifier x w c ρ) =
       P00.frontMsgsFn (ell p q) (R00.eps (GV ρ)) (GV ρ).tau (rowTable cs x w .A) (rowTable cs x w .B)
         (rowTable cs x w .C) c.1 (R00.alpha (GV ρ)) := by
-  have hk := rounds_ge (p := p) (q := q) hne
   funext i
   have hi := i.isLt
   have hkind : roundKind (ell p q) sh (i.val + 3) = .front (i.val + 1) := by
@@ -350,13 +183,11 @@ theorem fmsg_H (hne : sh.levels ≠ []) :
   have hcell : ∀ pos, pos < 3 → (HV b cs verifier x w c ρ).cell (i.val + 3) pos =
       P00.proverKind b cs x w c (GV ρ) (.front (i.val + 1)) pos := by
     intro pos hpos
-    have hlen : pos < len p q sh (i.val + 3) := by simp [len, hkind, RoundKind.cells, hpos]
-    rw [honest_cell' b cs verifier x w c ρ _ pos (by omega) (by omega) hlen, hkind]
+    rw [honest_kind b cs verifier x w c ρ hkind pos hpos]
     simp only [P00.proverKind, Nat.add_sub_cancel]
     rw [frontMsgAt_congr cs x w c (agrC_trunc_G ρ (i.val + 3 - 1)) i.val (by omega)]
-  simp only [R00.fmsg, hcell 0 (by norm_num), hcell 1 (by norm_num), hcell 2 (by norm_num)]
-  simp only [P00.proverKind, Nat.add_sub_cancel, P00.frontMsgsFn, P00.frontMsgAt]
-  simp
+  simp [R00.fmsg, hcell 0 (by norm_num), hcell 1 (by norm_num), hcell 2 (by norm_num),
+    P00.proverKind, P00.frontMsgsFn, P00.frontMsgAt]
 
 theorem frontClaim_H (hL0 : Level0Adm (N1 p q) sh.level0) (hsat : cs.Sat x w) (hℓ : 1 ≤ ell p q)
     (j : ℕ) (hj : j ≤ ell p q) :
@@ -394,13 +225,9 @@ variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q : ℕ
 
 theorem W2w_H (hne : sh.levels ≠ []) :
     R00.W2w (HV b cs verifier x w c ρ) = enc b sh.aux.n2 sh.K2 (P00.f2H w c (GV ρ) cs x) := by
-  have hk := rounds_ge (p := p) (q := q) hne
   funext y
-  have hkind := I02.roundKind_commitW2 (ell p q) sh
-  have hlen : y.val < len p q sh (ell p q + 3) := by
-    simp [len, hkind, RoundKind.cells, Shape.n2]
   simp only [R00.W2w]
-  rw [honest_cell' b cs verifier x w c ρ _ _ (by omega) (by omega) hlen, hkind]
+  rw [honest_kind b cs verifier x w c ρ (I02.roundKind_commitW2 _ _) _ y.isLt]
   simp only [P00.proverKind, y.isLt, ↓reduceDIte]
   rw [f2H_congr cs x w c (agrC_trunc_G ρ (ell p q + 3 - 1)) (by omega)]
 
@@ -412,13 +239,9 @@ theorem auxOf_f2H (V : R00.TView F p q sh) :
 theorem gadget_cell (hne : sh.levels ≠ []) (pos : ℕ) (hpos : pos < 2) :
     (HV b cs verifier x w c ρ).cell (ell p q + 4) pos =
       P00.proverKind b cs x w c (GV ρ) .gadget pos := by
-  have hk := rounds_ge (p := p) (q := q) hne
-  have hkind := I02.roundKind_gadget (ell p q) sh
-  have hlen : pos < len p q sh (ell p q + 4) := by simp [len, hkind, RoundKind.cells, hpos]
-  rw [honest_cell' b cs verifier x w c ρ _ _ (by omega) (by omega) hlen, hkind]
+  rw [honest_kind b cs verifier x w c ρ (I02.roundKind_gadget _ _) _ hpos]
   have ht := agrC_trunc_G ρ (ell p q + 4 - 1)
-  simp only [P00.proverKind]
-  rw [aAt_congr cs x w ht (by omega), bAt_congr cs x w ht (by omega),
+  simp only [P00.proverKind, P00.aAt, P00.bAt, alpha_eq ht (by omega),
     ht.1 (ell p q + 3) (by omega) (by omega)]
 
 theorem eta_eq_H (hL0 : Level0Adm (N1 p q) sh.level0) (hsat : cs.Sat x w) (hℓ : 1 ≤ ell p q) :
@@ -428,16 +251,12 @@ theorem eta_eq_H (hL0 : Level0Adm (N1 p q) sh.level0) (hsat : cs.Sat x w) (hℓ 
   have hne := levels_ne hL0
   have hT : (R00.pub (HV b cs verifier x w c ρ) x).T =
       (auxOf sh (P00.f2H w c (GV ρ) cs x)).1 +
-        (R00.pub (HV b cs verifier x w c ρ) x).lam * zA cs (R00.pub (HV b cs verifier x w c ρ) x) w := by
-    show (HV b cs verifier x w c ρ).cell (ell p q + 4) 0 = _
-    rw [gadget_cell b cs verifier x w c ρ hne 0 (by norm_num), auxOf_f2H]
-    rfl
+        (R00.pub (HV b cs verifier x w c ρ) x).lam * zA cs (R00.pub (HV b cs verifier x w c ρ) x) w :=
+    (gadget_cell b cs verifier x w c ρ hne 0 (by norm_num)).trans (by rw [auxOf_f2H]; rfl)
   have hU' : (R00.pub (HV b cs verifier x w c ρ) x).U =
       (auxOf sh (P00.f2H w c (GV ρ) cs x)).2.1 +
-        (R00.pub (HV b cs verifier x w c ρ) x).lam * zB cs (R00.pub (HV b cs verifier x w c ρ) x) w := by
-    show (HV b cs verifier x w c ρ).cell (ell p q + 4) 1 = _
-    rw [gadget_cell b cs verifier x w c ρ hne 1 (by norm_num), auxOf_f2H]
-    rfl
+        (R00.pub (HV b cs verifier x w c ρ) x).lam * zB cs (R00.pub (HV b cs verifier x w c ρ) x) w :=
+    (gadget_cell b cs verifier x w c ρ hne 1 (by norm_num)).trans (by rw [auxOf_f2H]; rfl)
   exact R07.comp_holds cs sh hL0 (R00.pub (HV b cs verifier x w c ρ) x) w c.1 (P00.padsL0 c)
     (P00.f2H w c (GV ρ) cs x) (by rw [auxOf_f2H]) (by rw [auxOf_f2H]; rfl) hT hU'
     (R_H b cs verifier x w c ρ hL0 hsat hℓ)
@@ -449,98 +268,26 @@ end HonestMid
 section BackFacts
 variable {F : Type} [Field F]
 
-theorem placeNext_eq_placeLevel0 (l l' : LevelShape) (h : StepAdm l l') (v : Fin l.K → F)
-    (pads : Fin l'.m → Fin l'.κ → F) : placeNext l l' v pads = placeLevel0 l' (vecD v) pads := by
-  funext col
-  unfold placeNext placeLevel0
-  rw [h.1]
-
-theorem K_le_step (l l' : LevelShape) (h : StepAdm l l') : l.K ≤ l'.m * (l'.body + l'.carried) := by
-  have h1 := h.1
-  have h2 := h.2
-  unfold LevelShape.K
-  rw [Nat.mul_add]
-  omega
-
-/-- LAY-DP read-back of the next level (C09.placeNextInv, proved here from R07) -/
-theorem msgCell_placeNext (l l' : LevelShape) (h : StepAdm l l') (v : Fin l.K → F)
-    (pads : Fin l'.m → Fin l'.κ → F) (i : Fin l.K) : msgCell l' (placeNext l l' v pads) i = v i := by
-  rw [placeNext_eq_placeLevel0 l l' h,
-    R07.msgCell_placeLevel0' _ _ _ _ (lt_of_lt_of_le i.isLt (K_le_step l l' h))]
-  simp [vecD, i.isLt]
-
-/-- LAY-DP pairing at the next level (C09.pairNext, proved here from R07) -/
-theorem pair_placeNext (l l' : LevelShape) (h : StepAdm l l') (A : Fin l'.m → Fin l'.K → F)
-    (k : Fin l.K → F) :
-    (∑ c, ∑ i, A c i * placeNext l l' k (fun _ _ => 0) c i) = ∑ i : Fin l.K, msgCell l' A i * k i := by
-  rw [placeNext_eq_placeLevel0 l l' h, R07.pair_placeLevel0]
-  have hsub : Finset.range l.K ⊆ Finset.range (l'.m * (l'.body + l'.carried)) :=
-    Finset.range_subset_range.2 (K_le_step l l' h)
-  rw [← Finset.sum_subset hsub (fun n _ hn => by
-    simp only [Finset.mem_range, not_lt] at hn
-    simp [vecD, show ¬ n < l.K by omega])]
-  rw [← Fin.sum_univ_eq_sum_range (fun n => msgCell l' A n * vecD k n)]
-  simp [vecD]
-
-theorem stepAdm_of_shape {n1 : ℕ} {sh : Shape} (hsh : ShapeAdm n1 sh) (s : ℕ) (hs : s + 1 < sh.S) :
-    StepAdm (sh.levelAt s) (sh.levelAt (s + 1)) := by
-  have hs' : s + 1 < sh.levels.length := hs
-  have hmem : (sh.levels[s], sh.levels[s + 1]) ∈ sh.levels.zip sh.levels.tail := by
-    have hlt : s < (sh.levels.zip sh.levels.tail).length := by simp; omega
-    have := List.getElem_mem hlt
-    simpa [List.getElem_zip, List.getElem_tail] using this
-  have h := hsh.2.2.2.2 _ hmem
-  rw [R00.levelAt_eq_get sh s (by omega), R00.levelAt_eq_get sh (s + 1) hs']
-  exact h
-
 theorem stageBase_S (ℓ : ℕ) (sh : Shape) : stageBase ℓ sh sh.S = ℓ + 4 + sh.sumMu + sh.S := by
   rw [I02.stageBase_eq]
   unfold Shape.S Shape.sumMu
   rw [I02.pre_length]
   omega
 
-theorem stageBase_succ_le (ℓ : ℕ) (sh : Shape) (s : ℕ) (hs : s < sh.S) :
-    stageBase ℓ sh s + (sh.levelAt s).μ + 1 ≤ stageBase ℓ sh sh.S := by
-  rw [← R00.stageBase_succ ℓ sh s hs]
-  exact stageBase_mono ℓ sh (by omega)
-
 theorem roundsOf_eq {p q : ℕ} {sh : Shape} (hne : sh.levels ≠ []) :
     roundsOf p q sh = ell p q + 5 + sh.sumMu + sh.S := by
   unfold roundsOf; rw [length_schedule _ _ hne]
-
-theorem foldIdx_lt {p q : ℕ} {sh : Shape} (hne : sh.levels ≠ []) (s j : ℕ) (hs : s < sh.S)
-    (hj : j ≤ (sh.levelAt s).μ) : foldIdx (ell p q) sh s j + 2 ≤ roundsOf p q sh := by
-  have := stageBase_succ_le (ell p q) sh s hs
-  rw [stageBase_S] at this
-  rw [roundsOf_eq hne]
-  unfold foldIdx
-  omega
-
-theorem switchIdx_lt {p q : ℕ} {sh : Shape} (hne : sh.levels ≠ []) (s : ℕ) (hs : s + 1 < sh.S) :
-    switchIdx (ell p q) sh s + 2 ≤ roundsOf p q sh := by
-  have h1 := R00.stageBase_succ (ell p q) sh s (by omega)
-  have h2 := stageBase_succ_le (ell p q) sh (s + 1) hs
-  rw [stageBase_S] at h2
-  rw [roundsOf_eq hne]
-  unfold switchIdx
-  omega
 
 /-- folding commutes with a linear row functional (the honest word stays an interleaved codeword) -/
 theorem foldsN_lin {K : ℕ} (μ : ℕ) (θ : ℕ → F) (gen : Fin K → F) (g : ℕ → F) (cols : ℕ → ℕ → F)
     (hg : ∀ col, col < 2 ^ μ → g col = ∑ i : Fin K, cols col i * gen i) :
     ∀ j, j ≤ μ → ∀ col, col < 2 ^ (μ - j) →
       R00.foldsN μ θ j g col = ∑ i : Fin K, R00.foldsN μ θ j cols col i * gen i := by
-  intro j
-  induction j with
-  | zero => intro _ col hc; exact hg col (by simpa using hc)
-  | succ j ih =>
-    intro hj col hc
-    have hpow : 2 ^ (μ - j) = 2 ^ (μ - (j + 1)) + 2 ^ (μ - (j + 1)) := by
-      rw [show μ - j = μ - (j + 1) + 1 by omega, pow_succ]; ring
-    simp only [R00.foldsN, R00.foldN, smul_eq_mul, Pi.add_apply, Pi.smul_apply]
-    rw [ih (by omega) col (by omega), ih (by omega) (col + 2 ^ (μ - (j + 1))) (by omega)]
-    rw [← Finset.sum_add_distrib, Finset.mul_sum, ← Finset.sum_add_distrib]
-    exact Finset.sum_congr rfl fun i _ => by ring
+  refine IOPKnowledge.Folding.foldsN_rel (fun (a : F) (x : ℕ → F) => a = ∑ i : Fin K, x i.val * gen i) ?_ μ θ (g := g) (h := cols) hg
+  intro t a b x y ha hb
+  rw [ha, hb]
+  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Finset.mul_sum, ← Finset.sum_add_distrib]
+  exact Finset.sum_congr rfl fun i _ => by ring
 
 end BackFacts
 
@@ -554,54 +301,34 @@ variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q : ℕ
 
 theorem ker_HG (s : ℕ) (hs : s < sh.S) :
     (R00.stageIn (HV b cs verifier x w c ρ) cs b x s).ker = (R00.stageIn (GV ρ) cs b x s).ker :=
-  (stageIn_kerσ_congr (agrC_HG b cs verifier x w c ρ _) cs b x s hs le_rfl).1
+  (stageIn_kerσ_congr (agrC_HG b cs verifier x w c ρ _) cs b x s hs.le le_rfl).1
 
 theorem word_H (hne : sh.levels ≠ []) (s : ℕ) (hs : s < sh.S) (y col : ℕ) (hy : y < (sh.levelAt s).n)
     (hc : col < 2 ^ (sh.levelAt s).μ) :
     (R00.stageIn (HV b cs verifier x w c ρ) cs b x s).word y col =
       ∑ i : Fin (sh.levelAt s).K, P00.colsAt w c (HV b cs verifier x w c ρ) s col i *
         b (sh.levelAt s).n (sh.levelAt s).K ⟨y, hy⟩ i := by
-  cases s with
-  | zero =>
-    revert hy hc
-    rw [R00.levelAt_zero]
-    intro hy hc
-    have hc' : col < sh.level0.m := hc
-    have e := congrFun (congrFun (W1w_H b cs verifier x w c ρ) ⟨y, hy⟩) ⟨col, hc'⟩
-    simp only [R00.W1w] at e
-    simp only [R00.stageIn, R00.start0]
-    rw [e]
-    simp [encInter, enc, P00.colsAt, R00.natOf2, hc']
-  | succ s =>
-    have hk := switchIdx_lt (p := p) (q := q) hne s hs
-    have hkind := I02.roundKind_switch (ell p q) sh hs
-    have hpos : y * (sh.levelAt (s + 1)).m + col < len p q sh (switchIdx (ell p q) sh s) := by
-      have hc' : col < (sh.levelAt (s + 1)).m := hc
-      simp only [len, hkind, RoundKind.cells]
-      nlinarith
-    have hb := stageBase_ge (ell p q) sh s
-    simp only [R00.stageIn, R00.switchStep]
-    rw [honest_cell' b cs verifier x w c ρ _ _ (by unfold switchIdx; omega) (by omega) hpos, hkind]
-    simp only [P00.proverKind]
-    rw [oracleCols_congr w c (agrC_trunc_G ρ (switchIdx (ell p q) sh s - 1)) s hs (by omega)]
-    have hc' : col < (sh.levelAt (s + 1)).m := hc
-    rw [show y * (sh.levelAt (s + 1)).m + col = (⟨col, hc'⟩ : Fin _).val +
-      (sh.levelAt (s + 1)).m * (⟨y, hy⟩ : Fin (sh.levelAt (s + 1)).n).val by simp; ring,
-      P00.wordCell_flat]
-    have hGH : P00.colsAt w c (GV ρ) (s + 1) = P00.colsAt w c (HV b cs verifier x w c ρ) (s + 1) :=
-      colsAt_congr w c (s + 1) (fun _ _ _ _ _ => rfl)
-    simp only [encInter, enc, P00.oracleCols, hGH]
+  rw [R00.Trace.oracle_eq, HonestWire.oracle_address]
+  have e := HonestWire.oracle b cs x w ρ c s hs ⟨y, hy⟩ ⟨col, hc⟩
+  change M02.cellAt (M02.honestOf (P00.prover b cs) x w c ρ) _ _ = _
+  rw [e]
+  change (∑ i : Fin (sh.levelAt s).K, P00.colsAt w c (HonestWire.prior ρ s) s col i * _) = _
+  have agree : P00.colsAt w c (HonestWire.prior ρ s) s = P00.colsAt w c (HV b cs verifier x w c ρ) s := by
+    cases s with
+    | zero => rfl
+    | succ s =>
+      have e := R00.stageBase_succ (ell p q) sh s (by omega)
+      have h := colsAt_congr_m w c (agrC_trunc_G ρ (M02.oracleRound p q sh (s+1)-1)) (s+1)
+        (by omega) (by simp only [M02.oracleRound, Nat.add_one_ne_zero, ↓reduceIte, Nat.add_sub_cancel]; unfold switchIdx; omega)
+      exact h.trans (colsAt_congr w c _ (fun _ _ _ _ _ => rfl))
+  rw [agree]
 
 theorem fold_cell (hne : sh.levels ≠ []) (s j : ℕ) (hs : s < sh.S) (hj1 : 1 ≤ j)
     (hj : j ≤ (sh.levelAt s).μ) (pos : ℕ) (hpos : pos < 2) :
     (HV b cs verifier x w c ρ).cell (foldIdx (ell p q) sh s j) pos =
       P00.proverKind b cs x w c (GV ρ) (.fold s j) pos := by
-  have hk := foldIdx_lt (p := p) (q := q) hne s j hs hj
-  have hkind := I02.roundKind_fold (ell p q) sh hs hj1 hj
-  have hlen : pos < len p q sh (foldIdx (ell p q) sh s j) := by
-    simp [len, hkind, RoundKind.cells, hpos]
   have hb := stageBase_ge (ell p q) sh s
-  rw [honest_cell' b cs verifier x w c ρ _ _ (by unfold foldIdx; omega) (by omega) hlen, hkind]
+  rw [honest_kind b cs verifier x w c ρ (I02.roundKind_fold _ _ hs hj1 hj) _ hpos]
   simp only [P00.proverKind]
   rw [foldMsgAt_congr b cs x w c (agrC_trunc_G ρ (foldIdx (ell p q) sh s j - 1)) s j hs hj1
     (by unfold foldIdx; omega)]
@@ -649,46 +376,32 @@ def RunInv (s : ℕ) : Prop :=
 
 theorem runInv_of_start (hne : sh.levels ≠ []) (s : ℕ) (hs : s < sh.S)
     (h : StartAt b cs verifier x w c ρ s) : RunInv b cs verifier x w c ρ s := by
-  intro j
-  induction j with
-  | zero =>
-    intro r hr
-    obtain rfl : r = (sh.levelAt s).μ := by omega
-    exact (M01.stageStart_holds _ _ _ _ _ _).trans h
-  | succ j ih =>
-    intro r hr
-    obtain rfl : r = (sh.levelAt s).μ - (j + 1) := by omega
-    have hj : j + 1 ≤ (sh.levelAt s).μ := by omega
-    have hih := ih ((sh.levelAt s).μ - (j + 1) + 1) (by omega)
-    have hR4 := R04.fold (sh.levelAt s).μ (sh.levelAt s).K
-      (stageMaskOf sh (P00.f2H w c (GV ρ) cs x) s (sh.levelAt s).μ)
-      (∑ i, P00.f2H w c (GV ρ) cs x i * (R00.stageIn (HV b cs verifier x w c ρ) cs b x s).σ2 i)
-      j ((sh.levelAt s).μ - (j + 1)) (by omega)
-      (fun bb i => R00.foldsN (sh.levelAt s).μ (R00.theta (HV b cs verifier x w c ρ) s) j
-        (P00.colsAt w c (HV b cs verifier x w c ρ) s) bb.val i.val)
-      (fun bb i => R00.kerAt (HV b cs verifier x w c ρ) (R00.stageIn (HV b cs verifier x w c ρ) cs b x s)
-        s j bb.val i.val)
-      (R00.thetaList (HV b cs verifier x w c ρ) s j) (by simp [R00.thetaList])
-      (R00.theta (HV b cs verifier x w c ρ) s (j + 1))
-    rw [hih] at hR4
-    have hmsg : P00.foldMsgFn (sh.levelAt s).μ (sh.levelAt s).K
-        (stageMaskOf sh (P00.f2H w c (GV ρ) cs x) s (sh.levelAt s).μ) j ((sh.levelAt s).μ - (j + 1))
-        (fun bb i => R00.foldsN (sh.levelAt s).μ (R00.theta (HV b cs verifier x w c ρ) s) j
-          (P00.colsAt w c (HV b cs verifier x w c ρ) s) bb.val i.val)
-        (fun bb i => R00.kerAt (HV b cs verifier x w c ρ)
-          (R00.stageIn (HV b cs verifier x w c ρ) cs b x s) s j bb.val i.val)
-        (R00.thetaList (HV b cs verifier x w c ρ) s j) =
-        R00.foldMsg (HV b cs verifier x w c ρ) s (j + 1) := by
-      rw [foldMsg_H b cs verifier x w c ρ hne s j hs hj]
-      have hGH : P00.colsAt w c (GV ρ) s = P00.colsAt w c (HV b cs verifier x w c ρ) s :=
-        colsAt_congr w c s (fun _ _ _ _ _ => rfl)
-      unfold P00.foldMsgAt P00.foldMsgFn
-      simp only [Nat.add_sub_cancel, R00.kerAt, hGH, ker_HG b cs verifier x w c ρ s hs]
-      rw [foldObs_eq cs x w c (GV ρ) s hs j]
-      rfl
-    rw [hmsg] at hR4
-    rw [R00.thetaList_succ]
-    exact hR4.symm
+  let V := HV b cs verifier x w c ρ
+  let st := R00.stageIn V cs b x s
+  let L := sh.levelAt s
+  let f2 := P00.f2H w c (GV ρ) cs x
+  let mask := stageMaskOf sh f2 s L.μ
+  let carry := ∑ i, f2 i * st.σ2 i
+  let cols (j r : ℕ) (u : Fin (2^r)) (i : Fin L.K) :=
+    R00.foldsN L.μ (R00.theta V s) j (P00.colsAt w c V s) u.val i.val
+  let ker (j r : ℕ) (u : Fin (2^r)) (i : Fin L.K) := R00.kerAt V st s j u.val i.val
+  let residual (j r : ℕ) := PS L.μ j r L.K (cols j r) (ker j r) mask (R00.thetaList V s j) carry
+  intro j r width
+  symm
+  apply IOPKnowledge.HonestRounds.tracks (n := L.μ) (R00.runAt V st s) residual
+    (fun i v => foldStep v (R00.foldMsg V s (i.val+1)) (R00.theta V s (i.val+1)))
+    ((M01.stageStart_holds _ _ _ _ _ _).trans h).symm (fun _ => rfl) _ j r width
+  intro i r width
+  obtain rfl : r = L.μ - (i.val+1) := by omega
+  have agree := colsAt_congr w c (V := GV ρ) (V' := V) s (fun _ _ _ _ _ => rfl)
+  rw [show R00.foldMsg V s (i.val+1) = _ from foldMsg_H b cs verifier x w c ρ hne s i hs i.isLt]
+  unfold P00.foldMsgAt
+  simp only [Nat.add_sub_cancel, agree, foldObs_eq cs x w c (GV ρ) s hs,
+    R00.kerAt, ← ker_HG b cs verifier x w c ρ s hs]
+  unfold residual
+  rw [R00.thetaList_succ]
+  exact R04.fold L.μ L.K mask carry i _ width (cols i _) (ker i _) (R00.thetaList V s i)
+    (by simp [R00.thetaList]) (R00.theta V s (i.val+1))
 
 theorem startAt_zero (hL0 : Level0Adm (N1 p q) sh.level0) (hsat : cs.Sat x w) (hℓ : 1 ≤ ell p q) :
     StartAt b cs verifier x w c ρ 0 := by
@@ -704,11 +417,8 @@ theorem end_eq (V : R00.TView F p q sh) (st : R00.StageIn F sh.K2) (s : ℕ) (f2
         (fun bb i => kk bb.val i.val) (stageMaskOf sh f2 s (sh.levelAt s).μ)
         (R00.thetaList V s (sh.levelAt s).μ) (∑ i, f2 i * st.σ2 i) =
       (∑ i : Fin (sh.levelAt s).K, g 0 i.val * kk 0 i.val) + ∑ i, f2 i * R00.σ2End V st s i := by
-  rw [R00.PS_end, R00.stageX_end, R00.thetaList_prod, M01.maskCoeffEq_holds, R00.σ2End,
-    R00.sigma2Next_inner]
-  simp only [stageMaskOf, Fin.val_zero]
-  rw [show R00.thetaVec V s = fun i => R00.theta V s (i.val + 1) from rfl]
-  ring
+  rw [R00.PS_end, add_assoc, R00.boundary_value M01.maskCoeffEq_holds]
+  rfl
 
 theorem FEnd_H (hne : sh.levels ≠ []) (s : ℕ) (hs : s < sh.S) (y : Fin (sh.levelAt s).n) :
     R00.FEnd (HV b cs verifier x w c ρ) (R00.stageIn (HV b cs verifier x w c ρ) cs b x s) (sh.levelAt s) s y =
@@ -723,52 +433,35 @@ omit [Fintype F] [DecidableEq F] [CharP F 2] in
 theorem switch_alg {ι κ : Type} [Fintype ι] [Fintype κ] (v k : ι → F) (z : κ → F) (B : κ → ι → F)
     (e : F) :
     (∑ i, v i * (k i + ∑ u, z u * B u i)) + e = (∑ i, v i * k i) + e + ∑ u, z u * ∑ i, v i * B u i := by
-  have h1 : (∑ i, v i * ∑ u, z u * B u i) = ∑ u, z u * ∑ i, v i * B u i := by
-    simp only [Finset.mul_sum]
-    rw [Finset.sum_comm]
-    exact Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => by ring
-  have h2 : (∑ i, v i * (k i + ∑ u, z u * B u i)) = (∑ i, v i * k i) + ∑ i, v i * ∑ u, z u * B u i := by
-    rw [← Finset.sum_add_distrib]
-    exact Finset.sum_congr rfl fun _ _ => by ring
-  rw [h2, h1]
+  simp only [mul_add, Finset.sum_add_distrib, Finset.mul_sum]
+  rw [Finset.sum_comm (s := (Finset.univ : Finset ι)) (t := (Finset.univ : Finset κ))]
+  simp only [mul_left_comm]
   ring
 
 theorem startAt_succ (hadm : Adm p q sh) (s : ℕ) (hs : s + 1 < sh.S)
     (hrun : RunInv b cs verifier x w c ρ s) : StartAt b cs verifier x w c ρ (s + 1) := by
   have hne : sh.levels ≠ [] := hadm.2.1
-  have hstep := stepAdm_of_shape hadm.2 s hs
+  have hstep := F04.stepAdm_of_shape hadm.2 s hs
   have hEnd := hrun (sh.levelAt s).μ 0 (by omega)
   rw [end_eq] at hEnd
   unfold StartAt
   simp only [R00.stageIn, R00.switchStep, P00.colsAt]
-  rw [sum_natOf2, switchKernel, pair_placeNext _ _ hstep]
-  simp only [msgCell_placeNext _ _ hstep, R00.runEnd, ← hEnd, R00.swChal,
+  rw [sum_natOf2, switchKernel, Zook.Char2.Capstone.C09.pairNext_holds _ _ hstep]
+  simp only [Zook.Char2.Capstone.C09.placeNextInv_holds _ _ hstep, R00.runEnd, ← hEnd, R00.swChal,
     FEnd_H b cs verifier x w c ρ hne s (by omega), R00.kEnd, R00.kerAt, Bas]
   exact switch_alg _ _ _ _ _
 
 theorem stage_all (hadm : Adm p q sh) (hsat : cs.Sat x w) (hℓ : 1 ≤ ell p q) :
     ∀ s, s < sh.S → RunInv b cs verifier x w c ρ s := by
-  have hne : sh.levels ≠ [] := hadm.2.1
-  intro s
+  intro s hs
+  refine runInv_of_start b cs verifier x w c ρ hadm.2.1 s hs ?_
   induction s with
-  | zero =>
-    intro hs
-    exact runInv_of_start b cs verifier x w c ρ hne 0 hs
-      (startAt_zero b cs verifier x w c ρ hadm.2.2.2.2.1 hsat hℓ)
+  | zero => exact startAt_zero b cs verifier x w c ρ hadm.2.2.2.2.1 hsat hℓ
   | succ s ih =>
-    intro hs
-    exact runInv_of_start b cs verifier x w c ρ hne (s + 1) hs
-      (startAt_succ b cs verifier x w c ρ hadm s hs (ih (by omega)))
+    exact startAt_succ b cs verifier x w c ρ hadm s hs
+      (runInv_of_start b cs verifier x w c ρ hadm.2.1 s (by omega) (ih (by omega)))
 
 end HonestBack
-
-/-! ## 8. Transfer from the full honest view to the prefix views the claims read -/
-
-section Transfer
-variable {F : Type} [Field F] [Fintype F] [DecidableEq F] {p q : ℕ} {sh : Shape}
-  (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (b : CodeFam F) (x : Fin p → F)
-
-end Transfer
 
 /-! ## 9. The frozen target -/
 

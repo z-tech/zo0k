@@ -43,7 +43,7 @@ The free `verifier`/`κ`/`C` slots make the bare statement false at arbitrary sl
   corollaries `knowledgeFor_128` (every RS bundle), `knowledgeFor_128_rsParams20` (SM-R profile).
 
 The proof is assembly only: I07 `instance_mk` (whose four generic premises are I06
-`i07_premises`) supplies the body for the `hterm` of I05/S05; the premises are exactly the frozen
+`target`) supplies the body for the `hterm` of I05/S05; the premises are exactly the frozen
 `CodeHyps` and `C07.DC`. No budget fact, no `sorry`, no `axiom`, no `native_decide`.
 -/
 
@@ -87,33 +87,6 @@ theorem target_named (P : Params F p q) (idx : SparseIndex F p q)
       (R00.chain idx.denote P.code (P01.verifier P.code idx.denote)) ca ca2 :=
   target P idx decCol (P00.prover P.code idx.denote) ca ca2
 
-/-- the UNCHANGED contract predicate `IOP.KnowledgeSound` (Review) for the frozen model at every
-prover slot, with the explicit declared ledger as `κ` -/
-theorem knowledgeSound (P : Params F p q) (idx : SparseIndex F p q)
-    (decCol : ColDecoder F P.shape.level0.n P.shape.level0.K) (prover : ProverFn F p q P.shape)
-    (ca : CACounts) (ca2 : ℕ) (hC : CodeHyps P.code P.shape ca ca2)
-    (hDC : C07.DC P.code P.shape.level0.n P.shape.level0.K P.shape.level0.rad decCol) :
-    letI := (mkModel P idx prover (P01.verifier P.code idx.denote)
-      (G06R2.declaredLedger ca ca2 q P.shape)).randomFinite
-    letI := (mkModel P idx prover (P01.verifier P.code idx.denote)
-      (G06R2.declaredLedger ca ca2 q P.shape)).randomNonempty
-    letI := (mkModel P idx prover (P01.verifier P.code idx.denote)
-      (G06R2.declaredLedger ca ca2 q P.shape)).relationDecidable
-    (mkIOP prover (P01.verifier P.code idx.denote)).KnowledgeSound idx.denote.Sat
-      (G06R2.declaredLedger ca ca2 q P.shape) := by
-  obtain ⟨_, h⟩ := target P idx decCol prover ca ca2 hC hDC
-  exact ⟨Unit, inferInstance, inferInstance, _, _, h⟩
-
-/-- `Generic.Targets.knowledgeFor` (= `Model.KnowledgeSoundness`) for the frozen model at every
-prover slot -/
-theorem knowledgeFor (P : Params F p q) (idx : SparseIndex F p q)
-    (decCol : ColDecoder F P.shape.level0.n P.shape.level0.K) (prover : ProverFn F p q P.shape)
-    (ca : CACounts) (ca2 : ℕ) (hC : CodeHyps P.code P.shape ca ca2)
-    (hDC : C07.DC P.code P.shape.level0.n P.shape.level0.K P.shape.level0.rad decCol) :
-    Zook.Char2.Capstone.Generic.Targets.knowledgeFor
-      (mkModel P idx prover (P01.verifier P.code idx.denote) (G06R2.declaredLedger ca ca2 q P.shape)) :=
-  knowledgeSound P idx decCol prover ca ca2 hC hDC
-
 end Generic
 
 /-! ## RS bundles: both premises discharged -/
@@ -128,36 +101,14 @@ theorem rs_discharge (mode : G4Mode) : G06R2.RS.discharge (F := F) (p := p) (q :
   obtain ⟨hca, hlast, haux⟩ := C03.caHyps_rsParams mode P
   have hU := C02.uHyps_rsParams P
   have hPad := C08.rsParams_padHyps P
-  exact ⟨fun l hl => ⟨C01.level_inj _ hN (P.rsLevels l hl), hU.1 l hl, hPad.1 l hl, hca l hl⟩,
-    hlast, C01.aux_inj _ hN P.rsAux, hU.2, hPad.2, haux⟩
+  exact ⟨fun l hl => ⟨(C01.levelEvaluation _ hN (P.rsLevels l hl)).inj, hU.1 l hl, hPad.1 l hl, hca l hl⟩,
+    hlast, (C01.auxEvaluation _ hN P.rsAux).inj, hU.2, hPad.2, haux⟩
 
 /-- `CodeHyps` on every RS bundle (normalizers from F04) -/
 theorem codeHyps_rs (mode : G4Mode) (P : RSParams F p q) :
     CodeHyps (rsFam P.field.β) P.shape (caOf mode) P.shape.aux.n2 :=
   rs_discharge mode P (F04.rs_normalizers P)
 
-/-- the frozen S06 target at the slot producers on every RS bundle, with the C07 decoder slot —
-premises discharged (stated with the premises applied) -/
-theorem target_rs (mode : G4Mode) (P : RSParams F p q) (idx : SparseIndex F p q)
-    (prover : ProverFn F p q P.shape) :
-    ∃ hterm : TerminalLaw (mkIOP prover (P01.verifier P.toParams.code idx.denote)) idx.denote.Sat
-        (DB P.toParams.code (C07.decColRS P))
-        (chainBad (R00.chain idx.denote P.toParams.code (P01.verifier P.toParams.code idx.denote)))
-        (roundsOf_pos p q P.shape),
-      knowledgeWithFor
-        (mkModel P.toParams idx prover (P01.verifier P.toParams.code idx.denote)
-          (G06R2.declaredLedger (caOf mode) P.shape.aux.n2 q P.shape))
-        Unit (EB P.toParams.code (C07.decColRS P) prover (P01.verifier P.toParams.code idx.denote))
-        (nativeState (mkIOP prover (P01.verifier P.toParams.code idx.denote)) idx.denote.Sat
-          (DB P.toParams.code (C07.decColRS P))
-          (chainBad (R00.chain idx.denote P.toParams.code (P01.verifier P.toParams.code idx.denote)))
-          (roundsOf_pos p q P.shape) hterm) :=
-  target P.toParams idx (C07.decColRS P) prover (caOf mode) P.shape.aux.n2 (codeHyps_rs mode P)
-    (C07.c07_target P)
-
 end RS
-
-section GF128
-end GF128
 
 end Zook.Char2.Capstone.S06

@@ -1,3 +1,4 @@
+import IOPKnowledge.CodecInterpolation
 import Zook.Char2.Capstone.Work.R04
 import Zook.Char2.Capstone.Field
 
@@ -20,31 +21,23 @@ Delivered (namespace `Zook.Char2.Capstone.R05`).
 
 1. **Reconstruction for ALL messages** (§1, every char-2 field, every `run`, every message,
    every challenge `Y` — `0` and `1` included):
-   `frontHat_endpoints`, `foldHat_endpoints`, `frontStep_endpoints`, `foldStep_endpoints`,
-   `frontStep_eq_frontHat`, `foldStep_eq_foldHat` (definitional), the explicit formulas
-   `frontStep_zero/one`, `foldStep_zero/one`, the coefficient formulas `frontStep_eq_coeffs`,
-   `foldStep_eq_coeffs` (any `c` with `c0 + Σc = run` and matching transmitted coefficients),
-   degree certificates `frontStep_deg3`, `foldStep_deg2` (R03's `Deg`) and explicit Mathlib
-   polynomials `frontStep_poly`, `foldStep_poly` (Schwartz–Zippel-ready for R06), and the frozen
+   `frontStep_endpoints`, `foldStep_endpoints` (`frontStep = frontHat` and `foldStep = foldHat`
+   are definitional), the coefficient formulas `frontStep_eq_coeffs`, `foldStep_eq_coeffs` (any
+   `c` with `c0 + Σc = run` and matching transmitted coefficients), explicit Mathlib polynomials
+   `frontStep_poly`, `foldStep_poly` (Schwartz–Zippel-ready for R06), and the frozen
    `front_holds : R05.front`, `fold_holds : R05.fold`.
 2. **Compression bijection** (§2): uniqueness of the compressed message from FUNCTION values
    needs an evaluation point outside `{0, 1}`. `frontHat_inj`, `foldHat_inj`;
-   `frontBij_of`, `foldBij_of`, `bij_of` under `∃ a : F, a ≠ 0 ∧ a ≠ 1`;
-   and the exact characterisations `frontBij_iff`, `foldBij_iff`, `bij_iff` (the premise is
-   necessary as well as sufficient).
-3. **Frozen closure** (§3): `target : R05.Target` (rev 4) for EVERY char-2 field; instances
-   `target_field128` (GF(2^128)) and `target_zmod2` (GF(2), where the bijection clause is vacuous).
-4. **Documented controls** (§4): `not_frontBij_zmod2`, `not_foldBij_zmod2` — over `F = ZMod 2`
-   the quadratic `Y² + Y` vanishes, so the compressed messages `(0,1,0)` and `(0,0,0)` (resp.
-   `(0,1)` and `(0,0)`) both reconstruct the zero function with `run = 0`; `∃!` fails. This is why
-   rev 4 puts the bijections under the field-size premise.
+   `frontBij_of`, `foldBij_of`, `bij_of` under `∃ a : F, a ≠ 0 ∧ a ≠ 1`. The premise is needed:
+   over `F = ZMod 2` the quadratic `Y² + Y` vanishes, so two compressed messages reconstruct the
+   same function and `∃!` fails.
+3. **Frozen closure** (§3): `target : R05.Target` (rev 4) for EVERY char-2 field.
 
-Reuse: Mathlib (`CharTwo`, `Polynomial`), integrated R03 (`Deg`), R04 (`frontStep_of_rep`,
-`foldStep_of_rep`: re-derived here as a corollary check, `frontStep_of_rep'`). z-lean's sumcheck
+Reuse: Mathlib (`CharTwo`, `Polynomial`), integrated R04 (`frontStep_of_rep`, `foldStep_of_rep`,
+`frontStep_eq_decode`, `foldStep_eq_decode`) and z-lean's `IOPKnowledge.RoundCodec`. z-lean's sumcheck
 package has no characteristic-two compressed-round lemma (searched `.lake/packages/sumcheck`); not
 imported. No `sorry`, no `axiom`, no `native_decide`.
 -/
-
 
 open Zook.Char2.Bsm2 G06R2 Polynomial
 open scoped BigOperators
@@ -70,12 +63,6 @@ theorem foldStep_endpoints (run : F) (msg : FoldMsg F) :
     foldStep run msg 0 + foldStep run msg 1 = run := by
   simp only [Zook.Char2.Capstone.R04.foldStep_eq_decode]
   exact IOPKnowledge.RoundCodec.decode_endpoints run _
-
-theorem frontHat_endpoints (run : F) (msg : FrontMsg F) :
-    R05.frontHat run msg 0 + R05.frontHat run msg 1 = run := frontStep_endpoints run msg
-
-theorem foldHat_endpoints (run : F) (msg : FoldMsg F) :
-    R05.foldHat run msg 0 + R05.foldHat run msg 1 = run := foldStep_endpoints run msg
 
 /-- explicit coefficient formula: if `(c0, c2, c3)` were sent and `run = h(0) + h(1)` for
 `h = Σ c_e Y^e`, the verifier's value at ANY challenge is `h(Y)` (`c1` recovered as
@@ -119,135 +106,57 @@ theorem foldStep_poly (run : F) (msg : FoldMsg F) :
 
 /-- **frozen `R05.front`** (every char-2 field, every message, every challenge) -/
 theorem front_holds : R05.front (F := F) := fun run msg _ =>
-  ⟨frontHat_endpoints run msg, rfl⟩
+  ⟨frontStep_endpoints run msg, rfl⟩
 
 /-- **frozen `R05.fold`** -/
 theorem fold_holds : R05.fold (F := F) := fun run msg _ =>
-  ⟨foldHat_endpoints run msg, rfl⟩
+  ⟨foldStep_endpoints run msg, rfl⟩
 
 /-! ## 2. The compression bijection -/
+
+private theorem four_samples {a : F} (ha0 : a ≠ 0) (ha1 : a ≠ 1) :
+    ∃ S : Finset F, S.card = 4 := by
+  classical
+  have hb : a+1 ≠ 0 := fun h => ha1 (by linear_combination h - (two_zero' (F := F)))
+  refine ⟨{a+1,a,1,0}, ?_⟩
+  simp [ha0, ha1, hb]
 
 /-- with an evaluation point `a ∉ {0,1}`, the front reconstruction is injective in the message -/
 theorem frontHat_inj {a : F} (ha0 : a ≠ 0) (ha1 : a ≠ 1) (run : F) {m m' : FrontMsg F}
     (h : ∀ Y, R05.frontHat run m Y = R05.frontHat run m' Y) : m = m' := by
-  obtain ⟨m0, m2, m3⟩ := m
-  obtain ⟨n0, n2, n3⟩ := m'
-  have e0 := h 0
-  simp only [R05.frontHat] at e0
-  simp at e0
-  subst e0
-  have ea := h a
-  have eb := h (a + 1)
-  simp only [R05.frontHat] at ea eb
-  have hb0 : a + 1 ≠ 0 := by
-    intro hb; apply ha1; linear_combination hb - (two_zero' (F := F))
-  have k1 : a * (a + 1) * ((m2 - n2) + (m3 - n3) + (m3 - n3) * a) = 0 := by
-    linear_combination ea + (m3 - n3) * a ^ 2 * (two_zero' (F := F))
-  have k2 : (a + 1) * a * ((m2 - n2) + (m3 - n3) + (m3 - n3) * (a + 1)) = 0 := by
-    linear_combination eb - ((m2 - n2) + (m3 - n3)) * (a + 1) * (two_zero' (F := F))
-  have l1 : (m2 - n2) + (m3 - n3) + (m3 - n3) * a = 0 := by
-    rcases mul_eq_zero.1 k1 with h | h
-    · exact absurd h (mul_ne_zero ha0 hb0)
-    · exact h
-  have l2 : (m2 - n2) + (m3 - n3) + (m3 - n3) * (a + 1) = 0 := by
-    rcases mul_eq_zero.1 k2 with h | h
-    · exact absurd h (mul_ne_zero hb0 ha0)
-    · exact h
-  have d3 : m3 = n3 := by linear_combination l2 - l1
-  subst d3
-  have d2 : m2 = n2 := by linear_combination l1
-  subst d2
-  rfl
+  obtain ⟨S, card⟩ := four_samples ha0 ha1
+  let pack (m : FrontMsg F) : IOPKnowledge.RoundCodec.Msg F 2 := ⟨m.1, ![m.2.1,m.2.2]⟩
+  have eq : pack m = pack m' := IOPKnowledge.RoundCodec.eq_of_samples run S (by omega) fun y _ =>
+    (R04.frontStep_eq_decode run m y).symm.trans ((h y).trans (R04.frontStep_eq_decode run m' y))
+  exact congrArg (fun t : IOPKnowledge.RoundCodec.Msg F 2 => (t.c0, t.hi 0, t.hi 1)) eq
 
 /-- with an evaluation point `a ∉ {0,1}`, the fold reconstruction is injective in the message -/
 theorem foldHat_inj {a : F} (ha0 : a ≠ 0) (ha1 : a ≠ 1) (run : F) {m m' : FoldMsg F}
     (h : ∀ Y, R05.foldHat run m Y = R05.foldHat run m' Y) : m = m' := by
-  obtain ⟨m0, m2⟩ := m
-  obtain ⟨n0, n2⟩ := m'
-  have e0 := h 0
-  simp only [R05.foldHat] at e0
-  simp at e0
-  subst e0
-  have ea := h a
-  simp only [R05.foldHat] at ea
-  have hb0 : a + 1 ≠ 0 := by
-    intro hb; apply ha1; linear_combination hb - (two_zero' (F := F))
-  have k : a * (a + 1) * (m2 - n2) = 0 := by linear_combination ea
-  have d2 : m2 - n2 = 0 := by
-    rcases mul_eq_zero.1 k with h | h
-    · exact absurd h (mul_ne_zero ha0 hb0)
-    · exact h
-  have : m2 = n2 := sub_eq_zero.1 d2
-  subst this
-  rfl
+  obtain ⟨S, card⟩ := four_samples ha0 ha1
+  let pack (m : FoldMsg F) : IOPKnowledge.RoundCodec.Msg F 1 := ⟨m.1, ![m.2]⟩
+  have eq : pack m = pack m' := IOPKnowledge.RoundCodec.eq_of_samples run S (by omega) fun y _ =>
+    (R04.foldStep_eq_decode run m y).symm.trans ((h y).trans (R04.foldStep_eq_decode run m' y))
+  exact congrArg (fun t : IOPKnowledge.RoundCodec.Msg F 1 => (t.c0, t.hi 0)) eq
 
 /-- R05.frontBij from an evaluation point outside `{0,1}` -/
 theorem frontBij_of (hF : ∃ a : F, a ≠ 0 ∧ a ≠ 1) : R05.frontBij (F := F) := by
   obtain ⟨a, ha0, ha1⟩ := hF
   intro run c hc
-  have hrep : ∀ Y, R05.frontHat run (c 0, c 2, c 3) Y = ∑ e : Fin 4, c e * Y ^ (e : ℕ) :=
-    frontStep_eq_coeffs run (c 0, c 2, c 3) c hc rfl rfl rfl
-  refine ⟨(c 0, c 2, c 3), hrep, fun m hm => ?_⟩
-  exact frontHat_inj ha0 ha1 run (fun Y => (hm Y).trans (hrep Y).symm)
+  have hrep := frontStep_eq_coeffs run (c 0, c 2, c 3) c hc rfl rfl rfl
+  exact ⟨(c 0, c 2, c 3), hrep,
+    fun m hm => frontHat_inj ha0 ha1 run fun Y => (hm Y).trans (hrep Y).symm⟩
 
 /-- R05.foldBij from an evaluation point outside `{0,1}` -/
 theorem foldBij_of (hF : ∃ a : F, a ≠ 0 ∧ a ≠ 1) : R05.foldBij (F := F) := by
   obtain ⟨a, ha0, ha1⟩ := hF
   intro run c hc
-  have hrep : ∀ Y, R05.foldHat run (c 0, c 2) Y = ∑ e : Fin 3, c e * Y ^ (e : ℕ) :=
-    foldStep_eq_coeffs run (c 0, c 2) c hc rfl rfl
-  refine ⟨(c 0, c 2), hrep, fun m hm => ?_⟩
-  exact foldHat_inj ha0 ha1 run (fun Y => (hm Y).trans (hrep Y).symm)
+  have hrep := foldStep_eq_coeffs run (c 0, c 2) c hc rfl rfl
+  exact ⟨(c 0, c 2), hrep, fun m hm => foldHat_inj ha0 ha1 run fun Y => (hm Y).trans (hrep Y).symm⟩
 
 /-- both bijections, for every char-2 field with an element outside `{0,1}` (i.e. `F ≠ GF(2)`) -/
 theorem bij_of (hF : ∃ a : F, a ≠ 0 ∧ a ≠ 1) : R05.frontBij (F := F) ∧ R05.foldBij (F := F) :=
   ⟨frontBij_of hF, foldBij_of hF⟩
-
-/-- over a char-2 field with only `0, 1`, `Y² + Y` vanishes everywhere -/
-private theorem sq_add_self_of_small (hF : ¬ ∃ a : F, a ≠ 0 ∧ a ≠ 1) (Y : F) : Y ^ 2 + Y = 0 := by
-  have hY : Y = 0 ∨ Y = 1 := by
-    by_contra hc
-    push Not at hc
-    exact hF ⟨Y, hc.1, hc.2⟩
-  rcases hY with rfl | rfl
-  · simp
-  · linear_combination (two_zero' (F := F))
-
-/-- exact characterisation of `R05.frontBij` -/
-theorem frontBij_iff : R05.frontBij (F := F) ↔ ∃ a : F, a ≠ 0 ∧ a ≠ 1 := by
-  refine ⟨fun hB => ?_, frontBij_of⟩
-  by_contra hF
-  obtain ⟨m, _, huniq⟩ := hB 0 (fun _ => 0) (by simp)
-  have hz : ∀ Y, R05.frontHat 0 ((0 : F), (0 : F), (0 : F)) Y =
-      ∑ e : Fin 4, (fun _ => (0 : F)) e * Y ^ (e : ℕ) := fun Y => by simp [R05.frontHat]
-  have ho : ∀ Y, R05.frontHat 0 ((0 : F), (1 : F), (0 : F)) Y =
-      ∑ e : Fin 4, (fun _ => (0 : F)) e * Y ^ (e : ℕ) := fun Y => by
-    simp only [R05.frontHat, Finset.sum_const_zero, zero_mul, Finset.sum_const_zero]
-    linear_combination sq_add_self_of_small hF Y
-  have e1 := huniq _ hz
-  have e2 := huniq _ ho
-  have := congrArg (fun m : FrontMsg F => m.2.1) (e2.trans e1.symm)
-  simp at this
-
-/-- exact characterisation of `R05.foldBij` -/
-theorem foldBij_iff : R05.foldBij (F := F) ↔ ∃ a : F, a ≠ 0 ∧ a ≠ 1 := by
-  refine ⟨fun hB => ?_, foldBij_of⟩
-  by_contra hF
-  obtain ⟨m, _, huniq⟩ := hB 0 (fun _ => 0) (by simp)
-  have hz : ∀ Y, R05.foldHat 0 ((0 : F), (0 : F)) Y =
-      ∑ e : Fin 3, (fun _ => (0 : F)) e * Y ^ (e : ℕ) := fun Y => by simp [R05.foldHat]
-  have ho : ∀ Y, R05.foldHat 0 ((0 : F), (1 : F)) Y =
-      ∑ e : Fin 3, (fun _ => (0 : F)) e * Y ^ (e : ℕ) := fun Y => by
-    simp only [R05.foldHat, zero_mul, Finset.sum_const_zero]
-    linear_combination sq_add_self_of_small hF Y
-  have e1 := huniq _ hz
-  have e2 := huniq _ ho
-  have := congrArg (fun m : FoldMsg F => m.2) (e2.trans e1.symm)
-  simp at this
-
-/-- exact characterisation of the bijection clause: the rev-4 premise is necessary -/
-theorem bij_iff : (R05.frontBij (F := F) ∧ R05.foldBij (F := F)) ↔ ∃ a : F, a ≠ 0 ∧ a ≠ 1 :=
-  ⟨fun h => frontBij_iff.1 h.1, bij_of⟩
 
 /-- **the frozen closure `G06R2.R05.Target` (rev 4)**, every field of characteristic two -/
 theorem target : R05.Target (F := F) :=
@@ -256,9 +165,6 @@ theorem target : R05.Target (F := F) :=
 end CharTwo
 
 /-! ## 3. Instances of the frozen closure -/
-
-/-- GF(2): the closure holds (its bijection clause is vacuous there) -/
-theorem target_zmod2 : R05.Target (F := ZMod 2) := target
 
 /-! ## 4. Documented controls: the bijections fail over GF(2) -/
 

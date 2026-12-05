@@ -1,33 +1,12 @@
 import Zook.Char2.Capstone.Work.I02
 
 /-!
-# I03: field-cell maps of every proof string (Interfaces REVISION 2)
+# I03: field-cell length of the blinder proof string (Interfaces REVISION 2)
 
-Proves the FROZEN target `G06R2.I03.Target` (`Zook.Char2/Capstone/TargetsRev2.lean`) for EVERY
-`p q : ℕ`, every `sh : Shape` and every symbol type `F : Type` (no instances):
-
-* `lens`    the length, in field cells, of the proof string of every actual phase:
-            `commitW1` (interface `len_one`), `maskSum` 1, `front j` 3, `commitW2` `n2`,
-            `gadget` 2, every fold 2, every switch `n_{s+1}·m_{s+1}`, blinders `n_{S-1}+n2+1`,
-            terminal `NS+K2`;
-* `wordBij` the row-major reshape `wordOf h : F^{len r} → (Fin n → Fin m → F)` is a bijection for
-            every round `r` and every factorisation `len r = n * m`.
-
-Supporting "one read per field cell" API (beyond the frozen target, for V00/V01/V02/I06):
-
-* `wordEquiv`/`cellsEquiv`: the reshapes as `Equiv`s; `wordEquiv_symm_apply` (inverse = `flatten`);
-* `cellIdx h x c` is THE string position of word cell `(x, c)`, with `(cellIdx h x c).val = x·m + c`
-  (`cellIdx_val`), `wordOf_apply`, and `cellIdx` a bijection `Fin n × Fin m ≃ Fin (len r)`
-  (`cellIdxEquiv`): distinct word cells are distinct string positions and every position is a cell;
-* `rowCells h x`: the `m` string positions of row `x` (`card_rowCells = m`, pairwise disjoint rows,
-  `mem_rowCells`), and `wordOf_row_eq_iff`: two strings give the same row `x` IFF they agree on
-  all `m` positions of `rowCells h x` — a row answer is determined by, and determines, exactly its
-  `m` field cells (no whole row as one symbol);
-* `cellsOf_bijective`: scalar (non-oracle) messages are read cell by cell, `len r` cells each;
-* totality: `len_zero`, `len_gt_length` (rounds `0` and `> k` have `0` cells).
-
-Only frozen-interface definitions and Mathlib (`finProdFinEquiv`, `Fin.castOrderIso`/`Fin.cast`)
-are used; the round-kind position lemmas come from the integrated I02.
+The length of every round's proof string is the frozen
+`len p q sh r = (roundKind (ell p q) sh r).cells` (definitional). This file keeps the one length
+fact the capstone consumes: `len_blind`, the blinder round has `n_{S-1} + n2 + 1` field cells
+(also when `sh.levels = []`), used by P01. The round-kind position lemmas come from I02.
 -/
 
 open Zook.Char2.Bsm2 IOPContract
@@ -41,69 +20,10 @@ open G06R2
 section Lens
 variable (p q : ℕ) (sh : Shape)
 
-theorem len_eq (r : ℕ) : len p q sh r = (roundKind (ell p q) sh r).cells := rfl
-
-theorem len_maskSum : len p q sh 2 = 1 := by
-  rw [len_eq, I02.roundKind_two]; rfl
-
-theorem len_front {j : ℕ} (h1 : 1 ≤ j) (h2 : j ≤ ell p q) : len p q sh (2 + j) = 3 := by
-  rw [len_eq, I02.roundKind_front _ _ h1 h2]; rfl
-
-theorem len_commitW2 : len p q sh (ell p q + 3) = sh.n2 := by
-  rw [len_eq, I02.roundKind_commitW2]; rfl
-
-theorem len_gadget : len p q sh (ell p q + 4) = 2 := by
-  rw [len_eq, I02.roundKind_gadget]; rfl
-
-theorem len_fold {s j : ℕ} (hs : s < sh.S) (h1 : 1 ≤ j) (h2 : j ≤ (sh.levelAt s).μ) :
-    len p q sh (foldIdx (ell p q) sh s j) = 2 := by
-  rw [len_eq, I02.roundKind_fold _ _ hs h1 h2]; rfl
-
-theorem len_switch {s : ℕ} (hs : s + 1 < sh.S) :
-    len p q sh (switchIdx (ell p q) sh s) = (sh.levelAt (s + 1)).n * (sh.levelAt (s + 1)).m := by
-  rw [len_eq, I02.roundKind_switch _ _ hs]; rfl
-
 /-- holds even for `sh.levels = []` -/
 theorem len_blind : len p q sh (blindIdx (ell p q) sh) = sh.last.n + sh.n2 + 1 := by
-  rw [len_eq, I02.roundKind_blind]; rfl
-
-/-- holds even for `sh.levels = []` -/
-theorem len_term : len p q sh (termIdx (ell p q) sh) = sh.NS + sh.K2 := by
-  rw [len_eq, I02.roundKind_term]; rfl
+  rw [len, I02.roundKind_blind]; rfl
 
 end Lens
-
-/-! ## The reshape maps are equivalences -/
-
-section Cells
-variable {F : Type} {p q : ℕ} {sh : Shape}
-
-/-- the string position of word cell `(x, c)` (row-major) -/
-def cellIdx {r n m : ℕ} (h : len p q sh r = n * m) (x : Fin n) (c : Fin m) : Fin (len p q sh r) :=
-  Fin.cast h.symm (finProdFinEquiv (x, c))
-
-/-- the cell map as an equivalence `Fin n × Fin m ≃ Fin (len r)` -/
-def cellIdxEquiv {r n m : ℕ} (h : len p q sh r = n * m) : Fin n × Fin m ≃ Fin (len p q sh r) :=
-  finProdFinEquiv.trans (finCongr h.symm)
-
-/-- `wordOf` as an equivalence of the string with its `n × m` word -/
-def wordEquiv {r n m : ℕ} (h : len p q sh r = n * m) :
-    ProofString (fun _ => F) (len p q sh) r ≃ (Fin n → Fin m → F) :=
-  ((cellIdxEquiv h).arrowCongr (Equiv.refl F)).symm.trans (Equiv.curry (Fin n) (Fin m) F)
-
-/-- `cellsOf` (scalar, non-oracle messages) as an equivalence -/
-def cellsEquiv {r N : ℕ} (h : len p q sh r = N) :
-    ProofString (fun _ => F) (len p q sh) r ≃ (Fin N → F) :=
-  (finCongr h).arrowCongr (Equiv.refl F)
-
-/-! ### Rows are exactly `m` field cells -/
-
-/-- the `m` string positions holding row `x` -/
-def rowCells {r n m : ℕ} (h : len p q sh r = n * m) (x : Fin n) : Finset (Fin (len p q sh r)) :=
-  Finset.univ.image (cellIdx h x)
-
-end Cells
-
-/-! ## The frozen target -/
 
 end Zook.Char2.Capstone.I03

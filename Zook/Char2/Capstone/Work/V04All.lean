@@ -1,3 +1,4 @@
+import IOPKnowledge.CheckedSearch
 import Zook.Char2.Capstone.Work.V04
 
 /-!
@@ -112,7 +113,7 @@ def allExps : List ℕ := [16, 17, 18, 19, 20, 21, 22, 23, 24]
 
 theorem mem_allExps {k : ℕ} : k ∈ allExps ↔ 16 ≤ k ∧ k ≤ 24 := by
   simp only [allExps, List.mem_cons, List.not_mem_nil, or_false]
-  constructor <;> intro h <;> omega
+  omega
 
 theorem smrExps_subset : ∀ k ∈ RS.smrExps, k ∈ allExps := by decide
 
@@ -154,78 +155,37 @@ not found below `2^64`, or the `W2` radius-0 branch (where the SPEC generator wo
 `.abort`, which `gridAll` shows is never reached on the evaluated range. -/
 
 section Rule
-open Zook.Char2.Capstone.V04 (dom4 minT smrB0 smrC0 lamGrid TOK)
+open LinearCodes.QueryBudget
+open Zook.Char2.Capstone.V04 (levelBudget auxBudget asAux dom4 minT smrB0 smrC0 lamGrid TOK)
 
-/-- outcome of a generator step: a value, the SPEC generator's `None` (`no`), or `abort` (left the
-generator's domain: fuel exhausted or an unreachable branch; never reached, `gridAll`) -/
-inductive Out (α : Type) where
-  | ok : α → Out α
-  | no : Out α
-  | abort : Out α
-  deriving DecidableEq, Repr
-
-/-- sequencing (`no`/`abort` propagate) -/
-def Out.bind {α β : Type} : Out α → (α → Out β) → Out β
-  | .ok a, f => f a
-  | .no, _ => .no
-  | .abort, _ => .abort
-
-/-- the value of an `ok`, else the default -/
-def Out.getD {α : Type} : Out α → α → α
-  | .ok a, _ => a
-  | .no, d => d
-  | .abort, d => d
-
-theorem Out.bind_ok {α β : Type} {x : Out α} {f : α → Out β} {b : β} :
-    x.bind f = .ok b ↔ ∃ a, x = .ok a ∧ f a = .ok b := by
-  cases x <;> simp [Out.bind]
+open IOPKnowledge.CheckedSearch
+abbrev Out := Outcome
 
 /-- Python `level(msg, mu_s, nsize)`: the `κ = t` fixed point from `κ = 1`; returns
 `(κ, n, rad, t)` -/
-def fixLevel (lam msg : ℕ) (nsize : Option ℕ) : ℕ → ℕ → Out (ℕ × ℕ+ × ℕ × ℕ)
-  | 0, _ => .abort
-  | f + 1, kap =>
-    let K := msg + kap
-    let n := dom4 (nsize.getD K)
-    if (n : ℕ) ≤ K then .no
-    else
-      let rad := ((n : ℕ) - K) / 2
-      if rad = 0 then .no
-      else
-        let t := minT n rad lam
-        if t = 0 then .abort
-        else if t ≤ kap then .ok (kap, n, rad, t)
-        else fixLevel lam msg nsize f t
+def fixLevel (lam msg : ℕ) (nsize : Option ℕ) (fuel pad : ℕ) : Out LinearCodes.QueryBudget.Candidate :=
+  let p := levelBudget lam msg nsize
+  match search p fuel pad with
+  | .badRadius _ => .no
+  | .found k .. => .ok (p.atPad k)
+  | _ => .abort
 
 /-- one level `(μ, body B, κ, carried C, n, rad, t)` from the fixed point with `msg = B + C` -/
 def mkLevelOut (lam μ B C : ℕ) (nsize : Option ℕ) : Out LevelShape :=
   (fixLevel lam (B + C) nsize 1024 1).bind fun r =>
-    .ok { μ := μ, body := B, κ := r.1, carried := C, n := r.2.1, rad := r.2.2.1, t := r.2.2.2 }
+    .ok { μ := μ, body := B, κ := r.pad, carried := C, n := r.domain, rad := r.radius, t := r.queries }
 
-/-- accept a candidate level if it exists and `κ ≤ B`; otherwise fall back to the next candidate -/
-def pick (r fallback : Out LevelShape) : Out LevelShape :=
-  match r with
-  | .ok L => if L.κ ≤ L.body then .ok L else fallback
-  | .no => fallback
-  | .abort => .abort
+/-- Check one switch arity before considering the remaining candidates. -/
+def trySwitch (lam : ℕ) (prev : LevelShape) (μ : ℕ) : Out LevelShape :=
+  if prev.body % 2 ^ μ = 0 then
+    (mkLevelOut lam μ (prev.body / 2 ^ μ) ((prev.K - prev.body + (2 ^ μ - 1)) / 2 ^ μ) none).bind
+      fun L => if L.κ ≤ L.body then .ok L else .no
+  else .no
 
-/-- one switch from `prev`: the first `μ_s` in the candidate list (`[4, 3, 2, 1]`) with
-`2^{μ_s} ∣ B_{s−1}`, a fixed point and `κ_s ≤ B_s` -/
-def switchLevel (lam : ℕ) (prev : LevelShape) : List ℕ → Out LevelShape
-  | [] => .no
-  | μ :: rest =>
-    if prev.body % 2 ^ μ = 0 then
-      pick (mkLevelOut lam μ (prev.body / 2 ^ μ) ((prev.K - prev.body + (2 ^ μ - 1)) / 2 ^ μ) none)
-        (switchLevel lam prev rest)
-    else switchLevel lam prev rest
+def switchLevel (lam : ℕ) (prev : LevelShape) := Outcome.first (trySwitch lam prev)
 
-/-- the switch levels `s ≥ 1`, while `K_{s−1} > 512` (Q4 reading (A) stop rule) -/
-def stagesAll (lam : ℕ) : ℕ → LevelShape → Out (List LevelShape)
-  | 0, _ => .abort
-  | f + 1, prev =>
-    if prev.K ≤ 512 then .ok []
-    else (switchLevel lam prev [4, 3, 2, 1]).bind fun L =>
-      (stagesAll lam f L).bind fun Ls => .ok (L :: Ls)
+def stagesAll (lam : ℕ) := Outcome.path (fun prev : LevelShape => decide (prev.K ≤ 512))
+  (fun prev => switchLevel lam prev [4, 3, 2, 1])
 
 /-- level 0 (SM-R): `μ_0 = 4`, body `B_0`, overflow `C_0`, domain sized by `B_0`; needs `κ_0 ≤ B_0` -/
 def level0All (lam p q : ℕ) : Out LevelShape :=
@@ -233,18 +193,11 @@ def level0All (lam p q : ℕ) : Out LevelShape :=
     if L.κ ≤ L.body then .ok L else .no
 
 /-- the `W2` fixed point `K2 = κ2 + 4 + 2Σμ`, rate ≤ 1/4 including pads -/
-def fixAux (lam sumMu : ℕ) : ℕ → ℕ → Out AuxShape
-  | 0, _ => .abort
-  | f + 1, kap =>
-    let K2 := kap + 4 + 2 * sumMu
-    let n2 := dom4 K2
-    let rad2 := ((n2 : ℕ) - K2) / 2
-    if rad2 = 0 then .abort
-    else
-      let t2 := minT n2 rad2 lam
-      if t2 = 0 then .abort
-      else if t2 ≤ kap then .ok { κ2 := kap, n2 := n2, rad2 := rad2, t2 := t2 }
-      else fixAux lam sumMu f t2
+def fixAux (lam sumMu fuel pad : ℕ) : Out AuxShape :=
+  let p := auxBudget lam sumMu
+  match search p fuel pad with
+  | .found k .. => .ok (asAux (p.atPad k))
+  | _ => .abort
 
 /-- **the SPEC v3.4 generator at a fixed `λ_q`** (`g03_params.sm_profile(…, rule="dpmu")`) -/
 def genAt (lam p q : ℕ) : Out Shape :=
@@ -291,35 +244,19 @@ def AuxStopFacts (lam : ℕ) (sh : Shape) : Prop :=
   sh.K2 < (sh.aux.n2 : ℕ) ∧ sh.aux.rad2 = ((sh.aux.n2 : ℕ) - sh.K2) / 2 ∧ 0 < sh.aux.rad2 ∧
     sh.aux.t2 = minT sh.aux.n2 sh.aux.rad2 lam ∧ sh.aux.t2 ≠ 0 ∧ sh.aux.t2 ≤ sh.aux.κ2
 
-theorem fixLevel_ok (lam msg : ℕ) (nsize : Option ℕ) :
-    ∀ (f kap κ : ℕ) (n : ℕ+) (rad t : ℕ), fixLevel lam msg nsize f kap = .ok (κ, n, rad, t) →
-      n = dom4 (nsize.getD (msg + κ)) ∧ msg + κ < (n : ℕ) ∧ rad = ((n : ℕ) - (msg + κ)) / 2 ∧
-        0 < rad ∧ t = minT n rad lam ∧ t ≠ 0 ∧ t ≤ κ
-  | 0, _, _, _, _, _, h => by simp [fixLevel] at h
-  | f + 1, kap, κ, n, rad, t, h => by
-    simp only [fixLevel] at h
-    split_ifs at h with h1 h2 h3 h4
-    -- (the `no`/`abort` branches are closed by `split_ifs` itself: `Out.no = Out.ok _` is `False`)
-    · cases h
-      exact ⟨rfl, by omega, rfl, by omega, rfl, h3, h4⟩
-    · exact fixLevel_ok lam msg nsize f _ κ n rad t h
-
 theorem mkLevelOut_ok {lam μ B C : ℕ} {nsize : Option ℕ} {L : LevelShape}
     (h : mkLevelOut lam μ B C nsize = .ok L) :
     L.μ = μ ∧ L.body = B ∧ L.carried = C ∧ L.n = dom4 (nsize.getD L.K) ∧ StopFacts lam L := by
-  obtain ⟨r, hr, hL⟩ := Out.bind_ok.mp h
+  obtain ⟨c, hc, hL⟩ := Outcome.bind_ok.mp h
+  simp only [fixLevel] at hc
+  split at hc <;> try contradiction
+  rename_i k hr ht fits heq
+  cases hc
   cases hL
-  obtain ⟨κ, n, rad, t⟩ := r
-  obtain ⟨hn, hlt, hrad, hpos, ht, ht0, hk⟩ := fixLevel_ok lam (B + C) nsize 1024 1 κ n rad t hr
-  have hK : B + C + κ = B + κ + C := by omega
-  refine ⟨rfl, rfl, rfl, ?_, ?_, ?_, hpos, ht, ht0, hk⟩
-  · show n = dom4 (nsize.getD (B + κ + C)); rw [← hK]; exact hn
-  · show B + κ + C < (n : ℕ); omega
-  · show rad = ((n : ℕ) - (B + κ + C)) / 2; rw [← hK]; exact hrad
-
-theorem pick_ok {r fb : Out LevelShape} {L : LevelShape} (h : pick r fb = .ok L) :
-    (r = .ok L ∧ L.κ ≤ L.body) ∨ fb = .ok L := by
-  aesop (add simp [pick])
+  simp only [StopFacts, LevelShape.K, levelBudget, Policy.atPad] at *
+  simp only [show B + k + C = B + C + k by omega]
+  change 0 < ((dom4 (nsize.getD (B+C+k)) : ℕ) - (B+C+k))/2 at hr
+  exact ⟨trivial, trivial, trivial, trivial, by omega, trivial, hr, trivial, ht, fits⟩
 
 /-- an accepted switch level: a candidate `μ_s`, exact body reshape `m_s B_s = B_{s−1}`, carried
 `C_s = ⌈(K_{s−1} − B_{s−1})/m_s⌉`, `κ_s ≤ B_s`, rate ≤ 1/4 domain, and the stop facts -/
@@ -327,44 +264,31 @@ theorem switchLevel_ok (lam : ℕ) (prev : LevelShape) : ∀ (mus : List ℕ) (L
     switchLevel lam prev mus = .ok L →
       L.μ ∈ mus ∧ L.m * L.body = prev.body ∧ L.carried = (prev.K - prev.body + (L.m - 1)) / L.m ∧
         L.κ ≤ L.body ∧ L.n = dom4 L.K ∧ StopFacts lam L
-  | [], L, h => by simp [switchLevel] at h
-  | μ :: rest, L, h => by
-    simp only [switchLevel] at h
-    have ih := switchLevel_ok lam prev rest L
-    split_ifs at h with hd
-    · rcases pick_ok h with ⟨hm, hk⟩ | hr
-      · obtain ⟨hμ, hB, hC, hn, hs⟩ := mkLevelOut_ok hm
-        have hm' : L.m = 2 ^ μ := by rw [LevelShape.m, hμ]
-        refine ⟨by simp [hμ], ?_, ?_, hk, hn, hs⟩
-        · rw [hm', hB]; exact Nat.mul_div_cancel' (Nat.dvd_of_mod_eq_zero hd)
-        · rw [hm', hC]
-      · obtain ⟨a, b, c, d, e, g⟩ := ih hr
-        exact ⟨List.mem_cons_of_mem _ a, b, c, d, e, g⟩
-    · obtain ⟨a, b, c, d, e, g⟩ := ih h
-      exact ⟨List.mem_cons_of_mem _ a, b, c, d, e, g⟩
+  | mus, L, h => by
+    obtain ⟨μ, hmem, candidate⟩ := Outcome.first_ok h
+    simp only [trySwitch] at candidate
+    split at candidate <;> try contradiction
+    rename_i divisible
+    obtain ⟨level, built, accept⟩ := Outcome.bind_ok.mp candidate
+    split at accept <;> try contradiction
+    cases accept
+    obtain ⟨arity, body, carry, domain, stop⟩ := mkLevelOut_ok built
+    have width : L.m = 2 ^ μ := by rw [LevelShape.m, arity]
+    exact ⟨arity ▸ hmem, by rw [width, body]; exact Nat.mul_div_cancel' (Nat.dvd_of_mod_eq_zero divisible),
+      by rw [width, carry], by assumption, domain, stop⟩
 
 /-- the switch levels: consecutive LAY-DP steps, each accepted by `switchLevel`, the last with
 `K ≤ 512` -/
 theorem stagesAll_ok (lam : ℕ) : ∀ (f : ℕ) (prev : LevelShape) (Ls : List LevelShape),
     stagesAll lam f prev = .ok Ls → ∀ l ∈ Ls, l.μ ∈ [4, 3, 2, 1] ∧ l.κ ≤ l.body ∧ StopFacts lam l
-  | 0, _, _, h => by simp [stagesAll] at h
-  | f + 1, prev, Ls, h => by
-    simp only [stagesAll] at h
-    split_ifs at h
-    · cases h; intro l hl; simp at hl
-    · obtain ⟨L, hL, h'⟩ := Out.bind_ok.mp h
-      obtain ⟨Ls', hLs', h''⟩ := Out.bind_ok.mp h'
-      cases h''
-      intro l hl
-      rcases List.mem_cons.mp hl with rfl | hl
-      · obtain ⟨a, -, -, d, -, g⟩ := switchLevel_ok lam prev _ _ hL
-        exact ⟨a, d, g⟩
-      · exact stagesAll_ok lam f L Ls' hLs' l hl
+  | f, prev, levels, h => Outcome.path_all (fun a b found => by
+      obtain ⟨arity, _, _, pads, _, stop⟩ := switchLevel_ok lam a _ b found
+      exact ⟨arity, pads, stop⟩) f prev levels h
 
 theorem level0All_ok {lam p q : ℕ} {L : LevelShape} (h : level0All lam p q = .ok L) :
     L.μ = 4 ∧ L.body = smrB0 p q ∧ L.carried = smrC0 p q ∧ L.n = dom4 (smrB0 p q) ∧ L.κ ≤ L.body ∧
       StopFacts lam L := by
-  obtain ⟨L', hL', h'⟩ := Out.bind_ok.mp h
+  obtain ⟨L', hL', h'⟩ := Outcome.bind_ok.mp h
   split_ifs at h' with hk
   -- (the `no` branch is closed by `split_ifs` itself)
   cases h'
@@ -374,14 +298,14 @@ theorem level0All_ok {lam p q : ℕ} {L : LevelShape} (h : level0All lam p q = .
 theorem fixAux_ok (lam sumMu : ℕ) : ∀ (f kap : ℕ) (a : AuxShape), fixAux lam sumMu f kap = .ok a →
     a.κ2 + 4 + 2 * sumMu < (a.n2 : ℕ) ∧ a.rad2 = ((a.n2 : ℕ) - (a.κ2 + 4 + 2 * sumMu)) / 2 ∧ 0 < a.rad2 ∧
       a.t2 = minT a.n2 a.rad2 lam ∧ a.t2 ≠ 0 ∧ a.t2 ≤ a.κ2
-  | 0, _, _, h => by simp [fixAux] at h
-  | f + 1, kap, a, h => by
+  | f, k, a, h => by
     simp only [fixAux] at h
-    split_ifs at h with h1 h2 h3
-    -- (the `abort` branches are closed by `split_ifs` itself)
-    · cases h
-      exact ⟨by dsimp only; omega, rfl, by dsimp only; omega, rfl, h2, h3⟩
-    · exact fixAux_ok lam sumMu f _ a h
+    split at h <;> try contradiction
+    rename_i pad hr ht fits heq
+    cases h
+    simp only [auxBudget, Policy.atPad, asAux] at *
+    change 0 < ((dom4 (pad+4+2*sumMu) : ℕ) - (pad+4+2*sumMu))/2 at hr
+    exact ⟨by omega, trivial, hr, trivial, ht, fits⟩
 
 /-- **faithfulness of the generator** (every `λ`, `p`, `q`): an output shape has level 0 per SM-R
 (`μ_0 = 4`, `B_0`, `C_0`, `n_0 = 2^⌈log₂ 4B_0⌉`), every level `μ_s ∈ {4,3,2,1}`, `κ_s ≤ B_s` and the
@@ -390,16 +314,13 @@ theorem genAt_ok {lam p q : ℕ} {sh : Shape} (h : genAt lam p q = .ok sh) :
     sh.level0.μ = 4 ∧ sh.level0.body = smrB0 p q ∧ sh.level0.carried = smrC0 p q ∧
       sh.level0.n = dom4 (smrB0 p q) ∧
       (∀ l ∈ sh.levels, l.μ ∈ [4, 3, 2, 1] ∧ l.κ ≤ l.body ∧ StopFacts lam l) ∧ AuxStopFacts lam sh := by
-  obtain ⟨L0, h0, h1⟩ := Out.bind_ok.mp h
-  obtain ⟨Ls, hs, h2⟩ := Out.bind_ok.mp h1
-  obtain ⟨a, ha, h3⟩ := Out.bind_ok.mp h2
+  obtain ⟨L0, h0, h1⟩ := Outcome.bind_ok.mp h
+  obtain ⟨Ls, hs, h2⟩ := Outcome.bind_ok.mp h1
+  obtain ⟨a, ha, h3⟩ := Outcome.bind_ok.mp h2
   cases h3
   obtain ⟨b1, b2, b3, b4, b5, b6⟩ := level0All_ok h0
-  refine ⟨b1, b2, b3, b4, ?_, fixAux_ok lam _ 1024 1 a ha⟩
-  intro l hl
-  rcases List.mem_cons.mp hl with rfl | hl
-  · exact ⟨by simp [b1], b5, b6⟩
-  · exact stagesAll_ok lam 64 L0 Ls hs l hl
+  exact ⟨b1, b2, b3, b4, List.forall_mem_cons.mpr ⟨⟨by simp [b1], b5, b6⟩,
+    stagesAll_ok lam 64 L0 Ls hs⟩, fixAux_ok lam _ 1024 1 a ha⟩
 
 /-- **every query count of the generator is the SPEC's least `t`** (all inputs): at every level and
 at `W2`, `t ≥ 1`, `(1 − rad/n)^t ≤ 2^-λ` (`V04.TOK`, `V04.TOK_iff`), and no smaller `t ≥ 1` works -/
@@ -407,33 +328,22 @@ theorem genAt_t_spec {lam p q : ℕ} {sh : Shape} (h : genAt lam p q = .ok sh) :
     (∀ l ∈ sh.levels, 1 ≤ l.t ∧ TOK l.n l.rad lam l.t ∧ ∀ t, 1 ≤ t → t < l.t → ¬ TOK l.n l.rad lam t) ∧
       (1 ≤ sh.aux.t2 ∧ TOK sh.aux.n2 sh.aux.rad2 lam sh.aux.t2 ∧
         ∀ t, 1 ≤ t → t < sh.aux.t2 → ¬ TOK sh.aux.n2 sh.aux.rad2 lam t) := by
-  obtain ⟨-, -, -, -, hl, ha⟩ := genAt_ok h
-  refine ⟨fun l hlm => ?_, ?_⟩
-  · obtain ⟨-, -, -, ht, ht0, -⟩ := (hl l hlm).2.2
-    rw [ht] at ht0 ⊢
-    exact V04.minT_spec ht0
-  · obtain ⟨-, -, -, ht, ht0, -⟩ := ha
-    rw [ht] at ht0 ⊢
-    exact V04.minT_spec ht0
+  obtain ⟨-, -, -, -, hl, -, -, -, ht, ht0, -⟩ := genAt_ok h
+  refine ⟨fun l hlm => ?_, ht ▸ V04.minT_spec (ht.symm.trans_ne ht0)⟩
+  obtain ⟨-, -, -, ht, ht0, -⟩ := (hl l hlm).2.2
+  exact ht ▸ V04.minT_spec (ht.symm.trans_ne ht0)
 
 /-- the rule's `λ_q` is one of the searched values `101 + i`, `i < 29`, when it exists -/
 theorem lamAll_mem {p q lam : ℕ} (h : lamAll p q = some lam) : ∃ i < 29, lam = 101 + i := by
-  have hx := List.mem_of_find?_eq_some h
-  simp only [lamGrid, List.mem_map, List.mem_range] at hx
-  obtain ⟨i, hi, rfl⟩ := hx
-  exact ⟨i, hi, Nat.add_comm _ _⟩
+  obtain ⟨i, hi, rfl⟩ := List.mem_map.mp (List.mem_of_find?_eq_some h)
+  exact ⟨i, List.mem_range.mp hi, Nat.add_comm _ _⟩
 
 /-- if the generator has no shape at any `λ_q ∈ [101, 129]`, the rule outputs `noShape` -/
 theorem allRule_of_noShape {p q : ℕ} (h : ∀ i < 29, genAt (101 + i) p q = .no) :
     allRule p q = noShape := by
-  have hn : lamAll p q = none := by
-    unfold lamAll
-    rw [List.find?_eq_none]
-    intro x hx
-    simp only [lamGrid, List.mem_map, List.mem_range] at hx
-    obtain ⟨i, hi, rfl⟩ := hx
-    rw [Nat.add_comm i 101]
-    simp [lamOKAll, h i hi]
+  have hn : lamAll p q = none := List.find?_eq_none.mpr fun x hx => by
+    obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hx
+    simp [lamOKAll, Nat.add_comm i 101, h i (List.mem_range.mp hi)]
   simp only [allRule, hn]
 
 end Rule
@@ -482,12 +392,8 @@ theorem noAbort {k : ℕ} (h6 : 6 ≤ k) (h24 : k ≤ 24) :
 /-- every shape the generator produces on the grid is RS-admissible -/
 theorem rsAdmissible_genAt {k : ℕ} (h6 : 6 ≤ k) (h24 : k ≤ 24) {i : ℕ} (hi : i < 29) {sh : Shape}
     (h : genAt (101 + i) 64 (2 ^ k - 64) = .ok sh) : RS.RSAdmissible 64 (2 ^ k - 64) sh := by
-  have hv := gridAll k h6 h24 i hi
-  cases hb : expectedAll k (101 + i)
-  · rw [hb] at hv; rw [verdict_false hv] at h; cases h
-  · rw [hb] at hv
-    obtain ⟨sh', h', hA⟩ := verdict_true hv
-    rw [h] at h'; cases h'; exact hA
+  by_contra hA
+  simpa [verdict, h, hA] using gridAll k h6 h24 i hi
 
 /-- **no shape below 2^16** (SPEC v3.4 §2.2): at `N = 2^k`, `6 ≤ k ≤ 15`, `p = 64`, the generator
 returns `None` at EVERY `λ_q ∈ [101, 129]` -/
@@ -496,8 +402,7 @@ theorem noShapeBelow {k : ℕ} (h6 : 6 ≤ k) (h15 : k ≤ 15) :
   intro i hi
   apply verdict_false
   rw [gridAll k h6 (by omega) i hi]
-  have hk : ¬ 16 ≤ k := by omega
-  simp [expectedAll, hk]
+  simp [expectedAll, show ¬ 16 ≤ k by omega]
 
 /-- a shape exists at EVERY `N = 2^k`, `16 ≤ k ≤ 24`, at `λ_q ∈ [101, 117]` -/
 theorem shape_of_ge16 {k : ℕ} (h16 : 16 ≤ k) (h24 : k ≤ 24) :
@@ -545,12 +450,8 @@ theorem admissibleNAll_iff (rule : ℕ → ℕ → Shape) :
 theorem admissibleNAll_allRule : admissibleNAll allRule := by
   intro k h6 h24
   by_cases hk : 16 ≤ k
-  · simp only [hk, iff_true]
-    rw [rule_eq_allTable k hk h24]
-    exact rsAdmissible_allTable k hk h24
-  · simp only [hk, iff_false]
-    rw [allRule_below h6 (by omega)]
-    exact not_rsAdmissible_noShape _ _
+  · exact iff_of_true (by rw [rule_eq_allTable k hk h24]; exact rsAdmissible_allTable k hk h24) hk
+  · exact iff_of_false (by rw [allRule_below h6 (by omega)]; exact not_rsAdmissible_noShape _ _) hk
 
 /-- the same in the frozen form `RS.admissibleN allRule allExps` -/
 theorem admissibleN_allRule : RS.admissibleN allRule allExps :=
@@ -583,11 +484,8 @@ theorem v04shape_allTable : ∀ k, 16 ≤ k → k ≤ 24 →
   interval_cases k <;> (unfold RS.V04shape; decide +kernel)
 
 theorem v04shape_allProfile (mode : G4Mode) :
-    ∀ k, 16 ≤ k → k ≤ 24 → RS.V04shape mode {} 64 (2 ^ k - 64) (allProfile mode k) := by
-  intro k h16 h24
-  cases mode
-  · exact (v04shape_allTable k h16 h24).1
-  · exact (v04shape_allTable k h16 h24).2
+    ∀ k, 16 ≤ k → k ≤ 24 → RS.V04shape mode {} 64 (2 ^ k - 64) (allProfile mode k) :=
+  fun k h16 h24 => mode.casesOn (v04shape_allTable k h16 h24).1 (v04shape_allTable k h16 h24).2
 
 /-- **THE NINE-SIZE CARD**, both G-4 modes, at the unified table -/
 theorem v04profileAll (mode : G4Mode) : V04profileAll mode {} (allProfile mode) :=
@@ -602,10 +500,8 @@ theorem v04profileAll_rule (mode : G4Mode) : V04profileAll mode {} (fun k => all
 
 /-- the nine-size card implies the FROZEN five-size card -/
 theorem v04profile_of_all {mode : G4Mode} {acct : TerminalAcct} {prof : ℕ → Shape}
-    (h : V04profileAll mode acct prof) : RS.V04profile mode acct prof := by
-  intro k hk
-  obtain ⟨h16, h24⟩ := mem_allExps.mp (smrExps_subset k hk)
-  exact h k h16 h24
+    (h : V04profileAll mode acct prof) : RS.V04profile mode acct prof :=
+  fun k hk => (mem_allExps.mp (smrExps_subset k hk)).elim (h k)
 
 /-- the frozen `RS.V04profile` at the unified table, both modes -/
 theorem v04profile_allProfile (mode : G4Mode) : RS.V04profile mode {} (allProfile mode) :=
@@ -615,11 +511,9 @@ theorem v04profile_allProfile (mode : G4Mode) : RS.V04profile mode {} (allProfil
 theorem v04profileAll_iff_terminal (mode : G4Mode) (acct : TerminalAcct) :
     V04profileAll mode acct (allProfile mode) ↔
       ∀ k, 16 ≤ k → k ≤ 24 → TerminalOK acct (allTable k) := by
-  constructor
-  · intro h k h16 h24; exact (h k h16 h24).2.2.2.1
-  · intro h k h16 h24
-    obtain ⟨a, b, c, -, e⟩ := v04shape_allProfile mode k h16 h24
-    exact ⟨a, b, c, h k h16 h24, e⟩
+  refine ⟨fun h k h16 h24 => (h k h16 h24).2.2.2.1, fun h k h16 h24 => ?_⟩
+  obtain ⟨a, b, c, -, e⟩ := v04shape_allProfile mode k h16 h24
+  exact ⟨a, b, c, h k h16 h24, e⟩
 
 /-- terminal cells per size `k = 16 … 24`: (A) `u_a = N_S`, (B) body, (C) `N_S + K2` (SPEC §13.1) -/
 theorem terminal_allTable :
@@ -644,10 +538,7 @@ theorem v04profileAll_readingB (mode : G4Mode) :
 theorem not_v04profileAll_readingC (mode : G4Mode) :
     ¬ V04profileAll mode { reading := .uaPlusU2, bound := 512 } (allProfile mode) := by
   rw [v04profileAll_iff_terminal]
-  intro h
-  have h16 := h 16 le_rfl (by norm_num)
-  revert h16
-  decide +kernel
+  exact fun h => absurd (h 16 le_rfl (by norm_num)) (by decide +kernel)
 
 /-- reading (C) per size: passes at 2^18, 2^19, 2^22, 2^23 (442/437/436/429), fails at 2^16, 2^17,
 2^20, 2^21, 2^24 (554/630/578/653/573) -/
@@ -673,9 +564,7 @@ theorem budgetHyp_of_allProfile {F : Type} [Field F] [Fintype F] [DecidableEq F]
     (hsh : P.shape = allProfile mode k) (hcard : 2 ^ 128 ≤ Fintype.card F)
     (hB : P.knowledgeBudget = 1 / 2 ^ 100) :
     V03.budgetHyp (caOf mode) P.shape.aux.n2 P.toParams := by
-  have h := v04shape_allProfile mode k h16 h24
-  rw [← hsh] at h
-  exact V03.budgetHyp_of_V04shape P mode {} hcard h hB
+  exact V03.budgetHyp_of_V04shape P mode {} hcard (hsh ▸ v04shape_allProfile mode k h16 h24) hB
 
 noncomputable local instance : DecidableEq Field128 := Classical.decEq _
 
@@ -718,17 +607,6 @@ theorem h04_premisesAll (mode : G4Mode) (k : ℕ) (h16 : 16 ≤ k) (h24 : k ≤ 
       V03.budgetHyp (caOf mode) (rsParamsAll mode k h16 h24).shape.aux.n2
         (rsParamsAll mode k h16 h24).toParams :=
   ⟨le_two_pow_24 h24, rfl, budgetHyp128All mode h16 h24 _ rfl rfl⟩
-
-/-- the frozen V03 budget conclusion (`budgetsFor`) at the GF(2^128) named model, nine sizes -/
-theorem budgets_rsParamsAll (mode : G4Mode) (k : ℕ) (h16 : 16 ≤ k) (h24 : k ≤ 24)
-    (idx : SparseIndex Field128 64 (2 ^ k - 64)) :
-    Zook.Char2.Capstone.Generic.Targets.budgetsFor
-      (mkModel (rsParamsAll mode k h16 h24).toParams idx
-        (P05.zookProver (rsParamsAll mode k h16 h24).toParams idx)
-        (P05.zookVerifier (rsParamsAll mode k h16 h24).toParams idx)
-        (declaredLedger (caOf mode) (rsParamsAll mode k h16 h24).shape.aux.n2 (2 ^ k - 64)
-          (rsParamsAll mode k h16 h24).shape)) :=
-  V03.budgets128 (rsParamsAll mode k h16 h24) idx mode {} (v04shape_allProfile mode k h16 h24) rfl
 
 end Premises
 

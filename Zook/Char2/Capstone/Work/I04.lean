@@ -77,11 +77,9 @@ theorem extractCore_of_decSpec_some {W : Type} {b : CodeFam F} {n : ℕ+} {K m r
     (h : decSpec b n K m rad y = some V) :
     G06R2.extractCore decCol (enc b n K) ((n : ℕ) - rad) wp d y = wp V := by
   have hC := Zook.Char2.Capstone.C07.close_of_decSpec_some h
-  have hall := Zook.Char2.Capstone.C07.decAll_of_close hDC hC
-  have hneed := close_iff_need_le.mp hC
   unfold G06R2.extractCore
-  rw [hall]
-  exact ite_eq_left hneed
+  rw [Zook.Char2.Capstone.C07.decAll_of_close hDC hC]
+  exact ite_eq_left (close_iff_need_le.mp hC)
 
 /-- **FAR** (U alone, any decoder): if the analysis decoder returns `none`, the explicit core
 returns the default — whatever the column decoder outputs, the agreement check rejects it. -/
@@ -93,8 +91,7 @@ theorem extractCore_of_decSpec_none {W : Type} {b : CodeFam F} {n : ℕ+} {K m r
   have hfar := (Zook.Char2.Capstone.C02.decSpecOfU b n K rad hU m y).2 h
   unfold G06R2.extractCore
   split
-  · rename_i V _
-    exact ite_eq_right fun hc => hfar V (close_iff_need_le.mpr hc)
+  · exact ite_eq_right fun hc => hfar _ (close_iff_need_le.mpr hc)
   · rfl
 
 /-- **Exact agreement** of the explicit core with the analysis decoder on EVERY word (honest or
@@ -160,49 +157,8 @@ theorem target (P : Params F p q) (decCol : G06R2.ColDecoder F P.shape.level0.n 
 
 /-! ## 4. Contract legality of `E_B` -/
 
-/-- `E_B` has EXACTLY the Review extractor type of `IOP.KnowledgeSound` for the named model
-(statement → all `k` proof strings → coins → witness), with coins `Unit` (finite, nonempty); no
-challenge, intermediate or auxiliary witness occurs in its type. -/
-theorem eb_contractType (P : Params F p q) (idx : SparseIndex F p q)
-    (decCol : G06R2.ColDecoder F P.shape.level0.n P.shape.level0.K)
-    (prover : G06R2.ProverFn F p q P.shape) (verifier : G06R2.QueryFn F p q P.shape)
-    (κ : G06R2.Ledger F p) :
-    ∃ (C : Type) (_ : Fintype C) (_ : Nonempty C)
-      (E : (Fin p → F) →
-        Seq (ProofString (fun _ => F) (G06R2.mkModel P idx prover verifier κ).len)
-          (G06R2.mkModel P idx prover verifier κ).protocol.rounds → C → (Fin q → F)),
-      HEq E (G06R2.EB P.code decCol prover verifier) :=
-  ⟨Unit, inferInstance, inferInstance, G06R2.EB P.code decCol prover verifier, HEq.rfl⟩
-
 end Targets
 
 /-! ## 5. RS instance: both premises discharged -/
-
-section RS
-variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q : ℕ}
-
-/-- level-0 U of the RS bundle (C02 `level_u`, O1 from F04 `rs_normalizers`) -/
-theorem level0_u_rs (P : RSParams F p q) : (levelCode P.toParams.code P.toParams.shape.level0).U :=
-  Zook.Char2.Capstone.C02.level_u P.field.β (Zook.Char2.Capstone.F04.rs_normalizers P)
-    (Zook.Char2.Capstone.C07.level0_rsLevel P)
-
-/-- **I04.agree at the RS instance, unconditional**: with the explicit Berlekamp–Welch decoder
-`decColRS P` (C07), `E_B = (decSpec W1).elim 0 wpart` on every transcript. -/
-theorem agree_rs (P : RSParams F p q) (prover : G06R2.ProverFn F p q P.shape)
-    (verifier : G06R2.QueryFn F p q P.shape) (x : Fin p → F) (pf : G06R2.Proofs F p q P.shape)
-    (c : Unit) :
-    G06R2.EB P.toParams.code (Zook.Char2.Capstone.C07.decColRS P) prover verifier x pf c =
-      (decSpec P.toParams.code P.shape.level0.n P.shape.level0.K P.shape.level0.m P.shape.level0.rad
-        (firstWord p q P.shape pf)).elim 0 (wpart P.shape.level0 q) :=
-  agree P.toParams (Zook.Char2.Capstone.C07.decColRS P) prover verifier
-    (Zook.Char2.Capstone.C07.c07_target P) (level0_u_rs P) x pf c
-
-/-- I04.Target at the RS instance (the decoder slot `decColRS P`) -/
-theorem target_rs (P : RSParams F p q) (prover : G06R2.ProverFn F p q P.shape)
-    (verifier : G06R2.QueryFn F p q P.shape) :
-    G06R2.I04.Target P.toParams (Zook.Char2.Capstone.C07.decColRS P) prover verifier :=
-  target P.toParams _ prover verifier
-
-end RS
 
 end Zook.Char2.Capstone.I04

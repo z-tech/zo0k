@@ -42,29 +42,18 @@ theorem levels_ne_nil (P : Params F p q) : P.shape.levels ≠ [] := P.adm.2.1
 theorem levelAdm_of_mem (P : Params F p q) {l : LevelShape} (hl : l ∈ P.shape.levels) :
     LevelAdm l := P.adm.2.2.1 l hl
 
-theorem levelAdm_get (P : Params F p q) (s : Fin P.shape.levels.length) :
-    LevelAdm (P.shape.levels.get s) := levelAdm_of_mem P (List.get_mem _ _)
-
 theorem auxAdm (P : Params F p q) : AuxAdm P.shape := P.adm.2.2.2.1
 
 /-- level-0 capacity (`Level0Adm`, premise of R07/R08) -/
 theorem level0Adm (P : Params F p q) : Level0Adm (N1 p q) P.shape.level0 := P.adm.2.2.2.2.1
 
 theorem level0_mem (P : Params F p q) : P.shape.level0 ∈ P.shape.levels := by
-  have h := levels_ne_nil P
-  unfold Shape.level0
-  cases hL : P.shape.levels with
-  | nil => exact absurd hL h
-  | cons a t => simp
-
-theorem levelAdm_level0 (P : Params F p q) : LevelAdm P.shape.level0 :=
-  levelAdm_of_mem P (level0_mem P)
+  obtain ⟨a, t, hL⟩ := List.exists_cons_of_ne_nil (levels_ne_nil P)
+  simp [Shape.level0, hL]
 
 theorem last_mem (P : Params F p q) : P.shape.last ∈ P.shape.levels := by
-  have h := levels_ne_nil P
-  unfold Shape.last
-  rw [List.getLastD_eq_getLast?, List.getLast?_eq_some_getLast h]
-  exact List.getLast_mem h
+  rw [Shape.last, List.getLastD_eq_getLast?, List.getLast?_eq_some_getLast (levels_ne_nil P)]
+  exact List.getLast_mem _
 
 theorem levelAdm_last (P : Params F p q) : LevelAdm P.shape.last :=
   levelAdm_of_mem P (last_mem P)
@@ -77,68 +66,27 @@ theorem levelAdm_levelAt (P : Params F p q) {s : ℕ} (hs : s < P.shape.S) :
     LevelAdm (P.shape.levelAt s) := levelAdm_of_mem P (levelAt_mem P hs)
 
 /-- consecutive levels satisfy the LAY-DP step relation (`StepAdm`, premise of C05) -/
-theorem stepAdm (P : Params F p q) (s : Fin P.shape.levels.length)
-    (h : s.val + 1 < P.shape.levels.length) :
-    StepAdm (P.shape.levels.get s) (P.shape.levels.get ⟨s.val + 1, h⟩) := by
-  have hz : s.val < (P.shape.levels.zip P.shape.levels.tail).length := by
-    simp only [List.length_zip, List.length_tail]; omega
-  have hmem := List.getElem_mem hz
-  rw [List.getElem_zip, List.getElem_tail] at hmem
-  exact P.adm.2.2.2.2.2 _ hmem
+theorem stepAdm_of_shape {n1 : ℕ} {sh : Shape} (hsh : ShapeAdm n1 sh) (s : ℕ) (hs : s + 1 < sh.S) :
+    StepAdm (sh.levelAt s) (sh.levelAt (s + 1)) := by
+  have hs' : s + 1 < sh.levels.length := hs
+  have hmem : (sh.levels[s], sh.levels[s + 1]) ∈ sh.levels.zip sh.levels.tail := by
+    have hlt : s < (sh.levels.zip sh.levels.tail).length := by simp; omega
+    simpa [List.getElem_zip, List.getElem_tail] using List.getElem_mem hlt
+  simpa [Shape.levelAt, show s < sh.levels.length by omega, hs'] using hsh.2.2.2.2 _ hmem
 
 /-! ### per-level numeric consequences (any `LevelAdm` level) -/
 
 theorem levelAdm_rad_lt_n {l : LevelShape} (h : LevelAdm l) : l.rad < l.n := h.2.1
-theorem levelAdm_one_le_body {l : LevelShape} (h : LevelAdm l) : 1 ≤ l.body := h.2.2.2.2
-
 /-- the agreement count `A = n − rad − 1` (switch/terminal rows) recombines exactly -/
 theorem agreeA_add {n rad : ℕ} (h : rad < n) : G06R2.agreeA n rad + rad + 1 = n := by
   unfold G06R2.agreeA; omega
 
-theorem levelAdm_agreeA_add {l : LevelShape} (h : LevelAdm l) :
-    G06R2.agreeA l.n l.rad + l.rad + 1 = l.n := Zook.Char2.Capstone.F04.agreeA_add (levelAdm_rad_lt_n h)
-
 /-! ### the W2 / level-0 consequences -/
 
-theorem aux_K2_le_n2 (P : Params F p q) : P.shape.K2 ≤ P.shape.aux.n2 := (auxAdm P).1
 theorem aux_rad2_lt_n2 (P : Params F p q) : P.shape.aux.rad2 < P.shape.aux.n2 := (auxAdm P).2.1
-theorem aux_one_le_t2 (P : Params F p q) : 1 ≤ P.shape.aux.t2 := (auxAdm P).2.2.1
-theorem aux_t2_le_κ2 (P : Params F p q) : P.shape.aux.t2 ≤ P.shape.aux.κ2 := (auxAdm P).2.2.2
-/-- W2 holds its `κ2` pads, the four γ cells and the `2·Σμ` stage-mask cells -/
-theorem aux_capacity (P : Params F p q) : P.shape.aux.κ2 + 4 ≤ P.shape.K2 := by
-  unfold Shape.K2; omega
-theorem q_le_N1 (p q : ℕ) : q ≤ N1 p q := by unfold N1; omega
-
-/-- witness capacity of `W1` (feeds `wpart`, `msgCell_placeLevel0`, `C09.pair0`) -/
-theorem level0_q_le (P : Params F p q) :
-    q ≤ P.shape.level0.m * (P.shape.level0.body + P.shape.level0.carried) :=
-  le_trans (q_le_N1 p q) (level0Adm P)
-
 /-! ### the frozen F04 conjuncts -/
 
-theorem level_holds (P : Params F p q) (s : Fin P.shape.levels.length) : G06R2.F04.level P s := by
-  have h := levelAdm_get P s
-  exact ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2, (levelAdm_agreeA_add h)⟩
-
-theorem aux_holds (P : Params F p q) : G06R2.F04.aux P :=
-  ⟨aux_K2_le_n2 P, aux_rad2_lt_n2 P, aux_one_le_t2 P, aux_t2_le_κ2 P, aux_capacity P⟩
-
-theorem level0_holds (P : Params F p q) : G06R2.F04.level0 P :=
-  ⟨level0_q_le P, level0Adm P, levelAdm_one_le_body (levelAdm_level0 P)⟩
-
-theorem step_holds (P : Params F p q) (s : Fin P.shape.levels.length)
-    (h : s.val + 1 < P.shape.levels.length) : G06R2.F04.step P s h :=
-  stepAdm P s h
-
-theorem radDC_holds (P : Params F p q) : G06R2.F04.radDC P := by
-  unfold G06R2.F04.radDC; omega
-
 end Generic
-
-/-- **F04 (code-free part), exact frozen target.** -/
-theorem target : G06R2.F04.Target := by
-  intro F _ _ _ _ p q P
-  exact ⟨level_holds P, aux_holds P, level0_holds P, step_holds P, radDC_holds P⟩
 
 /-! ## 2. RS child `F04.rs` (O1): normalizers from `BetaIndependent`, characteristic two -/
 
@@ -153,10 +101,7 @@ theorem Wpoly_root_mem_span (β : ℕ → F) (e : ℕ) :
       ∃ s : Finset (Fin e), (∀ i ∈ s, i.val < j) ∧ x = ∑ i ∈ s, β i := by
   intro j
   induction j with
-  | zero =>
-    intro _ x hx
-    refine ⟨∅, by simp, ?_⟩
-    simpa using hx
+  | zero => exact fun _ x hx => ⟨∅, by simp, by simpa using hx⟩
   | succ j ih =>
     intro hj x hx
     rw [Wpoly_succ, eval_mul, eval_add, eval_C, mul_eq_zero] at hx
@@ -167,13 +112,10 @@ theorem Wpoly_root_mem_span (β : ℕ → F) (e : ℕ) :
       obtain ⟨s, hs, hsum⟩ := ih (by omega) (x + β j) hx'
       have hnot : (⟨j, by omega⟩ : Fin e) ∉ s := fun hm => by have := hs _ hm; simp at this
       refine ⟨insert ⟨j, by omega⟩ s, ?_, ?_⟩
-      · intro i hi
-        rcases Finset.mem_insert.mp hi with rfl | hi
-        · simp
-        · have := hs i hi; omega
+      · exact Finset.forall_mem_insert _ _ _ |>.mpr
+          ⟨Nat.lt_succ_self j, fun i hi => Nat.lt_succ_of_lt (hs i hi)⟩
       · rw [Finset.sum_insert hnot, ← hsum]
-        simp only
-        rw [add_comm (β j), add_assoc, CharTwo.add_self_eq_zero, add_zero]
+        exact ((add_comm _ _).trans (CharTwo.add_cancel_right x (β j))).symm
 
 /-- **O1 from independence**: `β_0..β_{e-1}` `𝔽₂`-independent ⇒ `W_j(β_j) ≠ 0` for all `j < e`. -/
 theorem normalizers_of_betaIndependent (β : ℕ → F) (e : ℕ) (hind : BetaIndependent e β) :
@@ -220,8 +162,7 @@ theorem galoisBeta_indep (e : ℕ) (he : e ≠ 0) : BetaIndependent e (galoisBet
     simp [galoisBeta, b, i.isLt]
   have hzero : ∑ i, (if i ∈ s then (1 : ZMod 2) else 0) • b i = 0 := by
     simp only [ite_smul, one_smul, zero_smul]
-    rw [Finset.sum_ite_mem, Finset.univ_inter]
-    rw [← hsum]
+    rw [Finset.sum_ite_mem, Finset.univ_inter, ← hsum]
     exact Finset.sum_congr rfl fun i _ => (hb i).symm
   obtain ⟨i, hi⟩ := hs
   have := Fintype.linearIndependent_iff.mp b.linearIndependent _ hzero i
@@ -271,10 +212,8 @@ noncomputable def rsParamsS2_128 : RSParams Zook.Char2.Capstone.Field128 1 1 whe
 
 theorem rsParams128_nonempty : Nonempty (RSParams Zook.Char2.Capstone.Field128 1 1) := ⟨rsParamsS2_128⟩
 
-/-- the delivered lemmas fire on the exhibited bundles (both F04 parts, both fields) -/
-example : (∀ s, G06R2.F04.level paramsS2 s) ∧ G06R2.F04.aux paramsS2 ∧
-    G06R2.F04.level0 paramsS2 ∧ (∀ s h, G06R2.F04.step paramsS2 s h) ∧ G06R2.F04.radDC paramsS2 :=
-  target GF8 1 1 paramsS2
+/-- The concrete shape satisfies the same admission hypothesis consumed by the capstone. -/
+example : Adm 1 1 paramsS2.shape := paramsS2.adm
 example : G06R2.RS.F04normalizers rsParamsS2 := rs_normalizers rsParamsS2
 example : G06R2.RS.F04normalizers rsParamsS2_128 := rs_normalizers rsParamsS2_128
 /-- `shapeS2` really folds (two levels, `μ = 1`) — not the B0 single-level base case -/

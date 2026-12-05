@@ -1,3 +1,4 @@
+import IOPKnowledge.BlockLayout
 import Zook.Char2.Capstone.TargetsRev2
 
 /-!
@@ -15,7 +16,7 @@ Proves the FROZEN target `G06R2.I02.Target` (`Zook.Char2/Capstone/TargetsRev2.le
 * `chalLaws`    the actual challenge type of every round with a field view IS `F` (`Equiv.refl`),
                 and of every switch round IS `QueryTuple t n × F^t`.
 
-The `ℓ`-generic index lemmas (`roundKind_*`, `partition_all`, …) hold for arbitrary `ℓ`; the target
+The `ℓ`-generic index lemmas (`roundKind_*`, …) hold for arbitrary `ℓ`; the target
 instantiates them at `ℓ = ell p q`.  Out-of-range behaviour is total by construction of the frozen
 `roundKind` (round `0` and rounds `> k` are `.barrier`); `roundKind_zero` and
 `roundKind_gt_length` record this.
@@ -47,14 +48,10 @@ theorem stageBase_eq (ℓ : ℕ) (sh : Shape) (s : ℕ) : stageBase ℓ sh s = �
 
 /-- `pre` increases by `μ_s + 1` across an existing stage `s`. -/
 theorem pre_succ : ∀ (ls : List LevelShape) (s : ℕ), s < ls.length →
-    pre ls (s + 1) = pre ls s + (ls.getD s default).μ + 1
-  | [], _, h => absurd h (by simp)
-  | l :: _, 0, _ => by simp
-  | l :: ls, s + 1, h => by
-    have ih := pre_succ ls s (by simpa using h)
-    rw [pre_cons_succ, pre_cons_succ, ih]
-    simp
-    omega
+    pre ls (s + 1) = pre ls s + (ls.getD s default).μ + 1 := by
+  intro ls i hi
+  simpa [pre, IOPKnowledge.BlockLayout.offset, List.getD, hi, Nat.add_assoc] using
+    IOPKnowledge.BlockLayout.offset_succ (fun l : LevelShape => l.μ+1) ls ⟨i,hi⟩
 
 theorem stageBase_succ (ℓ : ℕ) (sh : Shape) (s : ℕ) (h : s < sh.S) :
     stageBase ℓ sh (s + 1) = stageBase ℓ sh s + (sh.levelAt s).μ + 1 := by
@@ -62,112 +59,56 @@ theorem stageBase_succ (ℓ : ℕ) (sh : Shape) (s : ℕ) (h : s < sh.S) :
   simp [Shape.levelAt]
   omega
 
-theorem pre_mono : ∀ (ls : List LevelShape) (a b : ℕ), a ≤ b → pre ls a ≤ pre ls b
-  | [], _, _, _ => by simp [pre]
-  | _ :: _, 0, _, _ => by simp
-  | _ :: _, _ + 1, 0, h => absurd h (by omega)
-  | l :: ls, a + 1, b + 1, h => by
-    rw [pre_cons_succ, pre_cons_succ]
-    have := pre_mono ls a b (by omega)
-    omega
+theorem pre_mono : ∀ (ls : List LevelShape) (a b : ℕ), a ≤ b → pre ls a ≤ pre ls b :=
+  fun ls _ _ h => IOPKnowledge.BlockLayout.monotone _ ls h
 
 theorem pre_length : ∀ ls : List LevelShape, pre ls ls.length = (ls.map LevelShape.μ).sum + ls.length
   | [] => by simp
-  | l :: ls => by
-    rw [List.length_cons, pre_cons_succ, pre_length ls]
-    simp
-    omega
+  | l :: ls => by simp [pre_length ls]; omega
 
 /-! ## Positions inside `backRounds` -/
 
+private abbrev foldBody (s : ℕ) (l : LevelShape) := foldsOf s l.μ
+private abbrev switchAt (s : ℕ) (a b : LevelShape) : RoundKind := .switch s (b.n*b.m) a.t a.n
+private theorem foldWidth (s : ℕ) (a : LevelShape) : (foldBody s a).length = a.μ := by simp [foldBody, foldsOf]
+
+private theorem emitted : ∀ s ls, IOPKnowledge.BlockLayout.emit foldBody switchAt s ls = backRounds s ls
+  | _, [] | _, [_] => rfl
+  | s, a::b::ls => by rw [IOPKnowledge.BlockLayout.emit, backRounds, emitted (s+1) (b::ls)]
+
 /-- fold `j+1` of stage `i` sits at back position `pre ls i + j`. -/
 theorem back_fold : ∀ (ls : List LevelShape) (s0 i j : ℕ), i < ls.length →
-    j < (ls.getD i default).μ → (backRounds s0 ls)[pre ls i + j]? = some (.fold (s0 + i) (j + 1))
-  | [], _, _, _, h, _ => absurd h (by simp)
-  | [l], s0, i, j, hi, hj => by
-    have hi0 : i = 0 := by simpa using hi
-    subst hi0
-    simp at hj
-    simp [backRounds, foldsOf, hj]
-  | l :: l' :: rest, s0, 0, j, _, hj => by
-    simp at hj
-    have e : backRounds s0 (l :: l' :: rest) =
-        foldsOf s0 l.μ ++ ([.switch s0 (l'.n * l'.m) l.t l.n] ++ backRounds (s0 + 1) (l' :: rest)) := by
-      simp [backRounds]
-    rw [e, pre_zero, Nat.zero_add, List.getElem?_append_left (by simpa [foldsOf] using hj)]
-    simp [foldsOf, hj]
-  | l :: l' :: rest, s0, i + 1, j, hi, hj => by
-    have ih := back_fold (l' :: rest) (s0 + 1) i j (by simpa using hi) (by simpa using hj)
-    have e : backRounds s0 (l :: l' :: rest) =
-        (foldsOf s0 l.μ ++ [.switch s0 (l'.n * l'.m) l.t l.n]) ++ backRounds (s0 + 1) (l' :: rest) :=
-      rfl
-    have hlen : (foldsOf s0 l.μ ++ [RoundKind.switch s0 (l'.n * l'.m) l.t l.n]).length = l.μ + 1 := by
-      simp [foldsOf]
-    rw [e, pre_cons_succ, List.getElem?_append_right (by omega), hlen]
-    have : l.μ + 1 + pre (l' :: rest) i + j - (l.μ + 1) = pre (l' :: rest) i + j := by omega
-    rw [this, ih]
-    congr 2
-    omega
+    j < (ls.getD i default).μ → (backRounds s0 ls)[pre ls i + j]? = some (.fold (s0 + i) (j + 1)) := by
+  intro ls s i j hi hj
+  have h := IOPKnowledge.BlockLayout.get LevelShape.μ foldBody switchAt foldWidth ls s i j hi
+    (by split <;> omega)
+  rw [emitted, if_pos hj] at h
+  change (backRounds s ls)[pre ls i + j]? = (foldsOf (s+i) (ls.getD i default).μ)[j]? at h
+  rw [h]
+  simp only [foldsOf, List.getElem?_map, List.getElem?_range hj, Option.map_some]
 
 /-- the switch `i → i+1` sits at back position `pre ls i + μ_i`. -/
 theorem back_switch : ∀ (ls : List LevelShape) (s0 i : ℕ), i + 1 < ls.length →
     (backRounds s0 ls)[pre ls i + (ls.getD i default).μ]? =
       some (.switch (s0 + i) ((ls.getD (i + 1) default).n * (ls.getD (i + 1) default).m)
-        (ls.getD i default).t (ls.getD i default).n)
-  | [], _, _, h => absurd h (by simp)
-  | [_], _, i, h => absurd h (by simp)
-  | l :: l' :: rest, s0, 0, _ => by
-    have e : backRounds s0 (l :: l' :: rest) =
-        (foldsOf s0 l.μ ++ [.switch s0 (l'.n * l'.m) l.t l.n]) ++ backRounds (s0 + 1) (l' :: rest) :=
-      rfl
-    have hlen : (foldsOf s0 l.μ ++ [RoundKind.switch s0 (l'.n * l'.m) l.t l.n]).length = l.μ + 1 := by
-      simp [foldsOf]
-    rw [e, List.getElem?_append_left (by simp [hlen])]
-    simp [foldsOf]
-  | l :: l' :: rest, s0, i + 1, hi => by
-    have ih := back_switch (l' :: rest) (s0 + 1) i (by simpa using hi)
-    have e : backRounds s0 (l :: l' :: rest) =
-        (foldsOf s0 l.μ ++ [.switch s0 (l'.n * l'.m) l.t l.n]) ++ backRounds (s0 + 1) (l' :: rest) :=
-      rfl
-    have hlen : (foldsOf s0 l.μ ++ [RoundKind.switch s0 (l'.n * l'.m) l.t l.n]).length = l.μ + 1 := by
-      simp [foldsOf]
-    rw [e, pre_cons_succ, List.getElem?_append_right (by omega), hlen]
-    have : l.μ + 1 + pre (l' :: rest) i + ((l :: l' :: rest).getD (i + 1) default).μ - (l.μ + 1) =
-        pre (l' :: rest) i + ((l' :: rest).getD i default).μ := by
-      rw [List.getD_cons_succ]; omega
-    rw [this, ih]
-    simp only [List.getD_cons_succ]
-    congr 2
-    omega
+        (ls.getD i default).t (ls.getD i default).n) := by
+  intro ls s i hi
+  have h := IOPKnowledge.BlockLayout.get LevelShape.μ foldBody switchAt foldWidth ls s i
+    (ls.getD i default).μ (by omega) (by simp [hi])
+  simpa [emitted, switchAt, pre, IOPKnowledge.BlockLayout.offset] using h
 
 /-- every back position is a fold or a switch position. -/
 theorem back_cover : ∀ (ls : List LevelShape) (s0 k : ℕ), k < (backRounds s0 ls).length →
     (∃ i j, i < ls.length ∧ j < (ls.getD i default).μ ∧ k = pre ls i + j) ∨
-      (∃ i, i + 1 < ls.length ∧ k = pre ls i + (ls.getD i default).μ)
-  | [], _, _, h => absurd h (by simp [backRounds])
-  | [l], s0, k, h => by
-    left
-    refine ⟨0, k, by simp, ?_, by simp⟩
-    simpa [backRounds, foldsOf] using h
-  | l :: l' :: rest, s0, k, h => by
-    have e : backRounds s0 (l :: l' :: rest) =
-        (foldsOf s0 l.μ ++ [.switch s0 (l'.n * l'.m) l.t l.n]) ++ backRounds (s0 + 1) (l' :: rest) :=
-      rfl
-    rw [e, List.length_append] at h
-    simp only [List.length_append, foldsOf, List.length_map, List.length_range,
-      List.length_singleton] at h
-    rcases Nat.lt_or_ge k l.μ with hk | hk
-    · left; exact ⟨0, k, by simp, by simpa using hk, by simp⟩
-    rcases Nat.eq_or_lt_of_le hk with hk | hk
-    · right; exact ⟨0, by simp, by simp [hk]⟩
-    rcases back_cover (l' :: rest) (s0 + 1) (k - (l.μ + 1)) (by omega) with
-      ⟨i, j, hi, hj, hk'⟩ | ⟨i, hi, hk'⟩
-    · left
-      refine ⟨i + 1, j, by simpa using hi, by simpa using hj, ?_⟩
-      rw [pre_cons_succ]; omega
-    · right
-      refine ⟨i + 1, by simpa using hi, ?_⟩
-      rw [pre_cons_succ]; simp only [List.getD_cons_succ]; omega
+      (∃ i, i + 1 < ls.length ∧ k = pre ls i + (ls.getD i default).μ) := by
+  intro ls s k hk
+  obtain ⟨i,j,hi,hj,rfl⟩ := IOPKnowledge.BlockLayout.covers LevelShape.μ foldBody switchAt foldWidth
+    ls s k (by rwa [emitted])
+  by_cases lt : j < (ls.getD i default).μ
+  · exact Or.inl ⟨i,j,hi,lt,rfl⟩
+  · split at hj
+    · exact Or.inr ⟨i,by assumption,by change pre ls i + j = _; omega⟩
+    · omega
 
 /-! ## Positions inside `schedule` -/
 
@@ -219,11 +160,9 @@ theorem roundKind_front {j : ℕ} (h1 : 1 ≤ j) (h2 : j ≤ ℓ) : roundKind �
   rw [schedule_front _ _ (by omega)]
   simp only [front, frontRounds]
   rw [List.getElem?_append_left (by simp; omega), List.getElem?_append_right (by simp)]
-  simp
-  exact List.getElem?_range (by omega)
+  simp [List.getElem?_range (show j < ℓ by omega)]
 
 theorem roundKind_commitW2 : roundKind ℓ sh (ℓ + 3) = .commitW2 sh.n2 := by
-  rw [show ℓ + 3 = (ℓ + 2) + 1 by omega]
   apply roundKind_of_getElem?
   rw [schedule_front _ _ (by omega)]
   simp only [front, frontRounds]
@@ -231,7 +170,6 @@ theorem roundKind_commitW2 : roundKind ℓ sh (ℓ + 3) = .commitW2 sh.n2 := by
   simp [Shape.n2]
 
 theorem roundKind_gadget : roundKind ℓ sh (ℓ + 4) = .gadget := by
-  rw [show ℓ + 4 = (ℓ + 3) + 1 by omega]
   apply roundKind_of_getElem?
   rw [schedule_front _ _ (by omega)]
   simp only [front, frontRounds]
@@ -271,15 +209,16 @@ theorem roundKind_blind : roundKind ℓ sh (blindIdx ℓ sh) = .blinders (sh.las
 
 theorem roundKind_term : roundKind ℓ sh (termIdx ℓ sh) =
     .terminal (sh.NS + sh.K2) sh.last.t sh.last.n sh.aux.t2 sh.aux.n2 := by
-  rw [termIdx_eq, show ℓ + 4 + (back sh).length + 2 = (ℓ + 4 + (back sh).length + 1) + 1 by omega]
+  rw [termIdx_eq]
   apply roundKind_of_getElem?
   rw [schedule_eq, List.getElem?_append_right (by simp [length_frontRounds])]
   simp [length_frontRounds]
 
 /-! ### Target components (generic in `ℓ`) -/
 
-theorem partition_all : I02.partition ℓ sh := by
-  intro _ r h1 h2
+private theorem positions (r : ℕ) (h1 : 1 ≤ r) (h2 : r ≤ (schedule ℓ sh).length) :
+    r ≤ ℓ + 4 ∨ (∃ s j, s < sh.S ∧ 1 ≤ j ∧ j ≤ (sh.levelAt s).μ ∧ r = foldIdx ℓ sh s j) ∨
+    (∃ s, s + 1 < sh.S ∧ r = switchIdx ℓ sh s) ∨ r = blindIdx ℓ sh ∨ r = termIdx ℓ sh := by
   obtain ⟨r, rfl⟩ : ∃ r', r = r' + 1 := ⟨r - 1, by omega⟩
   rw [length_schedule_eq] at h2
   rcases Nat.lt_or_ge r (ℓ + 4) with hr | hr
@@ -290,19 +229,56 @@ theorem partition_all : I02.partition ℓ sh := by
       refine ⟨i, j + 1, hi, by omega, by simpa [Shape.levelAt] using hj, ?_⟩
       rw [foldIdx, stageBase_eq]; omega
     · right; right; left
-      refine ⟨i, hi, ?_⟩
-      rw [switchIdx, stageBase_eq]; simp only [Shape.levelAt]; omega
+      exact ⟨i, hi, by rw [switchIdx, stageBase_eq]; simp only [Shape.levelAt]; omega⟩
   · right; right; right
     rw [blindIdx_eq, termIdx_eq]
     omega
+
+/-- A physical position identifies both its typed payload and its round number.
+The classification also covers the empty-level schedule used by the controls. -/
+inductive Site (ℓ : ℕ) (sh : Shape) (r : ℕ) (k : RoundKind) : Prop
+  | first : r = 1 → k = .commitW1 (sh.level0.n * sh.level0.m) ℓ → Site ℓ sh r k
+  | mask : r = 2 → k = .maskSum → Site ℓ sh r k
+  | front (j) : 1 ≤ j → j ≤ ℓ → r = j+2 → k = .front j → Site ℓ sh r k
+  | aux : r = ℓ+3 → k = .commitW2 sh.n2 → Site ℓ sh r k
+  | gadget : r = ℓ+4 → k = .gadget → Site ℓ sh r k
+  | fold (s j) : s < sh.S → 1 ≤ j → j ≤ (sh.levelAt s).μ → r = foldIdx ℓ sh s j →
+      k = .fold s j → Site ℓ sh r k
+  | switch (s) : s+1 < sh.S → r = switchIdx ℓ sh s →
+      k = .switch s ((sh.levelAt (s+1)).n * (sh.levelAt (s+1)).m) (sh.levelAt s).t (sh.levelAt s).n →
+      Site ℓ sh r k
+  | blind : r = blindIdx ℓ sh → k = .blinders (sh.last.n + sh.n2 + 1) → Site ℓ sh r k
+  | terminal : r = termIdx ℓ sh →
+      k = .terminal (sh.NS + sh.K2) sh.last.t sh.last.n sh.aux.t2 sh.aux.n2 → Site ℓ sh r k
+
+theorem site {r : ℕ} (h1 : 1 ≤ r) (h2 : r ≤ (schedule ℓ sh).length) :
+    Site ℓ sh r (roundKind ℓ sh r) := by
+  rcases positions ℓ sh r h1 h2 with front | ⟨s,j,hs,hj,hμ,rfl⟩ | ⟨s,hs,rfl⟩ | rfl | rfl
+  · by_cases a : r = 1
+    · exact .first a (by rw [a]; exact roundKind_one ℓ sh)
+    by_cases b : r = 2
+    · exact .mask b (by rw [b]; exact roundKind_two ℓ sh)
+    by_cases c : r ≤ ℓ+2
+    · exact .front (r-2) (by omega) (by omega) (by omega)
+        (by convert roundKind_front ℓ sh (j := r-2) (by omega) (by omega) using 2 <;> omega)
+    rcases (show r = ℓ+3 ∨ r = ℓ+4 by omega) with rfl | rfl
+    · exact .aux rfl (roundKind_commitW2 ℓ sh)
+    · exact .gadget rfl (roundKind_gadget ℓ sh)
+  · exact .fold s j hs hj hμ rfl (roundKind_fold ℓ sh hs hj hμ)
+  · exact .switch s hs rfl (roundKind_switch ℓ sh hs)
+  · exact .blind rfl (roundKind_blind ℓ sh)
+  · exact .terminal rfl (roundKind_term ℓ sh)
+
+theorem eq_blind_of_kind {r cells : ℕ} (h1 : 1 ≤ r) (h2 : r ≤ (schedule ℓ sh).length)
+    (hk : roundKind ℓ sh r = .blinders cells) : r = blindIdx ℓ sh := by
+  cases site ℓ sh h1 h2 <;> grind
 
 theorem pre_le_back {s : ℕ} (hs : s < sh.S) :
     pre sh.levels s + (sh.levelAt s).μ + s ≤ (back sh).length + s := by
   have h := pre_succ sh.levels s hs
   have hmono := pre_mono sh.levels (s + 1) sh.S (by omega)
   have hfull := pre_length sh.levels
-  have hne : sh.levels ≠ [] := by
-    intro h0; simp [Shape.S, h0] at hs
+  have hne : sh.levels ≠ [] := List.ne_nil_of_length_pos (Nat.zero_lt_of_lt hs)
   have hback : (back sh).length = sh.sumMu + (sh.S - 1) := by
     simp only [back, length_backRounds 0 _ hne, Shape.sumMu, Shape.S]
   simp only [Shape.levelAt, Shape.S, Shape.sumMu] at h hmono hback hs ⊢
@@ -313,9 +289,7 @@ theorem order_all : I02.order ℓ sh := by
   · intro s j hs h1 h2
     have := pre_le_back sh hs
     rw [foldIdx, stageBase_eq, blindIdx_eq]
-    constructor
-    · omega
-    · omega
+    exact ⟨by omega, by omega⟩
   · intro s hs j h1
     rw [switchIdx, foldIdx, ← stageBase_succ ℓ sh s (by omega)]
     omega

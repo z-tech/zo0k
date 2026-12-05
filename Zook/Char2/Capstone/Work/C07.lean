@@ -1,3 +1,4 @@
+import LinearCodes.GradedCoefficients
 import Zook.Char2.Capstone.Work.C02
 import ArkLib.Data.CodingTheory.BerlekampWelch.BerlekampWelch
 
@@ -89,77 +90,13 @@ theorem triCoeffs_succ (b : ℕ → F[X]) (K : ℕ) (f : F[X]) (i : Fin (K + 1))
         triCoeffs b K (f - C (f.coeff K / (b K).leadingCoeff) * b K) ⟨i.val, h⟩
       else f.coeff K / (b K).leadingCoeff := rfl
 
-/-- a combination of the first `K` members of a degree-triangular family has degree `< K` -/
-theorem sum_mem_degreeLT (b : ℕ → F[X]) {K : ℕ} (hb : ∀ i < K, (b i).natDegree = i ∧ b i ≠ 0)
-    (v : Fin K → F) : (∑ i : Fin K, C (v i) * b i.val) ∈ degreeLT F K := by
-  refine Submodule.sum_mem _ fun i _ => ?_
-  rw [← smul_eq_C_mul]
-  refine Submodule.smul_mem _ _ (mem_degreeLT.mpr ?_)
-  calc (b i.val).degree ≤ ((b i.val).natDegree : WithBot ℕ) := degree_le_natDegree
-    _ = (i.val : WithBot ℕ) := by rw [(hb i.val i.isLt).1]
-    _ < (K : WithBot ℕ) := by exact_mod_cast i.isLt
-
-/-- **Left inverse**: `triCoeffs` recovers the coefficients of any combination. -/
-theorem triCoeffs_sum (b : ℕ → F[X]) :
-    ∀ (K : ℕ), (∀ i < K, (b i).natDegree = i ∧ b i ≠ 0) →
-      ∀ v : Fin K → F, triCoeffs b K (∑ i : Fin K, C (v i) * b i.val) = v
-  | 0, _, v => funext fun i => i.elim0
-  | K + 1, hb, v => by
-    have hb' : ∀ i < K, (b i).natDegree = i ∧ b i ≠ 0 := fun i hi => hb i (by omega)
-    have hbK := hb K (by omega)
-    have hlc : (b K).leadingCoeff ≠ 0 := leadingCoeff_ne_zero.mpr hbK.2
-    have hcoeffK : (b K).coeff K = (b K).leadingCoeff := by
-      rw [leadingCoeff, hbK.1]
-    have hsum : (∑ i : Fin (K + 1), C (v i) * b i.val) =
-        (∑ i : Fin K, C (v (Fin.castSucc i)) * b i.val) + C (v (Fin.last K)) * b K := by
-      rw [Fin.sum_univ_castSucc]
-      simp only [Fin.val_castSucc, Fin.val_last]
-    have hSK : (∑ i : Fin K, C (v (Fin.castSucc i)) * b i.val).coeff K = 0 :=
-      coeff_eq_zero_of_degree_lt (mem_degreeLT.mp (sum_mem_degreeLT b hb' _))
-    have ha : ((∑ i : Fin K, C (v (Fin.castSucc i)) * b i.val) +
-        C (v (Fin.last K)) * b K).coeff K / (b K).leadingCoeff = v (Fin.last K) := by
-      rw [coeff_add, hSK, coeff_C_mul, hcoeffK, zero_add, mul_div_assoc, div_self hlc, mul_one]
+/-- The concrete extractor computes the graded polynomial decoder. -/
+theorem triCoeffs_eq (b : ℕ → F[X]) : ∀ K f,
+    triCoeffs b K f = LinearCodes.GradedCoefficients.triCoeffs b K f
+  | 0, _ => rfl
+  | K+1, f => by
     funext i
-    rw [hsum, triCoeffs_succ, ha]
-    split_ifs with h
-    · rw [add_sub_cancel_right, triCoeffs_sum b K hb']
-      rfl
-    · have : i = Fin.last K := Fin.ext (by have := i.isLt; simp only [Fin.val_last]; omega)
-      rw [this]
-
-/-- **Right inverse**: every polynomial of degree `< K` is the combination of its `triCoeffs`. -/
-theorem sum_triCoeffs (b : ℕ → F[X]) :
-    ∀ (K : ℕ), (∀ i < K, (b i).natDegree = i ∧ b i ≠ 0) →
-      ∀ f : F[X], f.degree < K → (∑ i : Fin K, C (triCoeffs b K f i) * b i.val) = f
-  | 0, _, f, hf => by
-    rw [Finset.univ_eq_empty, Finset.sum_empty]
-    ext m
-    rw [coeff_zero, (degree_lt_iff_coeff_zero f 0).mp hf m (Nat.zero_le m)]
-  | K + 1, hb, f, hf => by
-    have hb' : ∀ i < K, (b i).natDegree = i ∧ b i ≠ 0 := fun i hi => hb i (by omega)
-    have hbK := hb K (by omega)
-    have hlc : (b K).leadingCoeff ≠ 0 := leadingCoeff_ne_zero.mpr hbK.2
-    set a := f.coeff K / (b K).leadingCoeff with ha
-    have hf' : (f - C a * b K).degree < K := by
-      rw [degree_lt_iff_coeff_zero]
-      intro m hm
-      rw [coeff_sub, coeff_C_mul]
-      rcases Nat.eq_or_lt_of_le hm with rfl | hlt
-      · rw [show (b K).coeff K = (b K).leadingCoeff by rw [leadingCoeff, hbK.1], ha,
-          div_mul_cancel₀ _ hlc, sub_self]
-      · rw [(degree_lt_iff_coeff_zero f (K + 1)).mp hf m hlt,
-          coeff_eq_zero_of_natDegree_lt (by rw [hbK.1]; exact hlt), mul_zero, sub_zero]
-    have hIH := sum_triCoeffs b K hb' (f - C a * b K) hf'
-    rw [Fin.sum_univ_castSucc]
-    have hcast : ∀ i : Fin K, triCoeffs b (K + 1) f (Fin.castSucc i) =
-        triCoeffs b K (f - C a * b K) i := fun i => by
-      rw [triCoeffs_succ, dite_eq_left (by simp only [Fin.val_castSucc]; exact i.isLt)]
-      rfl
-    have hlast : triCoeffs b (K + 1) f (Fin.last K) = a := by
-      rw [triCoeffs_succ, dite_eq_right (by simp only [Fin.val_last]; omega)]
-    simp only [hcast, hlast, Fin.val_castSucc, Fin.val_last]
-    rw [hIH, sub_add_cancel]
-
+    rw [triCoeffs_succ, LinearCodes.GradedCoefficients.triCoeffs_succ, triCoeffs_eq b K]
 end Triangular
 
 /-! ## 2. Novel-basis coefficients (`NovelCoefficients` of SPEC §7.3) -/
@@ -180,14 +117,16 @@ theorem basis_triangular (β : ℕ → F) {d K : ℕ} (hK : K ≤ 2 ^ d)
 /-- **`NovelCoefficients ∘ msgPoly = id`** (the left-inverse lemma of G04_FINAL §3.3) -/
 theorem novelCoeffs_msgPoly (β : ℕ → F) {d K : ℕ} (hK : K ≤ 2 ^ d)
     (h : ∀ j < d, (Wpoly β j).eval (β j) ≠ 0) (v : Fin K → F) :
-    novelCoeffs β d K (C01.msgPoly β d K v) = v :=
-  triCoeffs_sum (basis β d) K (basis_triangular β hK h) v
+    novelCoeffs β d K (C01.msgPoly β d K v) = v := by
+  rw [novelCoeffs, triCoeffs_eq]
+  exact LinearCodes.GradedCoefficients.triCoeffs_sum _ K (basis_triangular β hK h) v
 
 /-- **`msgPoly ∘ NovelCoefficients = id` on `degreeLT K`** (encode ∘ coefficients inverse) -/
 theorem msgPoly_novelCoeffs (β : ℕ → F) {d K : ℕ} (hK : K ≤ 2 ^ d)
     (h : ∀ j < d, (Wpoly β j).eval (β j) ≠ 0) {f : F[X]} (hf : f.degree < K) :
-    C01.msgPoly β d K (novelCoeffs β d K f) = f :=
-  sum_triCoeffs (basis β d) K (basis_triangular β hK h) f hf
+    C01.msgPoly β d K (novelCoeffs β d K f) = f := by
+  rw [novelCoeffs, triCoeffs_eq]
+  exact LinearCodes.GradedCoefficients.sum_triCoeffs _ K (basis_triangular β hK h) f hf
 
 end Novel
 
@@ -199,9 +138,8 @@ variable {F : Type} [Field F] [DecidableEq F]
 omit [Field F] in
 /-- `colDist` is the (Mathlib/ArkLib) Hamming distance of the codeword to the word -/
 theorem colDist_eq_hammingDist {n K : ℕ} (enc' : (Fin K → F) → Fin n → F) (v : Fin K → F)
-    (z : Fin n → F) : G06R2.colDist enc' v z = hammingDist z (enc' v) := by
-  rw [hammingDist_comm]
-  rfl
+    (z : Fin n → F) : G06R2.colDist enc' v z = hammingDist z (enc' v) :=
+  hammingDist_comm (enc' v) z
 
 /-- DC forces unique decoding at radius `e`: two messages within `e` of one word coincide.
 (So `C07.Target P` is only satisfiable for codes that are uniquely decodable at `rad0`.) -/
@@ -230,18 +168,12 @@ theorem decAll_of_close {b : CodeFam F} {n : ℕ+} {K m e : ℕ} {decCol : G06R2
   have hs : ∀ c, (decCol (G06R2.col y c)).isSome := fun c => by rw [hcol c]; rfl
   unfold G06R2.decAll
   rw [dite_eq_left hs]
-  congr 1
-  funext c
-  simp only [hcol c, Option.get_some]
+  exact congrArg some (funext fun c => by simp only [hcol c, Option.get_some])
 
 /-- the analysis decoder's output is `Close` -/
 theorem close_of_decSpec_some {b : CodeFam F} {n : ℕ+} {K m rad : ℕ} {y : Fin n → Fin m → F}
-    {V : Fin m → Fin K → F} (h : decSpec b n K m rad y = some V) : Close b n K m rad V y := by
-  classical
-  unfold decSpec at h
-  split_ifs at h with hex
-  cases h
-  convert hex.exists.choose_spec
+    {V : Fin m → Fin K → F} (h : decSpec b n K m rad y = some V) : Close b n K m rad V y :=
+  (LinearCodes.RowAgreement.decode_some (near := fun v => Close b n K m rad v y) h).1
 
 /-- **Agreement with the analysis decoder (interleaved, AGR direction)**: whenever `decSpec`
 returns `V`, the explicit per-column decoding returns the same `V`. -/
@@ -254,14 +186,8 @@ theorem decAll_of_decSpec_some {b : CodeFam F} {n : ℕ+} {K m e : ℕ}
 /-- width-1 `Close` is the column distance -/
 theorem close_one_iff {b : CodeFam F} {n : ℕ+} {K rad : ℕ} (V : Fin 1 → Fin K → F)
     (y : Fin n → Fin 1 → F) :
-    Close b n K 1 rad V y ↔ G06R2.colDist (enc b n K) (V 0) (G06R2.col y 0) ≤ rad := by
-  unfold Close disagreeRows G06R2.colDist
-  have : (Finset.univ.filter fun x : Fin n => ∃ c, encInter b n K 1 V x c ≠ y x c) =
-      Finset.univ.filter fun x : Fin n => enc b n K (V 0) x ≠ G06R2.col y 0 x := by
-    ext x
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fin.exists_fin_one]
-    rfl
-  rw [this]
+    Close b n K 1 rad V y ↔ G06R2.colDist (enc b n K) (V 0) (G06R2.col y 0) ≤ rad :=
+  Iff.rfl
 
 /-- **Column agreement with the analysis decoder**: a DC decoder that is also SOUND (returns only
 messages within `e`) equals `decSpec` at width 1. -/
@@ -269,36 +195,11 @@ theorem eq_decSpec_of_dc {b : CodeFam F} {n : ℕ+} {K e : ℕ} {decCol : G06R2.
     (hDC : G06R2.C07.DC b n K e decCol)
     (hsound : ∀ z v, decCol z = some v → G06R2.colDist (enc b n K) v z ≤ e) (z : Fin n → F) :
     decCol z = (decSpec b n K 1 e (fun x _ => z x)).map (fun V => V 0) := by
-  classical
-  have hcol : G06R2.col (fun (x : Fin n) (_ : Fin 1) => z x) 0 = z := rfl
-  cases hz : decCol z with
-  | some v =>
-    have hv := hsound z v hz
-    have hU : ∃! V : Fin 1 → Fin K → F, Close b n K 1 e V (fun x _ => z x) := by
-      refine ⟨fun _ => v, (close_one_iff _ _).mpr (by rw [hcol]; exact hv), ?_⟩
-      intro V hV
-      rw [close_one_iff, hcol] at hV
-      funext c
-      rw [Fin.fin_one_eq_zero c]
-      exact dc_unique hDC hV hv
-    have hdec : decSpec b n K 1 e (fun x _ => z x) = some hU.exists.choose := by
-      unfold decSpec
-      rw [dite_eq_left hU]
-    rw [hdec, Option.map_some]
-    congr 1
-    have hc := hU.exists.choose_spec
-    rw [close_one_iff, hcol] at hc
-    exact dc_unique hDC hv hc
-  | none =>
-    have hno : ¬ ∃! V : Fin 1 → Fin K → F, Close b n K 1 e V (fun x _ => z x) := by
-      rintro ⟨V, hV, -⟩
-      rw [close_one_iff, hcol] at hV
-      rw [hDC _ _ hV] at hz
-      cases hz
-    have hdec : decSpec b n K 1 e (fun x _ => z x) = none := by
-      unfold decSpec
-      rw [dite_eq_right hno]
-    rw [hdec, Option.map_none]
+  let repr : (Fin 1 → Fin K → F) ≃ (Fin K → F) := Equiv.funUnique (Fin 1) _
+  apply LinearCodes.RowAgreement.realize repr (near := fun V => Close b n K 1 e V (fun x _ => z x))
+  intro V
+  rw [close_one_iff]
+  exact ⟨hDC _ _, hsound _ _⟩
 
 end GenericDC
 
@@ -327,21 +228,14 @@ theorem bwDecCol_eq_some_iff_decoder (β : ℕ → F) (n : ℕ+) (K e : ℕ) (z 
       ∃ f, BerlekampWelch.decoder e K (colDom β n) z = some f ∧ f.degree < K ∧
         novelCoeffs β (Nat.log 2 n) K f = v := by
   unfold bwDecCol
-  cases hd : BerlekampWelch.decoder e K (colDom β n) z with
-  | none => simp
-  | some f =>
-    simp only [Option.some.injEq, exists_eq_left']
-    split_ifs with hf
-    · simp [hf]
-    · simp [hf]
+  cases BerlekampWelch.decoder e K (colDom β n) z <;> simp
 
 omit [DecidableEq F] in
 /-- the frozen RS encoder is evaluation of the message polynomial on `colDom` -/
 theorem enc_eq_eval_comp (β : ℕ → F) (n : ℕ+) (K : ℕ) (v : Fin K → F) :
     enc (rsFam β) n K v =
-      (fun x => (C01.msgPoly β (Nat.log 2 n) K v).eval x) ∘ colDom β n := by
-  funext x
-  exact C01.enc_rsFam_eq_eval β n K v x
+      (fun x => (C01.msgPoly β (Nat.log 2 n) K v).eval x) ∘ colDom β n :=
+  funext (C01.enc_rsFam_eq_eval β n K v)
 
 omit [DecidableEq F] in
 /-- the affine domain is injective when `n = 2^(log₂ n)` and O1 holds below `log₂ n` -/
@@ -360,30 +254,22 @@ theorem bwDecCol_dc [CharP F 2] (β : ℕ → F) (n : ℕ+) (K e : ℕ)
   have hKd : K ≤ 2 ^ Nat.log 2 n := by omega
   have hinj := colDom_injective β n hn hO1
   have hdist : Δ₀(z, (fun x => (C01.msgPoly β (Nat.log 2 n) K v).eval x) ∘ colDom β n) ≤ e := by
-    rw [← enc_eq_eval_comp, ← colDist_eq_hammingDist]
-    exact hz
+    rwa [← enc_eq_eval_comp, ← colDist_eq_hammingDist]
   have hdeg : (C01.msgPoly β (Nat.log 2 n) K v).degree < K :=
     mem_degreeLT.mp (C01.msgPoly_mem_degreeLT β hKd hO1 v)
   have hdec : BerlekampWelch.decoder e K (colDom β n) z =
       some (C01.msgPoly β (Nat.log 2 n) K v) := by
     rcases Nat.eq_zero_or_pos K with hK0 | hKpos
     · subst hK0
-      have h0 : C01.msgPoly β (Nat.log 2 n) 0 v = 0 := by
-        simp [C01.msgPoly]
-      rw [h0] at hdist ⊢
-      have hnorm : ‖z‖₀ ≤ e := by
-        have hz0 : ((fun x => (0 : F[X]).eval x) ∘ colDom β n) = 0 := by
-          funext x; simp
-        rw [hz0, hammingDist_zero_right] at hdist
-        exact hdist
-      simp [BerlekampWelch.decoder, hnorm]
-    · have hnat : (C01.msgPoly β (Nat.log 2 n) K v).natDegree < K := by
-        by_cases h0 : C01.msgPoly β (Nat.log 2 n) K v = 0
-        · rw [h0, natDegree_zero]; exact hKpos
-        · exact (natDegree_lt_iff_degree_lt h0).mpr hdeg
-      exact BerlekampWelch.decoder_eq_some (by omega) (by omega) hinj hnat hdist
-  rw [bwDecCol_eq_some_iff_decoder]
-  exact ⟨_, hdec, hdeg, novelCoeffs_msgPoly β hKd hO1 v⟩
+      rw [show C01.msgPoly β (Nat.log 2 n) 0 v = 0 by simp [C01.msgPoly]] at hdist ⊢
+      rw [show (fun x => (0 : F[X]).eval x) ∘ colDom β n = 0 from funext fun _ => eval_zero,
+        hammingDist_zero_right] at hdist
+      simp [BerlekampWelch.decoder, hdist]
+    · refine BerlekampWelch.decoder_eq_some (by omega) (by omega) hinj ?_ hdist
+      by_cases h0 : C01.msgPoly β (Nat.log 2 n) K v = 0
+      · simp [h0, hKpos]
+      · exact (natDegree_lt_iff_degree_lt h0).mpr hdeg
+  exact (bwDecCol_eq_some_iff_decoder ..).mpr ⟨_, hdec, hdeg, novelCoeffs_msgPoly β hKd hO1 v⟩
 
 /-- **Soundness (FAIL otherwise)**: `bwDecCol` returns only messages within `e` of the word.
 Needs only `K ≤ 2^(log₂ n)` and O1 (no radius condition, no characteristic). -/
@@ -406,18 +292,8 @@ theorem bwDecCol_eq_none_iff [CharP F 2] (β : ℕ → F) (n : ℕ+) (K e : ℕ)
     (hn : (n : ℕ) = 2 ^ Nat.log 2 n) (hO1 : ∀ j < Nat.log 2 n, (Wpoly β j).eval (β j) ≠ 0)
     (hrad : 2 * e + K ≤ n) (z : Fin n → F) :
     bwDecCol β n K e z = none ↔ ∀ v : Fin K → F, e < G06R2.colDist (enc (rsFam β) n K) v z := by
-  constructor
-  · intro h v
-    by_contra hv
-    rw [bwDecCol_dc β n K e hn hO1 hrad v z (by omega)] at h
-    cases h
-  · intro h
-    cases hz : bwDecCol β n K e z with
-    | none => rfl
-    | some v =>
-      have := bwDecCol_sound β n K e (by omega) hO1 hz
-      have := h v
-      omega
+  simp only [Option.eq_none_iff_forall_ne_some, ne_eq, bwDecCol_eq_some_iff β n K e hn hO1 hrad,
+    not_le]
 
 /-- **Column agreement with the analysis decoder `decSpec`** (width 1, radius `e`). -/
 theorem bwDecCol_eq_decSpec [CharP F 2] (β : ℕ → F) (n : ℕ+) (K e : ℕ)
@@ -473,17 +349,5 @@ theorem c07_target (P : RSParams F p q) : G06R2.C07.Target P.toParams (decColRS 
 
 end RSSlot
 
-/-! ## 6. Solver-swap adapter (D-4 analysis; NOT a computability claim)
-
-ArkLib's `decoder` hard-codes `linsolve` (`Classical.choose`). `decoderWith solve` is the same
-algorithm with the linear solver as a parameter. Its correctness needs only linsolve's two-sided
-specification (`some x → A *ᵥ x = b`, `none → no solution`), via ArkLib's public lemmas.
-`decoderWith linsolve = decoder` definitionally. A computable `solve` would still leave Mathlib's
-noncomputable `Polynomial` arithmetic in place. -/
-
-section SolverSwap
-variable {F : Type} [Field F] [DecidableEq F]
-
-end SolverSwap
 
 end Zook.Char2.Capstone.C07

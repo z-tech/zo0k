@@ -27,21 +27,20 @@ Structure.
    re-export those names; no local copies remain. z-lean's canonical sumcheck soundness
    (`agreement_set_card_le`) is derived from the same core.
 2. Zook.Char2 instances (`Zook.Char2.Capstone.R06.*`).
-   * ε round (every field): `frontSum0_affine` — `Σ_b Q_ε(b) = ε·res̃(τ) + Σ_b frontMask(b)` is AFFINE
-     in `ε` with slope `res̃(τ)`; `eps_holds : G06R2.R06.eps`; sharpness `prob_eps_eq`.
+   * ε round (every field): R03's `frontSum0_affine` — `Σ_b Q_ε(b) = ε·res̃(τ) + Σ_b frontMask(b)`
+     is AFFINE in `ε` with slope `res̃(τ)`; `card_eps_le` (at most one bad `ε`); sharpness
+     `prob_eps_eq`.
    * α_j rounds (characteristic two): the true round function `Y ↦ frontSumAfter Q (α[j ↦ Y]) (j+1)`
      (R03 `round_poly`, degree ≤ 3) and the reconstruction `frontStep run msg` (R05, the z-lean
      `RoundCodec` instance, degree ≤ 3) have endpoint sums `frontSumAfter Q α j` and `run`;
      `alpha_holds : G06R2.R06.alpha ℓ j` applies `round_reduction_prob` directly (3/|F|).
-   * fold close case (characteristic two): `θ ↦ PS_{j+1}(…)` (R04 `fold_rep`, degree ≤ 2) and
-     `foldStep run msg` (degree ≤ 2) have endpoint sums `PS_j` and `run`; `card_fold_le` applies
-     `card_agree_le_of_endpoints`; `foldRoot_holds : G06R2.R06.foldRoot μ j r K` (≤ 2 roots).
-   * `target : G06R2.R06.Target` (every finite char-2 field).
+   * fold close case (characteristic two): `foldRound_poly` — `θ ↦ PS_{j+1}(…)` is a polynomial
+     of degree ≤ 2 (via R04 `fold` and R05 `foldStep_poly`); C06 combines it with
+     `card_agree_le_of_endpoints`. The full `G06R2.R06.Target` is not assembled here.
 
 Every challenge ranges over ALL of `F`; the local bounds do not assume acceptance of the remaining
 transcript. No `sorry`, no `axiom`, no `native_decide`.
 -/
-
 
 open Finset Polynomial
 open scoped BigOperators
@@ -65,33 +64,13 @@ namespace Zook.Char2.Capstone.R06
 open IOPContract Zook.Char2.Capstone.I01
 open Zook.Char2.Bsm2 G06R2
 
-section Prob
-variable {F : Type} [Field F] [Fintype F]
-
 -- `prob` over a fresh full-field challenge from a fiber count: the shared library lemma.
 export IOPKnowledge.RoundReduction (prob_le_of_card)
-
-end Prob
 
 /-! ### ε round (every field) -/
 
 section Eps
 variable {F : Type} [Field F]
-
-/-- **The ε-round claim is affine in `ε`** (every field, every `ℓ`, every table/mask data):
-`Σ_b Q_ε(b) = ε · res̃(τ) + Σ_b frontMask(b)`; the intercept does not depend on `ε`. -/
-theorem frontSum0_affine (ℓ : ℕ) (ε : F) (τ α : Fin ℓ → F) (az bz cz : (Fin ℓ → Fin 2) → F)
-    (M : Fin (3 * ℓ + 1) → F) :
-    frontSumAfter (Qfront ℓ ε τ az bz cz M) α 0 =
-      ε * mleEval (fun b => az b * bz b + cz b) τ + frontSumAfter (frontMask ℓ M) α 0 := by
-  have hsplit : Qfront ℓ ε τ az bz cz M =
-      fun X => ε * (eqPoly τ X * (mleEval az X * mleEval bz X + mleEval cz X)) +
-        frontMask ℓ M X := rfl
-  rw [hsplit, R03.frontSumAfter_add,
-    R03.frontSumAfter_zero (fun X => ε * (eqPoly τ X * (mleEval az X * mleEval bz X + mleEval cz X)))]
-  congr 1
-  simp_rw [R03.mleEval_bits]
-  rw [← R03.sum_eq_mleEval_comm, Finset.mul_sum]
 
 /-- ε-round fiber count: at most ONE `ε` makes the Boolean sum equal the claimed `μt`. -/
 theorem card_eps_le [Fintype F] (ℓ : ℕ) (τ α : Fin ℓ → F) (az bz cz : (Fin ℓ → Fin 2) → F)
@@ -100,15 +79,7 @@ theorem card_eps_le [Fintype F] (ℓ : ℕ) (τ α : Fin ℓ → F) (az bz cz : 
     (hroot : ∀ ε, event ε → frontSumAfter (Qfront ℓ ε τ az bz cz M) α 0 = μt) :
     (univ.filter event).card ≤ 1 :=
   RoundAgreement.card_affine_eq_le_one _ (frontSumAfter (frontMask ℓ M) α 0) μt hres event
-    fun ε hε => by rw [← frontSum0_affine]; exact hroot ε hε
-
-/-- **R06.1 (frozen `G06R2.R06.eps`)**: `res̃(τ) ≠ 0 ⇒ Pr_ε[Σ_b Q_ε(b) = μt] ≤ 1/|F|`, `ε`
-uniform on all of `F` (every field; the frozen premise `1 ≤ ℓ` is not needed). -/
-theorem eps_holds [Fintype F] [DecidableEq F] : G06R2.R06.eps (F := F) := by
-  intro ℓ _ τ α az bz cz M μt hres
-  have h := prob_le_of_card (fun ε : F => decide (frontSumAfter (Qfront ℓ ε τ az bz cz M) α 0 = μt))
-    1 (card_eps_le ℓ τ α az bz cz M μt hres _ fun ε hε => of_decide_eq_true hε)
-  simpa using h
+    fun ε hε => by rw [← R03.frontSum0_affine]; exact hroot ε hε
 
 /-- **Sharpness of R06.1**: when `res̃(τ) ≠ 0` EXACTLY one `ε` (possibly `0`) hits `μt`, so the
 probability is exactly `1/|F|`; the denominator `|F|` (zero challenge counted) cannot be improved. -/
@@ -124,10 +95,8 @@ theorem prob_eps_eq [Fintype F] [DecidableEq F] (ℓ : ℕ) (τ α : Fin ℓ →
       mleEval (fun b => az b * bz b + cz b) τ, ?_⟩
     ext ε
     simp only [mem_filter, mem_univ, true_and, decide_eq_true_eq, mem_singleton,
-      frontSum0_affine, eq_div_iff hres]
-    constructor
-    · intro h; rw [← h]; ring
-    · intro h; rw [← sub_eq_zero] at h ⊢; rw [← h]; ring
+      R03.frontSum0_affine, eq_div_iff hres]
+    constructor <;> intro h <;> linear_combination h
   rw [hone, Nat.cast_one]
 
 end Eps
@@ -143,15 +112,12 @@ theorem alpha_holds [Fintype F] [DecidableEq F] (ℓ : ℕ) (j : Fin ℓ) :
     G06R2.R06.alpha (F := F) ℓ j := by
   intro ε τ az bz cz M α run msg hne
   -- live consumer of the z-lean reusable one-round reduction component
-  have h := IOPKnowledge.RoundReduction.round_reduction_prob
+  simpa using IOPKnowledge.RoundReduction.round_reduction_prob
     (fun Y => frontSumAfter (Qfront ℓ ε τ az bz cz M) (Function.update α j Y) (j.val + 1))
     (fun Y => frontStep run msg Y) 3
     (R03.round_poly ℓ ε τ az bz cz M α j) (R05.frontStep_poly run msg)
-    (by rw [R03.partialSum ℓ _ α j, R05.frontStep_endpoints]; exact hne)
-    (fun Y : F => decide (frontSumAfter (Qfront ℓ ε τ az bz cz M)
-      (Function.update α j Y) (j.val + 1) = frontStep run msg Y))
+    (by rw [R03.partialSum ℓ _ α j, R05.frontStep_endpoints]; exact hne) _
     (fun Y hY => of_decide_eq_true hY)
-  simpa using h
 
 end Alpha
 
@@ -166,60 +132,12 @@ theorem foldRound_poly (μ j r K : ℕ) (hμ : j + 1 + r = μ) (v k : Fin (2 ^ (
     (M : Fin (2 * μ) → F) (θs : List F) (hlen : θs.length = j) (c' : F) :
     ∃ p : F[X], p.natDegree ≤ 2 ∧ ∀ θ,
       PS μ (j + 1) r K (foldCols θ v) (foldCols θ k) M (θs ++ [θ]) c' = p.eval θ := by
-  obtain ⟨c1, hc⟩ := R04.fold_rep μ K M c' j r hμ v k θs hlen
-  set a := (Zook.Char2.Capstone.P00.foldMsgFn μ K M j r v k θs).1
-  set b := (Zook.Char2.Capstone.P00.foldMsgFn μ K M j r v k θs).2
-  refine ⟨C a + C c1 * X + C b * X ^ 2, ?_, fun θ => by rw [hc]; simp⟩
-  have h1 : (C a : F[X]).natDegree ≤ 2 := by rw [natDegree_C]; omega
-  have h2 : (C c1 * X : F[X]).natDegree ≤ 2 :=
-    (natDegree_C_mul_le _ _).trans (natDegree_X_le.trans (by omega))
-  have h3 : (C b * X ^ 2 : F[X]).natDegree ≤ 2 := natDegree_C_mul_X_pow_le _ _
-  exact natDegree_add_le_of_degree_le (natDegree_add_le_of_degree_le h1 h2) h3
-
-/-- fold close-case fiber count, any event forcing agreement: at most TWO challenges `θ`.
-Live consumer of the z-lean reusable round-agreement component (quadratic fold messages, `≤ 2`). -/
-theorem card_fold_le [Fintype F] [DecidableEq F] (μ j r K : ℕ) (hμ : j + 1 + r = μ)
-    (v k : Fin (2 ^ (r + 1)) → Fin K → F) (M : Fin (2 * μ) → F) (θs : List F)
-    (hlen : θs.length = j) (c' run : F) (msg : FoldMsg F)
-    (hne : PS μ j (r + 1) K v k M θs c' ≠ run) (event : F → Prop) [DecidablePred event]
-    (hagree : ∀ θ, event θ →
-      PS μ (j + 1) r K (foldCols θ v) (foldCols θ k) M (θs ++ [θ]) c' = foldStep run msg θ) :
-    (univ.filter event).card ≤ 2 := by
-  apply RoundAgreement.card_agree_le_of_endpoints _ _ 2
-    (foldRound_poly μ j r K hμ v k M θs hlen c') (R05.foldStep_poly run msg) _ event hagree
-  show PS μ (j + 1) r K (foldCols 0 v) (foldCols 0 k) M (θs ++ [0]) c' +
-      PS μ (j + 1) r K (foldCols 1 v) (foldCols 1 k) M (θs ++ [1]) c' ≠
-        foldStep run msg 0 + foldStep run msg 1
-  rw [← R04.fold_partial μ j r K hμ v k M θs hlen c', R05.foldStep_endpoints]
-  exact hne
-
-/-- **R06.3 (frozen `G06R2.R06.foldRoot μ j r K`)**: in the fold close case a false claim
-`PS_j ≠ run` survives at most TWO fresh challenges `θ` (characteristic two). -/
-theorem foldRoot_holds [Fintype F] [DecidableEq F] (μ j r K : ℕ) :
-    G06R2.R06.foldRoot (F := F) μ j r K := by
-  intro hμ v k M θs c' run msg hlen hne
-  exact card_fold_le μ j r K hμ v k M θs hlen c' run msg hne _ fun _ h => h
+  obtain ⟨poly, degree, eval⟩ :=
+    R05.foldStep_poly (PS μ j (r + 1) K v k M θs c') (P00.foldMsgFn μ K M j r v k θs)
+  exact ⟨poly, degree, fun θ => (R04.fold μ K M c' j r hμ v k θs hlen θ).symm.trans (eval θ)⟩
 
 end Fold
 
 /-! ### The frozen closure -/
-
-/-- **frozen target** `G06R2.R06.Target` (rev 4; every finite field of characteristic two) -/
-theorem target {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] :
-    G06R2.R06.Target (F := F) :=
-  ⟨eps_holds, fun ℓ j => alpha_holds ℓ j, fun μ j r K => foldRoot_holds μ j r K⟩
-
-/-! ### Conditional fixed-prefix forms (I01 contract coin space `T × F × E`)
-
-Prior coins `T` (malicious prover coins; earlier challenges enter through `history`), the FRESH
-full-field challenge, independent extractor coins `E`. Every datum is a function `Prefix → E → _`
-evaluated at `(history t, e)`, so the polynomial handed to I01 is fixed before the challenge by
-type; the condition depends on `(t, e)`; the event may adapt to the challenge but forces a root. -/
-
-section Conditional
-variable {F : Type} [Field F] [Fintype F]
-variable {T E Prefix : Type} [Fintype T] [Fintype E]
-
-end Conditional
 
 end Zook.Char2.Capstone.R06

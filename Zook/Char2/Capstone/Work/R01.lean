@@ -1,3 +1,4 @@
+import LinearCodes.CoordinateSplit
 import Zook.Char2.Capstone.TargetsRev2
 import Zook.Char2.Capstone.Work.R00
 
@@ -40,10 +41,8 @@ section Generic
 variable {F : Type} [Field F] {p q : ℕ}
 
 /-- R01.1 — `Sat ⇔ res̃ = 0` for the committed witness (arbitrary field values, both directions). -/
-theorem satIff : G06R2.R01.satIff (F := F) (p := p) (q := q) := by
-  intro cs x w
-  have h := sat_iff_residualMLE_eq_zero cs x (pow2Witness w)
-  rwa [pow2Unpad_pow2Witness] at h
+theorem satIff : G06R2.R01.satIff (F := F) (p := p) (q := q) := fun cs x w => by
+  simpa only [pow2Unpad_pow2Witness] using sat_iff_residualMLE_eq_zero cs x (pow2Witness w)
 
 /-- Generic `eval ∘ MLE = mleEval` on any cube dimension. -/
 theorem eval_MLE_eq_mleEval {ℓ : ℕ} (T : (Fin ℓ → Fin 2) → F) (X : Fin ℓ → F) :
@@ -54,13 +53,11 @@ theorem eval_MLE_eq_mleEval {ℓ : ℕ} (T : (Fin ℓ → Fin 2) → F) (X : Fin
   refine Finset.sum_congr rfl fun b _ => ?_
   rw [mul_comm]
   congr 1
-  refine Finset.prod_congr rfl fun i _ => ?_
-  ring
+  exact Finset.prod_congr rfl fun i _ => by ring
 
 /-- R01.2 — ArkLib/F03 polynomial MLE agrees with the function-level `mleEval`. -/
-theorem mleAgree : G06R2.R01.mleAgree (F := F) (p := p) (q := q) := by
-  intro cs x w X
-  exact eval_MLE_eq_mleEval (cubeResidual cs x (pow2Witness w)) X
+theorem mleAgree : G06R2.R01.mleAgree (F := F) (p := p) (q := q) := fun cs x w X =>
+  eval_MLE_eq_mleEval (cubeResidual cs x (pow2Witness w)) X
 
 /-- Row-wise linearity of the padded product in the witness along the frozen column map. -/
 theorem mulVec_pow2Witness (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (x : Fin p → F)
@@ -71,39 +68,20 @@ theorem mulVec_pow2Witness (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F 
           w i := by
   set col := colIndex (pow2Size p q) (pow2_hx p q) (pow2_hw p q)
   set A := pow2Matrices cs M
-  set zw := R1CS.𝕫 (pow2Statement (q := q) x) (pow2Witness (p := p) w)
-  set z0 := R1CS.𝕫 (pow2Statement (q := q) x) (pow2Witness (p := p) (0 : Fin q → F))
-  have hz : ∀ t, ∀ u : Fin q → F,
-      R1CS.𝕫 (pow2Statement (q := q) x) (pow2Witness (p := p) u) (col t) = Sum.elim x u t := by
-    intro t u
-    have := z_pad_colIndex (F := F) (pow2_hx p q) (pow2_hw p q) x (pow2Witness (p := p) u) t
-    have hu : Zook.Char2.Capstone.R1CSBridge.unpadWitness p q (pow2Size p q) (pow2_hw p q) (pow2Witness (p := p) u)
-        = u := pow2Unpad_pow2Witness u
-    rw [hu] at this
-    exact this
-  have key : ∀ c, A r c * zw c =
-      A r c * z0 c + ∑ i, if col (Sum.inr i) = c then A r (col (Sum.inr i)) * w i else 0 := by
-    intro c
-    by_cases hc : ∃ t, col t = c
-    · obtain ⟨t, rfl⟩ := hc
-      rcases t with j | k
-      · have h1 : ∀ i : Fin q, col (Sum.inr i) ≠ col (Sum.inl j) := fun i h =>
-          Sum.inr_ne_inl (colIndex_injective (pow2_hx p q) (pow2_hw p q) h)
-        simp only [zw, z0, hz, Sum.elim_inl, h1, ite_false, Finset.sum_const_zero, add_zero]
-      · have h1 : ∀ i : Fin q, col (Sum.inr i) = col (Sum.inr k) ↔ i = k := fun i =>
-          ⟨fun h => Sum.inr_injective (colIndex_injective (pow2_hx p q) (pow2_hw p q) h),
-            fun h => h ▸ rfl⟩
-        simp only [zw, z0, hz, Sum.elim_inr, h1, Pi.zero_apply, mul_zero, zero_add,
-          Finset.sum_ite_eq', Finset.mem_univ, ite_true]
-    · push Not at hc
-      have h0 : A r c = 0 := padMatrices_col_eq_zero (pow2_hx p q) (pow2_hw p q) cs M r c hc
-      have h1 : ∀ i : Fin q, ¬ col (Sum.inr i) = c := fun i => hc _
-      simp only [h0, zero_mul, h1, ite_false, Finset.sum_const_zero, add_zero]
-  simp only [Matrix.mulVec, dotProduct]
-  rw [Finset.sum_congr rfl fun c _ => key c, Finset.sum_add_distrib, Finset.sum_comm]
-  congr 1
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rw [Finset.sum_ite_eq]
+  have hz (t) (u : Fin q → F) :
+      R1CS.𝕫 (pow2Statement (q := q) x) (pow2Witness (p := p) u) (col t) = Sum.elim x u t :=
+    (z_pad_colIndex (F := F) (pow2_hx p q) (pow2_hw p q) x (pow2Witness (p := p) u) t).trans
+      (congrArg (Sum.elim x · t) (pow2Unpad_pow2Witness u))
+  let layout : (Fin p ⊕ Fin q) ↪ Fin (pow2Size p q).n := ⟨col, colIndex_injective _ _⟩
+  have split (u : Fin q → F) :
+      (A *ᵥ R1CS.𝕫 (pow2Statement (q := q) x) (pow2Witness (p := p) u)) r =
+        (∑ i : Fin p, A r (col (.inl i)) * x i) + ∑ i : Fin q, A r (col (.inr i)) * u i := by
+    unfold Matrix.mulVec dotProduct
+    rw [LinearCodes.CoordinateSplit.sum_supported layout _
+      (fun c absent => by simp [show A r c = 0 from padMatrices_col_eq_zero _ _ cs M r c absent]),
+      Fintype.sum_sum_type]
+    simp only [layout, Function.Embedding.coeFn_mk, hz, Sum.elim_inl, Sum.elim_inr]
+  rw [split w, split (0 : Fin q → F)]
   simp
 
 /-- R01.3 (I6) — `M̃z(α) = M̃z_pub(α) + ⟨r_M^w(α), w⟩`. -/
@@ -126,14 +104,8 @@ section CharTwo
 variable {F : Type} [Field F] {p q : ℕ} [CharP F 2]
 
 /-- R01.4 — residual table `= Az∘Bz + Cz` (characteristic two). -/
-theorem resTable : G06R2.R01.resTable (F := F) (p := p) (q := q) := by
-  intro cs x w b
-  unfold cubeResidual arkResidual rowTable
-  exact CharTwo.sub_eq_add _ _
-
-/-- **R01 closure**: the frozen `G06R2.R01.Target`. -/
-theorem target : G06R2.R01.Target (F := F) (p := p) (q := q) :=
-  ⟨satIff, mleAgree, rowComb, resTable⟩
+theorem resTable : G06R2.R01.resTable (F := F) (p := p) (q := q) := fun _ _ _ _ =>
+  CharTwo.sub_eq_add _ _
 
 /-- R00's `C1leaf_iff_mle` with both R01 premises discharged (characteristic two). -/
 theorem C1leaf_iff_mle_charTwo [Fintype F] [DecidableEq F]

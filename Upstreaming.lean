@@ -1,5 +1,6 @@
 import Upstreaming.SumcheckAgreement
 import Upstreaming.Folding
+import Upstreaming.EncodedFold
 import Upstreaming.UniformMask
 import Upstreaming.SuffixMask
 import Upstreaming.CodeSampling
@@ -26,6 +27,7 @@ the `Upstream` library in the `sumcheck` (z-lean) dependency.)
 | `InterleavedDistance` | row minimum distance and unique decoding without a column-count loss | z-lean |
 | `NovelBasisRank`, `NovelBasisPad` | prefix evaluation rank, actual aligned-pad factor and affine nonvanishing | z-lean |
 | `SumcheckAgreement` | Mathlib round-function adapter to z-lean’s existing sumcheck agreement bound | z-lean sumcheck API |
+| `EncodedFold` | degree-bounded sum claims on folded codewords, with close and far word bounds | z-lean |
 | `Folding` | shared scalar/vector folds, challenge congruence, total readers | z-lean (moved) |
 | `UniformMask` | uniform finite laws for additive, dependent and adaptive masks | IOP privacy proofs |
 | `SuffixMask` | characteristic-two sumcheck mask identities and cube reindexing | z-lean (moved) |

@@ -51,16 +51,6 @@ namespace Zook.Char2.Capstone.S01
 
 /-! ## 1. A probability fact: an event true everywhere has probability one -/
 
-/-- `Pr[e] = 1` when `e` holds at every point of a finite NONEMPTY space -/
-theorem prob_eq_one_of_forall {Ω : Type} [Fintype Ω] [Nonempty Ω] (e : Ω → Bool)
-    (h : ∀ ω, e ω = true) : prob e = 1 := by
-  unfold prob
-  have hf : (Finset.univ.filter fun ω => e ω = true) = Finset.univ :=
-    Finset.filter_true_of_mem fun ω _ => h ω
-  rw [hf, Finset.card_univ]
-  have hpos : (0 : ℚ) < Fintype.card Ω := by exact_mod_cast Fintype.card_pos
-  exact div_self (ne_of_gt hpos)
-
 /-- a `ProofTargets.Model` is perfectly complete when the honest transcript is accepted for EVERY
 coin and EVERY challenge sequence (the coin/challenge spaces are the model's finite nonempty
 instances) -/
@@ -72,8 +62,7 @@ theorem completeness_of_forall {F Stmt Wit : Type} {R : Stmt → Wit → Prop}
   let _ := m.coinsNonempty
   let _ := m.randomFinite
   let _ := m.randomNonempty
-  intro x w hR
-  exact prob_eq_one_of_forall _ fun cρ => h x w hR cρ.1 cρ.2
+  exact fun x w hR => (IOPKnowledge.ProbBridge.prob_eq_one_iff _).mpr fun cρ => h x w hR cρ.1 cρ.2
 
 section Honest
 variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q : ℕ} {sh : Shape}
@@ -87,8 +76,8 @@ theorem decision_honest (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q
     (hadm : Adm p q sh) (x : Fin p → F) (w : Fin q → F) (c : Coins F p q sh) (ρ : Chals F p q sh)
     (hsat : cs.Sat x w) :
     (mkIOP (P00.prover b cs) (P01.verifier b cs)).decision x
-      ((mkIOP (P00.prover b cs) (P01.verifier b cs)).honest x w c ρ) ρ = true := by
-  exact (P01.decision_eq_decisionCore b cs (P00.prover b cs) x _ ρ).trans
+      ((mkIOP (P00.prover b cs) (P01.verifier b cs)).honest x w c ρ) ρ = true :=
+  (P01.decision_eq_decisionCore b cs (P00.prover b cs) x _ ρ).trans
     ((P01.decisionCore_iff b cs x _ ρ).2 (P03.termOK_H b cs (P01.verifier b cs) x w c ρ hadm hsat _ _))
 
 end Honest
@@ -104,34 +93,12 @@ complete — for every `x, w` with `idx.denote.Sat x w`, the acceptance probabil
 `(c, ρ) ∈ Coins × Chals` (uniform, finite, nonempty) is exactly `1`. Premises: none beyond the
 frozen data (`Adm` is `P.adm`); no code hypothesis. -/
 theorem target (P : Params F p q) (idx : SparseIndex F p q) (κ : Ledger F p) :
-    G06R2.S01.Target P idx (P00.prover P.code idx.denote) (P01.verifier P.code idx.denote) κ := by
-  exact completeness_of_forall _ fun x w hsat c ρ =>
+    G06R2.S01.Target P idx (P00.prover P.code idx.denote) (P01.verifier P.code idx.denote) κ :=
+  completeness_of_forall _ fun x w hsat c ρ =>
     decision_honest idx.denote P.code P.adm x w c ρ hsat
-
-/-- S01 for the named model `P05.zookModelCA` (every CA-count parameter; the H00/V03 form) -/
-theorem completeness_zookModelCA (P : Params F p q) (idx : SparseIndex F p q) (ca : CACounts)
-    (ca2 : ℕ) :
-    Zook.Char2.Capstone.Generic.Targets.completenessFor (P05.zookModelCA P idx ca ca2) :=
-  target P idx _
-
-/-- S01 for the named model `P05.zookModel P idx mode`, through the P05 slot tie `s01_iff` -/
-theorem completeness_zookModel (P : Params F p q) (idx : SparseIndex F p q) (mode : G4Mode) :
-    Zook.Char2.Capstone.Generic.Targets.completenessFor (P05.zookModel P idx mode) :=
-  (P05.s01_iff P idx mode).1 (target P idx _)
-
-/-- the frozen S01 target at the named slots `P05.zookProver/zookVerifier/zookLedger` -/
-theorem target_named (P : Params F p q) (idx : SparseIndex F p q) (mode : G4Mode) :
-    G06R2.S01.Target P idx (P05.zookProver P idx) (P05.zookVerifier P idx)
-      (P05.zookLedger P mode) :=
-  target P idx _
 
 end Main
 
 /-! ## 4. The GF(2^128) instance -/
-
-section GF128
-open Zook.Char2.Capstone
-
-end GF128
 
 end Zook.Char2.Capstone.S01

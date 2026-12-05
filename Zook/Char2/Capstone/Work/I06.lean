@@ -1,3 +1,5 @@
+import Zook.Char2.Capstone.Work.TranscriptPrefix
+import Zook.Char2.Capstone.Work.FoldProtocol
 import Zook.Char2.Capstone.Work.S04
 import Zook.Char2.Capstone.Work.P01
 
@@ -74,65 +76,35 @@ variable {m : ℕ} {V V' : R00.TView F p q sh}
 
 /-! ### index facts -/
 
-omit [Field F] [Fintype F] [DecidableEq F] in
-theorem stageBase_ge (ℓ : ℕ) (sh : Shape) (s : ℕ) : ℓ + 4 ≤ stageBase ℓ sh s := by
-  unfold stageBase; omega
+export TranscriptPrefix (stageBase_ge stageBase_mono)
 
 omit [Field F] [Fintype F] [DecidableEq F] in
 theorem foldIdx_pos (ℓ : ℕ) (sh : Shape) (s j : ℕ) : 0 < foldIdx ℓ sh s j := by
   unfold foldIdx stageBase; omega
 
 omit [Field F] [Fintype F] [DecidableEq F] in
-theorem foldIdx_mono (ℓ : ℕ) (sh : Shape) (s : ℕ) {j j' : ℕ} (h : j ≤ j') :
-    foldIdx ℓ sh s j ≤ foldIdx ℓ sh s j' := by
-  unfold foldIdx; omega
-
-omit [Field F] [Fintype F] [DecidableEq F] in
-theorem switchIdx_eq (ℓ : ℕ) (sh : Shape) (s : ℕ) :
-    switchIdx ℓ sh s = foldIdx ℓ sh s (sh.levelAt s).μ + 1 := rfl
-
-omit [Field F] [Fintype F] [DecidableEq F] in
-theorem switchIdx_pos (ℓ : ℕ) (sh : Shape) (s : ℕ) : 0 < switchIdx ℓ sh s := by
-  rw [switchIdx_eq]; omega
-
-omit [Field F] [Fintype F] [DecidableEq F] in
-theorem stageBase_mono (ℓ : ℕ) (sh : Shape) {s s' : ℕ} (h : s ≤ s') :
-    stageBase ℓ sh s ≤ stageBase ℓ sh s' := by
-  rw [I02.stageBase_eq, I02.stageBase_eq]
-  have := I02.pre_mono sh.levels s s' h
-  omega
+theorem switchIdx_pos (ℓ : ℕ) (sh : Shape) (s : ℕ) : 0 < switchIdx ℓ sh s := Nat.succ_pos _
 
 omit [Field F] [Fintype F] [DecidableEq F] in
 /-- a switch before stage `s` happened no later than the start of stage `s` -/
 theorem switchIdx_le_stageBase (ℓ : ℕ) (sh : Shape) {s' s : ℕ} (h : s' < s) (hs : s ≤ sh.S) :
-    switchIdx ℓ sh s' ≤ stageBase ℓ sh s := by
-  have e : switchIdx ℓ sh s' = stageBase ℓ sh (s' + 1) := by
-    rw [I02.stageBase_succ ℓ sh s' (by omega)]; rfl
-  rw [e]
-  exact stageBase_mono ℓ sh (by omega)
+    switchIdx ℓ sh s' ≤ stageBase ℓ sh s :=
+  (I02.stageBase_succ ℓ sh s' (by omega)).symm.le.trans (stageBase_mono ℓ sh (by omega))
 
 omit [Field F] [Fintype F] [DecidableEq F] in
 /-- the γ round follows the last fold of the last stage -/
 theorem blindIdx_eq_last (ℓ : ℕ) (sh : Shape) (hne : sh.levels ≠ []) :
     blindIdx ℓ sh = foldIdx ℓ sh (sh.S - 1) (sh.levelAt (sh.S - 1)).μ + 1 := by
-  have hS : 0 < sh.S := by
-    unfold Shape.S; exact List.length_pos_iff.2 hne
-  have h1 := I02.pre_succ sh.levels (sh.S - 1) (by unfold Shape.S at hS ⊢; omega)
-  have h2 := I02.pre_length sh.levels
-  have hback : (I02.back sh).length = sh.sumMu + (sh.S - 1) := by
-    simp only [I02.back, length_backRounds 0 _ hne, Shape.sumMu, Shape.S]
-  rw [I02.blindIdx_eq, hback, foldIdx, I02.stageBase_eq]
-  simp only [Shape.levelAt, Shape.S, Shape.sumMu] at h1 h2 hS ⊢
-  rw [show sh.levels.length - 1 + 1 = sh.levels.length by omega] at h1
-  omega
+  have hS : 0 < sh.S := List.length_pos_iff.2 hne
+  have h := I02.stageBase_succ ℓ sh (sh.S - 1) (by omega)
+  rw [Nat.sub_add_cancel hS, I02.stageBase_eq, Shape.S, I02.pre_length] at h
+  rw [foldIdx, I02.blindIdx_eq, I02.back, length_backRounds 0 _ hne]
+  simp only [Shape.S] at hS h ⊢; omega
 
 /-! ### derived objects agree -/
 
-theorem W1w_eq (h : Agree m V V') (hm : 1 ≤ m) : R00.W1w V = R00.W1w V' := by
-  funext y c; simp only [R00.W1w, h.cell 1 Nat.one_pos hm]
-
 theorem D1_eq (h : Agree m V V') (hm : 1 ≤ m) (b : CodeFam F) : R00.D1 V b = R00.D1 V' b := by
-  simp only [R00.D1, W1w_eq h hm]
+  unfold R00.D1 R00.W1w; rw [h.cell 1 Nat.one_pos hm]
 
 theorem W2w_eq (h : Agree m V V') (hm : ell p q + 3 ≤ m) : R00.W2w V = R00.W2w V' := by
   funext y; simp only [R00.W2w, h.cell (ell p q + 3) (by omega) hm]
@@ -156,16 +128,10 @@ theorem frontR_eq (h : Agree m V V') (hm : ell p q + 2 ≤ m) :
       frontRun (R00.muT V') (R00.fmsg V') (R00.alpha V') (ell p q) := by
   rw [muT_eq h (by omega), fmsg_eq h hm, alpha_eq h hm]
 
-theorem Qp_eq (h : Agree m V V') (hm : 2 ≤ m) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
-    (x : Fin p → F) (V1 : Fin sh.level0.m → Fin sh.level0.K → F) :
-    R00.Qp V cs x V1 = R00.Qp V' cs x V1 := by
-  simp only [R00.Qp, eps_eq h hm, h.tau]
-
 theorem pub_eq (h : Agree m V V') (hm : ell p q + 4 ≤ m) (x : Fin p → F) :
     R00.pub V x = R00.pub V' x := by
-  have hR := frontR_eq h (by omega)
   unfold R00.pub
-  rw [hR, h.tau, eps_eq h (by omega), alpha_eq h (by omega),
+  rw [frontR_eq h (by omega), h.tau, eps_eq h (by omega), alpha_eq h (by omega),
     h.fch (ell p q + 3) (by omega) (by omega), h.fch (ell p q + 4) (by omega) hm,
     h.cell (ell p q + 4) (by omega) hm]
 
@@ -181,122 +147,67 @@ theorem PhiLam_congr (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
   subst hx hτ hε hα hl hR
   rfl
 
-theorem PhiLam_eq (h : Agree m V V') (hm : ell p q + 3 ≤ m)
-    (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (x : Fin p → F) (w : Fin q → F)
-    (M : Fin (3 * ell p q + 1) → F) (aux : F × F × F × F) :
-    PhiLam cs (R00.pub V x) w M aux = PhiLam cs (R00.pub V' x) w M aux :=
-  PhiLam_congr (pub := R00.pub V x) (pub' := R00.pub V' x) cs rfl h.tau (eps_eq h (by omega))
-    (alpha_eq h (by omega))
-    (h.fch (ell p q + 3) (by omega) hm) (frontR_eq h (by omega)) w M aux
-
 /-! ### fold objects -/
 
-theorem theta_eq (h : Agree m V V') {s j : ℕ} (hm : foldIdx (ell p q) sh s j ≤ m) :
-    R00.theta V s j = R00.theta V' s j :=
-  h.fch _ (foldIdx_pos _ _ _ _) hm
-
-theorem foldMsg_eq (h : Agree m V V') {s j : ℕ} (hm : foldIdx (ell p q) sh s j ≤ m) :
-    R00.foldMsg V s j = R00.foldMsg V' s j := by
-  simp only [R00.foldMsg, h.cell _ (foldIdx_pos _ _ _ _) hm]
-
-omit [Fintype F] [DecidableEq F] in
-theorem foldsN_congr' {W : Type} [Add W] [SMul F W] (μ : ℕ) {θ θ' : ℕ → F} (g : ℕ → W) :
-    ∀ j, (∀ i, 1 ≤ i → i ≤ j → θ i = θ' i) → R00.foldsN μ θ j g = R00.foldsN μ θ' j g :=
-  Upstreaming.Folding.foldsN_congr μ θ θ' g
-
-theorem kerAt_eq (h : Agree m V V') (st : R00.StageIn F sh.K2) (s j : ℕ)
-    (hm : foldIdx (ell p q) sh s j ≤ m) : R00.kerAt V st s j = R00.kerAt V' st s j := by
-  unfold R00.kerAt
-  exact foldsN_congr' _ _ j fun i _ h2 => theta_eq h (le_trans (foldIdx_mono _ _ _ h2) hm)
-
-theorem wordAt_eq (h : Agree m V V') (st : R00.StageIn F sh.K2) (s j : ℕ)
-    (hm : foldIdx (ell p q) sh s j ≤ m) : R00.wordAt V st s j = R00.wordAt V' st s j := by
-  funext y
-  unfold R00.wordAt
-  exact foldsN_congr' _ _ j fun i _ h2 => theta_eq h (le_trans (foldIdx_mono _ _ _ h2) hm)
-
-theorem runAt_eq (h : Agree m V V') (st : R00.StageIn F sh.K2) (s : ℕ) :
-    ∀ j, foldIdx (ell p q) sh s j ≤ m → R00.runAt V st s j = R00.runAt V' st s j
-  | 0, _ => rfl
-  | j + 1, hm => by
-    simp only [R00.runAt]
-    rw [runAt_eq h st s j (le_trans (foldIdx_mono _ _ _ (by omega)) hm), foldMsg_eq h hm,
-      theta_eq h hm]
-
-theorem thetaList_eq (h : Agree m V V') (s j : ℕ) (hm : foldIdx (ell p q) sh s j ≤ m) :
-    R00.thetaList V s j = R00.thetaList V' s j := by
-  unfold R00.thetaList
-  congr 1
-  funext i
-  exact theta_eq h (le_trans (foldIdx_mono _ _ _ (by omega : i.val + 1 ≤ j)) hm)
+theorem Agree.folds (h : Agree m V V') (s j : ℕ) (hm : foldIdx (ell p q) sh s j ≤ m) :
+    R00.Trace.SameFolds V V' s j := by
+  intro i
+  have bound : foldIdx (ell p q) sh s (i.val + 1) ≤ m := (Nat.add_le_add_left i.isLt _).trans hm
+  unfold R00.Trace.message
+  exact Prod.ext (by simp only [R00.foldMsg, h.cell _ (foldIdx_pos _ _ _ _) bound])
+    (h.fch _ (foldIdx_pos _ _ _ _) bound)
 
 theorem foldClaim_iff (h : Agree m V V') (b : CodeFam F) (l : LevelShape) (s j : ℕ)
     (st : R00.StageIn F sh.K2) (f2 : Fin sh.K2 → F) (hm : foldIdx (ell p q) sh s j ≤ m) :
     R00.foldClaim V b l s j st f2 ↔ R00.foldClaim V' b l s j st f2 := by
   unfold R00.foldClaim
-  rw [wordAt_eq h st s j hm, kerAt_eq h st s j hm, thetaList_eq h s j hm, runAt_eq h st s j hm]
+  have frame := h.folds s j hm
+  rw [frame.word st, frame.ker st, frame.coins, frame.value (st := st) rfl]
 
 /-! ### stage-end and switch objects -/
 
-theorem thetaVec_eq (h : Agree m V V') (s : ℕ) (hm : foldIdx (ell p q) sh s (sh.levelAt s).μ ≤ m) :
-    R00.thetaVec V s = R00.thetaVec V' s := by
-  funext i
-  exact theta_eq h (le_trans (foldIdx_mono _ _ _ (by omega)) hm)
+/-- Project every end-of-stage field consumed by switch, blinding or terminal checks. -/
+theorem endFields {s : ℕ} (h : R00.Trace.SameFolds V V' s (sh.levelAt s).μ) (st : R00.StageIn F sh.K2) :
+    (∀ l, R00.FEnd V st l s = R00.FEnd V' st l s) ∧
+    (∀ l, R00.kEnd V st l s = R00.kEnd V' st l s) ∧
+    R00.σ2End V st s = R00.σ2End V' st s ∧ R00.runEnd V st s = R00.runEnd V' st s := by
+  have ts : R00.thetaVec V s = R00.thetaVec V' s := h.challenges
+  exact ⟨fun l => funext fun y => congrFun (congrFun (h.word st) y.val) 0,
+    fun l => funext fun i => congrFun (congrFun (h.ker st) 0) i.val,
+    by simp only [R00.σ2End, ts], h.value rfl⟩
 
-theorem σ2End_eq (h : Agree m V V') (st : R00.StageIn F sh.K2) (s : ℕ)
-    (hm : foldIdx (ell p q) sh s (sh.levelAt s).μ ≤ m) : R00.σ2End V st s = R00.σ2End V' st s := by
-  simp only [R00.σ2End, thetaVec_eq h s hm]
-
-theorem kEnd_eq (h : Agree m V V') (st : R00.StageIn F sh.K2) (l : LevelShape) (s : ℕ)
-    (hm : foldIdx (ell p q) sh s (sh.levelAt s).μ ≤ m) : R00.kEnd V st l s = R00.kEnd V' st l s := by
-  funext i; simp only [R00.kEnd, kerAt_eq h st s _ hm]
-
-theorem FEnd_eq (h : Agree m V V') (st : R00.StageIn F sh.K2) (l : LevelShape) (s : ℕ)
-    (hm : foldIdx (ell p q) sh s (sh.levelAt s).μ ≤ m) : R00.FEnd V st l s = R00.FEnd V' st l s := by
-  funext y; simp only [R00.FEnd, wordAt_eq h st s _ hm]
-
-theorem runEnd_eq (h : Agree m V V') (st : R00.StageIn F sh.K2) (s : ℕ)
-    (hm : foldIdx (ell p q) sh s (sh.levelAt s).μ ≤ m) : R00.runEnd V st s = R00.runEnd V' st s :=
-  runAt_eq h st s _ hm
-
-theorem swChal_eq (h : Agree m V V') (s : ℕ) (hm : switchIdx (ell p q) sh s ≤ m) :
-    R00.swChal V s = R00.swChal V' s := by
-  simp only [R00.swChal, h.sw _ (switchIdx_pos _ _ _) hm]
-
-theorem switchStep_eq (h : Agree m V V') (st : R00.StageIn F sh.K2) (b : CodeFam F) (s : ℕ)
-    (hm : switchIdx (ell p q) sh s ≤ m) : R00.switchStep V st b s = R00.switchStep V' st b s := by
-  have hm' : foldIdx (ell p q) sh s (sh.levelAt s).μ ≤ m := by rw [switchIdx_eq] at hm; omega
-  simp only [R00.switchStep, kEnd_eq h st _ s hm', swChal_eq h s hm, σ2End_eq h st s hm',
-    runEnd_eq h st s hm', FEnd_eq h st _ s hm', h.cell _ (switchIdx_pos _ _ _) hm]
-
-theorem start0_eq (h : Agree m V V') (hm : ell p q + 4 ≤ m)
-    (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (x : Fin p → F) :
-    R00.start0 V cs x = R00.start0 V' cs x := by
-  simp only [R00.start0, pub_eq h hm x, h.cell 1 Nat.one_pos (by omega)]
-
-theorem stageIn_eq (h : Agree m V V') (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
-    (b : CodeFam F) (x : Fin p → F) (hm : ell p q + 4 ≤ m) :
-    ∀ s, (∀ s', s' < s → switchIdx (ell p q) sh s' ≤ m) →
-      R00.stageIn V cs b x s = R00.stageIn V' cs b x s
-  | 0, _ => start0_eq h hm cs x
-  | s + 1, hs => by
-    show R00.switchStep V (R00.stageIn V cs b x s) b s = R00.switchStep V' (R00.stageIn V' cs b x s) b s
-    rw [stageIn_eq h cs b x hm s (fun s' h' => hs s' (by omega))]
-    exact switchStep_eq h _ b s (hs s (by omega))
-
-/-- stage `s < S` inputs agree once the views agree through the start of stage `s` -/
-theorem stageIn_eq_of (h : Agree m V V') (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
-    (b : CodeFam F) (x : Fin p → F) {s : ℕ} (hs : s ≤ sh.S) (hm : stageBase (ell p q) sh s ≤ m) :
-    R00.stageIn V cs b x s = R00.stageIn V' cs b x s :=
-  stageIn_eq h cs b x (le_trans (stageBase_ge _ _ _) hm) s
-    fun _ h' => le_trans (switchIdx_le_stageBase _ _ h' hs) hm
+theorem stageIn_eq_of (h : Agree m V V') (cs : Generic.ConstraintSystem F p q)
+    (b : CodeFam F) (x : Fin p → F) {s j : ℕ} (hs : s ≤ sh.S) (hm : foldIdx (ell p q) sh s j ≤ m) :
+    R00.stageIn V cs b x s = R00.stageIn V' cs b x s := by
+  replace hm : stageBase (ell p q) sh s ≤ m := (Nat.le_add_right _ _).trans hm
+  obtain ⟨hk, hσ⟩ :=
+    TranscriptPrefix.stageIn_kerσ_congr ⟨h.fch, h.sw, fun _ => h.tau⟩ cs b x s hs hm
+  have word (i : ℕ) (hi : i ≤ s) : R00.Trace.oracle V i = R00.Trace.oracle V' i := by
+    cases i with
+    | zero => simp only [R00.Trace.oracle, h.cell 1 Nat.one_pos (by have := stageBase_ge (ell p q) sh s; omega)]
+    | succ i =>
+      simp only [R00.Trace.oracle, h.cell _ (switchIdx_pos _ _ _) ((switchIdx_le_stageBase _ _ hi hs).trans hm)]
+  have hv : (R00.stageIn V cs b x s).run = (R00.stageIn V' cs b x s).run := by
+    apply R00.Trace.value_agree
+    · simp only [R00.start0, pub_eq h ((stageBase_ge _ _ _).trans hm) x]
+    · intro i
+      have bound := (switchIdx_le_stageBase (ell p q) sh i.isLt hs).trans hm
+      exact R00.Trace.running_agree i (h.folds i _ (Nat.le_of_succ_le bound))
+        (by simp only [R00.swChal, h.sw _ (switchIdx_pos _ _ _) bound])
+        (fun _ _ _ => by rw [word i i.isLt.le])
+  have hw : (R00.stageIn V cs b x s).word = (R00.stageIn V' cs b x s).word := by
+    simpa only [R00.Trace.oracle_eq] using word s le_rfl
+  cases l : R00.stageIn V cs b x s
+  cases r : R00.stageIn V' cs b x s
+  simp only [l,r] at hk hσ hv hw
+  congr
 
 theorem frontClaim_iff (h : Agree m V V') (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
     (b : CodeFam F) (x : Fin p → F) (i : ℕ) (hm : ell p q + 2 ≤ m) :
     S02.frontClaim V cs b x i ↔ S02.frontClaim V' cs b x i := by
   unfold S02.frontClaim
   rw [D1_eq h (by omega) b, alpha_eq h hm, muT_eq h (by omega), fmsg_eq h hm]
-  simp only [Qp_eq h (by omega) cs x]
+  simp only [R00.Qp, eps_eq h (by omega), h.tau]
 
 /-- the λ claim (after round `ℓ+3`) reads only rounds `≤ ℓ+3` -/
 theorem lamClaim_iff (h : Agree m V V') (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
@@ -308,7 +219,8 @@ theorem lamClaim_iff (h : Agree m V V') (cs : Zook.Char2.Capstone.Generic.Constr
       PhiLam cs (R00.pub V' x) (wpart sh.level0 q V1) (frontMaskOf sh.level0 q (ell p q) V1)
         (auxOf sh f2) = 0) := by
   rw [D1_eq h (by omega) b, D2_eq h hm b]
-  simp only [PhiLam_eq h hm cs x]
+  simp only [PhiLam_congr (pub := R00.pub V x) (pub' := R00.pub V' x) cs rfl h.tau
+    (eps_eq h (by omega)) (alpha_eq h (by omega)) (h.fch _ (by omega) hm) (frontR_eq h (by omega))]
 
 /-- the γ claim (after round `k−1`) reads only rounds `≤ k−1` -/
 theorem gammaClaim_iff (h : Agree m V V') (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
@@ -318,10 +230,10 @@ theorem gammaClaim_iff (h : Agree m V V') (cs : Zook.Char2.Capstone.Generic.Cons
   have hb := blindIdx_eq_last (ell p q) sh hne
   have hb5 := I02.blindIdx_eq (ell p q) sh
   have hf : foldIdx (ell p q) sh (sh.S - 1) (sh.levelAt (sh.S - 1)).μ ≤ m := by omega
-  rw [stageIn_eq_of h cs b x (by omega) (le_trans (by unfold foldIdx; omega) hf)]
+  rw [stageIn_eq_of h cs b x (by omega) hf]
   unfold R00.gammaClaim
-  rw [h.cell _ (by omega) hm, FEnd_eq h _ _ _ hf, W2w_eq h (by omega), kEnd_eq h _ _ _ hf,
-    σ2End_eq h _ _ hf, h.fch _ (by omega) hm, runEnd_eq h _ _ hf]
+  obtain ⟨word, ker, aux, run⟩ := endFields (h.folds _ _ hf) (R00.stageIn V' cs b x _)
+  rw [h.cell _ (by omega) hm, word, W2w_eq h (by omega), ker, aux, h.fch _ (by omega) hm, run]
 
 end Agree
 
@@ -340,10 +252,8 @@ theorem Dcl_iff {m : ℕ} {V V' : R00.TView F p q sh} (h : Agree m V V')
     (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (b : CodeFam F) (x : Fin p → F)
     {s j : ℕ} (hs : s ≤ sh.S) (hm : foldIdx (ell p q) sh s j ≤ m) :
     Dcl V cs b x s j ↔ Dcl V' cs b x s j := by
-  have h4 := stageBase_ge (ell p q) sh s
-  have hst := stageIn_eq_of h cs b x hs (le_trans (by unfold foldIdx; omega) hm)
   unfold Dcl
-  rw [D2_eq h (le_trans (by unfold foldIdx; omega) hm) b, hst]
+  rw [D2_eq h (by unfold foldIdx stageBase at hm; omega) b, stageIn_eq_of h cs b x hs hm]
   exact exists_congr fun f2 => and_congr Iff.rfl (foldClaim_iff h b _ s j _ f2 hm)
 
 /-- **stage claims are chain claims**: `D_{s,j}` implies the R00 claim after round `foldIdx s j`
@@ -352,15 +262,15 @@ theorem Dcl_iff {m : ℕ} {V V' : R00.TView F p q sh} (h : Agree m V V')
 `C02.decSpecOfU`, level-0 U. -/
 theorem claim_of_Dcl (hst : G06R2.M01.stageStart (F := F)) (hdec : G06R2.C02.decSpecOfU (F := F))
     (b : CodeFam F) (hU0 : (levelCode b sh.level0).U) (V : R00.TView F p q sh)
-    (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (x : Fin p → F) {s j : ℕ}
-    (hs : s < sh.S) (hj : j ≤ (sh.levelAt s).μ) (hD : Dcl V cs b x s j) :
-    R00.claimAt V cs b x (foldIdx (ell p q) sh s j) := by
+    (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (x : Fin p → F) {s j r : ℕ}
+    (hs : s < sh.S) (hj : j ≤ (sh.levelAt s).μ) (hr : r = foldIdx (ell p q) sh s j)
+    (hD : Dcl V cs b x s j) : R00.claimAt V cs b x r := by
+  subst hr
+  obtain ⟨f2, hD2, hfc⟩ := hD
   rcases Nat.eq_zero_or_pos j with rfl | hj1
   · cases s with
     | zero =>
-      have e : foldIdx (ell p q) sh 0 0 = ell p q + 4 := by simp [foldIdx, stageBase]
-      rw [e, R00.claimAt_of_kind V cs b x (I02.roundKind_gadget _ _)]
-      obtain ⟨f2, hD2, hfc⟩ := hD
+      refine (R00.claimAt_of_kind V cs b x (I02.roundKind_gadget (ell p q) sh)).mpr ?_
       rw [R00.levelAt_zero] at hfc
       obtain ⟨V1, hD1, hb⟩ := R00.eta_of_start0 hst hdec b hU0 V cs x f2 hfc
       exact ⟨V1, f2, hD1, hD2, hb⟩
@@ -368,17 +278,8 @@ theorem claim_of_Dcl (hst : G06R2.M01.stageStart (F := F)) (hdec : G06R2.C02.dec
       have e : foldIdx (ell p q) sh (s' + 1) 0 = switchIdx (ell p q) sh s' := by
         rw [foldIdx, I02.stageBase_succ _ _ s' (by omega)]; rfl
       rw [e, R00.claimAt_of_kind V cs b x (I02.roundKind_switch _ _ hs)]
-      obtain ⟨f2, hD2, hfc⟩ := hD
       exact ⟨f2, hD2, (R00.switchClaim_iff_start hst b V s' _ f2).mp hfc⟩
-  · exact (R00.claimAt_of_kind V cs b x (I02.roundKind_fold _ _ hs hj1 hj)).mpr hD
-
-/-- `claim_of_Dcl` at any round index equal to `foldIdx s j` -/
-theorem claim_of_Dcl' (hst : G06R2.M01.stageStart (F := F)) (hdec : G06R2.C02.decSpecOfU (F := F))
-    (b : CodeFam F) (hU0 : (levelCode b sh.level0).U) (V : R00.TView F p q sh)
-    (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (x : Fin p → F) {s j r : ℕ}
-    (hs : s < sh.S) (hj : j ≤ (sh.levelAt s).μ) (hr : r = foldIdx (ell p q) sh s j)
-    (hD : Dcl V cs b x s j) : R00.claimAt V cs b x r := by
-  rw [hr]; exact claim_of_Dcl hst hdec b hU0 V cs x hs hj hD
+  · exact (R00.claimAt_of_kind V cs b x (I02.roundKind_fold _ _ hs hj1 hj)).mpr ⟨f2, hD2, hfc⟩
 
 /-- a false `D_{s,μ_s}` is a false stage-end claim (premise `M01.maskCoeffEq`) -/
 theorem not_stageEnd (hmc : G06R2.M01.maskCoeffEq (F := F)) {V : R00.TView F p q sh}
@@ -411,24 +312,14 @@ def fixView {n : ℕ} (pf : Seq (ProofString (fun _ => F) (len p q sh)) (n + 2))
     (ρ : Seq (Rand F p q sh) (n + 1)) : R00.TView F p q sh :=
   { R00.viewOf (pf.take (n + 1) (Nat.le_succ _)) ρ with cell := S02.pfCell pf }
 
-theorem trunc_sw (V : R00.TView F p q sh) (k r : ℕ) (h1 : 0 < r) (h2 : r ≤ k) :
-    (V.trunc k).sw r = V.sw r := by
-  funext t n; simp [R00.TView.trunc, h1, h2]
-
 variable {n : ℕ} (pf : Seq (ProofString (fun _ => F) (len p q sh)) (n + 2))
   (ρ : Seq (Rand F p q sh) (n + 1))
 
 /-- the full view of `(pf, ρ.snoc c)` agrees with the fixed view through round `n+1` -/
 theorem agree_full (c : Rand F p q sh (n + 2)) :
     Agree (n + 1) (R00.viewOf pf (ρ.snoc c)) (fixView pf ρ) := by
-  have hV := R00.viewOf_take_snoc pf ρ c
-  refine ⟨fun r _ _ => rfl, fun r h1 h2 => ?_, ?_, fun r h1 h2 => ?_⟩
-  · show _ = (R00.viewOf (pf.take (n + 1) (Nat.le_succ _)) ρ).fch r
-    rw [hV, S02.trunc_fch _ _ _ h1 h2]
-  · show _ = (R00.viewOf (pf.take (n + 1) (Nat.le_succ _)) ρ).tau
-    rw [hV, S02.trunc_tau _ _ (Nat.succ_pos n)]
-  · show _ = (R00.viewOf (pf.take (n + 1) (Nat.le_succ _)) ρ).sw r
-    rw [hV, trunc_sw _ _ _ h1 h2]
+  refine ⟨fun r _ _ => rfl, fun r h1 h2 => ?_, ?_, fun r h1 h2 => ?_⟩ <;>
+    simp [fixView, R00.viewOf_take_snoc pf ρ c, R00.TView.trunc, *]
 
 /-- ... and has the SAME cells in every round (cells never depend on challenges) -/
 theorem cell_full (c : Rand F p q sh (n + 2)) :
@@ -438,15 +329,7 @@ theorem cell_full (c : Rand F p q sh (n + 2)) :
 theorem agree_prev : Agree (n + 1) (R00.viewOf (pf.take (n + 1) (Nat.le_succ _)) ρ) (fixView pf ρ) := by
   refine ⟨fun r h1 h2 => ?_, fun _ _ _ => rfl, rfl, fun _ _ _ => rfl⟩
   funext i
-  show (if h : 0 < r ∧ r ≤ n + 1 then R00.cellD ((pf.take (n + 1) (Nat.le_succ _)) ⟨r - 1, by omega⟩) i
-    else 0) = S02.pfCell pf r i
-  rw [dite_eq_left ⟨h1, h2⟩]
-  simp only [S02.pfCell, dite_eq_left (show 0 < r ∧ r ≤ n + 2 by omega)]
-  rfl
-
-theorem fch_full (c : Rand F p q sh (n + 2)) :
-    (R00.viewOf pf (ρ.snoc c)).fch (n + 2) = (ChalView.asField (roundKind (ell p q) sh (n + 2)) c).getD 0 :=
-  S02.fch_fresh pf ρ c
+  simp [fixView, R00.viewOf, S02.pfCell, h1, h2, show r ≤ n + 2 by omega, Seq.take]
 
 theorem sw_full (c : Rand F p q sh (n + 2)) {t : ℕ} {d : ℕ+} {e : QueryTuple t d × (Fin t → F)}
     (h : ChalView.asSwitch (roundKind (ell p q) sh (n + 2)) c = some ⟨t, d, e⟩) :
@@ -456,20 +339,12 @@ theorem sw_full (c : Rand F p q sh (n + 2)) {t : ℕ} {d : ℕ+} {e : QueryTuple
 variable (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (b : CodeFam F)
   (verifier : QueryFn F p q sh) (x : Fin p → F)
 
-/-- a false previous chain value is a false previous claim -/
-theorem prev_not (hne : n + 1 ≠ roundsOf p q sh)
-    (hf : R00.chain cs b verifier (n + 1) x (pf.take (n + 1) (Nat.le_succ _)) ρ = false) :
-    ¬ R00.claimAt (R00.viewOf (pf.take (n + 1) (Nat.le_succ _)) ρ) cs b x (n + 1) := by
-  intro h
-  rw [← R00.chain_of_ne cs b verifier hne] at h
-  rw [h] at hf
-  exact Bool.noConfusion hf
-
 /-- a true next chain value (non-terminal round) is a true next claim on the full view -/
-theorem next_claim (hne : n + 2 ≠ roundsOf p q sh) (c : Rand F p q sh (n + 2))
+theorem next_claim (hne : n + 2 ≠ roundsOf p q sh) {k : RoundKind}
+    (hk : roundKind (ell p q) sh (n + 2) = k) (c : Rand F p q sh (n + 2))
     (h : R00.chain cs b verifier (n + 2) x pf (ρ.snoc c) = true) :
-    R00.claimAt (R00.viewOf pf (ρ.snoc c)) cs b x (n + 2) :=
-  (R00.chain_of_ne cs b verifier hne x pf _).mp h
+    R00.claimOfKind (R00.viewOf pf (ρ.snoc c)) cs b x k :=
+  (R00.claimAt_of_kind _ cs b x hk).mp ((R00.chain_of_ne cs b verifier hne x pf _).mp h)
 
 end Fix
 
@@ -490,8 +365,7 @@ theorem switch_equiv {K : RoundKind} {s c t : ℕ} {d : ℕ+} (hK : K = .switch 
 theorem term_equiv {K : RoundKind} {a t t2 : ℕ} {d d2 : ℕ+} (hK : K = .terminal a t d t2 d2) :
     ∃ e : K.Chal F ≃ QueryTuple t d × QueryTuple t2 d2,
       ∀ c, M02.qOfChal t d K c = (e c).1 ∧ M02.s2OfChal t2 d2 K c = (e c).2 := by
-  subst hK
-  exact ⟨Equiv.refl _, fun c => ⟨M02.fitQ_self _ _ _, M02.fitQ_self _ _ _⟩⟩
+  subst hK; exact ⟨Equiv.refl _, fun c => ⟨M02.fitQ_self _ _ _, M02.fitQ_self _ _ _⟩⟩
 
 end ChalEquiv
 
@@ -517,17 +391,9 @@ theorem chalAt_reidx_last {n : ℕ} (hn : n + 2 = roundsOf p q sh) (ρ : Seq (Ra
     (c : Rand F p q sh (n + 2)) :
     M02.chalAt (reidx hn (ρ.snoc c)) (termIdx (ell p q) sh - 1) =
       some ⟨roundKind (ell p q) sh (n + 2), c⟩ := by
-  have hi : termIdx (ell p q) sh - 1 = n + 1 := by
-    show roundsOf p q sh - 1 = n + 1; omega
-  have key : ∀ i (hi : i = n + 1) (h' : i < n + 2),
-      (⟨roundKind (ell p q) sh (i + 1), (ρ.snoc c) ⟨i, h'⟩⟩ : Σ K : RoundKind, K.Chal F) =
-        ⟨roundKind (ell p q) sh (n + 2), c⟩ := by
-    intro i hi h'
-    subst hi
-    rw [S02.snoc_last]
-  unfold M02.chalAt
-  rw [dite_eq_left (by rw [hi]; omega)]
-  exact congrArg some (key _ hi _)
+  have hi : termIdx (ell p q) sh - 1 = n + 1 := show roundsOf p q sh - 1 = n + 1 by omega
+  rw [hi]
+  simp [M02.chalAt, show n + 1 < roundsOf p q sh by omega, reidx, S02.snoc_last]
 
 variable (b : CodeFam F) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
   (verifier : QueryFn F p q sh)
@@ -561,74 +427,32 @@ section Steps
 variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q : ℕ} {sh : Shape}
   (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (b : CodeFam F) (verifier : QueryFn F p q sh)
 
-omit [Field F] [Fintype F] [DecidableEq F] [CharP F 2] in
-theorem blind_lt_rounds : blindIdx (ell p q) sh < roundsOf p q sh := by
-  have h1 := I02.blindIdx_eq (ell p q) sh
-  have h2 := I02.length_schedule_eq (ell p q) sh
-  simp only [roundsOf]; omega
-
-omit [Field F] [Fintype F] [DecidableEq F] [CharP F 2] in
-theorem front_lt_rounds {r : ℕ} (h : r ≤ ell p q + 4) : r < roundsOf p q sh := by
-  have h2 := I02.length_schedule_eq (ell p q) sh
-  simp only [roundsOf]; omega
-
-omit [Field F] [Fintype F] [DecidableEq F] [CharP F 2] in
-theorem fold_lt_blind {s j : ℕ} (hs : s < sh.S) (h1 : 1 ≤ j) (h2 : j ≤ (sh.levelAt s).μ) :
-    foldIdx (ell p q) sh s j < blindIdx (ell p q) sh :=
-  ((I02.order_all (ell p q) sh).1 s j hs h1 h2).2
-
 /-- **λ round** (`ℓ+3`): a false front claim `Q'(α) ≠ R` survives the fresh `λ` with probability
 `≤ 2/|F|` (R08.1), for every decoded `W1`, `W2` (the round-`ℓ+3` string, fixed before `λ`). -/
 theorem step_lam (κ : Ledger F p) (hκ : ∀ x, 2 / (Fintype.card F : ℚ) ≤ κ (ell p q + 1 + 2) x) :
     G06R2.I06.RoundStep (R00.chain cs b verifier) κ (ell p q + 1) := by
   intro _ x pf ρ hfalse
-  have hne1 : ell p q + 1 + 1 ≠ roundsOf p q sh := (front_lt_rounds (by omega)).ne
-  have hne2 : ell p q + 1 + 2 ≠ roundsOf p q sh := (front_lt_rounds (by omega)).ne
+  have hne2 : ell p q + 1 + 2 ≠ roundsOf p q sh := (S02.lt_roundsOf p q sh _ (by omega)).ne
   have hprev : ¬ S02.frontClaim (fixView pf ρ) cs b x (ell p q) := fun h =>
-    prev_not pf ρ cs b verifier x hne1 hfalse
+    S02.not_claim_of_false cs b verifier x (S02.lt_roundsOf p q sh _ (by omega)).ne hfalse
       ((S02.claimAt_front _ cs b x (ell p q) le_rfl).mpr ((frontClaim_iff (agree_prev pf ρ) cs b x _ le_rfl).mpr h))
   have hk : roundKind (ell p q) sh (ell p q + 1 + 2) = .commitW2 sh.n2 := I02.roundKind_commitW2 _ _
   obtain ⟨E, hE⟩ := field_equiv (F := F) (Or.inl ⟨_, hk⟩)
   have hκ0 : 0 ≤ κ (ell p q + 1 + 2) x := le_trans (by positivity) (hκ x)
-  have hincl : ∀ c, R00.chain cs b verifier (ell p q + 1 + 2) x pf (ρ.snoc c) = true →
-      ∃ V1 f2, R00.D1 (fixView pf ρ) b = some V1 ∧ R00.D2 (fixView pf ρ) b = some f2 ∧
-        PhiLam cs { R00.pub (fixView pf ρ) x with lam := E c } (wpart sh.level0 q V1)
-          (frontMaskOf sh.level0 q (ell p q) V1) (auxOf sh f2) = 0 := by
-    intro c hc
+  apply StageProgram.Application.testPair E (R00.D1 (fixView pf ρ) b) (R00.D2 (fixView pf ρ) b) _
+    (fun V1 f2 L => decide (PhiLam cs { R00.pub (fixView pf ρ) x with lam := L }
+      (wpart sh.level0 q V1) (frontMaskOf sh.level0 q (ell p q) V1) (auxOf sh f2) = 0)) hκ0
+  · intro V1 f2 hD1 _
+    exact (Zook.Char2.Capstone.R08.lam_holds cs (R00.pub (fixView pf ρ) x) _ _ _
+      (fun heq => hprev ⟨V1, hD1, (R00.frontSumAfter_full (R00.Qp (fixView pf ρ) cs x V1)
+        (R00.alpha (fixView pf ρ))).trans heq⟩)).trans (hκ x)
+  · intro c hc
     have hA := agree_full pf ρ c
-    obtain ⟨V1, f2, h1, h2, h3⟩ :=
-      (R00.claimAt_of_kind _ cs b x hk).mp (next_claim pf ρ cs b verifier x hne2 c hc)
-    have h2' : R00.D2 (fixView pf ρ) b = some f2 := by
-      rw [← h2]; simp only [R00.D2, R00.W2w, cell_full pf ρ c]
-    refine ⟨V1, f2, (D1_eq hA (by omega) b) ▸ h1, h2', ?_⟩
-    refine Eq.trans (PhiLam_congr (pub := { R00.pub (fixView pf ρ) x with lam := E c })
+    obtain ⟨V1, f2, h1, h2, h3⟩ := next_claim pf ρ cs b verifier x hne2 hk c hc
+    refine ⟨V1, f2, h1, h2, decide_eq_true ?_⟩
+    exact Eq.trans (PhiLam_congr (pub := { R00.pub (fixView pf ρ) x with lam := E c })
       (pub' := R00.pub (R00.viewOf pf (ρ.snoc c)) x) cs rfl hA.tau.symm (eps_eq hA (by omega)).symm
-      (alpha_eq hA le_rfl).symm ?_ (frontR_eq hA le_rfl).symm _ _ _) h3
-    show E c = (R00.viewOf pf (ρ.snoc c)).fch (ell p q + 1 + 2)
-    rw [fch_full pf ρ c, hE c]; rfl
-  cases hD1 : R00.D1 (fixView pf ρ) b with
-  | none =>
-    refine S02.prob_le_of_false (fun c => ?_) hκ0
-    cases hC : R00.chain cs b verifier (ell p q + 1 + 2) x pf (ρ.snoc c)
-    · rfl
-    · obtain ⟨V1, f2, h1, _⟩ := hincl c hC; rw [hD1] at h1; cases h1
-  | some V1 =>
-    cases hD2 : R00.D2 (fixView pf ρ) b with
-    | none =>
-      refine S02.prob_le_of_false (fun c => ?_) hκ0
-      cases hC : R00.chain cs b verifier (ell p q + 1 + 2) x pf (ρ.snoc c)
-      · rfl
-      · obtain ⟨V1, f2, _, h2, _⟩ := hincl c hC; rw [hD2] at h2; cases h2
-    | some f2 =>
-      refine prob_le_via E _ (fun L => decide (PhiLam cs { R00.pub (fixView pf ρ) x with lam := L }
-        (wpart sh.level0 q V1) (frontMaskOf sh.level0 q (ell p q) V1) (auxOf sh f2) = 0))
-        (fun c hc => ?_) ((Zook.Char2.Capstone.R08.lam_holds cs (R00.pub (fixView pf ρ) x) _ _ _
-          (fun heq => hprev ⟨V1, hD1, (R00.frontSumAfter_full (R00.Qp (fixView pf ρ) cs x V1)
-            (R00.alpha (fixView pf ρ))).trans heq⟩)).trans (hκ x))
-      obtain ⟨V1', f2', h1, h2, h3⟩ := hincl c hc
-      rw [hD1] at h1; rw [hD2] at h2
-      cases h1; cases h2
-      exact decide_eq_true h3
+      (alpha_eq hA le_rfl).symm (S02.fch_field pf ρ hE c).symm (frontR_eq hA le_rfl).symm _ _ _) h3
 
 /-- **η round** (`ℓ+4`): a false λ claim (`Φ'(λ) ≠ 0`) survives the fresh `η` with probability
 `≤ 2/|F|` (R08.2; uses `Level0Adm`), for every adaptive `(T, U)` of the round-`ℓ+4` string. -/
@@ -636,12 +460,11 @@ theorem step_eta (hadm : Level0Adm (N1 p q) sh.level0) (κ : Ledger F p)
     (hκ : ∀ x, 2 / (Fintype.card F : ℚ) ≤ κ (ell p q + 2 + 2) x) :
     G06R2.I06.RoundStep (R00.chain cs b verifier) κ (ell p q + 2) := by
   intro _ x pf ρ hfalse
-  have hne1 : ell p q + 2 + 1 ≠ roundsOf p q sh := (front_lt_rounds (by omega)).ne
-  have hne2 : ell p q + 2 + 2 ≠ roundsOf p q sh := (front_lt_rounds (by omega)).ne
+  have hne2 : ell p q + 2 + 2 ≠ roundsOf p q sh := (S02.lt_roundsOf p q sh _ (by omega)).ne
   have hprev : ¬ ∃ V1 f2, R00.D1 (fixView pf ρ) b = some V1 ∧ R00.D2 (fixView pf ρ) b = some f2 ∧
       PhiLam cs (R00.pub (fixView pf ρ) x) (wpart sh.level0 q V1) (frontMaskOf sh.level0 q (ell p q) V1)
         (auxOf sh f2) = 0 := fun h =>
-    prev_not pf ρ cs b verifier x hne1 hfalse
+    S02.not_claim_of_false cs b verifier x (S02.lt_roundsOf p q sh _ (by omega)).ne hfalse
       ((R00.claimAt_of_kind _ cs b x (I02.roundKind_commitW2 _ _)).mpr
         ((lamClaim_iff (agree_prev pf ρ) cs b x le_rfl).mpr h))
   have hk : roundKind (ell p q) sh (ell p q + 2 + 2) = .gadget := I02.roundKind_gadget _ _
@@ -650,47 +473,22 @@ theorem step_eta (hadm : Level0Adm (N1 p q) sh.level0) (κ : Ledger F p)
   have hpub : ∀ c, R00.pub (R00.viewOf pf (ρ.snoc c)) x = { R00.pub (fixView pf ρ) x with η := E c } := by
     intro c
     have hA := agree_full pf ρ c
-    have hη : (R00.viewOf pf (ρ.snoc c)).fch (ell p q + 4) = E c := by
-      show (R00.viewOf pf (ρ.snoc c)).fch (ell p q + 2 + 2) = E c
-      rw [fch_full pf ρ c, hE c]; rfl
+    have hη : (R00.viewOf pf (ρ.snoc c)).fch (ell p q + 4) = E c := S02.fch_field pf ρ hE c
     unfold R00.pub
     rw [hη, frontR_eq hA (by omega), hA.tau, eps_eq hA (by omega), alpha_eq hA (by omega),
       hA.fch (ell p q + 3) (by omega) (by omega), cell_full pf ρ c]
-  have hincl : ∀ c, R00.chain cs b verifier (ell p q + 2 + 2) x pf (ρ.snoc c) = true →
-      ∃ V1 f2, R00.D1 (fixView pf ρ) b = some V1 ∧ R00.D2 (fixView pf ρ) b = some f2 ∧
-        (∑ c', ∑ i, V1 c' i * sigma1 cs { R00.pub (fixView pf ρ) x with η := E c } sh.level0 c' i) +
-          (∑ i, f2 i * sigma2Init { R00.pub (fixView pf ρ) x with η := E c } sh i) =
-            muBatch cs { R00.pub (fixView pf ρ) x with η := E c } := by
-    intro c hc
-    have hA := agree_full pf ρ c
-    obtain ⟨V1, f2, h1, h2, h3⟩ :=
-      (R00.claimAt_of_kind _ cs b x hk).mp (next_claim pf ρ cs b verifier x hne2 c hc)
+  apply StageProgram.Application.testPair E (R00.D1 (fixView pf ρ) b) (R00.D2 (fixView pf ρ) b) _
+    (fun V1 f2 Y => decide (
+      (∑ c', ∑ i, V1 c' i * sigma1 cs { R00.pub (fixView pf ρ) x with η := Y } sh.level0 c' i) +
+        (∑ i, f2 i * sigma2Init { R00.pub (fixView pf ρ) x with η := Y } sh i) =
+          muBatch cs { R00.pub (fixView pf ρ) x with η := Y })) hκ0
+  · intro V1 f2 hD1 hD2
+    exact (Zook.Char2.Capstone.R08.eta_holds cs sh hadm (R00.pub (fixView pf ρ) x) V1 f2
+      (fun h0 => hprev ⟨V1, f2, hD1, hD2, h0⟩)).trans (hκ x)
+  · intro c hc
+    obtain ⟨V1, f2, h1, h2, h3⟩ := next_claim pf ρ cs b verifier x hne2 hk c hc
     rw [hpub c] at h3
-    exact ⟨V1, f2, (D1_eq hA (by omega) b) ▸ h1, (D2_eq hA (by omega) b) ▸ h2, h3⟩
-  cases hD1 : R00.D1 (fixView pf ρ) b with
-  | none =>
-    refine S02.prob_le_of_false (fun c => ?_) hκ0
-    cases hC : R00.chain cs b verifier (ell p q + 2 + 2) x pf (ρ.snoc c)
-    · rfl
-    · obtain ⟨V1, f2, h1, _⟩ := hincl c hC; rw [hD1] at h1; cases h1
-  | some V1 =>
-    cases hD2 : R00.D2 (fixView pf ρ) b with
-    | none =>
-      refine S02.prob_le_of_false (fun c => ?_) hκ0
-      cases hC : R00.chain cs b verifier (ell p q + 2 + 2) x pf (ρ.snoc c)
-      · rfl
-      · obtain ⟨V1, f2, _, h2, _⟩ := hincl c hC; rw [hD2] at h2; cases h2
-    | some f2 =>
-      refine prob_le_via E _ (fun Y => decide (
-          (∑ c', ∑ i, V1 c' i * sigma1 cs { R00.pub (fixView pf ρ) x with η := Y } sh.level0 c' i) +
-            (∑ i, f2 i * sigma2Init { R00.pub (fixView pf ρ) x with η := Y } sh i) =
-              muBatch cs { R00.pub (fixView pf ρ) x with η := Y }))
-        (fun c hc => ?_) ((Zook.Char2.Capstone.R08.eta_holds cs sh hadm (R00.pub (fixView pf ρ) x) V1 f2
-          (fun h0 => hprev ⟨V1, f2, hD1, hD2, h0⟩)).trans (hκ x))
-      obtain ⟨V1', f2', h1, h2, h3⟩ := hincl c hc
-      rw [hD1] at h1; rw [hD2] at h2
-      cases h1; cases h2
-      exact decide_eq_true h3
+    exact ⟨V1, f2, h1, h2, decide_eq_true h3⟩
 
 open Classical in
 /-- **fold round** `(s, j'+1)`: a false `D_{s,j'}` (in whatever form the previous round states it:
@@ -704,71 +502,46 @@ theorem step_fold (hst : G06R2.M01.stageStart (F := F)) (hdec : G06R2.C02.decSpe
     (hκ : ∀ x, ((max e 2 : ℕ) : ℚ) / (Fintype.card F : ℚ) ≤ κ (n + 2) x) :
     G06R2.I06.RoundStep (R00.chain cs b verifier) κ n := by
   intro _ x pf ρ hfalse
-  have hfb := fold_lt_blind (p := p) (q := q) hs (by omega) hj
-  have hbr := blind_lt_rounds (p := p) (q := q) (sh := sh)
+  have hfb := P01.foldIdx_lt_blind (p := p) (q := q) hs (by omega) hj
+  have hbr := P01.blindIdx_lt_rounds (p := p) (q := q) (sh := sh)
   have hn1 : n + 1 = foldIdx (ell p q) sh s j' := by unfold foldIdx at hn ⊢; omega
-  have h4 := stageBase_ge (ell p q) sh s
-  have hsb : stageBase (ell p q) sh s ≤ n + 1 := by rw [hn1]; unfold foldIdx; omega
   have hprev : ¬ Dcl (fixView pf ρ) cs b x s j' := fun hD =>
-    prev_not pf ρ cs b verifier x (by omega) hfalse
-      (claim_of_Dcl' hst hdec b hU0 _ cs x hs (by omega) hn1
+    S02.not_claim_of_false cs b verifier x (by omega) hfalse
+      (claim_of_Dcl hst hdec b hU0 _ cs x hs (by omega) hn1
         ((Dcl_iff (agree_prev pf ρ) cs b x hs.le hn1.ge).mpr hD))
   have hk : roundKind (ell p q) sh (n + 2) = .fold s (j' + 1) := by
     rw [hn]; exact I02.roundKind_fold _ _ hs (by omega) hj
   obtain ⟨E, hE⟩ := field_equiv (F := F) (Or.inr (Or.inr (Or.inl ⟨s, j' + 1, hk⟩)))
   have hκ0 : 0 ≤ κ (n + 2) x := le_trans (by positivity) (hκ x)
-  have hincl : ∀ c, R00.chain cs b verifier (n + 2) x pf (ρ.snoc c) = true →
-      ∃ f2, R00.D2 (fixView pf ρ) b = some f2 ∧
-        DClaim b (sh.levelAt s) (j' + 1) ((sh.levelAt s).μ - (j' + 1))
-          (fun y => foldCols (E c) (fun c' : Fin (2 ^ ((sh.levelAt s).μ - (j' + 1) + 1)) =>
-            R00.wordAt (fixView pf ρ) (R00.stageIn (fixView pf ρ) cs b x s) s j' y.val c'.val))
-          (foldCols (E c) (fun (c' : Fin (2 ^ ((sh.levelAt s).μ - (j' + 1) + 1))) (i : Fin (sh.levelAt s).K) =>
-            R00.kerAt (fixView pf ρ) (R00.stageIn (fixView pf ρ) cs b x s) s j' c'.val i.val))
-          (stageMaskOf sh f2 s (sh.levelAt s).μ) (R00.thetaList (fixView pf ρ) s j' ++ [E c])
-          (∑ i, f2 i * (R00.stageIn (fixView pf ρ) cs b x s).σ2 i)
-          (foldStep (R00.runAt (fixView pf ρ) (R00.stageIn (fixView pf ρ) cs b x s) s j')
-            (R00.foldMsg (fixView pf ρ) s (j' + 1)) (E c)) := by
-    intro c hc
-    have hA := agree_full pf ρ c
-    obtain ⟨f2, h2, hfc⟩ :=
-      (R00.claimAt_of_kind _ cs b x hk).mp (next_claim pf ρ cs b verifier x (by omega) c hc)
-    rw [stageIn_eq_of hA cs b x hs.le hsb,
-      R00.foldClaim_succ b _ (sh.levelAt s) s j' _ f2 rfl] at hfc
-    have hθ : R00.theta (R00.viewOf pf (ρ.snoc c)) s (j' + 1) = E c := by
-      show (R00.viewOf pf (ρ.snoc c)).fch (foldIdx (ell p q) sh s (j' + 1)) = E c
-      rw [← hn, fch_full pf ρ c, hE c]; rfl
-    have hm : foldIdx (ell p q) sh s j' ≤ n + 1 := hn1.ge
-    have hmsg : R00.foldMsg (R00.viewOf pf (ρ.snoc c)) s (j' + 1) = R00.foldMsg (fixView pf ρ) s (j' + 1) := by
-      simp only [R00.foldMsg, cell_full pf ρ c]
-    rw [hθ, hmsg, wordAt_eq hA _ s j' hm, kerAt_eq hA _ s j' hm, thetaList_eq hA s j' hm,
-      runAt_eq hA _ s j' hm] at hfc
-    exact ⟨f2, (D2_eq hA (by omega) b) ▸ h2, hfc⟩
-  cases hD2 : R00.D2 (fixView pf ρ) b with
-  | none =>
-    refine S02.prob_le_of_false (fun c => ?_) hκ0
-    cases hC : R00.chain cs b verifier (n + 2) x pf (ρ.snoc c)
-    · rfl
-    · obtain ⟨f2, h2, _⟩ := hincl c hC; rw [hD2] at h2; cases h2
-  | some f2 =>
-    have hnot : ¬ DClaim b (sh.levelAt s) j' ((sh.levelAt s).μ - (j' + 1) + 1)
-        (fun y (c : Fin (2 ^ ((sh.levelAt s).μ - (j' + 1) + 1))) =>
-          R00.wordAt (fixView pf ρ) (R00.stageIn (fixView pf ρ) cs b x s) s j' y.val c.val)
-        (fun c i => R00.kerAt (fixView pf ρ) (R00.stageIn (fixView pf ρ) cs b x s) s j' c.val i.val)
-        (stageMaskOf sh f2 s (sh.levelAt s).μ) (R00.thetaList (fixView pf ρ) s j')
-        (∑ i, f2 i * (R00.stageIn (fixView pf ρ) cs b x s).σ2 i)
-        (R00.runAt (fixView pf ρ) (R00.stageIn (fixView pf ρ) cs b x s) s j') := by
-      intro hD
-      apply hprev
-      refine ⟨f2, hD2, ?_⟩
-      unfold R00.foldClaim
-      exact (DClaim_width b _ j' (by omega) _ _ _ _ _ _).mpr hD
-    refine prob_le_via E _ _ (fun c hc => ?_)
-      ((Zook.Char2.Capstone.C06.prob_fold_le b (sh.levelAt s) j' ((sh.levelAt s).μ - (j' + 1)) e
-        (by omega) hU hCA _ _ _ _ _ _ (R00.foldMsg (fixView pf ρ) s (j' + 1))
-        (by simp [R00.thetaList]) hnot).trans (hκ x))
-    obtain ⟨f2', h2, h3⟩ := hincl c hc
-    rw [hD2] at h2; cases h2
-    exact decide_eq_true h3
+  let v := fixView pf ρ
+  let st := R00.stageIn v cs b x s
+  let r := (sh.levelAt s).μ - (j' + 1)
+  have width : j' + 1 + r = (sh.levelAt s).μ := by dsimp [r]; omega
+  let step (f : Fin sh.K2 → F) : StageProgram.Application _ :=
+    ⟨FoldSwitch.fold b (sh.levelAt s) (stageMaskOf sh f s (sh.levelAt s).μ) width hU hCA,
+      FoldSwitch.Replay.observed v st s f j' (r+1), R00.foldMsg v s (j'+1), E⟩
+  apply StageProgram.Application.refine (R00.D2 v b) step _ hκ0 (fun _ _ => hκ x)
+  · exact fun f hd => decide_eq_false fun good =>
+      hprev ⟨f, hd, (DClaim_width b _ j' (by dsimp [r]; omega) _ _ _ _ _ _).mpr good⟩
+  · intro c hc
+    let w := R00.viewOf pf (ρ.snoc c)
+    have ha := agree_full pf ρ c
+    obtain ⟨f, hd, valid⟩ := next_claim pf ρ cs b verifier x (by omega) hk c hc
+    refine ⟨f, hd, ?_⟩
+    change R00.foldClaim w b _ s (j'+1) (R00.stageIn w cs b x s) f at valid
+    rw [stageIn_eq_of ha cs b x hs.le hn1.ge] at valid
+    have fresh : R00.theta w s (j'+1) = E c :=
+      (congrArg w.fch hn).symm.trans (S02.fch_field pf ρ hE c)
+    have frame : FoldSwitch.Replay.observed w st s f j' (r+1) =
+        FoldSwitch.Replay.observed v st s f j' (r+1) := by
+      have localFrame := ha.folds s j' hn1.ge
+      simp only [FoldSwitch.Replay.observed, w, v, localFrame.word, localFrame.ker,
+        localFrame.coins, localFrame.value (st := st) rfl]
+    change (FoldSwitch.claim b _ _ _ _).valid ((FoldSwitch.fold b _ _ width hU hCA).advance
+      (FoldSwitch.Replay.observed v st s f j' (r+1)) (R00.foldMsg v s (j'+1)) (E c)) = true
+    rw [← fresh, ← frame]
+    erw [FoldSwitch.Replay.one w st s f b j' r e width hU hCA]
+    exact decide_eq_true valid
 
 open Classical in
 /-- **switch round** `s → s+1`: a false stage-end claim `D_{s,μ_s}` survives the fresh `(Q_s, ζ_s)`
@@ -784,55 +557,37 @@ theorem step_switch (hst : G06R2.M01.stageStart (F := F)) (hdec : G06R2.C02.decS
     G06R2.I06.RoundStep (R00.chain cs b verifier) κ n := by
   intro _ x pf ρ hfalse
   have hsb := R00.switchIdx_lt_blindIdx (ell p q) sh s hs
-  have hbr := blind_lt_rounds (p := p) (q := q) (sh := sh)
-  have hn1 : n + 1 = foldIdx (ell p q) sh s (sh.levelAt s).μ := by rw [switchIdx_eq] at hn; omega
-  have h4 := stageBase_ge (ell p q) sh s
-  have hsb' : stageBase (ell p q) sh s ≤ n + 1 := by rw [hn1]; unfold foldIdx; omega
+  have hbr := P01.blindIdx_lt_rounds (p := p) (q := q) (sh := sh)
+  have hn1 : n + 1 = foldIdx (ell p q) sh s (sh.levelAt s).μ := Nat.succ.inj hn
   have hprev : ¬ Dcl (fixView pf ρ) cs b x s (sh.levelAt s).μ := fun hD =>
-    prev_not pf ρ cs b verifier x (by omega) hfalse
-      (claim_of_Dcl' hst hdec b hU0 _ cs x (by omega) le_rfl hn1
+    S02.not_claim_of_false cs b verifier x (by omega) hfalse
+      (claim_of_Dcl hst hdec b hU0 _ cs x (by omega) le_rfl hn1
         ((Dcl_iff (agree_prev pf ρ) cs b x (by omega) hn1.ge).mpr hD))
   have hk : roundKind (ell p q) sh (n + 2) = .switch s ((sh.levelAt (s + 1)).n * (sh.levelAt (s + 1)).m)
       (sh.levelAt s).t (sh.levelAt s).n := by
     rw [hn]; exact I02.roundKind_switch _ _ hs
   obtain ⟨E, hE⟩ := switch_equiv (F := F) hk
   have hκ0 : 0 ≤ κ (n + 2) x := le_trans (Zook.Char2.Capstone.C06.switchBound_nonneg (F := F) _ _ _) (hκ x)
-  have hm : foldIdx (ell p q) sh s (sh.levelAt s).μ ≤ n + 1 := hn1.ge
-  have hincl : ∀ c, R00.chain cs b verifier (n + 2) x pf (ρ.snoc c) = true →
-      ∃ f2, R00.D2 (fixView pf ρ) b = some f2 ∧
-        SwitchAfter b (sh.levelAt s) (sh.levelAt (s + 1))
-          (fun y c' => (fixView pf ρ).cell (switchIdx (ell p q) sh s) (y.val * (sh.levelAt (s + 1)).m + c'.val))
-          (R00.kEnd (fixView pf ρ) (R00.stageIn (fixView pf ρ) cs b x s) (sh.levelAt s) s)
-          (∑ i, f2 i * R00.σ2End (fixView pf ρ) (R00.stageIn (fixView pf ρ) cs b x s) s i)
-          (R00.runEnd (fixView pf ρ) (R00.stageIn (fixView pf ρ) cs b x s) s)
-          (R00.FEnd (fixView pf ρ) (R00.stageIn (fixView pf ρ) cs b x s) (sh.levelAt s) s)
-          (E c).1 (E c).2 := by
-    intro c hc
+  let v := fixView pf ρ
+  let st := R00.stageIn v cs b x s
+  let word := fun (y : Fin (sh.levelAt (s+1)).n) (i : Fin (sh.levelAt (s+1)).m) =>
+    v.cell (switchIdx (ell p q) sh s) (y.val * (sh.levelAt (s+1)).m + i.val)
+  let step (f : Fin sh.K2 → F) : StageProgram.Application _ :=
+    ⟨FoldSwitch.switch b _ (stageMaskOf sh f s _) _ (stageMaskOf sh f (s+1) _) hstep hU',
+      FoldSwitch.actualEnd v st s f, word, E⟩
+  apply StageProgram.Application.refine (R00.D2 v b) step _ hκ0 (fun _ _ => hκ x)
+  · exact fun f hd => Bool.eq_false_iff.mpr fun good =>
+      hprev ⟨f, hd, (FoldSwitch.input_iff b v st s f).mp good⟩
+  · intro c hc
     have hA := agree_full pf ρ c
-    obtain ⟨f2, h2, hsc⟩ :=
-      (R00.claimAt_of_kind _ cs b x hk).mp (next_claim pf ρ cs b verifier x (by omega) c hc)
-    rw [stageIn_eq_of hA cs b x (by omega) hsb'] at hsc
+    obtain ⟨f2, h2, hsc⟩ := next_claim pf ρ cs b verifier x (by omega) hk c hc
+    rw [stageIn_eq_of hA cs b x (by omega) hn1.ge] at hsc
     have hsw : (R00.viewOf pf (ρ.snoc c)).sw (switchIdx (ell p q) sh s) (sh.levelAt s).t (sh.levelAt s).n =
-        E c := by
-      rw [← hn]; exact sw_full pf ρ c (hE c)
+        E c := hn ▸ sw_full pf ρ c (hE c)
     unfold R00.switchClaim at hsc
-    rw [hsw, kEnd_eq hA _ _ s hm, σ2End_eq hA _ s hm, runEnd_eq hA _ s hm, FEnd_eq hA _ _ s hm,
-      cell_full pf ρ c] at hsc
-    exact ⟨f2, (D2_eq hA (by omega) b) ▸ h2, hsc⟩
-  cases hD2 : R00.D2 (fixView pf ρ) b with
-  | none =>
-    refine S02.prob_le_of_false (fun c => ?_) hκ0
-    cases hC : R00.chain cs b verifier (n + 2) x pf (ρ.snoc c)
-    · rfl
-    · obtain ⟨f2, h2, _⟩ := hincl c hC; rw [hD2] at h2; cases h2
-  | some f2 =>
-    refine prob_le_via E _ _ (fun c hc => ?_)
-      ((Zook.Char2.Capstone.C06.switch_holds b (sh.levelAt s) (sh.levelAt (s + 1)) hstep hU'
-        (fun y c' => (fixView pf ρ).cell (switchIdx (ell p q) sh s) (y.val * (sh.levelAt (s + 1)).m + c'.val))
-        _ _ _ _ (not_stageEnd hmc f2 hD2 hprev)).trans (hκ x))
-    obtain ⟨f2', h2, h3⟩ := hincl c hc
-    rw [hD2] at h2; cases h2
-    exact decide_eq_true h3
+    obtain ⟨wordEq, ker, aux, run⟩ := endFields (hA.folds s _ hn1.ge) st
+    rw [hsw, ker, aux, run, wordEq] at hsc
+    exact ⟨f2, h2, (FoldSwitch.switch_valid b v st s f2 hstep hU' word (E c)).mpr hsc⟩
 
 open Classical in
 /-- **γ round** (`k−1`): a false stage-end claim of the last stage (hence, by U of `W2`, a false
@@ -846,22 +601,19 @@ theorem step_gamma (hst : G06R2.M01.stageStart (F := F)) (hdec : G06R2.C02.decSp
     (hκ : ∀ x, ((max (max ea eb) 1 : ℕ) : ℚ) / (Fintype.card F : ℚ) ≤ κ (n + 2) x) :
     G06R2.I06.RoundStep (R00.chain cs b verifier) κ n := by
   intro _ x pf ρ hfalse
-  have hS : 0 < sh.S := by unfold Shape.S; exact List.length_pos_iff.2 hne
+  have hS : 0 < sh.S := List.length_pos_iff.2 hne
   have hb := blindIdx_eq_last (ell p q) sh hne
-  have hbr := blind_lt_rounds (p := p) (q := q) (sh := sh)
+  have hbr := P01.blindIdx_lt_rounds (p := p) (q := q) (sh := sh)
   have hn1 : n + 1 = foldIdx (ell p q) sh (sh.S - 1) (sh.levelAt (sh.S - 1)).μ := by omega
-  have h4 := stageBase_ge (ell p q) sh (sh.S - 1)
-  have hsb' : stageBase (ell p q) sh (sh.S - 1) ≤ n + 1 := by rw [hn1]; unfold foldIdx; omega
   have hprev : ¬ Dcl (fixView pf ρ) cs b x (sh.S - 1) (sh.levelAt (sh.S - 1)).μ := fun hD =>
-    prev_not pf ρ cs b verifier x (by omega) hfalse
-      (claim_of_Dcl' hst hdec b hU0 _ cs x (by omega) le_rfl hn1
+    S02.not_claim_of_false cs b verifier x (by omega) hfalse
+      (claim_of_Dcl hst hdec b hU0 _ cs x (by omega) le_rfl hn1
         ((Dcl_iff (agree_prev pf ρ) cs b x (by omega) hn1.ge).mpr hD))
-  have hpre : ¬ GammaPre b sh.last sh.aux.n2 sh.K2 sh.aux.rad2
-      (R00.FEnd (fixView pf ρ) (R00.stageIn (fixView pf ρ) cs b x (sh.S - 1)) sh.last (sh.S - 1))
-      (R00.W2w (fixView pf ρ))
-      (R00.kEnd (fixView pf ρ) (R00.stageIn (fixView pf ρ) cs b x (sh.S - 1)) sh.last (sh.S - 1))
-      (R00.σ2End (fixView pf ρ) (R00.stageIn (fixView pf ρ) cs b x (sh.S - 1)) (sh.S - 1))
-      (R00.runEnd (fixView pf ρ) (R00.stageIn (fixView pf ρ) cs b x (sh.S - 1)) (sh.S - 1)) := by
+  let v := fixView pf ρ
+  let st := R00.stageIn v cs b x (sh.S - 1)
+  have hpre : ¬ GammaPre b sh.last sh.aux.n2 sh.K2 sh.aux.rad2 (R00.FEnd v st sh.last (sh.S - 1))
+      (R00.W2w v) (R00.kEnd v st sh.last (sh.S - 1)) (R00.σ2End v st (sh.S - 1))
+      (R00.runEnd v st (sh.S - 1)) := by
     intro hg
     obtain ⟨f2, hD2, hse⟩ := R00.stageEnd_of_gammaPre hdec b hU2 _ _ _ _ _ _ hg
     have hns := not_stageEnd hmc f2 hD2 hprev
@@ -870,22 +622,20 @@ theorem step_gamma (hst : G06R2.M01.stageStart (F := F)) (hdec : G06R2.C02.decSp
   have hk : roundKind (ell p q) sh (n + 2) = .blinders (sh.last.n + sh.n2 + 1) := by
     rw [hn]; exact I02.roundKind_blind _ _
   obtain ⟨E, hE⟩ := field_equiv (F := F) (Or.inr (Or.inr (Or.inr ⟨_, hk⟩)))
-  have hκ0 : 0 ≤ κ (n + 2) x := le_trans (by positivity) (hκ x)
-  have hm : foldIdx (ell p q) sh (sh.S - 1) (sh.levelAt (sh.S - 1)).μ ≤ n + 1 := hn1.ge
   refine prob_le_via E _ _ (fun c hc => ?_)
     ((Zook.Char2.Capstone.C06.prob_gamma_le b sh.last sh.aux.n2 sh.K2 sh.aux.rad2 ea eb hUa hU2 hCAa hCA2
-      (fun y => (fixView pf ρ).cell (blindIdx (ell p q) sh) y.val) _
-      (fun y => (fixView pf ρ).cell (blindIdx (ell p q) sh) (sh.last.n + y.val)) _ _ _
-      ((fixView pf ρ).cell (blindIdx (ell p q) sh) (sh.last.n + sh.aux.n2)) _ hpre).trans (hκ x))
+      (fun y => v.cell (blindIdx (ell p q) sh) y.val) _
+      (fun y => v.cell (blindIdx (ell p q) sh) (sh.last.n + y.val)) _ _ _
+      (v.cell (blindIdx (ell p q) sh) (sh.last.n + sh.aux.n2)) _ hpre).trans (hκ x))
   have hA := agree_full pf ρ c
-  have hcl := (R00.claimAt_of_kind _ cs b x hk).mp (next_claim pf ρ cs b verifier x (by omega) c hc)
+  have hcl := next_claim pf ρ cs b verifier x (by omega) hk c hc
   change R00.gammaClaim _ b sh.last (R00.stageIn _ cs b x (sh.S - 1)) at hcl
-  rw [stageIn_eq_of hA cs b x (by omega) hsb'] at hcl
-  have hγ : (R00.viewOf pf (ρ.snoc c)).fch (blindIdx (ell p q) sh) = E c := by
-    rw [← hn, fch_full pf ρ c, hE c]; rfl
+  rw [stageIn_eq_of hA cs b x (by omega) hn1.ge] at hcl
+  have hγ : (R00.viewOf pf (ρ.snoc c)).fch (blindIdx (ell p q) sh) = E c :=
+    (congrArg _ hn).symm.trans (S02.fch_field pf ρ hE c)
   unfold R00.gammaClaim at hcl
-  rw [hγ, FEnd_eq hA _ _ _ hm, W2w_eq hA (by omega), kEnd_eq hA _ _ _ hm, σ2End_eq hA _ _ hm,
-    runEnd_eq hA _ _ hm, cell_full pf ρ c] at hcl
+  obtain ⟨wordEq, ker, aux, run⟩ := endFields (hA.folds _ _ hn1.ge) st
+  rw [hγ, wordEq, ker, aux, run] at hcl
   exact decide_eq_true hcl
 
 open Classical in
@@ -903,10 +653,8 @@ theorem step_term (hRP : G06R2.P01.hypRP verifier (P01.decisionCore b cs)) (hne 
   have hL := I02.length_schedule_eq (ell p q) sh
   have hn1 : n + 1 = blindIdx (ell p q) sh := by simp only [roundsOf] at hn; omega
   have hm : foldIdx (ell p q) sh (sh.S - 1) (sh.levelAt (sh.S - 1)).μ ≤ n + 1 := by omega
-  have h4 := stageBase_ge (ell p q) sh (sh.S - 1)
-  have hsb' : stageBase (ell p q) sh (sh.S - 1) ≤ n + 1 := by unfold foldIdx at hm; omega
   have hprev : ¬ R00.gammaClaim (fixView pf ρ) b sh.last (R00.stageIn (fixView pf ρ) cs b x (sh.S - 1)) :=
-    fun h => prev_not pf ρ cs b verifier x (by omega) hfalse
+    fun h => S02.not_claim_of_false cs b verifier x (by omega) hfalse
       ((R00.claimAt_of_kind _ cs b x (show roundKind (ell p q) sh (n + 1) = .blinders (sh.last.n + sh.n2 + 1) by
         rw [hn1]; exact I02.roundKind_blind _ _)).mpr
         ((gammaClaim_iff (agree_prev pf ρ) cs b x hne hn1.ge).mpr h))
@@ -914,7 +662,6 @@ theorem step_term (hRP : G06R2.P01.hypRP verifier (P01.decisionCore b cs)) (hne 
       .terminal (sh.NS + sh.K2) sh.last.t sh.last.n sh.aux.t2 sh.aux.n2 := by
     rw [hn]; exact I02.roundKind_term _ _
   obtain ⟨E, hE⟩ := term_equiv (F := F) hk
-  have hκ0 : 0 ≤ κ (n + 2) x := le_trans (Zook.Char2.Capstone.C06.termBound_nonneg _ _ _ _ _ _) (hκ x)
   refine prob_le_via E _ _ (fun c hc => ?_)
     ((Zook.Char2.Capstone.C06.term_holds b sh.last sh.aux.n2 sh.K2 sh.aux.rad2 sh.aux.t2
       (fun y => (fixView pf ρ).cell (blindIdx (ell p q) sh) y.val) _
@@ -926,9 +673,9 @@ theorem step_term (hRP : G06R2.P01.hypRP verifier (P01.decisionCore b cs)) (hne 
   rw [chain_term b cs verifier hRP hn x pf ρ c, (hE c).1, (hE c).2] at hc
   have hT := of_decide_eq_true hc
   unfold P01.termOK at hT
-  rw [stageIn_eq_of hA cs b x (by omega) hsb', FEnd_eq hA _ _ _ hm, W2w_eq hA (by omega),
-    kEnd_eq hA _ _ _ hm, σ2End_eq hA _ _ hm, runEnd_eq hA _ _ hm,
-    hA.fch _ (by omega) hn1.ge, cell_full pf ρ c] at hT
+  obtain ⟨wordEq, ker, aux, run⟩ := endFields (hA.folds _ _ hm) (R00.stageIn (fixView pf ρ) cs b x _)
+  rw [stageIn_eq_of hA cs b x (by omega) hm, wordEq, ker, aux, run,
+    hA.fch _ (by omega) hn1.ge] at hT
   exact decide_eq_true hT
 
 end Steps
@@ -937,55 +684,6 @@ end Steps
 
 section Assembly
 variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q : ℕ}
-
-/-- **every round step `n ≥ ℓ+1`** (Review rounds `ℓ+3 … k`: λ, η, every fold, every switch, γ,
-terminal), at an admissible shape (`P.adm`: `levels ≠ []`, `Level0Adm`, `StepAdm`), for every
-ledger dominating the proved (case-split) column; the round kind is read off I02's partition
-(S04 `round_cases`) and each kind is closed by its step lemma. -/
-theorem roundSteps_back (P : Params F p q) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
-    (b : CodeFam F) (verifier : QueryFn F p q P.shape)
-    (hRP : G06R2.P01.hypRP verifier (P01.decisionCore b cs)) (ca : CACounts) (ca2 : ℕ)
-    (hC : CodeHyps b P.shape ca ca2) (κ : Ledger F p)
-    (hdom : ∀ x r, 1 ≤ r → r ≤ roundsOf p q P.shape →
-      kappaCaseSplit ca ca2 P.shape (ell p q) (Fintype.card F) (roundKind (ell p q) P.shape r) ≤ κ r x) :
-    ∀ n, ell p q + 1 ≤ n → G06R2.I06.RoundStep (R00.chain cs b verifier) κ n := by
-  intro n hn
-  by_cases hlt : n + 1 < roundsOf p q P.shape
-  swap
-  · intro h; exact absurd h hlt
-  have hU0 : (levelCode b P.shape.level0).U := (hC.1 _ (Zook.Char2.Capstone.F04.level0_mem P)).2.1
-  have hne := Zook.Char2.Capstone.F04.levels_ne_nil P
-  have hst := Zook.Char2.Capstone.M01.stageStart_holds (F := F)
-  have hdec := Zook.Char2.Capstone.C02.decSpecOfU (F := F)
-  have hmc := Zook.Char2.Capstone.M01.maskCoeffEq_holds (F := F)
-  have hrow : ∀ x, kappaCaseSplit ca ca2 P.shape (ell p q) (Fintype.card F)
-      (roundKind (ell p q) P.shape (n + 2)) ≤ κ (n + 2) x := fun x => hdom x (n + 2) (by omega) (by omega)
-  rcases Zook.Char2.Capstone.S04.round_cases P (r := n + 2) (by omega) (by omega) with
-    ⟨h, -⟩ | ⟨h, -⟩ | ⟨j, -, hj, h, -⟩ | ⟨h, hk⟩ | ⟨h, hk⟩ | ⟨s, j, hs, hj1, hj2, h, hk⟩ |
-      ⟨s, hs, h, hk⟩ | ⟨h, hk⟩ | ⟨h, hk⟩
-  · omega
-  · omega
-  · omega
-  · obtain rfl : n = ell p q + 1 := by omega
-    exact step_lam cs b verifier κ fun x => by have := hrow x; rw [hk] at this; exact this
-  · obtain rfl : n = ell p q + 2 := by omega
-    exact step_eta cs b verifier (Zook.Char2.Capstone.F04.level0Adm P) κ fun x => by
-      have := hrow x; rw [hk] at this; exact this
-  · obtain ⟨j', rfl⟩ : ∃ j', j = j' + 1 := ⟨j - 1, by omega⟩
-    obtain ⟨-, hU, -, hCA⟩ := hC.1 _ (Zook.Char2.Capstone.F04.levelAt_mem P hs)
-    exact step_fold cs b verifier hst hdec hU0 hs hj2 hU (hCA j' (by omega)) n h κ fun x => by
-      have := hrow x; rw [hk] at this; exact this
-  · have hs' : s < P.shape.levels.length := by unfold Shape.S at hs; omega
-    have hstep : StepAdm (P.shape.levelAt s) (P.shape.levelAt (s + 1)) := by
-      rw [Zook.Char2.Capstone.S03.levelAt_eq_get P.shape s hs',
-        Zook.Char2.Capstone.S03.levelAt_eq_get P.shape (s + 1) hs]
-      exact Zook.Char2.Capstone.F04.stepAdm P ⟨s, hs'⟩ hs
-    exact step_switch cs b verifier hst hdec hmc hU0 hs hstep
-      (hC.1 _ (Zook.Char2.Capstone.F04.levelAt_mem P hs)).2.1 n h κ fun x => by
-        have := hrow x; rw [hk] at this; exact this
-  · exact step_gamma cs b verifier hst hdec hmc hU0 hne (hC.1 _ (Zook.Char2.Capstone.F04.last_mem P)).2.1
-      hC.2.2.2.1 hC.2.1 hC.2.2.2.2.2 n h κ fun x => by have := hrow x; rw [hk] at this; exact this
-  · exact step_term cs b verifier hRP hne n h κ fun x => by have := hrow x; rw [hk] at this; exact this
 
 /-- **I06 for every ledger dominating the proved column** (repaired form (b)): at an admissible
 shape `P.shape`, for every constraint system, code family, decoder, CA counts, and every verifier
@@ -1000,20 +698,36 @@ theorem target_of_dom (P : Params F p q) (cs : Zook.Char2.Capstone.Generic.Const
     G06R2.I06.Target cs b decCol (R00.chain cs b verifier) κ ca ca2 := by
   intro hC hDC
   have hU0 : (levelCode b P.shape.level0).U := (hC.1 _ (Zook.Char2.Capstone.F04.level0_mem P)).2.1
-  refine ⟨S02.round1 cs b decCol hDC hU0 verifier κ fun x => ?_, fun n => ?_⟩
-  · have := hdom x 1 le_rfl (R00.one_lt_roundsOf p q P.shape).le
-    rw [roundKind_one] at this
-    exact this
-  · rcases Nat.lt_or_ge n (ell p q + 1) with hn | hn
-    · refine S02.roundSteps cs b verifier κ (fun x => ?_) (fun x j hj1 hj2 => ?_) n (by omega)
-      · have := hdom x 2 (by omega) (S02.lt_roundsOf p q P.shape 2 (by omega)).le
-        rw [I02.roundKind_two] at this
-        exact this
-      · have := hdom x (j + 2) (by omega) (S02.lt_roundsOf p q P.shape _ (by omega)).le
-        rw [show roundKind (ell p q) P.shape (j + 2) = .front j by
-          rw [show j + 2 = 2 + j by omega]; exact I02.roundKind_front _ _ hj1 hj2] at this
-        exact this
-    · exact roundSteps_back P cs b verifier hRP ca ca2 hC κ hdom n hn
+  refine ⟨S02.round1 cs b decCol hDC hU0 verifier κ fun x => ?_, ?_⟩
+  · exact (roundKind_one (ell p q) P.shape ▸ hdom x 1 le_rfl (R00.one_lt_roundsOf p q P.shape).le :)
+  intro n hlt
+  suffices step : G06R2.I06.RoundStep (R00.chain cs b verifier) κ n from step hlt
+  have hne := Zook.Char2.Capstone.F04.levels_ne_nil P
+  have hst := Zook.Char2.Capstone.M01.stageStart_holds (F := F)
+  have hdec := Zook.Char2.Capstone.C02.decSpecOfU (F := F)
+  have hmc := Zook.Char2.Capstone.M01.maskCoeffEq_holds (F := F)
+  have hrow : ∀ x, kappaCaseSplit ca ca2 P.shape (ell p q) (Fintype.card F)
+      (roundKind (ell p q) P.shape (n + 2)) ≤ κ (n + 2) x := fun x => hdom x (n + 2) (by omega) (by omega)
+  rcases I02.site (ell p q) P.shape (r := n+2) (by omega) (by exact hlt) with
+    ⟨h, -⟩ | ⟨h, hk⟩ | ⟨j, hpos, hj, h, hk⟩ | ⟨h, hk⟩ | ⟨h, hk⟩ | ⟨s, j, hs, hj1, hj2, h, hk⟩ |
+      ⟨s, hs, h, hk⟩ | ⟨h, hk⟩ | ⟨h, hk⟩
+  · omega
+  · obtain rfl : n = 0 := by omega
+    exact S02.roundStep_eps cs b verifier κ (hk ▸ hrow :)
+  · obtain ⟨i, rfl⟩ : ∃ i, n = i + 1 := ⟨n - 1, by omega⟩
+    exact S02.roundStep_alpha cs b verifier κ i (by omega) (hk ▸ hrow :)
+  · obtain rfl : n = ell p q + 1 := by omega
+    exact step_lam cs b verifier κ (hk ▸ hrow :)
+  · obtain rfl : n = ell p q + 2 := by omega
+    exact step_eta cs b verifier (Zook.Char2.Capstone.F04.level0Adm P) κ (hk ▸ hrow :)
+  · obtain ⟨j', rfl⟩ : ∃ j', j = j' + 1 := ⟨j - 1, by omega⟩
+    obtain ⟨-, hU, -, hCA⟩ := hC.1 _ (Zook.Char2.Capstone.F04.levelAt_mem P hs)
+    exact step_fold cs b verifier hst hdec hU0 hs hj2 hU (hCA j' (by omega)) n h κ (hk ▸ hrow :)
+  · exact step_switch cs b verifier hst hdec hmc hU0 hs (F04.stepAdm_of_shape P.adm.2 s hs)
+      (hC.1 _ (Zook.Char2.Capstone.F04.levelAt_mem P hs)).2.1 n h κ (hk ▸ hrow :)
+  · exact step_gamma cs b verifier hst hdec hmc hU0 hne (hC.1 _ (Zook.Char2.Capstone.F04.last_mem P)).2.1
+      hC.2.2.2.1 hC.2.1 hC.2.2.2.2.2 n h κ (hk ▸ hrow :)
+  · exact step_term cs b verifier hRP hne n h κ (hk ▸ hrow :)
 
 /-- the declared ledger dominates the proved column at an admissible shape (S03 `V02.dom`) -/
 theorem dom_declared (P : Params F p q) (ca : CACounts) (ca2 : ℕ) :
@@ -1046,31 +760,6 @@ theorem declared_nonneg (P : Params F p q) (ca : CACounts) (ca2 : ℕ) :
     ∀ (x : Fin p → F) n, n < roundsOf p q P.shape → 0 ≤ declaredLedger ca ca2 q P.shape (n + 1) x :=
   fun x n hn => (caseSplit_nonneg ca ca2 P.shape (ell p q) _).trans
     (dom_declared P ca ca2 x (n + 1) (by omega) hn)
-
-/-- **the four premises of the generic transfer I07** (`knowledgeSoundWith_of_claimChain`), for the
-assembled IOP `mkIOP prover (P01.verifier b cs)` with relation `cs.Sat`, first-message decoder
-`DB b decCol`, claim chain `R00.chain` and the declared ledger: last claim = decision (R00),
-nonnegative ledger, round 1 and every round step (I06). For any prover slot. -/
-theorem i07_premises (P : Params F p q) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
-    (b : CodeFam F) (decCol : ColDecoder F P.shape.level0.n P.shape.level0.K)
-    (prover : ProverFn F p q P.shape) (ca : CACounts) (ca2 : ℕ) (hC : CodeHyps b P.shape ca ca2)
-    (hDC : C07.DC b P.shape.level0.n P.shape.level0.K P.shape.level0.rad decCol) :
-    (∀ x pf ρ, R00.chain cs b (P01.verifier b cs) (mkIOP prover (P01.verifier b cs)).rounds x pf ρ =
-        (mkIOP prover (P01.verifier b cs)).decision x pf ρ) ∧
-    (∀ (x : Fin p → F) n, n < (mkIOP prover (P01.verifier b cs)).rounds →
-      0 ≤ declaredLedger ca ca2 q P.shape (n + 1) x) ∧
-    (∀ x (pf : Seq (ProofString (fun _ => F) (len p q P.shape)) 1) (ρ : Seq (Rand F p q P.shape) 0),
-      ¬ cs.Sat x (DB b decCol x (pf ⟨0, Nat.succ_pos 0⟩)) →
-        prob (fun r : Rand F p q P.shape 1 => R00.chain cs b (P01.verifier b cs) 1 x pf (ρ.snoc r)) ≤
-          declaredLedger ca ca2 q P.shape 1 x) ∧
-    (∀ (x : Fin p → F) n, n + 1 < (mkIOP prover (P01.verifier b cs)).rounds →
-      ∀ (pf : Seq (ProofString (fun _ => F) (len p q P.shape)) (n + 2)) (ρ : Seq (Rand F p q P.shape) (n + 1)),
-        R00.chain cs b (P01.verifier b cs) (n + 1) x (pf.take (n + 1) (Nat.le_succ _)) ρ = false →
-          prob (fun r : Rand F p q P.shape (n + 2) => R00.chain cs b (P01.verifier b cs) (n + 2) x pf (ρ.snoc r)) ≤
-            declaredLedger ca ca2 q P.shape (n + 2) x) := by
-  have h := target P cs b decCol ca ca2 hC hDC
-  exact ⟨R00.chain_last cs b prover _, declared_nonneg P ca ca2, h.1,
-    fun x n hn pf ρ hf => h.2 n hn x pf ρ hf⟩
 
 end Assembly
 
@@ -1115,29 +804,19 @@ theorem cell_ce {j : ℕ} (ρ : Seq (Rand F p q sh) j) {r : ℕ} (hr : r ≠ 2) 
 theorem cell_ce_two {j : ℕ} (ρ : Seq (Rand F p q sh) j) (hj : 2 ≤ j) :
     (R00.viewOf (cePf (F := F) (p := p) (q := q) (sh := sh) j) ρ).cell 2 0 = 1 := by
   have hl : 0 < len p q sh 2 := by simp [len, I02.roundKind_two, RoundKind.cells]
-  show (if h : 0 < 2 ∧ 2 ≤ j then R00.cellD (cePf (F := F) (p := p) (q := q) (sh := sh) j
-    ⟨2 - 1, by omega⟩) 0 else 0) = 1
-  rw [dite_eq_left ⟨by omega, hj⟩]
-  unfold R00.cellD
-  rw [dite_eq_left hl]
-  rfl
+  simp [R00.viewOf, Upstreaming.Folding.cellD, cePf, hj, hl]
 
 omit [Fintype F] [DecidableEq F] in
 theorem frontRun_ones {ℓ : ℕ} :
     ∀ k, frontRun (1 : F) (fun _ : Fin ℓ => ((0 : F), (0 : F), (0 : F))) (fun _ => 1) k = 1
   | 0 => rfl
-  | k + 1 => by
-    simp only [frontRun]
-    split_ifs
-    · rw [frontRun_ones k]; simp [frontStep]
-    · exact frontRun_ones k
+  | k + 1 => by simp [frontRun, frontRun_ones k, frontStep]
 
 /-- the analysis decoding of the zero word is the zero message (U) -/
 theorem decSpec_zero (b : CodeFam F) (n : ℕ+) (K rad : ℕ) (hU : (codeAt b n K rad).U) (m : ℕ) :
     decSpec b n K m rad (fun _ _ => 0) = some (fun _ _ => 0) := by
   refine (Zook.Char2.Capstone.C02.decSpecOfU b n K rad hU m _).1 _ ?_
-  unfold Close disagreeRows encInter enc
-  simp
+  simp [Close, disagreeRows, encInter, enc]
 
 omit [Fintype F] [DecidableEq F] in
 theorem msgCell_zero (l0 : LevelShape) (i : ℕ) : msgCell l0 (fun _ _ => (0 : F)) i = 0 := by
@@ -1153,11 +832,9 @@ theorem PhiLam_zero (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (p
     (aux : F × F × F × F) : PhiLam cs pub w M aux = 0 := by
   unfold PhiLam; rw [hl, hε]; ring
 
-theorem prob_pos_of {Ω : Type} [Fintype Ω] {E : Ω → Bool} (ω : Ω) (h : E ω = true) : 0 < prob E := by
-  unfold prob
-  have h1 : 0 < (Finset.univ.filter fun ω => E ω = true).card := Finset.card_pos.mpr ⟨ω, by simp [h]⟩
-  have h2 : 0 < Fintype.card Ω := Fintype.card_pos_iff.mpr ⟨ω⟩
-  positivity
+theorem prob_pos_of {Ω : Type} [Fintype Ω] {E : Ω → Bool} (ω : Ω) (h : E ω = true) : 0 < prob E :=
+  div_pos (by exact_mod_cast Finset.card_pos.mpr ⟨ω, by simp [h]⟩)
+    (by exact_mod_cast Fintype.card_pos_iff.mpr ⟨ω⟩)
 
 /-- **the zero ledger fails the λ step of the R00 chain**, for EVERY shape, constraint system,
 code family and verifier with U at level 0 and at `W2` (the transcript: all cells `0` except
@@ -1168,24 +845,21 @@ theorem not_roundStep_lam_zero (cs : Zook.Char2.Capstone.Generic.ConstraintSyste
     (x : Fin p → F) :
     ¬ G06R2.I06.RoundStep (R00.chain cs b verifier) (fun _ _ => 0) (ell p q + 1) := by
   intro hstep
-  have hlt : ell p q + 1 + 1 < roundsOf p q sh := front_lt_rounds (by omega)
-  have hlt2 : ell p q + 1 + 2 < roundsOf p q sh := front_lt_rounds (by omega)
+  have hlt : ell p q + 1 + 1 < roundsOf p q sh := S02.lt_roundsOf p q sh _ (by omega)
+  have hlt2 : ell p q + 1 + 2 < roundsOf p q sh := S02.lt_roundsOf p q sh _ (by omega)
   -- the zero words decode to zero
   have hD1 : ∀ (j : ℕ) (ρ' : Seq (Rand F p q sh) j),
       R00.D1 (R00.viewOf (cePf (F := F) (p := p) (q := q) (sh := sh) j) ρ') b = some (fun _ _ => 0) := by
     intro j ρ'
-    have hw : R00.W1w (R00.viewOf (cePf (F := F) (p := p) (q := q) (sh := sh) j) ρ') = fun _ _ => 0 := by
-      funext y c; exact cell_ce ρ' (by omega) _
-    rw [R00.D1, hw]
+    rw [R00.D1, show R00.W1w (R00.viewOf (cePf j) ρ') = fun _ _ => 0 from
+      funext₂ fun _ _ => cell_ce ρ' (by omega) _]
     exact decSpec_zero b _ _ _ (Zook.Char2.Capstone.I04.codeAt_U_of_levelCode hU0) _
   let pf : Seq (ProofString (fun _ => F) (len p q sh)) (ell p q + 1 + 2) := cePf _
   let ρ : Seq (Rand F p q sh) (ell p q + 1 + 1) := ceRho F p q sh _
   let W := R00.viewOf (cePf (F := F) (p := p) (q := q) (sh := sh) (ell p q + 1 + 1)) ρ
   -- the prefix view: `ε = 0`, `α ≡ 1`, `µ̃ = 1`, zero front messages
-  have hεW : R00.eps W = 0 := by
-    show W.fch (1 + 1) = 0
-    rw [R00.fch_viewOf _ ρ 1 (by omega)]
-    exact ce_maskSum (I02.roundKind_two _ _)
+  have hεW : R00.eps W = 0 :=
+    (R00.fch_viewOf _ ρ 1 (by omega)).trans (ce_maskSum (I02.roundKind_two _ _))
   have hαW : R00.alpha W = fun _ => 1 := by
     funext i
     show W.fch (i.val + 2 + 1) = 1
@@ -1199,15 +873,13 @@ theorem not_roundStep_lam_zero (cs : Zook.Char2.Capstone.Generic.ConstraintSyste
   have hμW : R00.muT W = 1 := cell_ce_two ρ (by omega)
   have hfalse : R00.chain cs b verifier (ell p q + 1 + 1) x (pf.take (ell p q + 1 + 1) (Nat.le_succ _)) ρ =
       false := by
-    rw [Bool.eq_false_iff]
-    intro h
+    refine Bool.eq_false_iff.mpr fun h => ?_
     rw [R00.chain_of_ne cs b verifier hlt.ne] at h
     obtain ⟨V1, hD, heq⟩ := (S02.claimAt_front W cs b x (ell p q) le_rfl).mp h
-    rw [hD1] at hD
-    cases hD
+    cases (hD1 _ _).symm.trans hD
     rw [R00.frontSumAfter_full, hμW, hmW, hαW, frontRun_ones] at heq
-    have hM : frontMaskOf sh.level0 q (ell p q) (fun _ _ => (0 : F)) = fun _ => 0 := by
-      funext i; exact msgCell_zero _ _
+    have hM : frontMaskOf sh.level0 q (ell p q) (fun _ _ => (0 : F)) = fun _ => 0 :=
+      funext fun _ => msgCell_zero _ _
     simp only [R00.Qp, Qfront, hεW, hM, frontMask_zero, zero_mul, zero_add] at heq
     exact zero_ne_one heq
   -- the λ claim holds at `λ = 0`
@@ -1215,23 +887,16 @@ theorem not_roundStep_lam_zero (cs : Zook.Char2.Capstone.Generic.ConstraintSyste
   obtain ⟨E, hE⟩ := field_equiv (F := F) (Or.inl ⟨_, hk⟩)
   have hev : R00.chain cs b verifier (ell p q + 1 + 2) x pf (ρ.snoc (E.symm 0)) = true := by
     rw [R00.chain_of_ne cs b verifier hlt2.ne]
-    have hA := agree_full pf ρ (E.symm 0)
-    have hA' := agree_prev pf ρ
     refine (R00.claimAt_of_kind _ cs b x hk).mpr ⟨fun _ _ => 0, fun _ => 0, hD1 _ _, ?_, ?_⟩
-    · have hw : R00.W2w (R00.viewOf pf (ρ.snoc (E.symm 0))) = fun _ => 0 := by
-        funext y; exact cell_ce _ (by omega) _
-      rw [R00.D2, hw, decSpec_zero b _ _ _ ((Zook.Char2.Capstone.C06.codeAt_U_iff b sh).mpr hU2) 1]
+    · have hw : R00.W2w (R00.viewOf pf (ρ.snoc (E.symm 0))) = fun _ => 0 :=
+        funext fun _ => cell_ce _ (by omega) _
+      rw [R00.D2, hw, decSpec_zero b _ _ _ ((C06.codeAt_U_iff b sh).mpr hU2) 1]
       rfl
     · refine PhiLam_zero cs _ ?_ ?_ _ _ _
-      · show (R00.viewOf pf (ρ.snoc (E.symm 0))).fch (ell p q + 1 + 2) = 0
-        rw [fch_full pf ρ (E.symm 0), hE (E.symm 0), Equiv.apply_symm_apply]; rfl
-      · show R00.eps (R00.viewOf pf (ρ.snoc (E.symm 0))) = 0
-        rw [eps_eq hA (by omega), ← eps_eq hA' (by omega)]
-        exact hεW
-  have hle := hstep hlt x pf ρ hfalse
-  have hpos := prob_pos_of (E := fun r : Rand F p q sh (ell p q + 1 + 2) =>
-    R00.chain cs b verifier (ell p q + 1 + 2) x pf (ρ.snoc r)) (E.symm 0) hev
-  exact absurd hle (not_le.mpr hpos)
+      · exact (S02.fch_field pf ρ hE _).trans (E.apply_symm_apply 0)
+      · exact (eps_eq (agree_full pf ρ (E.symm 0)) (by omega)).trans
+          ((eps_eq (agree_prev pf ρ) (by omega)).symm.trans hεW)
+  exact not_lt.mpr (hstep hlt x pf ρ hfalse) (prob_pos_of _ hev)
 
 /-- **the frozen I06 target is FALSE at the zero ledger** whenever its premises `CodeHyps` and
 `C07.DC` hold (any admissible shape, any constraint system, any verifier): `κ` is the V02.decl
@@ -1261,15 +926,13 @@ variable {F : Type} [Field F] [Fintype F] [DecidableEq F]
 
 /-- every code record of dimension `0` with no pads satisfies INJ, U (any radius) and PAD -/
 theorem codeK0 (L : LevelCode F) (hK : L.K = 0) (hκ : L.padLen = 0) : L.Inj ∧ L.U ∧ L.PAD := by
-  refine ⟨fun u v _ => funext fun i => absurd i.isLt (by omega), fun w v v' hne => ?_, ?_⟩
-  · exact absurd (funext fun c => funext fun i => absurd i.isLt (by omega)) hne
-  · intro r rows _ hr f
-    exact ⟨fun _ => 0, funext fun i => absurd i.isLt (by omega)⟩
+  exact ⟨fun u v _ => funext fun i => absurd i.isLt (by omega),
+    fun _ _ _ hne => absurd (funext₂ fun _ i => absurd i.isLt (by omega)) hne,
+    fun _ _ _ _ _ => ⟨fun _ => 0, funext fun i => absurd i.isLt (by omega)⟩⟩
 
 /-- the trivial CA count `|F|` -/
-theorem CA_card (L : LevelCode F) (w : ℕ) : L.CA w (Fintype.card F) := by
-  intro u0 u1 _
-  exact Finset.card_le_univ _
+theorem CA_card (L : LevelCode F) (w : ℕ) : L.CA w (Fintype.card F) :=
+  fun _ _ _ => Finset.card_le_univ _
 
 /-- identity generator rows `gen x i = [x = i]` -/
 def bId (F : Type) [Field F] : CodeFam F := fun _ _ x i => if x.val = i.val then 1 else 0
@@ -1277,25 +940,8 @@ def bId (F : Type) [Field F] : CodeFam F := fun _ _ x i => if x.val = i.val then
 /-- the identity code of length `n ≥ K` with no pads and radius `0`: INJ, U, PAD -/
 theorem codeId (L : LevelCode F) (hgen : ∀ x i, L.gen x i = if x.val = i.val then 1 else 0)
     (hKn : L.K < L.n) (hrad : L.rad = 0) (hκ : L.padLen = 0) : L.Inj ∧ L.U ∧ L.PAD := by
-  have henc : ∀ (c : Fin L.K → F) (i : Fin L.K), L.enc c ⟨i.val, by omega⟩ = c i := by
-    intro c i
-    unfold LevelCode.enc
-    rw [Finset.sum_eq_single i]
-    · rw [hgen]; simp
-    · intro j _ hj
-      have : i.val ≠ j.val := fun e => hj (Fin.ext e.symm)
-      rw [hgen]; simp [this]
-    · simp
-  refine ⟨fun u v h => funext fun i => by rw [← henc u i, ← henc v i, h], fun w v v' hne => ?_, ?_⟩
-  · obtain ⟨c, i, hci⟩ : ∃ c i, v c i ≠ v' c i := by
-      by_contra hall
-      exact hne (funext fun c => funext fun i => by_contra fun h => hall ⟨c, i, h⟩)
-    rw [hrad, Nat.mul_zero]
-    refine Finset.card_pos.mpr ⟨⟨i.val, by omega⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, c, ?_⟩⟩
-    show L.enc (v c) ⟨i.val, _⟩ ≠ L.enc (v' c) ⟨i.val, _⟩
-    rw [henc, henc]; exact hci
-  · intro r rows _ hr f
-    exact ⟨fun _ => 0, funext fun i => absurd i.isLt (by omega)⟩
+  obtain ⟨inj, unique⟩ := C02.LevelCodeFacts.systematic_unique L hgen hKn.le hrad
+  exact ⟨inj, unique, fun _ _ _ _ _ => ⟨fun _ => 0, funext fun i => absurd i.isLt (by omega)⟩⟩
 
 /-- the non-admissible shape -/
 def shBad : Shape where
@@ -1314,41 +960,30 @@ theorem not_adm_shBad (p q : ℕ) : ¬ Adm p q shBad :=
 def caAll (F : Type) [Fintype F] : CACounts := fun _ _ => Fintype.card F
 
 theorem codeHyps_shBad : CodeHyps (bId F) shBad (caAll F) (Fintype.card F) := by
-  have hl : ∀ l ∈ shBad.levels, (levelCode (bId F) l).Inj ∧ (levelCode (bId F) l).U ∧
-      (levelCode (bId F) l).PAD ∧ ∀ j, j < l.μ →
-        (levelCode (bId F) l).CA (2 ^ (l.μ - (j + 1))) (caAll F l (2 ^ (l.μ - (j + 1)))) := by
-    intro l hl
-    simp only [shBad, List.mem_cons, List.not_mem_nil, or_false] at hl
-    rcases hl with rfl | rfl <;>
-      exact ⟨(codeK0 _ rfl rfl).1, (codeK0 _ rfl rfl).2.1, (codeK0 _ rfl rfl).2.2,
-        fun j hj => absurd hj (Nat.not_lt_zero _)⟩
   have haux := codeId (auxCode (bId F) shBad) (fun _ _ => rfl)
     (show shBad.K2 < (shBad.aux.n2 : ℕ) by decide) rfl rfl
-  exact ⟨hl, CA_card _ _, haux.1, haux.2.1, haux.2.2, CA_card _ _⟩
+  refine ⟨fun l hl => ?_, CA_card _ _, haux.1, haux.2.1, haux.2.2, CA_card _ _⟩
+  simp only [shBad, List.mem_cons, List.not_mem_nil, or_false] at hl
+  rcases hl with rfl | rfl <;>
+    exact ⟨(codeK0 _ rfl rfl).1, (codeK0 _ rfl rfl).2.1, (codeK0 _ rfl rfl).2.2, nofun⟩
 
 /-- the level-0 column decoder (dimension `0`: the empty message) -/
 def decColBad (F : Type) [Field F] : ColDecoder F shBad.level0.n shBad.level0.K := fun _ => some 0
 
-theorem dc_shBad : C07.DC (bId F) shBad.level0.n shBad.level0.K shBad.level0.rad (decColBad F) := by
-  intro v z _
-  have h0 : shBad.level0.K = 0 := by decide
-  exact congrArg some (funext fun i => by have := i.isLt; omega)
+theorem dc_shBad : C07.DC (bId F) shBad.level0.n shBad.level0.K shBad.level0.rad (decColBad F) :=
+  fun _ _ _ => congrArg some (funext fun i => absurd i.isLt (Nat.not_lt_zero _))
 
 /-- the declared switch row of `shBad` (round 5) is negative: `(1 − 2)^1 + 1/|F|` -/
 theorem declared_switch_neg (x : Fin 0 → F) :
     declaredLedger (caAll F) (Fintype.card F) 0 shBad 5 x < 0 := by
   have hk : roundKind (ell 0 0) shBad 5 = .switch 0 1 1 1 := by rw [ell_zero]; rfl
   have h2 : (2 : ℚ) ≤ Fintype.card F := by exact_mod_cast Fintype.one_lt_card
-  have h1 : (1 : ℚ) / (Fintype.card F : ℚ) ≤ 1 / 2 := one_div_le_one_div_of_le (by norm_num) h2
-  have hδ : (shBad.levelAt 0).δ = 2 := by
-    simp [Shape.levelAt, shBad, LevelShape.δ]
-  have ht : (shBad.levelAt 0).t = 1 := rfl
+  have hδ : (shBad.levelAt 0).δ = 2 := by simp [Shape.levelAt, shBad, LevelShape.δ]
   show kappaProfile (caAll F) (Fintype.card F) shBad (ell 0 0) (Fintype.card F)
     (roundKind (ell 0 0) shBad 5) < 0
   rw [hk]
-  show (1 - (shBad.levelAt 0).δ) ^ (shBad.levelAt 0).t + 1 / (Fintype.card F : ℚ) < 0
-  rw [hδ, ht]
-  linarith
+  show (1 - (shBad.levelAt 0).δ) ^ 1 + 1 / (Fintype.card F : ℚ) < 0
+  linarith [one_div_le_one_div_of_le (by norm_num : (0 : ℚ) < 2) h2]
 
 end NonAdmissible
 
@@ -1373,52 +1008,30 @@ theorem not_target_declared_nonadm (cs : Zook.Char2.Capstone.Generic.ConstraintS
   let ρ : Seq (Rand (ZMod 2) 0 0 shBad) (3 + 1) := ceRho (ZMod 2) 0 0 shBad _
   let W := R00.viewOf (pf.take (3 + 1) (Nat.le_succ _)) ρ
   -- the `W2` word (round 3) is not a codeword of the radius-0 identity code: `D2 = none`
-  have hcell : W.cell 3 4 = 1 := by
-    show (if h : 0 < 3 ∧ 3 ≤ 3 + 1 then R00.cellD ((pf.take (3 + 1) (Nat.le_succ _)) ⟨3 - 1, by omega⟩) 4
-      else 0) = 1
-    rw [dite_eq_left ⟨by omega, by omega⟩]
-    unfold R00.cellD
-    rw [dite_eq_left (show 4 < len 0 0 shBad (3 - 1 + 1) by rw [show 3 - 1 + 1 = 3 from rfl, hlen3]; omega)]
-    rfl
   have hD2 : R00.D2 W (bId (ZMod 2)) = none := by
     unfold R00.D2 decSpec
     rw [dite_eq_right]
     · rfl
     rintro ⟨v, hv, -⟩
     unfold Close disagreeRows at hv
-    have hrow : (⟨4, by decide⟩ : Fin shBad.aux.n2) ∉ Finset.univ.filter fun y : Fin shBad.aux.n2 =>
-        ∃ c, encInter (bId (ZMod 2)) shBad.aux.n2 shBad.K2 1 v y c ≠ R00.W2w W y := by
-      intro hm
-      have h0 := Finset.card_pos.mpr ⟨_, hm⟩
-      simp only [shBad] at hv h0
-      omega
-    apply hrow
-    refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, 0, ?_⟩
+    refine Finset.filter_eq_empty_iff.mp (Finset.card_eq_zero.mp (Nat.le_zero.mp hv))
+      (Finset.mem_univ ⟨4, by decide⟩) ⟨0, ?_⟩
     have henc : encInter (bId (ZMod 2)) shBad.aux.n2 shBad.K2 1 v ⟨4, by decide⟩ 0 = 0 := by
       show (∑ i : Fin 4, v 0 i * (if (4 : ℕ) = i.val then (1 : ZMod 2) else 0)) = 0
       refine Finset.sum_eq_zero fun i _ => ?_
       rw [ite_eq_right (by have := i.isLt; omega), mul_zero]
     have hW : R00.W2w W ⟨4, by decide⟩ = 1 := by
-      show W.cell (ell 0 0 + 3) 4 = 1
-      rw [show ell 0 0 + 3 = 3 by rw [ell_zero]]
-      exact hcell
-    rw [henc, hW]
+      simp [R00.W2w, ell_zero, W, R00.viewOf, Upstreaming.Folding.cellD, hlen3, pf, Seq.take]
+    simp only [henc, hW]
     decide
   have hfalse : R00.chain cs (bId (ZMod 2)) verifier (3 + 1) 0 (pf.take (3 + 1) (Nat.le_succ _)) ρ = false := by
-    rw [Bool.eq_false_iff]
-    intro hc
+    refine Bool.eq_false_iff.mpr fun hc => ?_
     rw [R00.chain_of_ne cs _ verifier (by rw [hrounds]; omega)] at hc
     have hk : roundKind (ell 0 0) shBad (3 + 1) = .gadget := by rw [ell_zero]; rfl
     obtain ⟨V1, f2, _, h2, _⟩ := (R00.claimAt_of_kind W cs _ 0 hk).mp hc
-    rw [hD2] at h2
-    cases h2
-  have hle := hstep (by rw [hrounds]; omega) 0 pf ρ hfalse
-  have hneg := declared_switch_neg (F := ZMod 2) 0
-  have hnn : 0 ≤ prob (fun r : Rand (ZMod 2) 0 0 shBad (3 + 2) =>
-      R00.chain cs (bId (ZMod 2)) verifier (3 + 2) 0 pf (ρ.snoc r)) := by
-    unfold prob; positivity
-  have : declaredLedger (caAll (ZMod 2)) (Fintype.card (ZMod 2)) 0 shBad (3 + 2) 0 < 0 := hneg
-  linarith
+    cases hD2.symm.trans h2
+  exact absurd (lt_of_le_of_lt (hstep (by rw [hrounds]; omega) 0 pf ρ hfalse)
+    (declared_switch_neg 0)) (not_lt.mpr (by unfold prob; positivity))
 
 end NonAdmissibleGF2
 

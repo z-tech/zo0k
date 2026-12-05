@@ -1,3 +1,4 @@
+import Zook.Char2.Capstone.Work.FrontProtocol
 import Zook.Char2.Capstone.Work.R09
 import Zook.Char2.Capstone.Work.R06
 import Zook.Char2.Capstone.Work.I02
@@ -26,7 +27,7 @@ Contents (namespace `Zook.Char2.Capstone.S02`).
    `LeafCert` row, every (malicious) prefix object universally quantified, challenges over the full
    coin type (zero counted, denominator `|F|`):
    * `leafCert_commitW1` (τ, `ℓ/|F|`): R09 (R01 `satIff` + R02 Schwartz–Zippel);
-   * `leafCert_maskSum`  (ε, `1/|F|`): R06.1 (`eps_holds`; R03 affine identity);
+   * `leafCert_maskSum`  (ε, `1/|F|`): R06.1 (`prob_eps_eq`; R03 affine identity);
    * `leafCert_front`    (α_j, `j ≥ 1`, `3/|F|`): R06.2 (`alpha_holds`; R03 degree 3, R05 char-2
      compressed reconstruction, R04 partial sums).
 2. **Round indices and the frozen target** (§2): `s02_rounds` (I02 `roundKind_one/two/front`: the
@@ -47,8 +48,6 @@ Contents (namespace `Zook.Char2.Capstone.S02`).
    Each proof: `¬C_{r−1}(prefix) ∧ C_r(prefix, ρ_r)` ⇒ the component event at the fresh challenge
    with every other object read from the prefix view (fixed before the challenge); the fresh
    challenge is transported to `F` / `F^ℓ` along the frozen `RoundKind.Chal` equivalence.
-5. **I01 lift** (§6): `condProb_chainBad_le` — a chain step gives
-   `Pr[chainBad (n+1) | C (n+1) = false] ≤ κ (n+2) x` on `T × Rand (n+2) × E` for ANY prefix map.
 6. **Indexed family** (§7): `cert_tau`, `cert_eps`, `cert_alpha j` (the `ℓ + 2` members of G06.md
    §9's S02 family), and `not_target_zero`.
 
@@ -57,41 +56,10 @@ target needs NO premise; the chain-level round-1 step needs `C07.DC` and level-0
 C07, C02), the ledger rows are definitional for V02a's ledger.
 -/
 
-
 open IOPContract Zook.Char2.Bsm2 G06R2
 open scoped BigOperators
 
 namespace Zook.Char2.Capstone.S02
-
-/-! ## 1. Per-kind leaf certificates -/
-
-section Leaf
-variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q : ℕ}
-
-end Leaf
-
-/-! ## 2. Round indices of the S02 family and the frozen target -/
-
-section Rounds
-variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q : ℕ}
-
-/-- the S02 rounds `1 .. ℓ+2` are exactly `τ` (round 1), `ε` (round 2) and `α_j` (round `j+2`,
-`1 ≤ j ≤ ℓ`), by the integrated I02 index lemmas -/
-theorem s02_rounds (ℓ : ℕ) (sh : Shape) (r : ℕ) (h1 : 1 ≤ r) (h2 : r ≤ ℓ + 2) :
-    (r = 1 ∧ roundKind ℓ sh r = .commitW1 (sh.level0.n * sh.level0.m) ℓ) ∨
-      (r = 2 ∧ roundKind ℓ sh r = .maskSum) ∨
-      (∃ j, 1 ≤ j ∧ j ≤ ℓ ∧ r = j + 2 ∧ roundKind ℓ sh r = .front j) := by
-  rcases (show r = 1 ∨ r = 2 ∨ ∃ j, 1 ≤ j ∧ j ≤ ℓ ∧ r = j + 2 by
-    rcases Nat.lt_or_ge r 3 with h | h
-    · omega
-    · exact Or.inr (Or.inr ⟨r - 2, by omega, by omega, by omega⟩)) with rfl | rfl | ⟨j, hj1, hj2, rfl⟩
-  · exact Or.inl ⟨rfl, roundKind_one ℓ sh⟩
-  · exact Or.inr (Or.inl ⟨rfl, I02.roundKind_two ℓ sh⟩)
-  · refine Or.inr (Or.inr ⟨j, hj1, hj2, rfl, ?_⟩)
-    rw [show j + 2 = 2 + j by omega]
-    exact I02.roundKind_front ℓ sh hj1 hj2
-
-end Rounds
 
 /-! ## 3. Probability and challenge-view adapters -/
 
@@ -101,6 +69,32 @@ section ProbAdapters
 aliases (the duplicated proof bodies have been removed). -/
 
 export IOPKnowledge.Conditioning (prob_mono prob_comp_equiv prob_false prob_le_of_false)
+
+/-- An accepting challenge supplies every prefix decoder witness. When none
+exists, the event has probability zero. -/
+theorem prob_le_from_acceptance {R : Type} [Fintype R] {accept : R → Bool} {κ : ℚ}
+    (hn : 0 ≤ κ) (bound : ∀ r, accept r = true → prob accept ≤ κ) : prob accept ≤ κ := by
+  by_cases h : ∃ r, accept r = true
+  · exact bound _ h.choose_spec
+  · exact prob_le_of_false (fun r => Bool.eq_false_iff.mpr fun hr => h ⟨r, hr⟩) hn
+
+/-- Transport a leaf bound across the challenge encoding when acceptance requires a
+successful prefix decode. The decoded value is fixed before sampling the challenge. -/
+theorem prob_le_of_decoded {R A D : Type} [Fintype R] [Fintype A] (e : R ≃ A)
+    (decoded : Option D) (leaf : D → A → Prop) (accept : R → Bool) {κ : ℚ} (hκ : 0 ≤ κ)
+    (incl : ∀ r, accept r = true → ∃ d, decoded = some d ∧ leaf d (e r))
+    (bound : ∀ d, decoded = some d → LinearCodes.seedProb (leaf d) ≤ κ) : prob accept ≤ κ := by
+  classical
+  refine prob_le_from_acceptance hκ fun r hr => ?_
+  obtain ⟨d, hd, _⟩ := incl r hr
+  let event (a : A) := decide (leaf d a)
+  have included : ∀ r, accept r = true → event (e r) = true := by
+    intro t ht
+    obtain ⟨v, hv, he⟩ := incl t ht
+    cases hd.symm.trans hv
+    exact decide_eq_true he
+  exact (prob_mono included).trans ((prob_comp_equiv e event).le.trans
+    ((IOPKnowledge.ProbBridge.seedProb_eq_prob (leaf d)).symm.le.trans (bound d hd)))
 
 variable {F : Type}
 
@@ -134,8 +128,7 @@ def pfCell {j : ℕ} (pf : Seq (ProofString (fun _ => F) (len p q sh)) j) : ℕ 
 /-- challenges after the prefix read as `0` -/
 theorem viewOf_fch_gt {j : ℕ} (pf : Seq (ProofString (fun _ => F) (len p q sh)) j)
     (ρ : Seq (Rand F p q sh) j) (r : ℕ) (h : j < r) : (R00.viewOf pf ρ).fch r = 0 := by
-  have hr : ¬ (0 < r ∧ r ≤ j) := by omega
-  simp [R00.viewOf, hr]
+  simp [R00.viewOf, show ¬ (0 < r ∧ r ≤ j) by omega]
 
 /-- the fresh challenge of the last round of a `snoc` prefix -/
 theorem fch_fresh {n : ℕ} (pf : Seq (ProofString (fun _ => F) (len p q sh)) (n + 1))
@@ -143,6 +136,13 @@ theorem fch_fresh {n : ℕ} (pf : Seq (ProofString (fun _ => F) (len p q sh)) (n
     (R00.viewOf pf (ρ.snoc r)).fch (n + 1) =
       (ChalView.asField (roundKind (ell p q) sh (n + 1)) r).getD 0 := by
   rw [R00.fch_viewOf pf (ρ.snoc r) n (Nat.lt_succ_self n), snoc_last]
+
+/-- `fch_fresh` read through a field view `e` of the round's challenge type -/
+theorem fch_field {n : ℕ} (pf : Seq (ProofString (fun _ => F) (len p q sh)) (n + 1))
+    (ρ : Seq (Rand F p q sh) n) {e : Rand F p q sh (n + 1) ≃ F}
+    (he : ∀ c, ChalView.asField (roundKind (ell p q) sh (n + 1)) c = some (e c))
+    (r : Rand F p q sh (n + 1)) : (R00.viewOf pf (ρ.snoc r)).fch (n + 1) = e r := by
+  rw [fch_fresh, he r]; rfl
 
 theorem trunc_cell (V : R00.TView F p q sh) (m r i : ℕ) (h1 : 0 < r) (h2 : r ≤ m) :
     (V.trunc m).cell r i = V.cell r i := by
@@ -153,8 +153,7 @@ theorem trunc_fch (V : R00.TView F p q sh) (m r : ℕ) (h1 : 0 < r) (h2 : r ≤ 
   simp [R00.TView.trunc, h1, h2]
 
 theorem trunc_fch_gt (V : R00.TView F p q sh) (m r : ℕ) (h : m < r) : (V.trunc m).fch r = 0 := by
-  have hr : ¬ (0 < r ∧ r ≤ m) := by omega
-  simp [R00.TView.trunc, hr]
+  simp [R00.TView.trunc, show ¬ (0 < r ∧ r ≤ m) by omega]
 
 theorem trunc_tau (V : R00.TView F p q sh) (m : ℕ) (h : 0 < m) : (V.trunc m).tau = V.tau := by
   simp [R00.TView.trunc, h]
@@ -162,10 +161,7 @@ theorem trunc_tau (V : R00.TView F p q sh) (m : ℕ) (h : 0 < m) : (V.trunc m).t
 /-- the analysis decoding `D1` reads only round 1 -/
 theorem D1_trunc (V : R00.TView F p q sh) (b : CodeFam F) (m : ℕ) (h : 1 ≤ m) :
     R00.D1 (V.trunc m) b = R00.D1 V b := by
-  have hW : R00.W1w (V.trunc m) = R00.W1w V := by
-    funext y c
-    exact trunc_cell V m 1 _ Nat.one_pos h
-  simp only [R00.D1, hW]
+  unfold R00.D1 R00.W1w; simp [R00.TView.trunc, h]
 
 theorem eps_trunc (V : R00.TView F p q sh) (m : ℕ) (h : 2 ≤ m) : R00.eps (V.trunc m) = R00.eps V :=
   trunc_fch V m 2 (by omega) h
@@ -198,16 +194,11 @@ theorem alpha_update (V : R00.TView F p q sh) (i : ℕ) (hi : i < ell p q)
     (hout : ∀ r, i + 3 < r → V.fch r = 0) :
     R00.alpha V = Function.update (R00.alpha (V.trunc (i + 2))) ⟨i, hi⟩ (V.fch (i + 3)) := by
   funext k
-  by_cases hk : k = ⟨i, hi⟩
-  · subst hk
-    rw [Function.update_self]
-    rfl
-  · rw [Function.update_of_ne hk]
-    have hk' : k.val ≠ i := fun h => hk (Fin.ext h)
-    simp only [R00.alpha]
-    rcases Nat.lt_or_gt_of_ne hk' with hlt | hgt
-    · rw [trunc_fch V (i + 2) (k.val + 3) (by omega) (by omega)]
-    · rw [trunc_fch_gt V (i + 2) (k.val + 3) (by omega), hout _ (by omega)]
+  simp only [Function.update_apply, R00.alpha, R00.TView.trunc, Fin.ext_iff]
+  split_ifs with h1 h2
+  · rw [h1]
+  · rfl
+  · exact hout _ (by omega)
 
 /-- the R00 front claim after round `i + 2` (`i = 0`: the `ε` round, `maskSum`; `i ≥ 1`: the
 `α_i` round, `front i`) -/
@@ -221,9 +212,16 @@ theorem claimAt_front (V : R00.TView F p q sh) (cs : Zook.Char2.Capstone.Generic
     R00.claimAt V cs b x (i + 2) ↔ frontClaim V cs b x i := by
   rcases Nat.eq_zero_or_pos i with rfl | hpos
   · exact R00.claimAt_of_kind V cs b x (I02.roundKind_two (ell p q) sh)
-  · have hk : roundKind (ell p q) sh (i + 2) = .front i := by
-      rw [show i + 2 = 2 + i by omega]; exact I02.roundKind_front _ _ hpos hi
-    exact R00.claimAt_of_kind V cs b x hk
+  · rw [show i + 2 = 2 + i by omega]
+    exact R00.claimAt_of_kind V cs b x (I02.roundKind_front _ _ hpos hi)
+
+/-- a false chain value at a non-terminal round is a false claim -/
+theorem not_claim_of_false (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (b : CodeFam F)
+    (verifier : QueryFn F p q sh) (x : Fin p → F) {j : ℕ}
+    {pf : Seq (ProofString (fun _ => F) (len p q sh)) j} {ρ : Seq (Rand F p q sh) j}
+    (hne : j ≠ roundsOf p q sh) (hf : R00.chain cs b verifier j x pf ρ = false) :
+    ¬ R00.claimAt (R00.viewOf pf ρ) cs b x j :=
+  fun h => Bool.false_ne_true (hf.symm.trans ((R00.chain_of_ne cs b verifier hne x pf ρ).mpr h))
 
 /-- **bad-event inclusion, `α_{i+1}` round** (deterministic): if the claim after round `i+3`
 holds, then the R06.2 component event holds at the fresh `α_{i+1}`, with EVERY other object
@@ -243,14 +241,8 @@ theorem alpha_incl (V : R00.TView F p q sh) (cs : Zook.Char2.Capstone.Generic.Co
   rw [Qp_trunc V cs x V1 _ (by omega), ← alpha_update V i hi hout, heq,
     R00.frontRun_succ _ _ _ i hi, muT_trunc V _ (by omega)]
   congr 1
-  apply frontRun_congr
-  · intro k hk
-    simp only [R00.fmsg]
-    rw [trunc_cell V _ _ _ (by omega) (by omega), trunc_cell V _ _ _ (by omega) (by omega),
-      trunc_cell V _ _ _ (by omega) (by omega)]
-  · intro k hk
-    simp only [R00.alpha]
-    rw [trunc_fch V _ _ (by omega) (by omega)]
+  apply frontRun_congr <;> intro k hk <;>
+    simp [R00.fmsg, R00.alpha, R00.TView.trunc, show k.val + 3 ≤ i + 2 by omega]
 
 end ViewFacts
 
@@ -259,17 +251,16 @@ end ViewFacts
 section ChainSteps
 variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q : ℕ} {sh : Shape}
 
-theorem lt_roundsOf (p q : ℕ) (sh : Shape) (r : ℕ) (h : r ≤ ell p q + 2) : r < roundsOf p q sh := by
+theorem lt_roundsOf (p q : ℕ) (sh : Shape) (r : ℕ) (h : r ≤ ell p q + 4) : r < roundsOf p q sh := by
   have := I02.length_schedule_eq (ell p q) sh
-  simp only [roundsOf]
-  omega
+  simp only [roundsOf]; omega
 
 open Classical in
 /-- **τ stage at the chain level** (`I06.Round1` for R00's claim family): if the named extractor's
 `D_B` output does not satisfy the relation, the round-1 claim `C1leaf(wpart D1(W1))(τ)` holds with
 probability `≤ κ 1 x ≥ ℓ/|F|` over the actual `Rand 1 = F^ℓ`.
-Hypotheses (named producers): `hDC` decoder completeness (C07), `hU` level-0 U (C02; RS:
-`I04.level0_u_rs`) — both only to identify `D_B` with the analysis decoding (I04 `db_agree`);
+Hypotheses (named producers): `hDC` decoder completeness (C07), `hU` level-0 U (C02) — both only to
+identify `D_B` with the analysis decoding (I04 `db_agree`);
 `hτ` the declared row (V02a). -/
 theorem round1 (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (b : CodeFam F)
     (decCol : ColDecoder F sh.level0.n sh.level0.K)
@@ -280,10 +271,9 @@ theorem round1 (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (b : Co
   intro x pf ρ hns
   obtain ⟨e, he⟩ := asTau_equiv (F := F) (roundKind (ell p q) sh 1) (ell p q) ⟨_, roundKind_one _ _⟩
   have hne1 : (1 : ℕ) ≠ roundsOf p q sh := Nat.ne_of_lt (R00.one_lt_roundsOf p q sh)
-  have hD : ∀ r, R00.D1 (R00.viewOf pf (ρ.snoc r)) b =
-      decSpec b sh.level0.n sh.level0.K sh.level0.m sh.level0.rad (firstWordOf (pf ⟨0, Nat.succ_pos 0⟩)) := by
-    intro r
-    rw [R00.D1, R00.W1w_viewOf pf (ρ.snoc r) (Nat.succ_pos 0)]
+  have hD : ∀ r, R00.D1 (R00.viewOf pf (ρ.snoc r)) b = decSpec b sh.level0.n sh.level0.K
+      sh.level0.m sh.level0.rad (firstWordOf (pf ⟨0, Nat.succ_pos 0⟩)) :=
+    fun r => by rw [R00.D1, R00.W1w_viewOf pf (ρ.snoc r) (Nat.succ_pos 0)]
   have htau : ∀ r, (R00.viewOf pf (ρ.snoc r)).tau = e r := fun r =>
     R00.tau_viewOf pf (ρ.snoc r) (Nat.succ_pos 0) (e r) (by rw [snoc_last]; exact he r)
   have hclaim : ∀ r, R00.chain cs b verifier 1 x pf (ρ.snoc r) = true →
@@ -294,31 +284,11 @@ theorem round1 (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (b : Co
     obtain ⟨V1, h1, h2⟩ := (R00.claimAt_of_kind _ cs b x (roundKind_one _ _)).mp hr
     exact ⟨V1, (hD r) ▸ h1, (htau r) ▸ h2⟩
   have hκ0 : 0 ≤ κ 1 x := le_trans (by positivity) (hτ x)
-  cases hdec : decSpec b sh.level0.n sh.level0.K sh.level0.m sh.level0.rad
-      (firstWordOf (pf ⟨0, Nat.succ_pos 0⟩)) with
-  | none =>
-    refine prob_le_of_false (fun r => ?_) hκ0
-    cases hC : R00.chain cs b verifier 1 x pf (ρ.snoc r)
-    · rfl
-    · obtain ⟨V1, h1, _⟩ := hclaim r hC
-      rw [hdec] at h1
-      cases h1
-  | some V1 =>
-    have hsat : ¬ cs.Sat x (wpart sh.level0 q V1) := by
-      have h := hns
-      rw [I04.db_agree b decCol hDC hU x, hdec] at h
-      exact h
-    calc prob (fun r : Rand F p q sh 1 => R00.chain cs b verifier 1 x pf (ρ.snoc r))
-        ≤ prob (fun r : Rand F p q sh 1 => decide (C1leaf cs x (wpart sh.level0 q V1) (e r))) :=
-          prob_mono fun r hr => by
-            obtain ⟨V1', h1, h2⟩ := hclaim r hr
-            rw [hdec] at h1
-            cases h1
-            exact decide_eq_true h2
-      _ = prob (fun τ : Fin (ell p q) → F => decide (C1leaf cs x (wpart sh.level0 q V1) τ)) :=
-          prob_comp_equiv e (fun τ => decide (C1leaf cs x (wpart sh.level0 q V1) τ))
-      _ ≤ (ell p q : ℚ) / Fintype.card F := R09.prob_C1leaf_le_of_not_sat cs x _ hsat
-      _ ≤ κ 1 x := hτ x
+  apply prob_le_of_decoded e _ (fun V1 τ => C1leaf cs x (wpart sh.level0 q V1) τ) _ hκ0 hclaim
+  intro V1 hdec
+  rw [IOPKnowledge.ProbBridge.seedProb_eq_prob]
+  exact (R09.prob_C1leaf_le_of_not_sat cs x _
+    (by rwa [I04.db_agree b decCol hDC hU x, hdec] at hns)).trans (hτ x)
 
 /-- **ε stage at the chain level** (`I06.RoundStep C κ 0`, Review round 2): a false round-1 claim
 (`res̃(τ) ≠ 0` at the decoded `W1`, via R01) survives the fresh `ε` with probability `≤ 1/|F|`
@@ -328,68 +298,27 @@ theorem roundStep_eps (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) 
     I06.RoundStep (R00.chain cs b verifier) κ 0 := by
   intro _ x pf ρ hfalse
   have hne1 : (0 + 1 : ℕ) ≠ roundsOf p q sh := Nat.ne_of_lt (R00.one_lt_roundsOf p q sh)
-  have hne2 : (0 + 2 : ℕ) ≠ roundsOf p q sh := Nat.ne_of_lt (lt_roundsOf p q sh 2 (by omega))
   set V' := R00.viewOf (pf.take (0 + 1) (Nat.le_succ _)) ρ with hV'def
   have hV' : ∀ r, V' = (R00.viewOf pf (ρ.snoc r)).trunc (0 + 1) := fun r => R00.viewOf_take_snoc pf ρ r
   obtain ⟨e, he⟩ := asField_equiv (F := F) (roundKind (ell p q) sh (0 + 2))
     (Or.inl (I02.roundKind_two (ell p q) sh))
-  have hfresh : ∀ r, (R00.viewOf pf (ρ.snoc r)).fch 2 = e r := by
-    intro r
-    rw [fch_fresh pf ρ r, he r, Option.getD_some]
-  have hbefore : ¬ R00.claimAt V' cs b x 1 := by
-    intro h
-    rw [← R00.chain_of_ne cs b verifier hne1] at h
-    rw [h] at hfalse
-    exact Bool.noConfusion hfalse
+  have hbefore : ¬ R00.claimAt V' cs b x 1 := not_claim_of_false cs b verifier x hne1 hfalse
   have hκ0 : 0 ≤ κ (0 + 2) x := le_trans (by positivity) (hε x)
-  -- every object of the claim after round 2 except `ε` is read from the round-1 view `V'`
-  have hincl : ∀ r, R00.chain cs b verifier (0 + 2) x pf (ρ.snoc r) = true →
-      ∃ V1, R00.D1 V' b = some V1 ∧
-        frontSumAfter (Qfront (ell p q) (e r) V'.tau (rowTable cs x (wpart sh.level0 q V1) .A)
-          (rowTable cs x (wpart sh.level0 q V1) .B) (rowTable cs x (wpart sh.level0 q V1) .C)
-          (frontMaskOf sh.level0 q (ell p q) V1)) (R00.alpha V') 0 = pfCell pf 2 0 := by
-    intro r hr
-    rw [R00.chain_of_ne cs b verifier hne2] at hr
-    obtain ⟨V1, h1, h2⟩ := (claimAt_front _ cs b x 0 (Nat.zero_le _)).mp hr
-    refine ⟨V1, by rw [hV' r, D1_trunc _ b _ le_rfl]; exact h1, ?_⟩
-    have htau : V'.tau = (R00.viewOf pf (ρ.snoc r)).tau := by
-      rw [hV' r, trunc_tau _ _ Nat.one_pos]
-    rw [htau, ← hfresh r,
-      R00.frontSumAfter_congr _ (R00.alpha V') (R00.alpha (R00.viewOf pf (ρ.snoc r))) 0
-        (fun i hi => absurd hi (Nat.not_lt_zero _))]
-    exact h2
-  cases hD : R00.D1 V' b with
-  | none =>
-    refine prob_le_of_false (fun r => ?_) hκ0
-    cases hC : R00.chain cs b verifier (0 + 2) x pf (ρ.snoc r)
-    · rfl
-    · obtain ⟨V1, h1, _⟩ := hincl r hC
-      rw [hD] at h1
-      cases h1
-  | some V1 =>
-    have hres : mleEval (fun b' => rowTable cs x (wpart sh.level0 q V1) .A b' *
-        rowTable cs x (wpart sh.level0 q V1) .B b' + rowTable cs x (wpart sh.level0 q V1) .C b') V'.tau ≠ 0 := by
-      intro h0
-      apply hbefore
-      exact (R00.claimAt_of_kind V' cs b x (roundKind_one _ _)).mpr
-        ⟨V1, hD, (R01.C1leaf_iff_mle_charTwo cs x _ _).mpr h0⟩
-    let G : F → Bool := fun ε => decide (frontSumAfter (Qfront (ell p q) ε V'.tau
-      (rowTable cs x (wpart sh.level0 q V1) .A) (rowTable cs x (wpart sh.level0 q V1) .B)
-      (rowTable cs x (wpart sh.level0 q V1) .C) (frontMaskOf sh.level0 q (ell p q) V1))
-      (R00.alpha V') 0 = pfCell pf 2 0)
-    calc prob (fun r : Rand F p q sh (0 + 2) => R00.chain cs b verifier (0 + 2) x pf (ρ.snoc r))
-        ≤ prob (fun r : Rand F p q sh (0 + 2) => G (e r)) :=
-          prob_mono fun r hr => by
-            obtain ⟨V1', h1, h2⟩ := hincl r hr
-            rw [hD] at h1
-            cases h1
-            exact decide_eq_true h2
-      _ = prob G := prob_comp_equiv e G
-      _ ≤ (1 : ℕ) / (Fintype.card F : ℚ) :=
-          Zook.Char2.Capstone.R06.prob_le_of_card _ 1
-            (Zook.Char2.Capstone.R06.card_eps_le (ell p q) V'.tau (R00.alpha V') _ _ _ _ _ hres _
-              fun ε hε => of_decide_eq_true hε)
-      _ ≤ κ (0 + 2) x := by simpa using hε x
+  let step (v : Fin sh.level0.m → Fin sh.level0.K → F) : StageProgram.Application _ :=
+    ⟨ZookStageProgram.epsRow V'.tau (rowTable cs x (wpart sh.level0 q v) .A)
+      (rowTable cs x (wpart sh.level0 q v) .B) (rowTable cs x (wpart sh.level0 q v) .C)
+      (frontMaskOf sh.level0 q (ell p q) v), (), (pfCell (F := F) pf 2 0 : F), e⟩
+  apply StageProgram.Application.refine (R00.D1 V' b) step _ hκ0 (fun _ _ => hε x)
+  · exact fun v hd => decide_eq_false fun zero => hbefore ((R00.claimAt_of_kind V' cs b x
+      (roundKind_one _ _)).mpr ⟨v, hd, (R01.C1leaf_iff_mle_charTwo cs x _ _).mpr zero⟩)
+  · intro r hr
+    rw [R00.chain_of_ne cs b verifier (lt_roundsOf p q sh (0 + 2) (by omega)).ne] at hr
+    obtain ⟨v, hd, valid⟩ := (claimAt_front _ cs b x 0 (Nat.zero_le _)).mp hr
+    refine ⟨v, by rw [hV' r, D1_trunc _ b _ le_rfl]; exact hd, decide_eq_true ?_⟩
+    have htau : V'.tau = (R00.viewOf pf (ρ.snoc r)).tau := by rw [hV' r, trunc_tau _ _ Nat.one_pos]
+    change frontSumAfter (Qfront _ (e r) V'.tau _ _ _ _) (fun _ => 0) 0 = pfCell pf 2 0
+    rwa [htau, ← fch_field pf ρ he r, R00.frontSumAfter_congr _ (fun _ => 0)
+      (R00.alpha (R00.viewOf pf (ρ.snoc r))) 0 (fun i h => absurd h (Nat.not_lt_zero _))]
 
 /-- **α stage at the chain level** (`I06.RoundStep C κ (i+1)`, Review round `i+3`, challenge
 `α_{i+1}`): a false running claim after round `i+2` survives the fresh `α_{i+1}` with probability
@@ -400,7 +329,6 @@ theorem roundStep_alpha (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q
     I06.RoundStep (R00.chain cs b verifier) κ (i + 1) := by
   intro _ x pf ρ hfalse
   have hne1 : (i + 1 + 1 : ℕ) ≠ roundsOf p q sh := Nat.ne_of_lt (lt_roundsOf p q sh _ (by omega))
-  have hne2 : (i + 1 + 2 : ℕ) ≠ roundsOf p q sh := Nat.ne_of_lt (lt_roundsOf p q sh _ (by omega))
   set V' := R00.viewOf (pf.take (i + 1 + 1) (Nat.le_succ _)) ρ with hV'def
   have hV' : ∀ r, V' = (R00.viewOf pf (ρ.snoc r)).trunc (i + 1 + 1) :=
     fun r => R00.viewOf_take_snoc pf ρ r
@@ -408,127 +336,37 @@ theorem roundStep_alpha (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q
     rw [show i + 1 + 2 = 2 + (i + 1) by omega]
     exact I02.roundKind_front _ _ (by omega) (by omega)
   obtain ⟨e, he⟩ := asField_equiv (F := F) (roundKind (ell p q) sh (i + 1 + 2)) (Or.inr ⟨i + 1, hkind⟩)
-  have hfresh : ∀ r, (R00.viewOf pf (ρ.snoc r)).fch (i + 3) = e r := by
-    intro r
-    show (R00.viewOf pf (ρ.snoc r)).fch (i + 1 + 1 + 1) = e r
-    rw [fch_fresh pf ρ r, he r, Option.getD_some]
-  have hbefore : ¬ frontClaim V' cs b x i := by
-    intro h
-    have h' := (claimAt_front V' cs b x i (by omega)).mpr h
-    rw [← R00.chain_of_ne cs b verifier hne1] at h'
-    rw [h'] at hfalse
-    exact Bool.noConfusion hfalse
+  have hfresh : ∀ r, (R00.viewOf pf (ρ.snoc r)).fch (i + 3) = e r := fch_field pf ρ he
+  have hbefore : ¬ frontClaim V' cs b x i := fun h =>
+    not_claim_of_false cs b verifier x hne1 hfalse ((claimAt_front V' cs b x i (by omega)).mpr h)
   have hκ0 : 0 ≤ κ (i + 1 + 2) x := le_trans (by positivity) (hα x)
   let msg : FrontMsg F := (pfCell pf (i + 3) 0, pfCell pf (i + 3) 1, pfCell pf (i + 3) 2)
-  have hincl : ∀ r, R00.chain cs b verifier (i + 1 + 2) x pf (ρ.snoc r) = true →
-      ∃ V1, R00.D1 V' b = some V1 ∧
-        frontSumAfter (R00.Qp V' cs x V1) (Function.update (R00.alpha V') ⟨i, hi⟩ (e r)) (i + 1) =
-          frontStep (frontRun (R00.muT V') (R00.fmsg V') (R00.alpha V') i) msg (e r) := by
-    intro r hr
-    rw [R00.chain_of_ne cs b verifier hne2] at hr
+  let step (v : Fin sh.level0.m → Fin sh.level0.K → F) : StageProgram.Application _ :=
+    ⟨ZookStageProgram.alphaRow V'.tau (rowTable cs x (wpart sh.level0 q v) .A)
+      (rowTable cs x (wpart sh.level0 q v) .B) (rowTable cs x (wpart sh.level0 q v) .C)
+      (frontMaskOf sh.level0 q (ell p q) v) ⟨i, hi⟩,
+      ⟨R00.eps V', R00.alpha V', frontRun (R00.muT V') (R00.fmsg V') (R00.alpha V') i⟩, msg, e⟩
+  apply StageProgram.Application.refine (R00.D1 V' b) step _ hκ0 (fun _ _ => hα x)
+  · exact fun v hd => decide_eq_false fun good => hbefore ⟨v, hd, good⟩
+  · intro r hr
+    rw [R00.chain_of_ne cs b verifier (lt_roundsOf p q sh (i + 1 + 2) (by omega)).ne] at hr
     have hc := (claimAt_front _ cs b x (i + 1) (by omega)).mp hr
-    have hout : ∀ r', i + 3 < r' → (R00.viewOf pf (ρ.snoc r)).fch r' = 0 :=
-      fun r' hr' => viewOf_fch_gt pf (ρ.snoc r) r' (by omega)
-    obtain ⟨V1, h1, h2⟩ := alpha_incl _ cs b x i hi hout hc
-    rw [← hV' r] at h1 h2
-    rw [hfresh r] at h2
-    exact ⟨V1, h1, h2⟩
-  cases hD : R00.D1 V' b with
-  | none =>
-    refine prob_le_of_false (fun r => ?_) hκ0
-    cases hC : R00.chain cs b verifier (i + 1 + 2) x pf (ρ.snoc r)
-    · rfl
-    · obtain ⟨V1, h1, _⟩ := hincl r hC
-      rw [hD] at h1
-      cases h1
-  | some V1 =>
-    have hne : frontSumAfter (R00.Qp V' cs x V1) (R00.alpha V') i ≠
-        frontRun (R00.muT V') (R00.fmsg V') (R00.alpha V') i := fun h => hbefore ⟨V1, hD, h⟩
-    let G : F → Bool := fun Y => decide (frontSumAfter (R00.Qp V' cs x V1)
-      (Function.update (R00.alpha V') ⟨i, hi⟩ Y) (i + 1) =
-        frontStep (frontRun (R00.muT V') (R00.fmsg V') (R00.alpha V') i) msg Y)
-    calc prob (fun r : Rand F p q sh (i + 1 + 2) => R00.chain cs b verifier (i + 1 + 2) x pf (ρ.snoc r))
-        ≤ prob (fun r : Rand F p q sh (i + 1 + 2) => G (e r)) :=
-          prob_mono fun r hr => by
-            obtain ⟨V1', h1, h2⟩ := hincl r hr
-            rw [hD] at h1
-            cases h1
-            exact decide_eq_true h2
-      _ = prob G := prob_comp_equiv e G
-      _ ≤ 3 / (Fintype.card F : ℚ) :=
-          Zook.Char2.Capstone.R06.alpha_holds (ell p q) ⟨i, hi⟩ (R00.eps V') V'.tau _ _ _ _ (R00.alpha V')
-            _ msg hne
-      _ ≤ κ (i + 1 + 2) x := hα x
-
-/-- **all S02 chain steps** (Review rounds `2 .. ℓ+2`, `I06.RoundStep` indices `n = 0 .. ℓ`) for
-any ledger whose S02 rows dominate the proved values -/
-theorem roundSteps (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (b : CodeFam F)
-    (verifier : QueryFn F p q sh) (κ : Ledger F p) (hε : ∀ x, 1 / (Fintype.card F : ℚ) ≤ κ 2 x)
-    (hα : ∀ x j, 1 ≤ j → j ≤ ell p q → 3 / (Fintype.card F : ℚ) ≤ κ (j + 2) x) :
-    ∀ n, n ≤ ell p q → I06.RoundStep (R00.chain cs b verifier) κ n
-  | 0, _ => roundStep_eps cs b verifier κ hε
-  | i + 1, h => roundStep_alpha cs b verifier κ i (by omega) fun x => hα x (i + 1) (by omega) h
+    obtain ⟨v, hd, next⟩ :=
+      alpha_incl _ cs b x i hi (fun r' hr' => viewOf_fch_gt pf (ρ.snoc r) r' (by omega)) hc
+    rw [← hV' r] at hd next
+    rw [hfresh r] at next
+    exact ⟨v, hd, decide_eq_true next⟩
 
 end ChainSteps
 
 /-! ## 6. I01 lift: the fixed-prefix step bounds give the conditional (RBR) form -/
 
-section Lift
-variable {F : Type} [Field F] [Fintype F] [DecidableEq F] {p q : ℕ} {sh : Shape}
-
-/-- **Conditional form of a chain step** on the contract coin space `T × Rand (n+2) × E` (prior
-coins `T` through ANY prefix map `P₁`, fresh challenge, independent extractor coins `E`):
-`Pr[chainBad (n+1) | claim (n+1) false] ≤ κ (n+2) x`. The bad event is the exact `chainBad`
-conjunction `¬C_{n+1}(prefix) ∧ C_{n+2}(prefix, ρ_{n+2})`; zero conditioning mass is covered by
-`0 ≤ κ`. Lift: I01 `condProb_triple_le_of_fiber`. -/
-theorem condProb_chainBad_le {T E : Type} [Fintype T] [Fintype E] (C : ClaimFamily F p q sh)
-    (κ : Ledger F p) (n : ℕ) (hn : n + 1 < roundsOf p q sh) (hstep : I06.RoundStep C κ n)
-    (x : Fin p → F) (hκ : 0 ≤ κ (n + 2) x)
-    (P₁ : T → Seq (ProofString (fun _ => F) (len p q sh)) (n + 2) × Seq (Rand F p q sh) (n + 1)) :
-    condProb (Ω := T × Rand F p q sh (n + 2) × E)
-      (fun ω => chainBad C (n + 1) x (P₁ ω.1).1 ((P₁ ω.1).2.snoc ω.2.1))
-      (fun ω => !C (n + 1) x ((P₁ ω.1).1.take (n + 1) (Nat.le_succ _)) (P₁ ω.1).2) ≤ κ (n + 2) x := by
-  refine Zook.Char2.Capstone.I01.condProb_triple_le_of_fiber (R := Rand F p q sh (n + 2))
-    (fun t _ => !C (n + 1) x ((P₁ t).1.take (n + 1) (Nat.le_succ _)) (P₁ t).2)
-    (fun t r _ => chainBad C (n + 1) x (P₁ t).1 ((P₁ t).2.snoc r)) hκ fun t _ hc => ?_
-  have hfalse : C (n + 1) x ((P₁ t).1.take (n + 1) (Nat.le_succ _)) (P₁ t).2 = false := by
-    simpa using hc
-  calc prob (fun r : Rand F p q sh (n + 2) => chainBad C (n + 1) x (P₁ t).1 ((P₁ t).2.snoc r))
-      ≤ prob (fun r : Rand F p q sh (n + 2) => C (n + 2) x (P₁ t).1 ((P₁ t).2.snoc r)) :=
-        prob_mono fun r hr => by
-          simp only [chainBad, Bool.and_eq_true] at hr
-          exact hr.2
-    _ ≤ κ (n + 2) x := hstep hn x (P₁ t).1 (P₁ t).2 hfalse
-
-end Lift
-
-/-! ## 7. Indexed per-round certificates (the `ℓ + 2` members of the S02 family, G06.md §9)
-and the role of the ledger slot -/
-
-section Indexed
-variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q : ℕ}
-
-/-- **The ledger slot is load-bearing.** With `ℓ ≥ 1` the zero ledger FAILS the frozen target at
-round 2: R06's ε bound is attained (probability exactly `1/|F| > 0`, `prob_eps_eq`). So the frozen
-`S02.Target P cs b κ` is not provable for an arbitrary `κ`; it is proved for the producer's ledger
-(V02a, `target`), or any ledger dominating the proved rows (`target_of_rows`). -/
-theorem not_target_zero (P : Params F p q) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
-    (b : CodeFam F) (hℓ : 1 ≤ ell p q) : ¬ G06R2.S02.Target P cs b (fun _ _ => 0) := by
-  intro h
-  have h2 := h 0 2 (by omega) (by omega)
-  rw [I02.roundKind_two] at h2
-  have hres : mleEval (fun b' : Fin (ell p q) → Fin 2 => (fun _ => (0 : F)) b' * (fun _ => (0 : F)) b' +
-      (fun _ => (1 : F)) b') (bitsF (fun _ => 0)) ≠ 0 := by
-    rw [R03.mleEval_bits]
-    simp
-  have hle := h2 hℓ (bitsF (fun _ => 0)) (fun _ => 0) (fun _ => 0) (fun _ => 0) (fun _ => 1)
-    (fun _ => 0) 0 hres
-  rw [Zook.Char2.Capstone.R06.prob_eps_eq _ _ _ _ _ _ _ _ hres] at hle
-  have hpos : (0 : ℚ) < 1 / (Fintype.card F : ℚ) := by
-    have : (0 : ℚ) < Fintype.card F := by exact_mod_cast Fintype.card_pos
-    positivity
-  exact absurd hle (not_le.mpr hpos)
-
-end Indexed
+/-- The mask-sum bound is attained by a constant nonzero residual at every width. -/
+theorem eps_tight {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] (ℓ : ℕ) :
+    prob (fun ε : F => decide (frontSumAfter (Qfront ℓ ε (bitsF (fun _ => 0))
+      (fun _ => 0) (fun _ => 0) (fun _ => 1) (fun _ => 0)) (fun _ => 0) 0 = 0)) =
+      1 / (Fintype.card F : ℚ) := by
+  apply Zook.Char2.Capstone.R06.prob_eps_eq
+  simp [R03.mleEval_bits]
 
 end Zook.Char2.Capstone.S02

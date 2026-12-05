@@ -60,28 +60,8 @@ export IOPKnowledge.JointLaw (prob_joint_of_fiber)
 
 end Generic
 
-/-! ## 2. The full history sees the proof strings only through the read list -/
 
-section HistoryCongr
-variable {F : Type} {p q : ℕ} {sh : Shape}
 
-end HistoryCongr
-
-/-! ## 3. Exact projection identities (real history ↦ `view`, simulated history ↦ `simOf`) -/
-
-section Projection
-variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q : ℕ} {sh : Shape}
-  (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (b : CodeFam F)
-
-end Projection
-
-/-! ## 4. Exact joint laws: full history, full `Query.run` output, whole `View` -/
-
-section Laws
-variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q : ℕ} {sh : Shape}
-  (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (b : CodeFam F)
-
-end Laws
 
 /-! ## 5. The frozen target at the integrated slots, and its instantiations -/
 
@@ -97,14 +77,7 @@ theorem target (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (b : Co
     G06R2.M07.Target (sh := sh) cs b (P00.prover b cs) (P01.verifier b cs) (M02.psi b cs)
       M02.canon := by
   intro hadm hPAD x w hsat test
-  have hL : (fun cρ : Coins F p q sh × Chals F p q sh =>
-        test ((mkIOP (P00.prover b cs) (P01.verifier b cs)).view x w cρ.1 cρ.2)) =
-      fun cρ : Coins F p q sh × Chals F p q sh =>
-        test (M03.simOf (P01.verifier b cs) (M02.psi b cs) M02.canon x
-          (cρ.2, M02.obsOf (P00.prover b cs) x w cρ.1 cρ.2)) := by
-    funext cρ
-    rw [P04.view_eq_simOf cs b hadm x w cρ.1 cρ.2 hsat]
-  rw [hL]
+  simp only [P04.view_eq_simOf cs b hadm x w _ _ hsat]
   exact Generic.prob_joint_of_fiber
     (fun ρ c => M02.canon ρ (M02.obsOf (P00.prover b cs) x w c ρ)) (fun ρ y => M02.canon ρ y)
     (fun ρ ev => M05.unif_holds b cs hadm hPAD x w ρ ev)

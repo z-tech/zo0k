@@ -45,7 +45,6 @@ simulator) and the P05 named models carry.
 No `sorry`, no `axiom`, no `native_decide`; no new hypothesis.
 -/
 
-
 open IOPContract Zook.Char2.Bsm2 G06R2
 open scoped BigOperators
 
@@ -71,24 +70,6 @@ end Rows
 
 /-! ## 2. The frozen target -/
 
-section Target
-variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q : ℕ}
-
-/-- **the ledger slot is load-bearing**: the zero ledger FAILS the frozen target (the declared
-`η` row at round `ℓ+4` is `2/|F| > 0`), so `V02.Target` is not a statement about an arbitrary `κ` -/
-theorem not_target_zero (P : Params F p q) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
-    (ca : CACounts) (ca2 : ℕ) (x : Fin p → F) :
-    ¬ G06R2.V02.Target P cs ca ca2 (fun _ _ => 0) := by
-  intro h
-  have h1 := congrFun (congrFun h.1 (ell p q + 4)) x
-  have hc : (0 : ℚ) < (Fintype.card F : ℚ) := by exact_mod_cast Fintype.card_pos
-  have h2 : (0 : ℚ) = 2 / (Fintype.card F : ℚ) := by
-    simpa only [declaredLedger, Zook.Char2.Capstone.I02.roundKind_gadget, kappaProfile] using h1
-  have : (0 : ℚ) < 2 / (Fintype.card F : ℚ) := by positivity
-  linarith
-
-end Target
-
 /-! ## 3. The sum identity `V03.sumEq` (closed form of `Σ_r κ_r`), every shape -/
 
 section Sum
@@ -96,18 +77,7 @@ section Sum
 /-- summing a function along `getD` over the list's index range is summing the mapped list -/
 theorem sum_range_getD {α : Type} (l : List α) (d : α) (f : α → ℚ) :
     (∑ r ∈ Finset.range l.length, f (l.getD r d)) = (l.map f).sum := by
-  induction l with
-  | nil => simp
-  | cons a l ih =>
-    rw [List.length_cons, Finset.sum_range_succ']
-    simp only [List.getD_cons_succ, List.getD_cons_zero, ih, List.map_cons, List.sum_cons]
-    ring
-
-/-- a mapped `List.range` sums like the `Finset.range` sum -/
-theorem map_range_sum (n : ℕ) (g : ℕ → ℚ) : ((List.range n).map g).sum = ∑ j ∈ Finset.range n, g j := by
-  induction n with
-  | zero => simp
-  | succ n ih => rw [List.range_succ, List.map_append, List.sum_append, ih, Finset.sum_range_succ]; simp
+  simp [Finset.sum_range]
 
 variable (ca : CACounts) (ca2 : ℕ) (sh : Shape) (ℓ cardF : ℕ)
 
@@ -132,22 +102,18 @@ private theorem back_sum (ls : List LevelShape) (s0 : ℕ)
   | cons l tl ih =>
     have hfold : ((foldsOf s0 l.μ).map (kappaProfile ca ca2 sh ℓ cardF)).sum =
         foldBlock ca sh cardF s0 := by
-      have h0 := hls 0 (by simp)
-      simp only [Nat.add_zero, List.get_eq_getElem, List.getElem_cons_zero] at h0
-      rw [foldBlock, ← h0, foldsOf, List.map_map, map_range_sum]
+      have h0 : (sh.levelAt s0).μ = l.μ := hls 0 (by simp)
+      rw [foldBlock, ← h0, foldsOf, List.map_map]
       rfl
     cases tl with
     | nil =>
-      simp only [backRounds, List.length_cons, List.length_nil, Nat.zero_add, Finset.sum_range_one,
-        Nat.sub_self, Finset.range_zero, Finset.sum_empty, add_zero]
-      exact hfold
+      simpa only [backRounds, List.length_cons, List.length_nil, Nat.zero_add, Finset.sum_range_one,
+        Nat.sub_self, Finset.range_zero, Finset.sum_empty, add_zero] using hfold
     | cons l' rest =>
       have ih' := ih (s0 + 1) (fun i h => by
-        have := hls (i + 1) (by simp at h ⊢; omega)
-        simpa [Nat.add_assoc, Nat.add_comm 1 i] using this)
+        simpa [Nat.add_assoc, Nat.add_comm 1 i] using hls (i + 1) (by simp at h ⊢; omega))
       simp only [backRounds, List.map_append, List.sum_append, List.map_cons, List.map_nil,
-        List.sum_cons, List.sum_nil, add_zero, hfold, ih']
-      simp only [List.length_cons, Nat.add_sub_cancel]
+        List.sum_cons, List.sum_nil, add_zero, hfold, ih', List.length_cons, Nat.add_sub_cancel]
       rw [Finset.sum_range_succ' (fun i => foldBlock ca sh cardF (s0 + i)),
         Finset.sum_range_succ' (fun i => switchRow sh cardF (s0 + i))]
       simp only [Nat.add_zero, kappaProfile, switchRow, Nat.add_assoc, Nat.add_comm 1]
@@ -177,13 +143,6 @@ theorem sumEq_params {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2
 
 end Sum
 
-/-! ## 4. Links: the verified ledger is the one S06 / M08 / P05 carry -/
-
-section Links
-variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q : ℕ}
-
-end Links
-
 /-! ## 5. Why `V02.dom` needs the admissible shape (free-shape counterexample) -/
 
 /-- a one-level shape whose level has `rad = 3 > 1 = n`, `t = 1` (not admissible) -/
@@ -198,7 +157,6 @@ theorem dom_free_false (ca : CACounts) (ca2 ℓ cardF : ℕ) :
     ¬ G06R2.V02.dom ca ca2 badShape ℓ cardF := by
   intro h
   have h1 := h (.switch 0 0 0 1)
-  simp only [kappaCaseSplit, kappaProfile, badShape, Shape.levelAt, LevelShape.δ, agreeA] at h1
-  norm_num at h1
+  norm_num [kappaCaseSplit, kappaProfile, badShape, Shape.levelAt, LevelShape.δ, agreeA] at h1
 
 end Zook.Char2.Capstone.V02

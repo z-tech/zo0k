@@ -2,109 +2,11 @@ import Zook.Char2.Capstone.TargetsRev2
 import Zook.Char2.Capstone.Work.R01
 import Zook.Char2.Capstone.Work.I01
 
-/-!
-# R02 — row randomization: Schwartz–Zippel failure bound `ℓ/|F|`
-
-Task R02 ("Row-randomization failure bound"), against the FROZEN `Zook.Char2/Capstone/TargetsRev2.lean`
-rev 3 (`G06R2.R02.Target`).
-
-Coin space. The row point `τ ∈ F^ℓ` is drawn uniformly from ALL of `Fin ℓ → F` (zero coordinates
-included), so the denominator is `|F|`, not `|F| - 1`. In the conditional forms the residual
-(i.e. `cs`, `x`, `w`) is a function of the prior coins / transcript prefix and independent
-extractor coins only; it is fixed BEFORE `τ` and never depends on `τ`. The bad event may adapt
-to `τ` but must force a root of that fixed residual polynomial.
-
-Two layers.
-
-1. `Zook.Char2.Capstone.R02.SchwartzZippelFiber` (generic, Mathlib-only; staged for z-lean at
-   `/private/tmp/zook-swarm/z-lean-work/Upstream/Probability/SchwartzZippelFiber.lean`,
-   namespace `SchwartzZippelFiber`): Mathlib's `MvPolynomial.schwartz_zippel_totalDegree`
-   (`Mathlib.Algebra.MvPolynomial.SchwartzZippel`, imported transitively via `TargetsRev2`) at
-   `S = univ`, read as an exact `ℚ` count ratio on the full cube `Fin n → F`, the multilinear
-   degree bound `totalDegree ≤ n` from `degreeOf ≤ 1`, and the conditional product-coin ratio
-   (`condRatio_le_of_fresh_mvPolynomial`, via I01 `FiberConditioning.condRatio_le_of_fiber`).
-   VERBATIM copy of the staged file up to the namespace prefix; delete once pinned in z-lean.
-2. Contract adapters (`Zook.Char2.Capstone.R02.*`): `IOPContract.prob` form, the conditional
-   fixed-prefix form through I01's `condProb_triple_le_of_fiber` (coin space `T × (Fin n → F) × E`),
-   and the residual instance: `target : G06R2.R02.Target`.
-
-Nonzeroness: `residualMLE ≠ 0` is the frozen premise; `¬ cs.Sat x w` gives it by R01 `satIff`
-(F03: nonzero residual vector ⇔ nonzero MLE, via Boolean-cube evaluation, no Boolean-witness
-hypothesis). Degree: F03 `residualMLE_degreeOf_le` (ArkLib `MLE_degreeOf`).
-
-No `sorry`, no `axiom`, no `native_decide`.
--/
-
-open Finset MvPolynomial
-open scoped BigOperators
-
-/-! ## Generic core (Mathlib only; staged for z-lean) -/
-
-namespace Zook.Char2.Capstone.R02.SchwartzZippelFiber
-
-variable {F : Type*} [Field F] [Fintype F] [DecidableEq F] {n : ℕ}
-
-omit [Fintype F] [DecidableEq F] in
-/-- A polynomial of individual degree `≤ 1` in each of `n` variables has total degree `≤ n`. -/
-theorem totalDegree_le_of_degreeOf_le_one (P : MvPolynomial (Fin n) F)
-    (h : ∀ i, degreeOf i P ≤ 1) : P.totalDegree ≤ n := by
-  refine Finset.sup_le fun m hm => ?_
-  calc (m.sum fun _ e => e) = ∑ i, m i := Finsupp.sum_fintype _ _ (fun _ => rfl)
-    _ ≤ ∑ _i : Fin n, 1 := Finset.sum_le_sum fun i _ => (monomial_le_degreeOf i hm).trans (h i)
-    _ = n := by simp
-
-/-- **Schwartz–Zippel on the full cube** (exact `ℚ` ratio). A nonzero `P` vanishes on at most a
-`totalDegree P / |F|` fraction of ALL points `τ : Fin n → F` (zero coordinates included). -/
-theorem card_roots_ratio_le (P : MvPolynomial (Fin n) F) (hP : P ≠ 0) :
-    ((univ.filter fun τ : Fin n → F => eval τ P = 0).card : ℚ) / Fintype.card (Fin n → F) ≤
-      (P.totalDegree : ℚ) / Fintype.card F := by
-  have h := schwartz_zippel_totalDegree hP (univ : Finset F)
-  rw [Fintype.piFinset_univ, card_univ] at h
-  have h' := (NNRat.cast_le (K := ℚ)).mpr h
-  push_cast at h'
-  simpa [Fintype.card_fun, Fintype.card_fin] using h'
-
-/-- Any event forcing a root of a nonzero `P` has the same bound. -/
-theorem card_event_ratio_le (P : MvPolynomial (Fin n) F) (hP : P ≠ 0) (d : ℕ)
-    (hdeg : P.totalDegree ≤ d) (event : (Fin n → F) → Prop) [DecidablePred event]
-    (hroot : ∀ τ, event τ → eval τ P = 0) :
-    ((univ.filter event).card : ℚ) / Fintype.card (Fin n → F) ≤ (d : ℚ) / Fintype.card F := by
-  calc ((univ.filter event).card : ℚ) / Fintype.card (Fin n → F)
-      ≤ ((univ.filter fun τ : Fin n → F => eval τ P = 0).card : ℚ) / Fintype.card (Fin n → F) := by
-        refine div_le_div_of_nonneg_right ?_ (Nat.cast_nonneg _)
-        exact_mod_cast card_le_card fun τ hτ => by
-          simp only [mem_filter, mem_univ, true_and] at hτ ⊢
-          exact hroot τ hτ
-    _ ≤ (P.totalDegree : ℚ) / Fintype.card F := card_roots_ratio_le P hP
-    _ ≤ (d : ℚ) / Fintype.card F := by gcongr
-
-end Zook.Char2.Capstone.R02.SchwartzZippelFiber
-
-/-! ## Contract adapters and the frozen target -/
+import IOPKnowledge.PolynomialTest
 
 namespace Zook.Char2.Capstone.R02
-
-open IOPContract Zook.Char2.Capstone.I01
+open Finset MvPolynomial IOPContract IOPKnowledge.PolynomialTest
 open Zook.Char2.Bsm2 Zook.Char2.Capstone.R1CSIndex
-
-section Generic
-
-variable {F : Type} [Field F] [Fintype F] [DecidableEq F] {n : ℕ}
-
-/-- `prob` form of fresh-point Schwartz–Zippel with an event that may adapt to `τ`. -/
-theorem prob_le_of_root (P : MvPolynomial (Fin n) F) (hP : P ≠ 0) (d : ℕ)
-    (hdeg : P.totalDegree ≤ d) (event : (Fin n → F) → Bool)
-    (hroot : ∀ τ, event τ = true → eval τ P = 0) :
-    prob event ≤ (d : ℚ) / Fintype.card F := by
-  rw [prob_fiber_eq]
-  exact SchwartzZippelFiber.card_event_ratio_le P hP d hdeg (fun τ => event τ = true) hroot
-
-/-- `Pr_τ[P(τ) = 0] ≤ totalDegree P / |F|` for nonzero `P`, `τ` uniform on all of `F^n`. -/
-theorem prob_eval_eq_zero_le (P : MvPolynomial (Fin n) F) (hP : P ≠ 0) :
-    prob (fun τ : Fin n → F => decide (eval τ P = 0)) ≤ (P.totalDegree : ℚ) / Fintype.card F :=
-  prob_le_of_root P hP _ le_rfl _ fun _ h => of_decide_eq_true h
-
-end Generic
 
 section Residual
 
@@ -115,7 +17,7 @@ omit [Fintype F] [DecidableEq F] in
 theorem residualMLE_totalDegree_le (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
     (x : Fin p → F) (w : Fin q → F) :
     (residualMLE cs x (pow2Witness w)).totalDegree ≤ ell p q :=
-  SchwartzZippelFiber.totalDegree_le_of_degreeOf_le_one _
+  totalDegree_le_of_degreeOf_le_one _
     (residualMLE_degreeOf_le cs x (pow2Witness w))
 
 /-- **R02 (frozen target, rev 3).** Nonzero residual MLE ⇒ `Pr_τ[res̃(τ) = 0] ≤ ℓ/|F|`,

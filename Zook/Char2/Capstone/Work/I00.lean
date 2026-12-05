@@ -41,24 +41,11 @@ open scoped ENNReal NNReal
 export IOPKnowledge.ProbBridge (prob_decide card_pos_rat prob_eq_zero_iff prob_eq_one_iff
   condProb_eq_prob_div condProb_eq_zero_of_prob_eq_zero seedProb_eq_prob prob_eq_seedProb)
 
-/-- The contract probability is the accepted count over `Fintype.card Ω` (definitional). -/
-theorem prob_eq_card_div {Ω : Type} [Fintype Ω] (e : Ω → Bool) :
-    prob e = ((Finset.univ.filter fun ω => e ω = true).card : ℚ) / Fintype.card Ω :=
-  IOPKnowledge.Conditioning.prob_fiber_eq e
-
 /-! ## 4. VCVio / ArkLib `Pr{let ω ← $ᵗ Ω}[…]` ↔ contract `prob` -/
 
 section VCVio
 
 variable {Ω : Type} [Fintype Ω] [SampleableType Ω]
-
-/-- VCVio uniform event probability of a `Bool` event equals the contract `prob`, cast through
-`ℚ → ℝ → ℝ≥0∞`. Holds for every `SampleableType` and `Fintype` instance on `Ω`. -/
-theorem prEvent_uniformSample_eq_ofReal_prob (e : Ω → Bool) :
-    Pr{let ω ← $ᵗ Ω}[e ω = true] = ENNReal.ofReal ((prob e : ℚ) : ℝ) := by
-  rw [SampleableType.prEvent_uniformSample_eq_ofReal, prob_eq_card_div]
-  push_cast
-  rfl
 
 /-- VCVio uniform event probability of a `Prop` event equals the contract `prob` of the decided
 event, for any decidability instance. -/
@@ -82,14 +69,6 @@ theorem prEvent_le_coe_iff_seedProb_le (p : Ω → Prop) (ε : ℝ≥0) :
     ENNReal.ofReal_le_ofReal_iff ε.coe_nonneg]
 
 end VCVio
-
-/-! ## 5. Independent coins: VCVio sequential sampling ↔ contract product coins -/
-
-section Product
-
-variable {A B : Type} [Fintype A] [Fintype B] [SampleableType A] [SampleableType B]
-
-end Product
 
 /-! ## 6. Sampler instances -/
 

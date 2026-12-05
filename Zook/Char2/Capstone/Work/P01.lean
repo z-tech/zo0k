@@ -30,7 +30,7 @@ Contents.
    the SPEC §7.2 read list (a function of `ρ` only), then the decision. **SLOT `readList`** =
    `M02.readList` (integrated M02; SPEC §7.2 list).
 4. **Locality** (§3): `decisionCore_congr` — the decision core reads only the cells of
-   `M02.readList ρ` (stage-by-stage agreement `stageIn_agree`, fold locality `foldsN_congr`, and
+   `M02.readList ρ` (stage-by-stage agreement `stageIn_agree`, fold locality `R00.foldsN_congr_cols`, and
    the switch/terminal query tuples lie in `M02.qSet`).
 5. **The frozen target** (§4): `reads_holds`, `hypRP_holds`, **`target`**
    `: G06R2.P01.Target (verifier b cs) M02.readList (decisionCore b cs)` for every field, shape,
@@ -62,43 +62,11 @@ namespace Zook.Char2.Capstone.P01
 
 /-! ## 1. A generic non-adaptive read program -/
 
-section ReadProgram
-variable {F : Type} {len : ℕ → ℕ} {k : ℕ}
-
--- The generic non-adaptive read program now lives in z-lean's `IOPKnowledge.Query`; its public
--- names stay here. The four lemmas whose statements mention the frozen `G06R2.ReadsWithin` /
--- `G06R2.AgreeOn` are thin theorems through `V00.readsWithin_iff`.
 export IOPKnowledge.Query
   (Pos setCell readAll overlay run_readAll_fst InL seq_apply_congr overlay_of_InL
     mem_readSet_readAll posList mem_posList InL_posList readThenDecide readSet_readThenDecide
-    run_readThenDecide_snd)
-
-/-- every read of `readAll` is inside `R` when the cells of `L` are -/
-theorem readsWithin_readAll (R : (j : Fin k) → Finset (Fin (len (j.val + 1))))
-    (cont : Seq (ProofString (fun _ => F) len) k → Bool) (L : List (Pos len k))
-    (hL : ∀ e ∈ L, e.2 ∈ R e.1) (A : Seq (ProofString (fun _ => F) len) k) :
-    ReadsWithin R (readAll cont L A) :=
-  (V00.readsWithin_iff _).2 (IOPKnowledge.Query.readsWithin_readAll R cont L hL A)
-
-theorem agreeOn_overlay (R : (j : Fin k) → Finset (Fin (len (j.val + 1))))
-    (pf A : Seq (ProofString (fun _ => F) len) k) : AgreeOn R (overlay pf (posList R) A) pf :=
-  IOPKnowledge.Query.agreeOn_overlay R pf A
-
-variable [Zero F]
-
-theorem readsWithin_readThenDecide (R : (j : Fin k) → Finset (Fin (len (j.val + 1))))
-    (dec : Seq (ProofString (fun _ => F) len) k → Bool) : ReadsWithin R (readThenDecide R dec) :=
-  (V00.readsWithin_iff _).2 (IOPKnowledge.Query.readsWithin_readThenDecide R dec)
-
-/-- **decision bit**: on an ARBITRARY proof sequence, a `dec` that only depends on the cells of
-`R` is computed exactly -/
-theorem run_readThenDecide_fst (R : (j : Fin k) → Finset (Fin (len (j.val + 1))))
-    (dec : Seq (ProofString (fun _ => F) len) k → Bool)
-    (hloc : ∀ pf pf', AgreeOn R pf pf' → dec pf = dec pf')
-    (pf : Seq (ProofString (fun _ => F) len) k) : ((readThenDecide R dec).run pf).1 = dec pf :=
-  IOPKnowledge.Query.run_readThenDecide_fst R dec hloc pf
-
-end ReadProgram
+    run_readThenDecide_snd readsWithin_readAll agreeOn_overlay
+    readsWithin_readThenDecide run_readThenDecide_fst)
 
 /-! ## 2. The decision core (SPEC §7.2) on R00's stage machine, and the verifier -/
 
@@ -150,9 +118,6 @@ def verifier : QueryFn F p q sh :=
 /-- **SLOT `readList`** (P01): the SPEC §7.2 read list (M02) -/
 abbrev readList : ReadList F p q sh := M02.readList
 
-theorem verifier_eq (ρ : Chals F p q sh) :
-    verifier b cs x ρ = readThenDecide (M02.readList ρ) (fun A => decisionCore b cs x A ρ) := rfl
-
 theorem decisionCore_iff (pf : Proofs F p q sh) (ρ : Chals F p q sh) :
     decisionCore b cs x pf ρ = true ↔ termOK b cs x (R00.viewOf pf ρ) (termQ ρ) (M02.s2Of ρ) := by
   simp [decisionCore]
@@ -171,8 +136,7 @@ theorem mem_s2Set (ρ : Chals F p q sh) (i : Fin sh.aux.t2) : (M02.s2Of ρ i).va
 
 theorem rev_W1 (ρ : Chals F p q sh) {y c : ℕ} (hy : y ∈ M02.qSet ρ 0) (hc : c < sh.level0.m) :
     y * sh.level0.m + c ∈ M02.revealed ρ 1 := by
-  simp only [M02.revealed, roundKind_one, M02.readsOfKind]
-  rw [R00.levelAt_zero]
+  simp only [M02.revealed, roundKind_one, M02.readsOfKind, R00.levelAt_zero]
   exact M02.mem_rowsCells.2 ⟨y, hy, c, hc, rfl⟩
 
 theorem rev_mask (ρ : Chals F p q sh) : 0 ∈ M02.revealed ρ 2 := by
@@ -187,8 +151,7 @@ theorem rev_front (ρ : Chals F p q sh) (i : Fin (ell p q)) {e : ℕ} (he : e < 
 
 theorem rev_commitW2 (ρ : Chals F p q sh) (i : Fin sh.aux.t2) :
     (M02.s2Of ρ i).val ∈ M02.revealed ρ (ell p q + 3) := by
-  simp only [M02.revealed, I02.roundKind_commitW2, M02.readsOfKind]
-  exact mem_s2Set ρ i
+  simp [M02.revealed, I02.roundKind_commitW2, M02.readsOfKind, mem_s2Set]
 
 theorem rev_gadget (ρ : Chals F p q sh) {e : ℕ} (he : e < 2) : e ∈ M02.revealed ρ (ell p q + 4) := by
   simp [M02.revealed, I02.roundKind_gadget, M02.readsOfKind, he]
@@ -205,13 +168,11 @@ theorem rev_switch (ρ : Chals F p q sh) {s y c : ℕ} (hs : s + 1 < sh.S)
 
 theorem rev_blindQ (ρ : Chals F p q sh) {y : ℕ} (hy : y ∈ M02.qSet ρ (sh.S - 1)) :
     y ∈ M02.revealed ρ (blindIdx (ell p q) sh) := by
-  simp only [M02.revealed, I02.roundKind_blind, M02.readsOfKind, Finset.mem_union]
-  exact Or.inl (Or.inl hy)
+  simp [M02.revealed, I02.roundKind_blind, M02.readsOfKind, hy]
 
 theorem rev_blindS2 (ρ : Chals F p q sh) (i : Fin sh.aux.t2) :
     (sh.last.n : ℕ) + (M02.s2Of ρ i).val ∈ M02.revealed ρ (blindIdx (ell p q) sh) := by
-  simp only [M02.revealed, I02.roundKind_blind, M02.readsOfKind, Finset.mem_union]
-  exact Or.inl (Or.inr (Finset.mem_image_of_mem _ (mem_s2Set ρ i)))
+  simp [M02.revealed, I02.roundKind_blind, M02.readsOfKind, mem_s2Set]
 
 theorem rev_blindMu (ρ : Chals F p q sh) :
     (sh.last.n : ℕ) + (sh.aux.n2 : ℕ) ∈ M02.revealed ρ (blindIdx (ell p q) sh) := by
@@ -243,22 +204,19 @@ theorem qOfChal_val_congr (k : RoundKind) (c : k.Chal F) {t₁ t₂ : ℕ} {n₁
   obtain rfl : u₁ = u₂ := Fin.ext hu
   rfl
 
-theorem switchIdx_pos (s : ℕ) : 0 < switchIdx (ell p q) sh s := by
-  unfold switchIdx stageBase; omega
-
 /-- the switch tuple `Q_s` used by R00's switch step is read by the verifier (`⊆ set Q_s`) -/
 theorem swQ_mem (pf : Proofs F p q sh) (ρ : Chals F p q sh) {s : ℕ} (hs : s + 1 < sh.S)
     (u : Fin (sh.levelAt s).t) :
     ((R00.swChal (R00.viewOf pf ρ) s).1 u).val ∈ M02.qSet ρ s := by
-  have hr0 := switchIdx_pos (p := p) (q := q) (sh := sh) s
+  have hr0 := M02.switchIdx_pos (p := p) (q := q) (sh := sh) s
   have hrk : switchIdx (ell p q) sh s < roundsOf p q sh := M02.switchIdx_lt hs
   have hS : s < sh.S := by omega
   have hkind : roundKind (ell p q) sh (switchIdx (ell p q) sh s - 1 + 1) =
       .switch s ((sh.levelAt (s + 1)).n * (sh.levelAt (s + 1)).m) (sh.levelAt s).t (sh.levelAt s).n := by
     rw [Nat.sub_add_cancel hr0]; exact I02.roundKind_switch _ _ hs
   have hnt : ∀ cells t n t2 n2,
-      roundKind (ell p q) sh (switchIdx (ell p q) sh s - 1 + 1) ≠ .terminal cells t n t2 n2 := by
-    intro cells t n t2 n2 h; rw [hkind] at h; cases h
+      roundKind (ell p q) sh (switchIdx (ell p q) sh s - 1 + 1) ≠ .terminal cells t n t2 n2 :=
+    fun _ _ _ _ _ h => RoundKind.noConfusion (hkind.symm.trans h)
   have hget := M02.levelAt_get sh ⟨s, hS⟩
   simp only [M02.qSet, dite_eq_left hS, Finset.mem_image, Finset.mem_univ, true_and]
   refine ⟨⟨u.val, by rw [← hget]; exact u.isLt⟩, ?_⟩
@@ -273,25 +231,22 @@ theorem swQ_mem (pf : Proofs F p q sh) (ρ : Chals F p q sh) {s : ℕ} (hs : s +
 theorem last_t_of_nil (h : sh.levels = []) : sh.last.t = 0 := by
   simp [Shape.last, h]; rfl
 
+theorem last_eq_get (hS : sh.S - 1 < sh.S) : sh.last = sh.levels.get ⟨sh.S - 1, hS⟩ :=
+  M02.last_get sh _ (by show sh.S - 1 + 1 = _; unfold Shape.S at hS ⊢; omega)
+
 /-- the terminal tuple `Q_{S−1}` is M02's `Q_{S−1}` (as positions) -/
-theorem termQ_val (ρ : Chals F p q sh) (hne : sh.levels ≠ []) (i : Fin sh.last.t) :
-    ∃ i' : Fin (sh.levels.get ⟨sh.S - 1, by
-        have := List.length_pos_iff.2 hne; unfold Shape.S; omega⟩).t,
-      (termQ ρ i).val = M02.qv ρ ⟨sh.S - 1, by
-        have := List.length_pos_iff.2 hne; unfold Shape.S; omega⟩ i' := by
-  have hpos := List.length_pos_iff.2 hne
-  have hS : sh.S - 1 < sh.S := by unfold Shape.S; omega
-  have hlast := M02.last_get sh ⟨sh.S - 1, hS⟩ (by show sh.S - 1 + 1 = sh.levels.length; unfold Shape.S; omega)
-  refine ⟨⟨i.val, by rw [← hlast]; exact i.isLt⟩, ?_⟩
-  have hk : 0 < termIdx (ell p q) sh := by rw [M02.termIdx_eq_rounds]; exact roundsOf_pos p q sh
+theorem termQ_val (ρ : Chals F p q sh) (hS : sh.S - 1 < sh.S) (i : Fin sh.last.t)
+    (i' : Fin (sh.levels.get ⟨sh.S - 1, hS⟩).t) (h : i.val = i'.val) :
+    (termQ ρ i).val = M02.qv ρ ⟨sh.S - 1, hS⟩ i' := by
+  have hlast := last_eq_get hS
+  have hr := roundsOf_pos p q sh
   have hq : M02.qRound p q sh (sh.S - 1) = termIdx (ell p q) sh := by
     simp only [M02.qRound]; rw [ite_eq_right (by omega)]
-  have hr := roundsOf_pos p q sh
   simp only [M02.qv, M02.qOf, hq]
   simp only [termQ, M02.chalAt,
     dite_eq_left (show termIdx (ell p q) sh - 1 < roundsOf p q sh by rw [M02.termIdx_eq_rounds]; omega)]
   exact qOfChal_val_congr (F := F) _ _ (congrArg LevelShape.t hlast) (congrArg LevelShape.n hlast) i
-    ⟨i.val, by rw [← hlast]; exact i.isLt⟩ rfl
+    i' h
 
 theorem termQ_mem (ρ : Chals F p q sh) (i : Fin sh.last.t) :
     (termQ ρ i).val ∈ M02.qSet ρ (sh.S - 1) := by
@@ -299,9 +254,8 @@ theorem termQ_mem (ρ : Chals F p q sh) (i : Fin sh.last.t) :
   · exact absurd i.isLt (by have := last_t_of_nil (sh := sh) hne; omega)
   · have hS : sh.S - 1 < sh.S := by
       have := List.length_pos_iff.2 hne; unfold Shape.S; omega
-    obtain ⟨i', hi'⟩ := termQ_val ρ hne i
     simp only [M02.qSet, dite_eq_left hS, Finset.mem_image, Finset.mem_univ, true_and]
-    exact ⟨i', hi'.symm⟩
+    exact ⟨⟨i.val, last_eq_get hS ▸ i.isLt⟩, (termQ_val ρ hS i _ rfl).symm⟩
 
 /-! ### Agreement of two transcript views on the read list -/
 
@@ -335,139 +289,62 @@ theorem foldIdx_lt_blind {s j : ℕ} (hs : s < sh.S) (h1 : 1 ≤ j) (h2 : j ≤ 
 theorem viewOf_cell_congr {pf pf' : Proofs F p q sh} (h : AgreeOn (M02.readList ρ) pf pf')
     {r i : ℕ} (hi : i ∈ M02.revealed ρ r) :
     (R00.viewOf pf ρ).cell r i = (R00.viewOf pf' ρ).cell r i := by
-  simp only [R00.viewOf]
-  split_ifs with hr
-  · simp only [R00.cellD]
-    split_ifs with hl
-    · refine h ⟨r - 1, by omega⟩ ⟨i, hl⟩ ((M02.mem_readList ρ _ _).2 ?_)
-      show i ∈ M02.revealed ρ (r - 1 + 1)
-      rwa [Nat.sub_add_cancel hr.1]
-    · rfl
-  · rfl
+  simp only [R00.viewOf, R00.cellD]
+  split_ifs with hr hl <;> try rfl
+  exact h ⟨r - 1, by omega⟩ ⟨i, hl⟩
+    ((M02.mem_readList ρ _ _).2 (by simpa [Nat.sub_add_cancel hr.1] using hi))
 
 /-- proof sequences agreeing on the read list have agreeing views -/
 theorem viewOf_agree {pf pf' : Proofs F p q sh} (h : AgreeOn (M02.readList ρ) pf pf') :
     Agree ρ (R00.viewOf pf ρ) (R00.viewOf pf' ρ) :=
   ⟨rfl, rfl, rfl, fun _ _ hi _ => viewOf_cell_congr h hi⟩
 
-theorem theta_congr (h : Agree ρ V V') : R00.theta V = R00.theta V' := by
-  funext s j; simp only [R00.theta, h.fch]
+theorem lt_S_of_mu_pos {s : ℕ} (h : 0 < (sh.levelAt s).μ) : s < sh.S := by
+  by_contra hs
+  rw [Shape.levelAt, List.getD_eq_default _ _ (by unfold Shape.S at hs; omega)] at h
+  exact absurd h (by decide)
 
-theorem pub_congr (h : Agree ρ V V') (x : Fin p → F) : R00.pub V x = R00.pub V' x := by
-  have hmu : R00.muT V = R00.muT V' := h.cell (rev_mask ρ) (lt_blind_of_le (by omega))
-  have hfm : R00.fmsg V = R00.fmsg V' := by
-    funext i
+/-- the read-list agreement is an instance of R00's observed-cell agreement: challenges, front
+cells, `(T, U)` and the fold messages are all revealed and before the blinder round -/
+theorem Agree.obs (h : Agree ρ V V') : R00.ObsAgree V V' where
+  fch := fun r => congrFun h.fch r
+  tau := h.tau
+  sw := fun r t n => congrFun (congrFun (congrFun h.sw r) t) n
+  muT := h.cell (rev_mask ρ) (lt_blind_of_le (by omega))
+  front := fun i => by
     have hl : i.val + 3 < blindIdx (ell p q) sh := lt_blind_of_le (by have := i.isLt; omega)
     simp only [R00.fmsg]
     rw [h.cell (rev_front ρ i (by norm_num : 0 < 3)) hl, h.cell (rev_front ρ i (by norm_num : 1 < 3)) hl,
       h.cell (rev_front ρ i (by norm_num : 2 < 3)) hl]
-  have hT := h.cell (rev_gadget ρ (by norm_num : 0 < 2)) (lt_blind_of_le le_rfl)
-  have hU := h.cell (rev_gadget ρ (by norm_num : 1 < 2)) (lt_blind_of_le le_rfl)
-  unfold R00.pub R00.eps R00.alpha
-  rw [hmu, hfm, h.fch, h.tau, hT, hU]
+  tu0 := h.cell (rev_gadget ρ (by norm_num : 0 < 2)) (lt_blind_of_le le_rfl)
+  tu1 := h.cell (rev_gadget ρ (by norm_num : 1 < 2)) (lt_blind_of_le le_rfl)
+  fold := fun s j h1 h2 => by
+    have hs : s < sh.S := lt_S_of_mu_pos (by omega)
+    have hl := foldIdx_lt_blind (p := p) (q := q) hs h1 h2
+    simp only [R00.foldMsg, h.cell (rev_fold ρ hs h1 h2 (by norm_num : 0 < 2)) hl,
+      h.cell (rev_fold ρ hs h1 h2 (by norm_num : 1 < 2)) hl]
 
-/-- one top-bit fold sequence reads only the first `2^μ` columns -/
-theorem foldsN_congr (μ : ℕ) (θ : ℕ → F) {g g' : ℕ → F} (hg : ∀ c < 2 ^ μ, g c = g' c) :
-    ∀ j, j ≤ μ → ∀ c, c < 2 ^ (μ - j) → R00.foldsN μ θ j g c = R00.foldsN μ θ j g' c
-  | 0, _, c, hc => hg c (by simpa using hc)
-  | j + 1, hj, c, hc => by
-    have h2 : 2 ^ (μ - j) = 2 * 2 ^ (μ - (j + 1)) := by
-      rw [show μ - j = (μ - (j + 1)) + 1 by omega, pow_succ]; ring
-    simp only [R00.foldsN, R00.foldN]
-    rw [foldsN_congr μ θ hg j (by omega) c (by omega),
-      foldsN_congr μ θ hg j (by omega) (c + 2 ^ (μ - (j + 1))) (by omega)]
-
-theorem lt_S_of_mu_pos {s : ℕ} (h : 0 < (sh.levelAt s).μ) : s < sh.S := by
-  by_contra hs
-  have hd : sh.levelAt s = default := by
-    unfold Shape.levelAt
-    exact List.getD_eq_default _ _ (by unfold Shape.S at hs; omega)
-  rw [hd] at h
-  exact absurd h (by decide)
+/-- ... and the oracle rows of the read set `set Q_s` (revealed in the commit/switch rounds) agree -/
+theorem Agree.rows (h : Agree ρ V V') : R00.RowsAgree V V' fun s y => y ∈ M02.qSet ρ s := by
+  refine ⟨fun y hy c hc => ?_, fun s y hy c hc => ?_⟩
+  · rw [R00.levelAt_zero] at hc ⊢
+    exact h.cell (rev_W1 ρ hy hc) (lt_blind_of_le (by omega))
+  · have hs : s + 1 < sh.S := by
+      by_contra hs; simp [M02.qSet, hs] at hy
+    exact h.cell (rev_switch ρ hs hy hc) (R00.switchIdx_lt_blindIdx _ _ _ hs)
 
 /-- stage-`s` inputs agree: kernel, `σ2`, claim, and the oracle on the read rows `set Q_s` -/
-def StageAgree (ρ : Chals F p q sh) (s : ℕ) (st st' : R00.StageIn F sh.K2) : Prop :=
-  st.ker = st'.ker ∧ st.σ2 = st'.σ2 ∧ st.run = st'.run ∧
-    ∀ y ∈ M02.qSet ρ s, ∀ c < (sh.levelAt s).m, st.word y c = st'.word y c
-
-theorem runAt_congr (h : Agree ρ V V') {s : ℕ} {st st' : R00.StageIn F sh.K2}
-    (hrun : st.run = st'.run) : ∀ j, j ≤ (sh.levelAt s).μ → R00.runAt V st s j = R00.runAt V' st' s j
-  | 0, _ => hrun
-  | j + 1, hj => by
-    have hs : s < sh.S := lt_S_of_mu_pos (by omega)
-    have hm : R00.foldMsg V s (j + 1) = R00.foldMsg V' s (j + 1) := by
-      simp only [R00.foldMsg]
-      have hl := foldIdx_lt_blind (p := p) (q := q) hs (by omega : 1 ≤ j + 1) hj
-      rw [h.cell (rev_fold ρ hs (by omega) hj (by norm_num : 0 < 2)) hl,
-        h.cell (rev_fold ρ hs (by omega) hj (by norm_num : 1 < 2)) hl]
-    simp only [R00.runAt]
-    rw [runAt_congr h hrun j (by omega), hm, theta_congr h]
-
-theorem kerAt_congr (h : Agree ρ V V') {s : ℕ} {st st' : R00.StageIn F sh.K2}
-    (hk : st.ker = st'.ker) (j : ℕ) : R00.kerAt V st s j = R00.kerAt V' st' s j := by
-  simp only [R00.kerAt, hk, theta_congr h]
-
-theorem kEnd_congr (h : Agree ρ V V') {s : ℕ} {st st' : R00.StageIn F sh.K2}
-    (hk : st.ker = st'.ker) (l : LevelShape) : R00.kEnd V st l s = R00.kEnd V' st' l s := by
-  funext i; simp only [R00.kEnd, kerAt_congr h hk]
-
-theorem σ2End_congr (h : Agree ρ V V') {s : ℕ} {st st' : R00.StageIn F sh.K2}
-    (hσ : st.σ2 = st'.σ2) : R00.σ2End V st s = R00.σ2End V' st' s := by
-  have ht : R00.thetaVec V s = R00.thetaVec V' s := by
-    unfold R00.thetaVec; rw [theta_congr h]
-  simp only [R00.σ2End, hσ, ht]
-
-theorem runEnd_congr (h : Agree ρ V V') {s : ℕ} {st st' : R00.StageIn F sh.K2}
-    (hrun : st.run = st'.run) : R00.runEnd V st s = R00.runEnd V' st' s :=
-  runAt_congr h hrun _ le_rfl
-
-theorem FEnd_congr (h : Agree ρ V V') {s : ℕ} {st st' : R00.StageIn F sh.K2}
-    (hw : ∀ y ∈ M02.qSet ρ s, ∀ c < (sh.levelAt s).m, st.word y c = st'.word y c)
-    (l : LevelShape) (y : Fin l.n) (hy : y.val ∈ M02.qSet ρ s) :
-    R00.FEnd V st l s y = R00.FEnd V' st' l s y := by
-  simp only [R00.FEnd, R00.wordAt]
-  rw [theta_congr h]
-  exact foldsN_congr _ _ (fun c hc => hw _ hy c hc) _ le_rfl 0 (by simp)
+abbrev StageAgree (ρ : Chals F p q sh) (s : ℕ) (st st' : R00.StageIn F sh.K2) : Prop :=
+  R00.StageAgree (fun s y => y ∈ M02.qSet ρ s) s st st'
 
 variable (b : CodeFam F) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (x : Fin p → F)
 
-theorem start0_agree (h : Agree ρ V V') :
-    StageAgree ρ 0 (R00.start0 V cs x) (R00.start0 V' cs x) := by
-  have hp := pub_congr h x
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · simp only [R00.start0, hp]
-  · simp only [R00.start0, hp]
-  · simp only [R00.start0, hp]
-  · intro y hy c hc
-    rw [R00.levelAt_zero] at hc
-    exact h.cell (rev_W1 ρ hy hc) (lt_blind_of_le (by omega))
-
-theorem switchStep_agree (h : Agree ρ V V') {s : ℕ} (hs : s + 1 < sh.S)
-    (hQ : ∀ u, ((R00.swChal V s).1 u).val ∈ M02.qSet ρ s) {st st' : R00.StageIn F sh.K2}
-    (hst : StageAgree ρ s st st') :
-    StageAgree ρ (s + 1) (R00.switchStep V st b s) (R00.switchStep V' st' b s) := by
-  obtain ⟨hk, hσ, hr, hw⟩ := hst
-  have hsw : R00.swChal V s = R00.swChal V' s := by simp only [R00.swChal, h.sw]
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · simp only [R00.switchStep, kEnd_congr h hk, hsw]
-  · simp only [R00.switchStep, σ2End_congr h hσ]
-  · simp only [R00.switchStep]
-    rw [← hsw, runEnd_congr h hr]
-    congr 1
-    refine Finset.sum_congr rfl fun u _ => ?_
-    rw [FEnd_congr h hw _ _ (hQ u)]
-  · intro y hy c hc
-    simp only [R00.switchStep]
-    exact h.cell (rev_switch ρ hs hy hc) (R00.switchIdx_lt_blindIdx _ _ _ hs)
-
+/-- the stage congruence law of R00 at the read-list agreement (one instantiation) -/
 theorem stageIn_agree (h : Agree ρ V V')
     (hQ : ∀ s, s + 1 < sh.S → ∀ u, ((R00.swChal V s).1 u).val ∈ M02.qSet ρ s) :
     ∀ s, (s = 0 ∨ s < sh.S) →
-      StageAgree ρ s (R00.stageIn V cs b x s) (R00.stageIn V' cs b x s)
-  | 0, _ => start0_agree cs x h
-  | s + 1, hs => by
-    have hs' : s + 1 < sh.S := by omega
-    exact switchStep_agree b h hs' (hQ s hs') (stageIn_agree h hQ s (Or.inr (by omega)))
+      StageAgree ρ s (R00.stageIn V cs b x s) (R00.stageIn V' cs b x s) :=
+  fun s hs => R00.stageIn_congr cs b x h.obs h.rows s fun s' hs' u => hQ s' (by omega) u
 
 /-- `TermChecks` only looks at `G_a, F, G2, W2` at the query positions -/
 theorem termChecks_congr {la : LevelShape} {n2 : ℕ+} {K2 : ℕ}
@@ -495,18 +372,16 @@ theorem termOK_congr (h : Agree ρ V V')
   unfold termOK
   apply termChecks_congr b
   · intro i; exact hB _ (rev_blindQ ρ (termQ_mem ρ i))
-  · intro i; exact FEnd_congr h hw _ _ (termQ_mem ρ i)
+  · intro i; exact h.obs.FEnd _ _ (hw _ (termQ_mem ρ i))
   · intro i; exact hB _ (rev_blindS2 ρ i)
   · intro i; exact h.cell (rev_commitW2 ρ i) (lt_blind_of_le (by omega))
-  · exact kEnd_congr h hk _
-  · exact σ2End_congr h hσ
+  · exact h.obs.kEnd hk _
+  · exact h.obs.σ2End hσ
   · exact hB _ (rev_blindMu ρ)
   · rw [h.fch]
-  · exact runEnd_congr h hr
-  · funext i
-    exact hT _ (rev_term ρ (by have := i.isLt; simp only [Shape.NS]; omega))
-  · funext i
-    exact hT _ (rev_term ρ (by have := i.isLt; omega))
+  · exact h.obs.runEnd hr
+  · exact funext fun i => hT _ (rev_term ρ (by have := i.isLt; simp only [Shape.NS]; omega))
+  · exact funext fun i => hT _ (rev_term ρ (by have := i.isLt; omega))
 
 /-- **locality of the decision core**: it depends on the proof strings only through the cells of
 `M02.readList ρ` -/
@@ -544,8 +419,7 @@ theorem readSet_verifier (x : Fin p → F) (ρ : Chals F p q sh) (pf : Proofs F 
 theorem run_verifier_snd (x : Fin p → F) (ρ : Chals F p q sh) (pf : Proofs F p q sh) :
     ((verifier b cs x ρ).run pf).2 = M02.histAnswers ρ pf := by
   funext j pos
-  rw [verifier_eq, run_readThenDecide_snd]
-  rfl
+  exact run_readThenDecide_snd _ _ pf j pos
 
 /-- P04's decision conjunct, for any prover: the honest decision is the decision core -/
 theorem decision_eq_decisionCore (prover : ProverFn F p q sh) (x : Fin p → F)
@@ -668,7 +542,7 @@ theorem decisionCore_muOnly (v : F) (ρ : Chals F p q sh) :
     (fun _ hs u => swQ_mem (muOnly v) ρ hs u) (sh.S - 1) (by omega)
   have hrun : R00.runEnd (R00.viewOf (muOnly v) ρ)
       (R00.stageIn (R00.viewOf (muOnly v) ρ) cs b x (sh.S - 1)) (sh.S - 1) = run0 b cs x ρ :=
-    runEnd_congr (muOnly_agree v 0 ρ) hr
+    (muOnly_agree v 0 ρ).obs.runEnd hr
   have hua : ∀ i : ℕ, (R00.viewOf (muOnly v) ρ).cell (termIdx (ell p q) sh) i = 0 :=
     fun i => cell_muOnly_ne v ρ (fun h => by omega)
   have hGa : ∀ i : Fin sh.last.t,
@@ -691,9 +565,7 @@ theorem decisionCore_muOnly (v : F) (ρ : Chals F p q sh) :
   unfold termOK TermChecks TermStmt.Check
   simp only [hua, hGa, hG2, hW2, hFw, hrun, cell_muOnly_mu, zero_mul, Finset.sum_const_zero,
     add_zero, mul_zero, enc]
-  have hg : (R00.viewOf (muOnly v) ρ).fch (blindIdx (ell p q) sh) = gamma0 ρ := rfl
-  rw [hg]
-  simp
+  simp [show (R00.viewOf (muOnly v) ρ).fch (blindIdx (ell p q) sh) = gamma0 ρ from rfl]
 
 /-- **non-vacuity**: for every statement and challenge sequence, some proof sequence is accepted
 and some is rejected by the decision core -/
@@ -701,11 +573,8 @@ theorem decisionCore_nonconst (ρ : Chals F p q sh) :
     ∃ pf pf' : Proofs F p q sh, decisionCore b cs x pf ρ = true ∧ decisionCore b cs x pf' ρ = false := by
   refine ⟨muOnly (-(gamma0 ρ * run0 b cs x ρ)), muOnly (-(gamma0 ρ * run0 b cs x ρ) + 1), ?_, ?_⟩
   · rw [decisionCore_muOnly]; ring
-  · rw [Bool.eq_false_iff]
-    intro h
-    rw [decisionCore_muOnly] at h
-    have h1 : (1 : F) = 0 := by linear_combination -h
-    exact one_ne_zero h1
+  · rw [Bool.eq_false_iff, Ne, decisionCore_muOnly]
+    exact fun h => one_ne_zero (by linear_combination -h)
 
 /-- **non-vacuity of the Query verifier itself** (via `hypRP_holds`) -/
 theorem verifier_nonconst (ρ : Chals F p q sh) :

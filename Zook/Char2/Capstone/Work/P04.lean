@@ -33,7 +33,7 @@ The route:
    `G_a ‖ G2 ‖ µ'` is the cell `Ψ(coreOf pf)` derives. Every read `G_a` row is a slot of `Q_{S−1}`
    (`termQ_surj`), every read `G2` cell a slot of `S2`.
 3. (§5) `psi_read`: with the core cells (`coreOf_psi` content, kind by kind over
-   `I02.partition_all`), `Ψ(coreOf pf)` agrees with `pf` on the whole read list `M02.readList ρ`.
+   I02), `Ψ(coreOf pf)` agrees with `pf` on the whole read list `M02.readList ρ`.
 4. (§6) the honest transcript passes the terminal checks by P03's `termOK_H` (premises `Adm` and
    `Sat` only), and `obs = coreOf ρ honest` (`M02.obsOf_eq`). The answer tables agree by local
    L-READ (`M02.run_congr`, the verifier reads within the read list: `P01.reads_holds`); the
@@ -55,12 +55,6 @@ open scoped BigOperators
 
 namespace Zook.Char2.Capstone.P04
 
-/-! ## 1. Twin adapters: M02's ℕ-indexed folds are R00's -/
-
-section Twins
-variable {F : Type} [Field F] [Fintype F] [DecidableEq F]
-
-end Twins
 
 /-! ## 2. The canonical reading of a core projection, cell by cell -/
 
@@ -88,8 +82,7 @@ theorem row_eq {s y c : ℕ} (hs : s < sh.S) (hy : y ∈ M02.qSet ρ s) (hc : c 
   simp only [M02.qSet, dite_eq_left hs] at hy
   obtain ⟨i, -, rfl⟩ := Finset.mem_image.1 hy
   have hl : sh.levelAt s = sh.levels.get ⟨s, hs⟩ := M02.levelAt_get sh ⟨s, hs⟩
-  have hc' : c < (sh.levels.get ⟨s, hs⟩).m := by rw [← hl]; exact hc
-  have h := M02.readY_row ρ (M02.coreOf ρ pf) ⟨s, hs⟩ i ⟨c, hc'⟩
+  have h := M02.readY_row ρ (M02.coreOf ρ pf) ⟨s, hs⟩ i ⟨c, hl ▸ hc⟩
   simp only at h
   rw [h]
   simp only [M02.coreOf]
@@ -104,8 +97,7 @@ theorem inQ_true {s y : ℕ} (hs : s < sh.S) (hy : y ∈ M02.qSet ρ s) :
 theorem w2_eq {y : ℕ} (hy : y ∈ M02.s2Set ρ) :
     (M02.readY ρ (M02.coreOf ρ pf)).w2 y = M02.cellAt pf (ell p q + 3) y := by
   obtain ⟨i, -, rfl⟩ := Finset.mem_image.1 hy
-  simp only [M02.readY, M02.firstSlot_at, M02.coreOf]
-  rw [M02.firstOcc_spec (M02.s2v ρ) i]
+  simp only [M02.readY, M02.firstSlot_at, M02.coreOf, M02.firstOcc_spec (M02.s2v ρ) i]
 
 theorem inS2_true {y : ℕ} (hy : y ∈ M02.s2Set ρ) : (M02.readY ρ (M02.coreOf ρ pf)).inS2 y = true := by
   obtain ⟨i, -, rfl⟩ := Finset.mem_image.1 hy
@@ -150,44 +142,48 @@ theorem lt_S_of_mem_qSet {s y : ℕ} (hy : y ∈ M02.qSet ρ s) : s < sh.S := by
   by_contra hs
   simp [M02.qSet, hs] at hy
 
-/-- the observed cells and challenges the stage recurrence reads agree (O01 identities, and the
-genuine cells `tsc`, `(T,U)`, folds) -/
-theorem obsAgree :
-    R00.ObsAgree (R00.viewOf pf ρ) (M02.coreView ρ (M02.readY ρ (M02.coreOf ρ pf))) where
-  fch r := (M02.fch_eq_viewOf ρ pf r).symm
-  tau := (M02.tauOf_eq_viewOf ρ pf).symm
-  sw r t n := M02.sw_viewOf_eq_coreView ρ _ pf r t n
-  muT := by
-    rw [M02.cell_mask, tsc_eq ρ pf (by omega)]
-    simp only [M02.tscOf, ↓reduceIte]
-    rfl
-  front i := by
-    have hi := i.isLt
-    have h : ∀ e < 3, (R00.viewOf pf ρ).cell (i.val + 3) e =
-        (M02.coreView ρ (M02.readY ρ (M02.coreOf ρ pf))).cell (i.val + 3) e := fun e he => by
-      rw [M02.cell_front ρ _ hi, tsc_eq ρ pf (by omega), tscOf_front pf _ _ he]
-      rfl
-    exact Prod.ext (h 0 (by norm_num)) (Prod.ext (h 1 (by norm_num)) (h 2 (by norm_num)))
-  tu0 := by rw [M02.cell_gadget]; rfl
-  tu1 := by rw [M02.cell_gadget]; rfl
-  fold s j h1 h2 := by
-    have hs : s < sh.S := P01.lt_S_of_mu_pos (by omega)
-    rw [M02.foldMsg_coreView ρ _ hs h1 h2, fold_eq ρ pf hs h1 h2]
+/-- Projecting and reading the core recovers every requested physical cell
+whose value is stored directly. This holds even when a sampled row repeats. -/
+theorem core_read {r i : ℕ} (hr0 : 0 < r) (hr : r ≤ roundsOf p q sh)
+    (direct : r ≠ blindIdx (ell p q) sh) (hi : i ∈ M02.revealed ρ r) :
+    M02.coreKind sh (M02.readY ρ (M02.coreOf ρ pf)) (roundKind (ell p q) sh r) i =
+      M02.cellAt pf r i := by
+  unfold M02.revealed at hi
+  rcases I02.site (ell p q) sh hr0 hr with
+    ⟨rfl,hk⟩ | ⟨rfl,hk⟩ | ⟨j,h1,h2,rfl,hk⟩ | ⟨rfl,hk⟩ | ⟨rfl,hk⟩ |
+    ⟨s,j,hs,h1,h2,rfl,hk⟩ | ⟨s,hs,rfl,hk⟩ | ⟨rfl,hk⟩ | ⟨rfl,hk⟩ <;>
+    simp only [hk, M02.readsOfKind, M02.coreKind, Finset.mem_range] at hi ⊢
+  · obtain ⟨y,hy,c,hc,rfl⟩ := M02.mem_rowsCells.mp hi
+    rw [M02.mul_add_div hc, M02.mul_add_mod hc, row_eq ρ pf (lt_S_of_mem_qSet ρ hy) hy hc, oracleRound_zero]
+  · obtain rfl : i = 0 := by omega
+    exact tsc_eq ρ pf (by omega)
+  · rw [tsc_eq ρ pf (by omega), tscOf_front pf _ _ hi]
+    congr 1
+    omega
+  · exact w2_eq ρ pf hi
+  · rcases (show i = 0 ∨ i = 1 by omega) with rfl | rfl <;> rfl
+  · rw [fold_eq ρ pf hs h1 h2]
+    rcases (show i = 0 ∨ i = 1 by omega) with rfl | rfl <;> rfl
+  · obtain ⟨y,hy,c,hc,rfl⟩ := M02.mem_rowsCells.mp hi
+    rw [M02.mul_add_div hc, M02.mul_add_mod hc, row_eq ρ pf hs hy hc, oracleRound_succ]
+  · contradiction
+  · split_ifs with h
+    · exact ua_eq ρ pf h
+    · rw [u2_eq ρ pf (by omega)]
+      congr 1
+      omega
 
-/-- the queried rows of `O_s` (`y ∈ set Q_s`, columns `< m_s`) of the two views agree -/
-theorem rowsAgree : R00.RowsAgree (R00.viewOf pf ρ)
-    (M02.coreView ρ (M02.readY ρ (M02.coreOf ρ pf))) fun s y => y ∈ M02.qSet ρ s := by
-  refine ⟨fun y hy c hc => ?_, fun s y hy c hc => ?_⟩
-  · have hS := lt_S_of_mem_qSet ρ hy
-    have h1 : (M02.coreView ρ (M02.readY ρ (M02.coreOf ρ pf))).cell 1 (y * (sh.levelAt 0).m + c) =
-        (M02.readY ρ (M02.coreOf ρ pf)).row 0 y c := M02.cell_oracle ρ _ hS y hc
-    rw [h1, row_eq ρ pf hS hy hc]
-    rfl
-  · have hS := lt_S_of_mem_qSet ρ hy
-    have h1 : (M02.coreView ρ (M02.readY ρ (M02.coreOf ρ pf))).cell (switchIdx (ell p q) sh s)
-        (y * (sh.levelAt (s + 1)).m + c) = (M02.readY ρ (M02.coreOf ρ pf)).row (s + 1) y c :=
-      M02.cell_oracle ρ _ hS y hc
-    rw [h1, row_eq ρ pf hS hy hc]
+/-- The same read-list locality that certifies the verifier now transports
+all its intermediate stage values to the simulator's core view. -/
+theorem coreAgreement : P01.Agree ρ (R00.viewOf pf ρ)
+    (M02.coreView ρ (M02.readY ρ (M02.coreOf ρ pf))) := by
+  refine ⟨funext fun r => (M02.fch_eq_viewOf ρ pf r).symm, (M02.tauOf_eq_viewOf ρ pf).symm,
+    funext fun r => funext fun t => funext fun n => M02.sw_viewOf_eq_coreView ρ _ pf r t n, ?_⟩
+  intro r i hi before
+  rcases Nat.eq_zero_or_pos r with rfl | pos
+  · rfl
+  · have bound : r ≤ roundsOf p q sh := (before.trans P01.blindIdx_lt_rounds).le
+    rw [M02.coreView_cell ρ _ pos bound, core_read ρ pf pos bound before.ne hi]
     rfl
 
 /-- the switch challenges of the stages below `n < S` query rows of the read sets -/
@@ -203,26 +199,13 @@ section Derived
 variable {F : Type} [Field F] [Fintype F] [DecidableEq F] {p q : ℕ} {sh : Shape}
   (ρ : Chals F p q sh) (pf : Proofs F p q sh)
 
-theorem S_pos (hne : sh.levels ≠ []) : 0 < sh.S := by
-  unfold Shape.S; exact List.length_pos_iff.2 hne
-
 /-- every read row of `G_a` (`y ∈ set Q_{S−1}`) is a slot of the terminal tuple `Q_{S−1}` -/
 theorem termQ_surj (hne : sh.levels ≠ []) {y : ℕ} (hy : y ∈ M02.qSet ρ (sh.S - 1)) :
     ∃ u : Fin sh.last.t, (P01.termQ ρ u).val = y := by
-  have hS : sh.S - 1 < sh.S := by have := S_pos hne; omega
-  have hlast := M02.last_get sh ⟨sh.S - 1, hS⟩
-    (by show sh.S - 1 + 1 = sh.levels.length; have := S_pos hne; unfold Shape.S at this ⊢; omega)
+  have hS : sh.S - 1 < sh.S := by have := P03.S_pos hne; omega
   simp only [M02.qSet, dite_eq_left hS] at hy
   obtain ⟨i', -, rfl⟩ := Finset.mem_image.1 hy
-  refine ⟨⟨i'.val, by rw [hlast]; exact i'.isLt⟩, ?_⟩
-  have hr := roundsOf_pos p q sh
-  have hq : M02.qRound p q sh (sh.S - 1) = termIdx (ell p q) sh := by
-    simp only [M02.qRound]; rw [ite_eq_right (by omega)]
-  simp only [M02.qv, M02.qOf, hq]
-  simp only [P01.termQ, M02.chalAt,
-    dite_eq_left (show termIdx (ell p q) sh - 1 < roundsOf p q sh by rw [M02.termIdx_eq_rounds]; omega)]
-  exact P01.qOfChal_val_congr (F := F) _ _ (congrArg LevelShape.t hlast) (congrArg LevelShape.n hlast)
-    _ i' rfl
+  exact ⟨⟨i'.val, by rw [P01.last_eq_get hS]; exact i'.isLt⟩, P01.termQ_val ρ hS _ i' rfl⟩
 
 /-- **(★, derived cells)** on ANY proof sequence whose terminal checks hold (`P01.termOK`, the
 decision core's predicate): every read cell of the blinder string `G_a ‖ G2 ‖ µ'` equals the cell
@@ -234,9 +217,9 @@ theorem blind_read (hne : sh.levels ≠ []) (b : CodeFam F)
     {i : ℕ} (hi : i ∈ M02.revealed ρ (blindIdx (ell p q) sh)) :
     M02.blindCell ρ (M02.readY ρ (M02.coreOf ρ pf)) b cs x i =
       (R00.viewOf pf ρ).cell (blindIdx (ell p q) sh) i := by
-  have hS : sh.S - 1 < sh.S := by have := S_pos hne; omega
-  have hOA := obsAgree ρ pf
-  have hRA := rowsAgree ρ pf
+  have hS : sh.S - 1 < sh.S := by have := P03.S_pos hne; omega
+  have hOA := (coreAgreement ρ pf).obs
+  have hRA := (coreAgreement ρ pf).rows
   have hQs := swQ_qSet ρ pf hS
   unfold P01.termOK TermChecks at hT
   obtain ⟨hsum, hQ, hS2⟩ := hT
@@ -251,54 +234,32 @@ theorem blind_read (hne : sh.levels ≠ []) (b : CodeFam F)
   rcases hi with (hq | ⟨y, hy, rfl⟩) | rfl
   · -- `G_a` at a read row
     obtain ⟨u, rfl⟩ := termQ_surj ρ hne hq
-    have hn : (P01.termQ ρ u).val < sh.last.n := (P01.termQ ρ u).isLt
-    have hz := R00.FEnd_stageIn_congr cs b x hOA hRA (sh.S - 1) hQs sh.last (P01.termQ ρ u) hq
-    have e := hQ u
     unfold M02.blindCell
-    rw [dite_eq_left hn, inQ_true ρ pf hS hq]
+    rw [dite_eq_left (P01.termQ ρ u).isLt, inQ_true ρ pf hS hq]
     simp only [↓reduceIte, Fin.eta]
-    rw [← hz, M02.fch_eq_viewOf ρ pf, hua, e]
+    rw [← R00.FEnd_stageIn_congr cs b x hOA hRA (sh.S - 1) hQs sh.last (P01.termQ ρ u) hq,
+      M02.fch_eq_viewOf ρ pf, hua, hQ u]
     ring
   · -- `G2` at a read cell
     obtain ⟨u, -, hu⟩ := Finset.mem_image.1 hy
     have hyn : y < sh.aux.n2 := M02.s2Set_lt ρ hy
     have hsu : M02.s2Of ρ u = ⟨y, hyn⟩ := Fin.ext hu
     have e := hS2 u
-    rw [hsu] at e
-    simp only [R00.W2w] at e
+    simp only [hsu, R00.W2w] at e
     unfold M02.blindCell
     rw [dite_eq_right (by omega), dite_eq_left (by omega : sh.last.n + y - sh.last.n < sh.aux.n2)]
-    simp only [Nat.add_sub_cancel_left]
-    rw [inS2_true ρ pf hy]
-    simp only [↓reduceIte]
+    simp only [Nat.add_sub_cancel_left, inS2_true ρ pf hy, ↓reduceIte]
     rw [hu2, M02.fch_eq_viewOf ρ pf, w2_eq ρ pf hy, cellAt_eq ρ pf, e]
     ring
   · -- `µ'`
-    unfold M02.blindCell
+    unfold M02.blindCell M02.muPrime
     rw [dite_eq_right (by omega), dite_eq_right (by omega)]
-    unfold M02.muPrime
     unfold TermStmt.Check at hsum
     obtain ⟨hr, hσ, hk⟩ := R00.stageEnd_congr cs b x hOA hRA (sh.S - 1) hQs
-    have hsa : (∑ k : Fin sh.NS, (M02.readY ρ (M02.coreOf ρ pf)).ua k.val *
-        R00.kEnd (M02.coreView ρ (M02.readY ρ (M02.coreOf ρ pf)))
-          (R00.stageIn (M02.coreView ρ (M02.readY ρ (M02.coreOf ρ pf))) cs b x (sh.S - 1)) sh.last
-          (sh.S - 1) k) =
-        ∑ k : Fin sh.last.K, (R00.viewOf pf ρ).cell (termIdx (ell p q) sh) k.val *
-          R00.kEnd (R00.viewOf pf ρ) (R00.stageIn (R00.viewOf pf ρ) cs b x (sh.S - 1)) sh.last (sh.S - 1) k := by
-      refine Finset.sum_congr rfl fun k _ => ?_
-      rw [← congrFun (hk sh.last) k, ua_eq ρ pf k.isLt]
-      rfl
-    have hs2 : (∑ k : Fin sh.K2, (M02.readY ρ (M02.coreOf ρ pf)).u2 k.val *
-        R00.σ2End (M02.coreView ρ (M02.readY ρ (M02.coreOf ρ pf)))
-          (R00.stageIn (M02.coreView ρ (M02.readY ρ (M02.coreOf ρ pf))) cs b x (sh.S - 1))
-          (sh.S - 1) k) =
-        ∑ k : Fin sh.K2, (R00.viewOf pf ρ).cell (termIdx (ell p q) sh) (sh.NS + k.val) *
-          R00.σ2End (R00.viewOf pf ρ) (R00.stageIn (R00.viewOf pf ρ) cs b x (sh.S - 1)) (sh.S - 1) k := by
-      refine Finset.sum_congr rfl fun k _ => ?_
-      rw [← congrFun hσ k, u2_eq ρ pf k.isLt]
-      rfl
-    rw [hsa, hs2, hsum, M02.fch_eq_viewOf ρ pf, ← hr]
-    ring
+    simp_rw [← hk sh.last, ← hσ, ua_eq ρ pf (Fin.isLt _), u2_eq ρ pf (Fin.isLt _)]
+    rw [M02.fch_eq_viewOf ρ pf, ← hr]
+    simp_rw [cellAt_eq ρ pf]
+    exact sub_eq_iff_eq_add.mpr hsum
 
 end Derived
 
@@ -316,73 +277,14 @@ theorem psiKind_read (hne : sh.levels ≠ []) (b : CodeFam F)
     (r i : ℕ) (hr0 : 0 < r) (hr : r ≤ roundsOf p q sh) (hi : i ∈ M02.revealed ρ r) :
     M02.psiKind ρ (M02.readY ρ (M02.coreOf ρ pf)) b cs x (roundKind (ell p q) sh r) i =
       M02.cellAt pf r i := by
-  have hS := S_pos hne
-  unfold M02.revealed at hi
-  rcases I02.partition_all (ell p q) sh hne r hr0 hr with h4 | ⟨s, j, hs, h1, h2, rfl⟩ |
-    ⟨s, hs, rfl⟩ | rfl | rfl
-  · rcases (by omega : r = 1 ∨ r = 2 ∨ (3 ≤ r ∧ r ≤ ell p q + 2) ∨ r = ell p q + 3 ∨
-      r = ell p q + 4) with rfl | rfl | ⟨h3, h3'⟩ | rfl | rfl
-    · -- `W1 = O_0` at the read rows `set Q_0`
-      rw [roundKind_one] at hi ⊢
-      simp only [M02.readsOfKind] at hi
-      obtain ⟨y, hy, c, hc, rfl⟩ := M02.mem_rowsCells.1 hi
-      simp only [M02.psiKind, M02.coreKind]
-      rw [M02.mul_add_div hc, M02.mul_add_mod hc, row_eq ρ pf hS hy hc, oracleRound_zero]
-    · -- `µ̃`
-      rw [I02.roundKind_two] at hi ⊢
-      simp only [M02.readsOfKind, Finset.mem_range, Nat.lt_one_iff] at hi
-      subst hi
-      simp only [M02.psiKind, M02.coreKind]
-      rw [tsc_eq ρ pf (by omega)]
-      simp only [M02.tscOf, ↓reduceIte]
-    · -- front round `t`
-      obtain ⟨t, rfl⟩ : ∃ t, r = 2 + t := ⟨r - 2, by omega⟩
-      rw [I02.roundKind_front _ _ (by omega) (by omega)] at hi ⊢
-      simp only [M02.readsOfKind, Finset.mem_range] at hi
-      simp only [M02.psiKind, M02.coreKind]
-      rw [tsc_eq ρ pf (by omega), tscOf_front pf _ _ hi]
-      congr 1
-      omega
-    · -- `W2` at the read cells `set S2`
-      rw [I02.roundKind_commitW2] at hi ⊢
-      simp only [M02.readsOfKind] at hi
-      simp only [M02.psiKind, M02.coreKind]
-      exact w2_eq ρ pf hi
-    · -- `(T, U)`
-      rw [I02.roundKind_gadget] at hi ⊢
-      simp only [M02.readsOfKind, Finset.mem_range] at hi
-      simp only [M02.psiKind, M02.coreKind]
-      rcases (by omega : i = 0 ∨ i = 1) with rfl | rfl
-      · rfl
-      · rfl
-  · -- fold `(s, j)`
-    rw [I02.roundKind_fold _ _ hs h1 h2] at hi ⊢
-    simp only [M02.readsOfKind, Finset.mem_range] at hi
-    simp only [M02.psiKind, M02.coreKind]
-    rw [fold_eq ρ pf hs h1 h2]
-    rcases (by omega : i = 0 ∨ i = 1) with rfl | rfl
-    · rfl
-    · rfl
-  · -- switch `s → s+1`: `O_{s+1}` at the read rows `set Q_{s+1}`
-    rw [I02.roundKind_switch _ _ hs] at hi ⊢
-    simp only [M02.readsOfKind] at hi
-    obtain ⟨y, hy, c, hc, rfl⟩ := M02.mem_rowsCells.1 hi
-    simp only [M02.psiKind, M02.coreKind]
-    rw [M02.mul_add_div hc, M02.mul_add_mod hc, row_eq ρ pf hs hy hc, oracleRound_succ]
-  · -- blinders `G_a ‖ G2 ‖ µ'` (derived cells)
-    have hi' : i ∈ M02.revealed ρ (blindIdx (ell p q) sh) := hi
+  by_cases derived : r = blindIdx (ell p q) sh
+  · subst r
     rw [I02.roundKind_blind]
-    simp only [M02.psiKind]
-    exact blind_read ρ pf hne b cs x hT hi'
-  · -- terminal `u_a ‖ u2`
-    rw [I02.roundKind_term] at hi ⊢
-    simp only [M02.readsOfKind, Finset.mem_range] at hi
-    simp only [M02.psiKind, M02.coreKind]
-    split_ifs with h
-    · exact ua_eq ρ pf h
-    · rw [u2_eq ρ pf (by omega)]
-      congr 1
-      omega
+    exact blind_read ρ pf hne b cs x hT hi
+  · have raw := core_read ρ pf hr0 hr derived hi
+    cases hk : roundKind (ell p q) sh r <;> rw [hk] at raw <;> first
+      | exact raw
+      | exact False.elim (derived (I02.eq_blind_of_kind _ _ hr0 hr hk))
 
 /-- **(★) for accepted transcripts**: if the terminal checks hold on `pf` (the decision core's
 predicate), then `Ψ` applied to the core projection of `pf` reproduces EVERY read cell of `pf`:
@@ -439,7 +341,7 @@ theorem target :
     G06R2.P04.Target (sh := sh) cs (P00.prover b cs) (P01.verifier b cs) (P01.decisionCore b cs)
       (M02.obsOf (P00.prover b cs)) (M02.psi b cs) := by
   intro hadm x w c ρ hsat
-  exact ⟨congrArg Prod.snd (M02.run_congr _ _ (P01.reads_holds b cs x ρ) _ _
+  exact ⟨congrArg Prod.snd (IOPKnowledge.Query.run_eq_of_agreeOn (P01.reads_holds b cs x ρ)
       (honest_agreeOn_psi cs b hadm x w c ρ hsat)),
     P01.decision_eq_decisionCore b cs (P00.prover b cs) x _ ρ⟩
 
@@ -457,12 +359,11 @@ theorem view_eq_simOf (hadm : Adm p q sh) (x : Fin p → F) (w : Fin q → F) (c
     (ρ : Chals F p q sh) (hsat : cs.Sat x w) :
     (mkIOP (P00.prover b cs) (P01.verifier b cs)).view x w c ρ =
       M03.simOf (P01.verifier b cs) (M02.psi b cs) M02.canon x (ρ, M02.obsOf (P00.prover b cs) x w c ρ) := by
-  have h := ((target cs b) hadm x w c ρ hsat).1
   have hc : M02.canon ρ (M02.obsOf (P00.prover b cs) x w c ρ) = M02.obsOf (P00.prover b cs) x w c ρ :=
     M02.canon_coreOf ρ _
   unfold M03.simOf
   rw [hc]
-  exact congrArg (fun A => (x, ρ, A)) h
+  exact congrArg (fun A => (x, ρ, A)) ((target cs b) hadm x w c ρ hsat).1
 
 end Honest
 
@@ -522,8 +423,7 @@ theorem honest_mu (b : CodeFam F) (cs : Zook.Char2.Capstone.Generic.ConstraintSy
     rw [Nat.sub_add_cancel hb]; exact I02.roundKind_blind _ _
   rw [M02.honestOf, P00.prover_of_kind b cs x w c _ hk]
   show P00.blindCell c _ b cs x ((sh.last.n : ℕ) + sh.aux.n2) = _
-  unfold P00.blindCell
-  rw [dite_eq_right (by omega), dite_eq_right (by omega)]
+  simp [P00.blindCell]
 
 end Generic
 
@@ -533,7 +433,7 @@ section Field
 variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2]
   (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F 0 0)
 
-theorem kind6 : roundKind (ell 0 0) shE 6 = .terminal 4 0 1 1 4 := by rw [ell_zero]; rfl
+theorem kind6 : roundKind (ell 0 0) shE 6 = .terminal 4 0 1 1 4 := rfl
 
 /-- the honest `u2` cells at the control instance vanish (`g2 = 0`, `f2 = 0`) -/
 theorem honest_u2 (i : ℕ) (hi : i < shE.K2) :
@@ -541,27 +441,19 @@ theorem honest_u2 (i : ℕ) (hi : i < shE.K2) :
       (termIdx (ell 0 0) shE) (shE.NS + i) = (0 : F) := by
   have hK2 : shE.K2 = 4 := rfl
   have hNS : shE.NS = 0 := rfl
-  have ht : termIdx (ell 0 0) shE = 5 + 1 := by rw [M02.termIdx_eq_rounds, rounds_shE]
-  rw [ht, cellAt_eq ρ0, view_cell _ _ (by rw [rounds_shE]; norm_num), M02.honestOf]
-  rw [cellD_prover cs 0 0 c0 _ kind6 _ (by simp only [RoundKind.cells]; omega)]
-  simp only [P00.proverKind, P00.termCell, hNS]
-  rw [dite_eq_right (by omega), dite_eq_left (by omega), f2H_c0]
-  simp [c0]
+  rw [show termIdx (ell 0 0) shE = 5 + 1 from rfl, cellAt_eq ρ0, view_cell _ _ (by decide),
+    M02.honestOf, cellD_prover cs 0 0 c0 _ kind6 _ (by simp only [RoundKind.cells]; omega)]
+  simp only [P00.proverKind, P00.termCell, f2H_c0]
+  simp [hNS, hi, c0]
 
-theorem gamma_ρ0 : M02.fch (ρ0 (F := F)) (blindIdx (ell 0 0) shE) = 1 := by
-  rfl
+theorem gamma_ρ0 : M02.fch (ρ0 (F := F)) (blindIdx (ell 0 0) shE) = 1 := rfl
 
 /-- `Ψ`'s `µ'` at the control instance is `−1` -/
 theorem psi_mu :
     M02.psi idCode cs 0 ρ0 (M02.obsOf (P00.prover idCode cs) 0 0 c0 ρ0) P01.jB P01.posMu = (-1 : F) := by
-  have hb := P01.blindIdx_pos (p := 0) (q := 0) (sh := shE)
-  show M02.psiKind ρ0 _ idCode cs 0 (roundKind (ell 0 0) shE (blindIdx (ell 0 0) shE - 1 + 1))
-    ((shE.last.n : ℕ) + shE.aux.n2) = _
-  rw [Nat.sub_add_cancel hb, I02.roundKind_blind]
-  simp only [M02.psiKind]
-  unfold M02.blindCell
+  show M02.psiKind ρ0 _ idCode cs 0 (.blinders 6) ((shE.last.n : ℕ) + shE.aux.n2) = _
+  simp only [M02.psiKind, M02.blindCell, M02.muPrime]
   rw [dite_eq_right (by omega), dite_eq_right (by omega)]
-  unfold M02.muPrime
   have hS : shE.S - 1 = 0 := rfl
   have hμ : (shE.levelAt 0).μ = 0 := rfl
   have hsum2 : (∑ k : Fin shE.K2,
@@ -576,13 +468,11 @@ theorem psi_mu :
         cs idCode 0 (shE.S - 1)) (shE.S - 1) = 1 := by
     rw [hS]
     simp only [R00.runEnd, hμ, R00.runAt, R00.stageIn, R00.start0]
-    rw [M02.obsOf, ← (obsAgree ρ0 _).pub 0]
+    rw [M02.obsOf, ← (coreAgreement ρ0 _).obs.pub 0]
     exact muBatch_honest cs (P01.verifier idCode cs) (m := roundsOf 0 0 shE) le_rfl
       (by rw [rounds_shE]; norm_num)
-  have hNS : ∀ f : Fin shE.NS → F, ∑ k, f k = 0 := fun f => by
-    have : IsEmpty (Fin shE.NS) := ⟨fun k => absurd k.isLt (by show ¬ (k.val < 0); omega)⟩
-    exact Finset.sum_of_isEmpty _
-  rw [hNS, hsum2, hrun, gamma_ρ0]
+  have : IsEmpty (Fin shE.NS) := Fin.isEmpty'
+  rw [Finset.sum_of_isEmpty, hsum2, hrun, gamma_ρ0]
   ring
 
 /-- **CONTROL: the rev-4 P04 body is false** for the integrated slots at P03's control instance,
@@ -595,21 +485,14 @@ theorem p04_preRepair_false :
   have h' : M02.histAnswers ρ0 ((mkIOP (P00.prover idCode cs) (P01.verifier idCode cs)).honest 0 0 c0 ρ0) =
       M02.histAnswers ρ0 (M02.psi idCode cs 0 ρ0 (M02.obsOf (P00.prover idCode cs) 0 0 c0 ρ0)) :=
     (P01.run_verifier_snd idCode cs 0 ρ0 _).symm.trans (h.trans (P01.run_verifier_snd idCode cs 0 ρ0 _))
-  have hmem : P01.posMu ∈ M02.readList (ρ0 (F := F)) P01.jB := by
-    rw [M02.mem_readList]
-    show (shE.last.n : ℕ) + shE.aux.n2 ∈ M02.revealed ρ0 (blindIdx (ell 0 0) shE - 1 + 1)
-    rw [Nat.sub_add_cancel (P01.blindIdx_pos (p := 0) (q := 0) (sh := shE))]
-    exact P01.rev_blindMu ρ0
+  have hmem : P01.posMu ∈ M02.readList (ρ0 (F := F)) P01.jB :=
+    (M02.mem_readList _ _ _).2 (P01.rev_blindMu ρ0)
   have hc := congrFun (congrFun h' P01.jB) P01.posMu
   simp only [M02.histAnswers, hmem, ↓reduceIte, Option.some.injEq] at hc
   have hc' : M02.honestOf (P00.prover idCode cs) 0 0 c0 ρ0 P01.jB P01.posMu =
       M02.psi idCode cs 0 ρ0 (M02.obsOf (P00.prover idCode cs) 0 0 c0 ρ0) P01.jB P01.posMu := hc
   rw [honest_mu, psi_mu] at hc'
-  have h0 : P00.muPrimeH (c0 (F := F)) (P00.chv ((ρ0 (F := F)).take P01.jB.val (le_of_lt P01.jB.isLt)))
-      idCode cs 0 = 0 := by
-    simp [P00.muPrimeH, c0]
-  rw [h0] at hc'
-  exact one_ne_zero (neg_eq_zero.mp hc'.symm)
+  simp [P00.muPrimeH, c0] at hc'
 
 end Field
 

@@ -4,29 +4,21 @@ import Mathlib.FieldTheory.Finite.Basic
 /-!
 # F07: generic-parameter lifts of the foundational adapters
 
-Audit companion: `the design notes`.
-
 The main target (`Zook.Char2.Capstone.Generic`, F06) is parameterized over a field `F` with
 `[CharP F 2]`; GF(2^128) (`Field128`) is a concrete corollary. This module
 
-1. records the GF128 target layer as a *definitional* instance of the generic layer
-   (`constraintSystem_eq_generic`, `candidate_eq_generic`, the six `*For_eq_generic`);
-2. restates every `capstone_*` relation bridge of F02/F03 at `Generic.ConstraintSystem F p q`
-   (`generic_*`, hypotheses `[Field F]` only: F02/F03 proofs are reused, nothing re-proved),
-   and proves each concrete `capstone_*` theorem is the generic theorem at `Field128`
-   (`capstone_*_eq_generic : @capstone_x = @generic_x Field128 _ := rfl`; the `rfl` succeeds
-   only because the two statements are definitionally the same proposition);
-3. lifts F05's GF128-only acceptance/binding examples to an arbitrary field, exposing the one
-   genuine field-size hypothesis (`2 < Fintype.card F`, i.e. `F ≠ GF(2)` in characteristic two)
-   and proving it is necessary (`zmod_two_rejects_nonboolean`);
-4. provides a generic IOP/Model transport along a statement map and witness encode/decode
-   (`pullbackIOP`, `pullbackModel`) and instantiates it to turn a `ProofTargets.Model` for
-   ArkLib's square, padded, or power-of-two R1CS relation into a `Generic.Candidate F cs`
-   with ALL five target predicates (and `Capstone`) transferred, with identical errors,
-   query bounds, rounds, alphabets, lengths and coin spaces.
+1. lifts F05's acceptance/binding examples to an arbitrary field, exposing the one genuine
+   field-size hypothesis (`2 < Fintype.card F`, i.e. `F ≠ GF(2)` in characteristic two) and proving
+   it is necessary (`zmod_two_rejects_nonboolean`), and routes the square-layout examples through
+   the F02 relation-encoding contract (`squareEncoding`, `RelEncoding.of_rel`, `.dec_rel`);
+2. provides a generic IOP/Model transport along a statement map and witness encode/decode
+   (`pullbackIOP`, `pullbackModel`) whose two relation premises are exactly
+   `RelEncoding.of_rel` and `RelEncoding.dec_rel`, bundled as `capstone_pullbackModel_of_encoding`
+   (valid for `squareEncoding`, `paddedEncoding`, `pow2Encoding` and `affineEncoding`; no
+   per-layout copy exists); `affineModelOfCandidate` instantiates it with `affineEncoding` (F03).
 
 No security theorem is claimed: every transfer theorem takes the source model's property as
-a premise. The probability modules I00/I01/M00/M06 need no lift (see AUDIT.md).
+a premise. The probability modules I00/I01/M00/M06 need no lift.
 -/
 
 namespace Zook.Char2.Capstone.F07
@@ -34,44 +26,7 @@ namespace Zook.Char2.Capstone.F07
 open IOPContract Zook.Char2.Capstone.R1CSBridge Zook.Char2.Capstone.R1CSIndex
   Zook.Char2.Capstone.R1CSExamples
 
-/-! ## 1. GF128 target layer is the generic layer at `Field128` -/
-
-section TargetBridge
-
-variable {p q : ℕ}
-
-end TargetBridge
-
-/-! ## 2. Generic versions of the F02/F03 `capstone_*` bridges, and specialization bridges
-
-All F02/F03 core theorems are already stated for `{F} [Field F]` (or weaker); the only
-GF128-specific statements are the `capstone_*` wrappers. The `generic_*` names below restate
-them at the generic target's `Generic.ConstraintSystem F p q`. Their hypotheses are `[Field F]`
-only; in particular they apply verbatim under `[CharP F 2]`. -/
-
-section RelationBridges
-
-variable {F : Type} [Field F] {p q : ℕ}
-
-/-- Language-level form of the power-of-two bridge: the set of accepted public inputs is the
-same for the target relation and for ArkLib's padded relation (arbitrary padded witnesses). -/
-theorem generic_pow2_language_iff (cs : Generic.ConstraintSystem F p q) (v : Fin p → F) :
-    (∃ w, cs.Sat v w) ↔
-      ∃ wit, R1CS.relation F (pow2Size p q) (pow2Statement v) (pow2Matrices cs) wit :=
-  ⟨fun ⟨w, h⟩ => ⟨pow2Witness w, pow2_relation_of_sat cs v w h⟩,
-    fun ⟨wit, h⟩ => ⟨pow2Unpad wit, (pow2_relation_iff cs v wit).1 h⟩⟩
-
-end RelationBridges
-
-/-! ### Specialization bridges: each GF128 `capstone_*` theorem IS the generic one at
-`Field128`. These are equalities of proofs; they elaborate only because the two statements
-are definitionally equal propositions (checked by the kernel). -/
-
-section RelationSpecialization
-
-end RelationSpecialization
-
-/-! ## 3. F05 lifts: field-size hypothesis made explicit -/
+/-! ## 1. F05 lifts: field-size hypothesis made explicit -/
 
 section NonBit
 
@@ -115,7 +70,7 @@ theorem generic_ark_relation_accepts_nonboolean_witness [Fintype F]
         (toArkStatement (withOne (fun _ : Fin 1 => g))) (toArkMatrices (exSys F))
         (toArkWitness ![0, g]) := by
   obtain ⟨g, h0, h1, h⟩ := generic_target_accepts_nonboolean_witness F hcard
-  exact ⟨g, h0, h1, relation_of_sat (exSys F) _ _ h⟩
+  exact ⟨g, h0, h1, (squareEncoding (exSys F)).of_rel h⟩
 
 /-- Generic form of F05 `pow2_relation_accepts_nonboolean_witness`. -/
 theorem generic_pow2_relation_accepts_nonboolean_witness [Fintype F]
@@ -125,9 +80,7 @@ theorem generic_pow2_relation_accepts_nonboolean_witness [Fintype F]
       R1CS.relation F (pow2Size 2 2) (pow2Statement (withOne (fun _ : Fin 1 => g)))
         (pow2Matrices (exSys F)) wit := by
   obtain ⟨g, h0, h1, h⟩ := generic_target_accepts_nonboolean_witness F hcard
-  refine ⟨g, h0, h1, fun wit hw => ?_⟩
-  rw [pow2_relation_iff, hw]
-  exact h
+  exact ⟨g, h0, h1, fun wit hw => by rw [pow2_relation_iff, hw]; exact h⟩
 
 /-- Generic form of F05 `target_public_binding` (no field-size hypothesis). -/
 theorem generic_target_public_binding (x x' : F) (hne : x' ≠ x) :
@@ -141,15 +94,13 @@ theorem generic_ark_public_binding (x x' : F) (hne : x' ≠ x) :
     ¬ R1CS.relation F (squareSize 2 2)
         (toArkStatement (withOne (fun _ : Fin 1 => x'))) (toArkMatrices (exSys F))
         (toArkWitness ![0, x]) := fun h =>
-  (generic_target_public_binding F x x' hne).2 (sat_of_relation (exSys F) _ _ h)
+  (generic_target_public_binding F x x' hne).2 ((squareEncoding (exSys F)).dec_rel h)
 
 /-- Generic form of F05 `target_unpinned_accepts_wrong`. -/
 theorem generic_target_unpinned_accepts_wrong (x : F) (hx : x ≠ 0) :
     (exSys F).Sat ![0, x] ![0, 0] ∧
-      ¬ (exSys F).Sat (withOne (fun _ : Fin 1 => x)) ![0, 0] := by
-  refine ⟨unpinned_loses_binding x, fun h => hx ?_⟩
-  rw [exSys_sat_withOne_iff] at h
-  simpa using h.2.symm
+      ¬ (exSys F).Sat (withOne (fun _ : Fin 1 => x)) ![0, 0] :=
+  ⟨unpinned_loses_binding x, fun h => hx (by simpa using ((exSys_sat_withOne_iff x _).1 h).2.symm)⟩
 
 end ExampleLift
 
@@ -160,203 +111,13 @@ theorem zmod_two_rejects_nonboolean :
       (exSys (ZMod 2)).Sat (withOne (fun _ : Fin 1 => g)) ![0, g] := fun h =>
   zmod_two_no_non_bit ((accepts_nonboolean_witness_iff (ZMod 2)).1 h)
 
-section ExampleSpecialization
+/-! ## 2. Generic IOP / Model transport along statement and witness maps -/
 
-end ExampleSpecialization
-
-/-! ## 4. Generic IOP / Model transport along statement and witness maps -/
-
-/-- Conditional probability is monotone in the event (same conditioning event). -/
-theorem condProb_mono {Ω : Type} [Fintype Ω] {e e' c : Ω → Bool}
-    (h : ∀ ω, e ω = true → c ω = true → e' ω = true) : condProb e c ≤ condProb e' c := by
-  unfold condProb
-  refine div_le_div_of_nonneg_right ?_ (Nat.cast_nonneg _)
-  exact_mod_cast Finset.card_le_card fun ω hω => by
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Bool.and_eq_true] at hω ⊢
-    exact ⟨h ω hω.1 hω.2, hω.2⟩
-
-section Transport
-
-variable {Stmt Wit Stmt' Wit' Coins : Type} {Sym : ℕ → Type} {len : ℕ → ℕ} {Rand : ℕ → Type}
-
-/-- Run `π` on the mapped statement `s x` and the encoded witness `enc w`. The verifier,
-rounds, alphabets, lengths and coins are unchanged. -/
-def pullbackIOP (π : IOP Stmt' Wit' Sym len Rand Coins) (s : Stmt → Stmt') (enc : Wit → Wit') :
-    IOP Stmt Wit Sym len Rand Coins where
-  rounds := π.rounds
-  prover x w c := π.prover (s x) (enc w) c
-  verifier x := π.verifier (s x)
-
-/-- A state function of `π` read at the mapped statement. -/
-def pullbackState (π : IOP Stmt' Wit' Sym len Rand Coins) (s : Stmt → Stmt') (enc : Wit → Wit')
-    (st : IOP.StateFunction π) : IOP.StateFunction (pullbackIOP π s enc) where
-  afterVerifier x := st.afterVerifier (s x)
-  afterProver x := st.afterProver (s x)
-  empty x := st.empty (s x)
-  proverMoves x := st.proverMoves (s x)
-  full x := st.full (s x)
-
-theorem complete_pullback [Fintype Coins] [Nonempty Coins] [∀ j, Fintype (Rand j)]
-    [∀ j, Nonempty (Rand j)] (π : IOP Stmt' Wit' Sym len Rand Coins) (s : Stmt → Stmt')
-    (enc : Wit → Wit') {R : Stmt → Wit → Prop} {R' : Stmt' → Wit' → Prop}
-    (hR : ∀ x w, R x w → R' (s x) (enc w)) (h : π.Complete R') :
-    (pullbackIOP π s enc).Complete R :=
-  fun x w hxw => h (s x) (enc w) (hR x w hxw)
-
-theorem knowledgeSound_pullback [∀ j, Fintype (Rand j)] [∀ j, Nonempty (Rand j)]
-    (π : IOP Stmt' Wit' Sym len Rand Coins) (s : Stmt → Stmt') (enc : Wit → Wit')
-    (dec : Wit' → Wit) {R : Stmt → Wit → Prop} {R' : Stmt' → Wit' → Prop}
-    [∀ x w, Decidable (R x w)] [∀ x w, Decidable (R' x w)] {κ : ℕ → Stmt' → ℚ}
-    (hdec : ∀ x w', R' (s x) w' → R x (dec w')) (h : π.KnowledgeSound R' κ) :
-    (pullbackIOP π s enc).KnowledgeSound R (fun n x => κ n (s x)) := by
-  obtain ⟨C, hC, hne, E, st, hE⟩ := h
-  refine ⟨C, hC, hne, fun x pf c => dec (E (s x) pf c), pullbackState π s enc st, ?_⟩
-  intro x n hn T _ _ Aux P₁ P₂
-  refine le_trans (condProb_mono ?_) (hE (s x) n hn T Aux P₁ P₂)
-  intro ω he _
-  simp only [Bool.and_eq_true, Bool.not_eq_true', decide_eq_false_iff_not] at he ⊢
-  exact ⟨fun hR' => he.1 (hdec _ _ hR'), he.2⟩
-
-theorem zeroKnowledge_pullback [Fintype Coins] [Nonempty Coins] [∀ j, Fintype (Rand j)]
-    [∀ j, Nonempty (Rand j)] (π : IOP Stmt' Wit' Sym len Rand Coins) (s : Stmt → Stmt')
-    (enc : Wit → Wit') {R : Stmt → Wit → Prop} {R' : Stmt' → Wit' → Prop} {ζ : Stmt' → ℚ}
-    (hR : ∀ x w, R x w → R' (s x) (enc w)) (h : π.ZeroKnowledge R' ζ) :
-    (pullbackIOP π s enc).ZeroKnowledge R (fun x => ζ (s x)) := by
-  obtain ⟨C, hC, hne, S, hS⟩ := h
-  exact ⟨C, hC, hne, fun x c => (x, (S (s x) c).2), fun x w hxw test =>
-    hS (s x) (enc w) (hR x w hxw) (fun v => test (x, v.2))⟩
-
-theorem queryComplexity_pullback (π : IOP Stmt' Wit' Sym len Rand Coins) (s : Stmt → Stmt')
-    (enc : Wit → Wit') {qb : ℕ → Stmt' → ℕ} (h : π.QueryComplexity qb) :
-    (pullbackIOP π s enc).QueryComplexity (fun j x => qb j (s x)) :=
-  fun x ρ pf j => h (s x) ρ pf j
-
-end Transport
-
-section ModelTransport
-
-variable {F Stmt Wit Stmt' Wit' : Type} {R' : Stmt' → Wit' → Prop}
-
-/-- Transport a `ProofTargets.Model` for `R'` to a model for `R` along a statement map `s`
-and an honest witness encoding `enc`. Coins, randomness, lengths and rounds are unchanged;
-error and query functions are read at `s x`. Relation decidability is classical (it only
-fixes how `decide` is computed; `condProb` events are the same propositions). -/
-noncomputable def pullbackModel (m : ProofTargets.Model F Stmt' Wit' R')
-    (R : Stmt → Wit → Prop) (s : Stmt → Stmt') (enc : Wit → Wit') :
-    ProofTargets.Model F Stmt Wit R where
-  len := m.len
-  Rand := m.Rand
-  Coins := m.Coins
-  protocol := pullbackIOP m.protocol s enc
-  coinsFinite := m.coinsFinite
-  coinsNonempty := m.coinsNonempty
-  randomFinite := m.randomFinite
-  randomNonempty := m.randomNonempty
-  relationDecidable := fun _ _ => Classical.propDecidable _
-  bounds :=
-    { knowledgeError := fun n x => m.bounds.knowledgeError n (s x)
-      privacyError := fun x => m.bounds.privacyError (s x)
-      queries := fun n x => m.bounds.queries n (s x) }
-  budgets :=
-    { knowledge := fun x => m.budgets.knowledge (s x)
-      privacy := fun x => m.budgets.privacy (s x) }
-
-variable (m : ProofTargets.Model F Stmt' Wit' R') (R : Stmt → Wit → Prop) (s : Stmt → Stmt')
-  (enc : Wit → Wit')
-
-theorem completeness_pullbackModel (hR : ∀ x w, R x w → R' (s x) (enc w))
-    (h : m.Completeness) : (pullbackModel m R s enc).Completeness := by
-  unfold ProofTargets.Model.Completeness at h ⊢
-  let _ := m.coinsFinite
-  let _ := m.coinsNonempty
-  let _ := m.randomFinite
-  let _ := m.randomNonempty
-  exact complete_pullback m.protocol s enc hR h
-
-theorem knowledgeSoundness_pullbackModel (dec : Wit' → Wit)
-    (hdec : ∀ x w', R' (s x) w' → R x (dec w')) (h : m.KnowledgeSoundness) :
-    (pullbackModel m R s enc).KnowledgeSoundness := by
-  unfold ProofTargets.Model.KnowledgeSoundness at h ⊢
-  let _ := m.randomFinite
-  let _ := m.randomNonempty
-  let _ := m.relationDecidable
-  let _ : ∀ x w, Decidable (R x w) := fun _ _ => Classical.propDecidable _
-  exact knowledgeSound_pullback m.protocol s enc dec hdec h
-
-theorem honestVerifierZK_pullbackModel (hR : ∀ x w, R x w → R' (s x) (enc w))
-    (h : m.HonestVerifierZK) : (pullbackModel m R s enc).HonestVerifierZK := by
-  unfold ProofTargets.Model.HonestVerifierZK at h ⊢
-  let _ := m.coinsFinite
-  let _ := m.coinsNonempty
-  let _ := m.randomFinite
-  let _ := m.randomNonempty
-  exact zeroKnowledge_pullback m.protocol s enc hR h
-
-theorem queryBound_pullbackModel (h : m.QueryBound) : (pullbackModel m R s enc).QueryBound :=
-  queryComplexity_pullback m.protocol s enc h
-
-theorem boundsValid_pullbackModel (h : m.BoundsValid) : (pullbackModel m R s enc).BoundsValid :=
-  fun x => h (s x)
-
-theorem capstone_pullbackModel (dec : Wit' → Wit) (hR : ∀ x w, R x w → R' (s x) (enc w))
-    (hdec : ∀ x w', R' (s x) w' → R x (dec w')) (h : m.Capstone) :
-    (pullbackModel m R s enc).Capstone := by
-  unfold ProofTargets.Model.Capstone ProofTargets.Model.Contract at h
-  obtain ⟨⟨hc, hk, hz, hq⟩, hb⟩ := h
-  exact ProofTargets.Model.capstone_of_parts _
-    (completeness_pullbackModel m R s enc hR hc)
-    (knowledgeSoundness_pullbackModel m R s enc dec hdec hk)
-    (honestVerifierZK_pullbackModel m R s enc hR hz)
-    (queryBound_pullbackModel m R s enc hq)
-    (boundsValid_pullbackModel m R s enc hb)
-
-end ModelTransport
-
-/-! ## 5. Generic Candidate adapters for the F02/F03 relation bridges -/
+/-! ## 3. Affine model from a generic Candidate (the pinned-constant instance) -/
 
 section CandidateAdapters
 
-variable {F : Type} [Field F] {p q : ℕ}
-
-/-- ArkLib's power-of-two R1CS relation, at the verifier-computed padded statement. -/
-def pow2Rel (cs : Generic.ConstraintSystem F p q) :
-    (Fin p → F) → R1CS.Witness F (pow2Size p q) → Prop :=
-  fun v wit => R1CS.relation F (pow2Size p q) (pow2Statement v) (pow2Matrices cs) wit
-
-/-- ArkLib's relation for an arbitrary padded size `sz`, on ArkLib statements. -/
-def paddedRel (sz : R1CS.Size) (cs : Generic.ConstraintSystem F p q) :
-    R1CS.Statement F sz → R1CS.Witness F sz → Prop :=
-  fun x wit => R1CS.relation F sz x (padMatrices sz cs) wit
-
-/-- ArkLib's relation for the unpadded square layout, on ArkLib statements. -/
-def squareRel (cs : Generic.ConstraintSystem F p q) :
-    R1CS.Statement F (squareSize p q) → R1CS.Witness F (squareSize p q) → Prop :=
-  fun x wit => R1CS.relation F (squareSize p q) x (toArkMatrices cs) wit
-
-variable [CharP F 2]
-
-section Pow2Candidate
-
-variable (cs : Generic.ConstraintSystem F p q)
-  (m : ProofTargets.Model F (Fin p → F) (R1CS.Witness F (pow2Size p q)) (pow2Rel cs))
-
-end Pow2Candidate
-
-section PaddedCandidate
-
-variable (sz : R1CS.Size) (hm : p + q ≤ sz.m) (hx : p ≤ sz.n_x) (hw : q ≤ sz.n_w)
-  (cs : Generic.ConstraintSystem F p q)
-  (m : ProofTargets.Model F (R1CS.Statement F sz) (R1CS.Witness F sz) (paddedRel sz cs))
-
-end PaddedCandidate
-
-section SquareCandidate
-
-variable (cs : Generic.ConstraintSystem F p q)
-  (m : ProofTargets.Model F (R1CS.Statement F (squareSize p q))
-    (R1CS.Witness F (squareSize p q)) (squareRel cs))
-
-end SquareCandidate
+variable {F : Type} [Field F] {p q : ℕ} [CharP F 2]
 
 section AffineFromCandidate
 
@@ -371,23 +132,14 @@ variable (S : AffineR1CS F (Fin (p + 1) ⊕ Fin q) p q) (m : Generic.Candidate F
 at pinned public inputs. -/
 noncomputable def affineModelOfCandidate :
     ProofTargets.Model F (Fin p → F) (Fin q → F) S.Sat :=
-  pullbackModel m S.Sat withOne id
+  m.pullback (affineEncoding S).toEncoding
 
 theorem capstone_affineModelOfCandidate (h : Generic.Targets.capstoneFor m) :
     (affineModelOfCandidate S m).Capstone :=
-  capstone_pullbackModel m S.Sat withOne id id (fun v w h => (toR1CS_sat_iff S v w).2 h)
-    (fun v w h => (toR1CS_sat_iff S v w).1 h) h
+  m.capstone_pullback (affineEncoding S).toEncoding h
 
 end AffineFromCandidate
 
 end CandidateAdapters
-
-/-! ### GF128 instance of the Candidate adapter (a corollary, not a separate proof) -/
-
-section CandidateSpecialization
-
-variable {p q : ℕ}
-
-end CandidateSpecialization
 
 end Zook.Char2.Capstone.F07

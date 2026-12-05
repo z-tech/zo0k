@@ -2,133 +2,17 @@ import Zook.Char2.Capstone.Work.R07
 import Zook.Char2.Capstone.Work.I01
 import IOPKnowledge.RoundReduction
 
-/-!
-# R08 — random aggregation failure bounds (λ, η rounds; degree 2 each)
-
-Task R08 ("Random aggregation failure bounds"), against the FROZEN `Zook.Char2/Capstone/TargetsRev2.lean`
-rev 4 (namespace `G06R2.R08`): `lam cs`, `eta cs sh` and `Target cs sh := lam cs ∧ eta cs sh`, each
-with an explicit `[CharP F 2]` binder (REVIEW D5: without it `lam` is false, `Δ = Qfront(α) + R`).
-
-Coin space and freshness. Both challenges (`λ`, `η`) range over ALL of `F` (zero included): the
-denominator is `|F|`, never `|F| − 1`. In every statement the polynomial is a function of data
-fixed BEFORE the challenge only, and the data are ARBITRARY (malicious decoded `w', M', aux'`,
-arbitrary `R`, `T`, `U`), not only honest ones.
-
-* λ round. Fixed before `λ`: the statement `x`, `τ, ε, α`, the sumcheck output `R`, and the
-  committed `W1`/`W2` cells (`w', M'` and `aux' = (ρ1', ρ2', π', σ')`). `Φ'(λ)` is the quadratic
-  `lamPoly = c0 + c1·λ + c2·λ²` with `c2 = Δ = Qfront(α) + R` (char 2). A false claim
-  `Qfront(α) ≠ R` makes `c2 ≠ 0` (nonzero EVEN WHEN `εE = 0`), so `Φ'` has at most two roots.
-* η round. Fixed before `η`: everything above plus `λ` and the prover's adaptive responses
-  `(T, U)` sent after `λ`. By R07 `I4_holds` the batched claim at `η` is
-  `e1 + η·e2 + η²·e3 = 0` (char 2: `S = µ ⇔ S + µ = 0`) with `e_i = eL_i` independent of `η`
-  (`etaPoly`). **T, U elimination**: if `e1 = e2 = 0` then `(T, U)` are PINNED to
-  `(ρ1' + λa, ρ2' + λb)` by L1/L2, and then R07 `eL3_eq_PhiLam` gives `e3 = Φ'(λ) ≠ 0`; so the
-  coefficient vector is nonzero whatever `(T, U)` the prover chose, and at most two `η` pass.
-
-Two layers.
-
-1. `Zook.Char2.Capstone.R08.BatchRoots` (generic, Mathlib + the staged z-lean `FiberConditioning`
-   (here: I01's verbatim copy); staged for z-lean at
-   `/private/tmp/zook-swarm/z-lean-work/Upstream/Probability/BatchRoots.lean`, namespace
-   `BatchRoots`; VERBATIM copy up to the namespace prefix — delete once pinned in z-lean):
-   a NONZERO coefficient list `e : Fin (d+1) → F` fixed before the challenge aggregates
-   `Σ e_i x^i` to zero for at most `d` challenges; the quadratic specialisation; ratio and
-   conditional product forms.
-2. Zook.Char2 instances (`Zook.Char2.Capstone.R08.*`): `lam_holds`, `eta_holds`, `target`,
-   `target_field128`, and conditional fixed-prefix forms `condProb_lam_le`, `condProb_eta_le` on
-   I01's contract coin space `T × F × E` via `condProb_triple_fresh_field_polynomial_le`.
-
-Reuse: Mathlib `Polynomial` (`card_roots'` through I01 `FiberConditioning.card_fiber_le_natDegree`;
-`natDegree_sum_le_of_forall_le`, `natDegree_monomial_le`, `finset_sum_coeff`, `coeff_monomial`),
-`CharTwo.add_eq_zero`; integrated I01 (`card_fiber_le_natDegree`, `condRatio_le_of_fiber_card`,
-`prob_fiber_eq`, `condProb_triple_fresh_field_polynomial_le`) and R07 (`I4_holds`,
-`eL3_eq_PhiLam`). No `sorry`, no `axiom`, no `native_decide`.
--/
-
+import IOPKnowledge.PolynomialTest
 
 open Finset Polynomial
 open scoped BigOperators
-
-/-! ## Generic core (Mathlib + staged `FiberConditioning`; staged for z-lean) -/
-
-namespace Zook.Char2.Capstone.R08.BatchRoots
-
-open Zook.Char2.Capstone.I01.FiberConditioning
-
-variable {F : Type*} [Field F]
-
-/-- The aggregation polynomial `Σ_i e_i X^i` of a coefficient list `e : Fin n → F`. -/
-noncomputable def batchPoly {n : ℕ} (e : Fin n → F) : F[X] :=
-  ∑ i : Fin n, monomial (i : ℕ) (e i)
-
-theorem batchPoly_eval {n : ℕ} (e : Fin n → F) (x : F) :
-    (batchPoly e).eval x = ∑ i : Fin n, e i * x ^ (i : ℕ) := by
-  simp [batchPoly, eval_finsetSum, eval_monomial]
-
-theorem batchPoly_coeff {n : ℕ} (e : Fin n → F) (i : Fin n) : (batchPoly e).coeff i = e i := by
-  simp only [batchPoly, finsetSum_coeff, coeff_monomial]
-  rw [Finset.sum_eq_single i]
-  · simp
-  · intro j _ hj
-    rw [ite_eq_right]
-    exact fun h => hj (Fin.ext h)
-  · simp
-
-/-- A nonzero coefficient list gives a nonzero aggregation polynomial. -/
-theorem batchPoly_ne_zero {n : ℕ} (e : Fin n → F) (he : e ≠ 0) : batchPoly e ≠ 0 := by
-  intro h
-  apply he
-  funext i
-  rw [← batchPoly_coeff e i, h, coeff_zero]
-  rfl
-
-theorem batchPoly_natDegree_le {d : ℕ} (e : Fin (d + 1) → F) : (batchPoly e).natDegree ≤ d :=
-  natDegree_sum_le_of_forall_le _ _ fun i _ =>
-    (natDegree_monomial_le _).trans (Nat.lt_succ_iff.mp i.isLt)
-
-/-- **Batch roots.** A NONZERO list of `d + 1` residual claims fixed before the challenge
-aggregates to zero (`Σ e_i x^i = 0`) for at most `d` challenges of `F` (zero included); any
-event forcing that aggregation has at most `d` elements. -/
-theorem card_batch_le [Fintype F] {d : ℕ} (e : Fin (d + 1) → F) (he : e ≠ 0)
-    (event : F → Prop) [DecidablePred event]
-    (hroot : ∀ x, event x → ∑ i : Fin (d + 1), e i * x ^ (i : ℕ) = 0) :
-    (univ.filter event).card ≤ d :=
-  (card_fiber_le_natDegree id Function.injective_id _ (batchPoly_ne_zero e he) event
-    fun x hx => by rw [id, batchPoly_eval]; exact hroot x hx).trans (batchPoly_natDegree_le e)
-
-/-- The quadratic aggregation polynomial `a + bX + cX²`. -/
-noncomputable def quadPoly (a b c : F) : F[X] := batchPoly ![a, b, c]
-
-theorem quadPoly_eval (a b c x : F) : (quadPoly a b c).eval x = a + b * x + c * x ^ 2 := by
-  simp [quadPoly, batchPoly_eval, Fin.sum_univ_three]
-
-theorem quadPoly_natDegree_le (a b c : F) : (quadPoly a b c).natDegree ≤ 2 :=
-  batchPoly_natDegree_le _
-
-theorem quadPoly_ne_zero {a b c : F} (h : a ≠ 0 ∨ b ≠ 0 ∨ c ≠ 0) : quadPoly a b c ≠ 0 := by
-  refine batchPoly_ne_zero _ fun h0 => ?_
-  have h0' : ∀ i, (![a, b, c] : Fin 3 → F) i = 0 := fun i => congrFun h0 i
-  rcases h with h | h | h
-  · exact h (h0' 0)
-  · exact h (h0' 1)
-  · exact h (h0' 2)
-
-end Zook.Char2.Capstone.R08.BatchRoots
-
-/-! ## Zook.Char2 instances -/
-
 namespace Zook.Char2.Capstone.R08
 
-open IOPContract Zook.Char2.Capstone.I01 Zook.Char2.Capstone.R08.BatchRoots
+open IOPContract Zook.Char2.Capstone.I01 IOPKnowledge.PolynomialTest
 open Zook.Char2.Bsm2 G06R2
-
-section Prob
-variable {F : Type} [Field F] [Fintype F]
 
 -- `prob` over a fresh full-field challenge from a fiber count: the shared library lemma.
 export IOPKnowledge.RoundReduction (prob_le_of_card)
-
-end Prob
 
 /-! ### λ round -/
 
@@ -161,10 +45,6 @@ theorem lamPoly_eval (w : Fin q → F) (M : Fin (3 * ell p q + 1) → F) (aux : 
   simp only [lamC0, lamC1, lamC2, PhiLam, zA, zB, zC]
   ring
 
-theorem lamPoly_natDegree_le (w : Fin q → F) (M : Fin (3 * ell p q + 1) → F)
-    (aux : F × F × F × F) : (lamPoly cs pub w M aux).natDegree ≤ 2 :=
-  quadPoly_natDegree_le _ _ _
-
 /-- `Δ = Qfront(α) + R` -/
 theorem lamC2_eq (w : Fin q → F) (M : Fin (3 * ell p q + 1) → F) :
     lamC2 cs pub w M = Qfront (ell p q) pub.ε pub.τ (rowTable cs pub.x w .A)
@@ -177,36 +57,15 @@ theorem lamC2_eq (w : Fin q → F) (M : Fin (3 * ell p q + 1) → F) :
 theorem lamC2_ne_zero [CharP F 2] (w : Fin q → F) (M : Fin (3 * ell p q + 1) → F)
     (hne : Qfront (ell p q) pub.ε pub.τ (rowTable cs pub.x w .A) (rowTable cs pub.x w .B)
       (rowTable cs pub.x w .C) M pub.α ≠ pub.R) :
-    lamC2 cs pub w M ≠ 0 := by
-  rw [lamC2_eq]
-  exact fun h => hne (CharTwo.add_eq_zero.mp h)
-
-theorem lamPoly_ne_zero [CharP F 2] (w : Fin q → F) (M : Fin (3 * ell p q + 1) → F)
-    (aux : F × F × F × F)
-    (hne : Qfront (ell p q) pub.ε pub.τ (rowTable cs pub.x w .A) (rowTable cs pub.x w .B)
-      (rowTable cs pub.x w .C) M pub.α ≠ pub.R) :
-    lamPoly cs pub w M aux ≠ 0 :=
-  quadPoly_ne_zero (Or.inr (Or.inr (lamC2_ne_zero cs pub w M hne)))
-
-/-- λ-round fiber count: at most TWO challenges `λ` make `Φ'(λ) = 0` -/
-theorem card_lam_le [Fintype F] [CharP F 2] (w : Fin q → F) (M : Fin (3 * ell p q + 1) → F)
-    (aux : F × F × F × F)
-    (hne : Qfront (ell p q) pub.ε pub.τ (rowTable cs pub.x w .A) (rowTable cs pub.x w .B)
-      (rowTable cs pub.x w .C) M pub.α ≠ pub.R)
-    (event : F → Prop) [DecidablePred event]
-    (hroot : ∀ L, event L → PhiLam cs { pub with lam := L } w M aux = 0) :
-    (univ.filter event).card ≤ 2 :=
-  (FiberConditioning.card_fiber_le_natDegree id Function.injective_id _
-    (lamPoly_ne_zero cs pub w M aux hne) event
-    fun L hL => by rw [id, lamPoly_eval]; exact hroot L hL).trans
-    (lamPoly_natDegree_le cs pub w M aux)
+    lamC2 cs pub w M ≠ 0 :=
+  fun h => hne (CharTwo.add_eq_zero.mp ((lamC2_eq cs pub w M).symm.trans h))
 
 /-- **R08.1 (frozen `G06R2.R08.lam cs`)**: `Q'(α) ≠ R` ⇒ `Pr_λ[Φ'(λ) = 0] ≤ 2/|F|`. -/
 theorem lam_holds [Fintype F] [DecidableEq F] [CharP F 2] : G06R2.R08.lam cs := by
   intro pub w M aux hne
-  have h := prob_le_of_card (fun L : F => decide (PhiLam cs { pub with lam := L } w M aux = 0)) 2
-    (card_lam_le cs pub w M aux hne _ fun _ h => of_decide_eq_true h)
-  simpa using h
+  apply prob_quad _ _ _ (Or.inr (Or.inr (lamC2_ne_zero cs pub w M hne)))
+  intro L ok
+  exact (lamPoly_eval cs pub w M aux L).trans (of_decide_eq_true ok)
 
 end Lam
 
@@ -223,10 +82,6 @@ noncomputable def etaPoly (w : Fin q → F) (M : Fin (3 * ell p q + 1) → F) (a
     F[X] :=
   quadPoly (eL1 cs pub w aux) (eL2 cs pub w aux) (eL3 cs pub w M aux)
 
-theorem etaPoly_natDegree_le (w : Fin q → F) (M : Fin (3 * ell p q + 1) → F)
-    (aux : F × F × F × F) : (etaPoly cs pub w M aux).natDegree ≤ 2 :=
-  quadPoly_natDegree_le _ _ _
-
 variable [CharP F 2]
 
 /-- **T, U elimination.** If the L1/L2 residuals vanish, the responses `(T, U)` sent after `λ` are
@@ -235,19 +90,10 @@ pinned to `(ρ1' + λa, ρ2' + λb)` and `e3 = Φ'(λ)` (R07 `eL3_eq_PhiLam`); h
 theorem eL_ne_zero (w : Fin q → F) (M : Fin (3 * ell p q + 1) → F) (aux : F × F × F × F)
     (hne : PhiLam cs pub w M aux ≠ 0) :
     eL1 cs pub w aux ≠ 0 ∨ eL2 cs pub w aux ≠ 0 ∨ eL3 cs pub w M aux ≠ 0 := by
-  by_cases h1 : eL1 cs pub w aux = 0
-  · by_cases h2 : eL2 cs pub w aux = 0
-    · refine Or.inr (Or.inr ?_)
-      have hT : pub.T = aux.1 + pub.lam * zA cs pub w := (CharTwo.add_eq_zero.mp h1).symm
-      have hU : pub.U = aux.2.1 + pub.lam * zB cs pub w := (CharTwo.add_eq_zero.mp h2).symm
-      rw [Zook.Char2.Capstone.R07.eL3_eq_PhiLam cs pub w M aux hT hU]
-      exact hne
-    · exact Or.inr (Or.inl h2)
-  · exact Or.inl h1
-
-theorem etaPoly_ne_zero (w : Fin q → F) (M : Fin (3 * ell p q + 1) → F) (aux : F × F × F × F)
-    (hne : PhiLam cs pub w M aux ≠ 0) : etaPoly cs pub w M aux ≠ 0 :=
-  quadPoly_ne_zero (eL_ne_zero cs pub w M aux hne)
+  by_contra h
+  simp only [not_or, not_not] at h
+  exact hne ((R07.eL3_eq_PhiLam cs pub w M aux (CharTwo.add_eq_zero.mp h.1).symm
+    (CharTwo.add_eq_zero.mp h.2.1).symm).symm.trans h.2.2)
 
 /-- **The batched claim at η is a root of `etaPoly`** (R07 `I4_holds`, char 2: `S = µ ⇔ S + µ = 0`),
 for ARBITRARY decoded `f1, f2`. -/
@@ -263,53 +109,13 @@ theorem batched_iff (sh : Shape) (hadm : Level0Adm (N1 p q) sh.level0)
   rw [← CharTwo.add_eq_zero, h4]
   constructor <;> intro h <;> linear_combination h
 
-/-- η-round fiber count: at most TWO challenges `η` satisfy the batched claim -/
-theorem card_eta_le [Fintype F] (sh : Shape) (hadm : Level0Adm (N1 p q) sh.level0)
-    (f1 : Fin sh.level0.m → Fin sh.level0.K → F) (f2 : Fin sh.K2 → F)
-    (hne : PhiLam cs pub (wpart sh.level0 q f1) (frontMaskOf sh.level0 q (ell p q) f1)
-      (auxOf sh f2) ≠ 0)
-    (event : F → Prop) [DecidablePred event]
-    (hev : ∀ E, event E →
-      (∑ c, ∑ i, f1 c i * sigma1 cs { pub with η := E } sh.level0 c i) +
-        (∑ i, f2 i * sigma2Init { pub with η := E } sh i) = muBatch cs { pub with η := E }) :
-    (univ.filter event).card ≤ 2 :=
-  (FiberConditioning.card_fiber_le_natDegree id Function.injective_id _
-    (etaPoly_ne_zero cs pub _ _ _ hne) event
-    fun E hE => (batched_iff cs pub sh hadm f1 f2 E).mp (hev E hE)).trans
-    (etaPoly_natDegree_le cs pub _ _ _)
-
 /-- **R08.2 (frozen `G06R2.R08.eta cs sh`)**: `Φ'(λ) ≠ 0` ⇒ the batched claim holds for at most
 two `η`, i.e. probability `≤ 2/|F|`. -/
 theorem eta_holds [Fintype F] [DecidableEq F] (sh : Shape) : G06R2.R08.eta cs sh := by
   intro hadm pub f1 f2 hne
-  have h := prob_le_of_card (fun E : F => decide (
-      (∑ c, ∑ i, f1 c i * sigma1 cs { pub with η := E } sh.level0 c i) +
-        (∑ i, f2 i * sigma2Init { pub with η := E } sh i) = muBatch cs { pub with η := E })) 2
-    (card_eta_le cs pub sh hadm f1 f2 hne _ fun _ h => of_decide_eq_true h)
-  simpa using h
+  apply prob_quad _ _ _ (eL_ne_zero cs pub _ _ _ hne)
+  intro E ok
+  exact (batched_iff cs pub sh hadm f1 f2 E).mp (of_decide_eq_true ok)
 
 end Eta
-
-/-! ### The frozen closure -/
-
-/-- **frozen target** `G06R2.R08.Target cs sh` (rev 4; every finite field of characteristic two) -/
-theorem target {F : Type} [Field F] [Fintype F] [DecidableEq F] {p q : ℕ} [CharP F 2]
-    (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (sh : Shape) :
-    G06R2.R08.Target cs sh :=
-  ⟨lam_holds cs, eta_holds cs sh⟩
-
-/-! ### Conditional fixed-prefix forms (I01 contract coin space `T × F × E`)
-
-Prior coins `T` (malicious prover coins; earlier challenges enter through `history`), the FRESH
-full-field challenge, independent extractor coins `E`. Every datum is a function `Prefix → E → _`
-evaluated at `(history t, e)`, so the polynomial handed to I01 is fixed before the challenge BY
-TYPE; the condition depends on `(t, e)`; the event may adapt to the challenge but forces a root.
-For η the prefix includes `λ` and the adaptive `(T, U)` (inside `pubOf`). -/
-
-section Conditional
-variable {F : Type} [Field F] [Fintype F] {p q : ℕ}
-variable {T E Prefix : Type} [Fintype T] [Fintype E]
-
-end Conditional
-
 end Zook.Char2.Capstone.R08

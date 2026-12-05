@@ -78,9 +78,8 @@ kind -/
 theorem readSet_card_le (x : Fin p → F) (ρ : Chals F p q sh) (pf : Proofs F p q sh)
     (j : Fin (roundsOf p q sh)) :
     (V00.readSet pf (P01.verifier b cs x ρ) j).card ≤
-      queriesOf sh (roundKind (ell p q) sh (j.val + 1)) := by
-  rw [P01.readSet_verifier]
-  exact perRound ρ j
+      queriesOf sh (roundKind (ell p q) sh (j.val + 1)) :=
+  (congrArg Finset.card (P01.readSet_verifier b cs x ρ pf j)).trans_le (perRound ρ j)
 
 /-- the same against the frozen per-round function `queries p q sh` -/
 theorem readSet_card_le_queries (x : Fin p → F) (ρ : Chals F p q sh) (pf : Proofs F p q sh)
@@ -107,34 +106,14 @@ theorem accepting_path_bounded (x : Fin p → F) (ρ : Chals F p q sh) :
 
 end Paths
 
-/-! ## 3. Per-kind count formulas at the I02 round indices -/
-
-section Kinds
-variable {F : Type} {p q : ℕ} {sh : Shape} (x : Fin p → F)
-
-end Kinds
-
-section KindsActual
-variable {F : Type} [Field F] [Fintype F] [DecidableEq F] {p q : ℕ} {sh : Shape}
-  (b : CodeFam F) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
-  (x : Fin p → F) (ρ : Chals F p q sh) (pf : Proofs F p q sh) (j : Fin (roundsOf p q sh))
-
-
-end KindsActual
 
 /-! ## 4. Total: the per-round counts sum to `readBound` (SPEC §12.2 distinct reads) -/
 
 section Total
 
 theorem sum_getD_eq {α : Type} (f : α → ℕ) (d : α) :
-    ∀ l : List α, ∑ j : Fin l.length, f (l.getD j.val d) = (l.map f).sum
-  | [] => by simp
-  | a :: l => by
-    show ∑ j : Fin (l.length + 1), f ((a :: l).getD j.val d) = _
-    rw [Fin.sum_univ_succ]
-    simp only [Fin.val_zero, List.getD_cons_zero, Fin.val_succ,
-      List.getD_cons_succ, List.map_cons, List.sum_cons]
-    rw [sum_getD_eq f d l]
+    ∀ l : List α, ∑ j : Fin l.length, f (l.getD j.val d) = (l.map f).sum := by
+  simp
 
 theorem sum_map_foldsOf (sh : Shape) (s μ : ℕ) : ((foldsOf s μ).map (queriesOf sh)).sum = 2 * μ := by
   simp only [foldsOf, List.map_map]
@@ -157,8 +136,7 @@ theorem sum_map_backRounds (sh : Shape) :
       rw [← List.drop_drop, h]; rfl
     simp only [backRounds, List.map_append, List.sum_append, sum_map_foldsOf, List.map_cons,
       List.map_nil, List.sum_cons, List.sum_nil, queriesOf, hl',
-      sum_map_backRounds sh (l' :: rest) (s + 1) hd]
-    simp only [List.drop_succ_cons, List.drop_zero, List.map_cons, List.sum_cons]
+      sum_map_backRounds sh (l' :: rest) (s + 1) hd, List.drop_succ_cons, List.drop_zero]
     ring
 
 theorem sum_map_frontRounds (sh : Shape) (a ℓ b : ℕ) :
@@ -193,9 +171,9 @@ theorem sum_schedule_queriesOf (ℓ : ℕ) (sh : Shape) :
 
 /-- the frozen `queries` summed over all rounds `1..k` -/
 theorem sum_queries {F : Type} (p q : ℕ) (sh : Shape) (x : Fin p → F) :
-    ∑ j : Fin (roundsOf p q sh), queries p q sh (j.val + 1) x = readBound (ell p q) sh := by
-  rw [← sum_schedule_queriesOf]
-  exact sum_getD_eq (queriesOf sh) RoundKind.barrier (schedule (ell p q) sh)
+    ∑ j : Fin (roundsOf p q sh), queries p q sh (j.val + 1) x = readBound (ell p q) sh :=
+  (sum_getD_eq (queriesOf sh) RoundKind.barrier (schedule (ell p q) sh)).trans
+    (sum_schedule_queriesOf _ sh)
 
 section Actual
 variable {F : Type} [Field F] [Fintype F] [DecidableEq F] {p q : ℕ} {sh : Shape}
@@ -203,9 +181,9 @@ variable {F : Type} [Field F] [Fintype F] [DecidableEq F] {p q : ℕ} {sh : Shap
 
 /-- **total distinct reads of the actual verifier on every path** `≤ readBound (ell p q) sh` -/
 theorem total_reads_le (x : Fin p → F) (ρ : Chals F p q sh) (pf : Proofs F p q sh) :
-    ∑ j, (V00.readSet pf (P01.verifier b cs x ρ) j).card ≤ readBound (ell p q) sh := by
-  rw [← sum_queries p q sh x]
-  exact Finset.sum_le_sum fun j _ => readSet_card_le_queries b cs x ρ pf j
+    ∑ j, (V00.readSet pf (P01.verifier b cs x ρ) j).card ≤ readBound (ell p q) sh :=
+  (Finset.sum_le_sum fun j _ => readSet_card_le_queries b cs x ρ pf j).trans_eq
+    (sum_queries p q sh x)
 
 /-- the total for the named model's verifier, through `P.shape` -/
 theorem total_reads_named [CharP F 2] (P : Params F p q) (idx : SparseIndex F p q) (x : Fin p → F)
@@ -245,37 +223,6 @@ theorem smr24_sum' : ((schedule 24 smr24).map (queriesOf smr24)).sum = 9654 :=
   (sum_schedule_queriesOf 24 smr24).trans smr24_reads
 theorem smr24fb_sum' : ((schedule 24 smr24fb).map (queriesOf smr24fb)).sum = 9757 :=
   (sum_schedule_queriesOf 24 smr24fb).trans smr24fb_reads
-
-variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2]
-
-/-- **SM-R 2^16**: the named model's actual verifier reads at most 5,637 distinct cells in total,
-on every path -/
-theorem named_reads_smr16 (P : Params F 64 (2 ^ 16 - 64)) (hP : P.shape = smr16)
-    (idx : SparseIndex F 64 (2 ^ 16 - 64)) (x : Fin 64 → F) (ρ : Chals F 64 (2 ^ 16 - 64) P.shape)
-    (pf : Proofs F 64 (2 ^ 16 - 64) P.shape) :
-    ∑ j, (V00.readSet pf (P05.zookVerifier P idx x ρ) j).card ≤ 5637 :=
-  (total_reads_named P idx x ρ pf).trans_eq (by rw [hP, ell_16, smr16_reads])
-
-/-- **SM-R 2^20**: at most 7,678 distinct cells -/
-theorem named_reads_smr20 (P : Params F 64 (2 ^ 20 - 64)) (hP : P.shape = smr20)
-    (idx : SparseIndex F 64 (2 ^ 20 - 64)) (x : Fin 64 → F) (ρ : Chals F 64 (2 ^ 20 - 64) P.shape)
-    (pf : Proofs F 64 (2 ^ 20 - 64) P.shape) :
-    ∑ j, (V00.readSet pf (P05.zookVerifier P idx x ρ) j).card ≤ 7678 :=
-  (total_reads_named P idx x ρ pf).trans_eq (by rw [hP, ell_20, smr20_reads])
-
-/-- **SM-R 2^24**: at most 9,654 distinct cells (factor 1) -/
-theorem named_reads_smr24 (P : Params F 64 (2 ^ 24 - 64)) (hP : P.shape = smr24)
-    (idx : SparseIndex F 64 (2 ^ 24 - 64)) (x : Fin 64 → F) (ρ : Chals F 64 (2 ^ 24 - 64) P.shape)
-    (pf : Proofs F 64 (2 ^ 24 - 64) P.shape) :
-    ∑ j, (V00.readSet pf (P05.zookVerifier P idx x ρ) j).card ≤ 9654 :=
-  (total_reads_named P idx x ρ pf).trans_eq (by rw [hP, ell_24, smr24_reads])
-
-/-- **SM-R 2^24, column-union fallback**: at most 9,757 distinct cells -/
-theorem named_reads_smr24fb (P : Params F 64 (2 ^ 24 - 64)) (hP : P.shape = smr24fb)
-    (idx : SparseIndex F 64 (2 ^ 24 - 64)) (x : Fin 64 → F) (ρ : Chals F 64 (2 ^ 24 - 64) P.shape)
-    (pf : Proofs F 64 (2 ^ 24 - 64) P.shape) :
-    ∑ j, (V00.readSet pf (P05.zookVerifier P idx x ρ) j).card ≤ 9757 :=
-  (total_reads_named P idx x ρ pf).trans_eq (by rw [hP, ell_24, smr24fb_reads])
 
 end Profiles
 

@@ -66,39 +66,7 @@ export IOPKnowledge.ClaimChain
    native_afterProver_snoc native_afterVerifier_snoc
    terminalLaw_of_chain)
 
-/-! ## 3. The ACTUAL Zook.Char2 state: `π = mkIOP prover verifier`, `R = cs.Sat`, `D = D_B`,
-`bad = chainBad C` -/
 
-section Actual
-variable {F : Type} [Field F] [DecidableEq F] {p q : ℕ} {sh : Shape}
-  (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (b : CodeFam F)
-  (decCol : ColDecoder F sh.level0.n sh.level0.K) (prover : ProverFn F p q sh)
-  (verifier : QueryFn F p q sh) (C : ClaimFamily F p q sh)
-  (hterm : TerminalLaw (mkIOP prover verifier) cs.Sat (DB b decCol) (chainBad C)
-    (roundsOf_pos p q sh))
-
-end Actual
-
-/-! ## 4. The decoded first-word witness (I04 `db_agree`, R00 `D1`) -/
-
-section Decoded
-variable {F : Type} [Field F] [Fintype F] [DecidableEq F] {p q : ℕ} {sh : Shape}
-
-end Decoded
-
-section RS
-variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q : ℕ}
-
-/-- at EVERY RS bundle with the C07 decoder slot `decColRS P`, unconditionally: `D_B` is the
-analysis decoding of the first word (DC := `C07.c07_target`, U := `I04.level0_u_rs`) -/
-theorem db_rs (P : RSParams F p q) (x : Fin p → F) (s : ProofString (fun _ => F) (len p q P.shape) 1) :
-    DB P.toParams.code (C07.decColRS P) x s =
-      (decSpec P.toParams.code P.shape.level0.n P.shape.level0.K P.shape.level0.m
-        P.shape.level0.rad (firstWordOf s)).elim 0 (wpart P.shape.level0 q) :=
-  Zook.Char2.Capstone.I04.db_agree P.toParams.code (C07.decColRS P) (C07.c07_target P)
-    (Zook.Char2.Capstone.I04.level0_u_rs P) x s
-
-end RS
 
 /-! ## 5. R00's claim family: a closed, hypothesis-free actual state -/
 
@@ -117,34 +85,5 @@ theorem terminalLaw_chain [CharP F 2] (cs : Zook.Char2.Capstone.Generic.Constrai
 
 end ChainState
 
-/-! ## 6. The frozen target -/
-
-section Target
-variable {F : Type} [Field F] [DecidableEq F] {p q : ℕ} {sh : Shape}
-
-/-- **I05** (frozen `G06R2.I05.Target`, rev 6): for EVERY constraint system, code, decoder,
-prover/verifier slot and claim family, and every terminal law, the actual Review state is `false`
-right after the first prover message, for every statement and every (malformed) first string.
-Proved through the generic first-message law, i.e. from the state's structural fields `empty` and
-`proverMoves` (not merely from the `else false` branch; `afterProver_zero` is the rfl proof). -/
-theorem target [CharP F 2] (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (b : CodeFam F)
-    (decCol : ColDecoder F sh.level0.n sh.level0.K) (prover : ProverFn F p q sh)
-    (verifier : QueryFn F p q sh) (C : ClaimFamily F p q sh) :
-    G06R2.I05.Target cs b decCol prover verifier C :=
-  fun hterm x pf ρ =>
-    afterProver_zero_eq_false (mkIOP prover verifier)
-      (nativeState (mkIOP prover verifier) cs.Sat (DB b decCol) (chainBad C) (roundsOf_pos p q sh)
-        hterm)
-      (roundsOf_pos p q sh) x pf ρ
-
-/-- the frozen target at R00's claim family (the hypothesis `hterm` is satisfiable there:
-`terminalLaw_chain`, so the target is not vacuous) -/
-theorem target_chain [CharP F 2] (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
-    (b : CodeFam F) (decCol : ColDecoder F sh.level0.n sh.level0.K) (prover : ProverFn F p q sh)
-    (verifier : QueryFn F p q sh) :
-    G06R2.I05.Target cs b decCol prover verifier (R00.chain cs b verifier) :=
-  target cs b decCol prover verifier _
-
-end Target
 
 end Zook.Char2.Capstone.I05

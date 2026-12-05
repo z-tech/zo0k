@@ -84,14 +84,6 @@ def zookModel (P : Params F p q) (idx : SparseIndex F p q) (mode : G4Mode) :
 
 /-! ## 2. Model equations (the frozen P05 target, by `rfl`) -/
 
-/-! ## 3. Protocol, coins and challenges -/
-
-section Fields
-variable (P : Params F p q) (idx : SparseIndex F p q) (ca : CACounts) (ca2 : ℕ)
-
-/-! ## 4. Bounds and budgets (declared, data only) -/
-
-end Fields
 
 /-! ## 5. What the model depends on -/
 
@@ -102,19 +94,6 @@ model, every CA parameter -/
 theorem queriesFor (P : Params F p q) (idx : SparseIndex F p q) (ca : CACounts) (ca2 : ℕ) :
     Zook.Char2.Capstone.Generic.Targets.queriesFor (zookModelCA P idx ca ca2) :=
   Zook.Char2.Capstone.P01.queriesFor_verifier P idx _ _
-
-/-- the frozen `V01.Target` at the named slots and declared ledger -/
-theorem v01 (P : Params F p q) (idx : SparseIndex F p q) (mode : G4Mode) :
-    G06R2.V01.Target P idx (zookProver P idx) (zookVerifier P idx) (zookLedger P mode) :=
-  queriesFor P idx _ _
-
-/-- **execution/observation conformance** (P04) of the named model's protocol: admissibility is
-discharged by `P.adm` -/
-theorem p04 (P : Params F p q) (idx : SparseIndex F p q) :
-    G06R2.P04.Target (sh := P.shape) idx.denote (zookProver P idx) (zookVerifier P idx)
-      (Zook.Char2.Capstone.P01.decisionCore P.code idx.denote)
-      (Zook.Char2.Capstone.M02.obsOf (zookProver P idx)) (Zook.Char2.Capstone.M02.psi P.code idx.denote) :=
-  Zook.Char2.Capstone.P04.target_params P idx
 
 /-- the named model's verifier is NOT constant (P01 non-vacuity): for every statement and
 challenge sequence some proof sequence is accepted and some rejected -/
@@ -135,27 +114,6 @@ abbrev zookSim (P : Params F p q) (idx : SparseIndex F p q) :=
 noncomputable abbrev zookChain (P : Params F p q) (idx : SparseIndex F p q) :
     ClaimFamily F p q P.shape :=
   Zook.Char2.Capstone.R00.chain idx.denote P.code (zookVerifier P idx)
-
-/-- S01 at the named slots = completeness of the named model -/
-theorem s01_iff (P : Params F p q) (idx : SparseIndex F p q) (mode : G4Mode) :
-    G06R2.S01.Target P idx (zookProver P idx) (zookVerifier P idx) (zookLedger P mode) ↔
-      Zook.Char2.Capstone.Generic.Targets.completenessFor (zookModel P idx mode) := Iff.rfl
-
-/-- **H00 at the named slots** (P00 prover, P01 verifier, R00 chain, M02 `Ψ`/`canon`; decoder
-`decCol` remains the C07 slot): all three conclusions are about the ONE object
-`zookModelCA P idx ca ca2` -/
-theorem h00_iff (P : Params F p q) (idx : SparseIndex F p q)
-    (decCol : ColDecoder F P.shape.level0.n P.shape.level0.K) (ca : CACounts) (ca2 : ℕ) :
-    G06R2.H00.Target P idx decCol (zookProver P idx) (zookVerifier P idx) (zookChain P idx)
-        (Zook.Char2.Capstone.M02.psi P.code idx.denote) Zook.Char2.Capstone.M02.canon ca ca2 ↔
-      (CodeHyps P.code P.shape ca ca2 →
-        C07.DC P.code P.shape.level0.n P.shape.level0.K P.shape.level0.rad decCol →
-        V03.budgetHyp ca ca2 P →
-          Zook.Char2.Capstone.Generic.Targets.capstoneFor (zookModelCA P idx ca ca2) ∧
-          G06R2.S06.Target P idx decCol (zookProver P idx) (zookVerifier P idx)
-            (zookLedgerCA P ca ca2) (zookChain P idx) ca ca2 ∧
-          privacyWithFor (zookModelCA P idx ca ca2)
-            (Chals F p q P.shape × SimCoins F (ell p q) P.shape) (zookSim P idx)) := Iff.rfl
 
 end Model
 

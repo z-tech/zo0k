@@ -1,3 +1,4 @@
+import IOPKnowledge.TableExtension
 import Zook.Char2.Capstone.TargetsRev2
 import Zook.Char2.Capstone.Work.M01
 import IOPKnowledge.RoundDegree
@@ -60,51 +61,13 @@ variable {F : Type} [Field F]
 
 theorem frontSumAfter_add {ℓ : ℕ} (f g : (Fin ℓ → F) → F) (α : Fin ℓ → F) (j : ℕ) :
     frontSumAfter (fun X => f X + g X) α j = frontSumAfter f α j + frontSumAfter g α j := by
-  unfold frontSumAfter
-  rw [← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun b _ => ?_
-  split_ifs <;> simp
+  simp only [frontSumAfter, ← Finset.sum_add_distrib, ite_add_ite, add_zero]
 
-/-- at `j = 0` nothing is bound: the full Boolean-cube sum -/
-theorem frontSumAfter_zero {ℓ : ℕ} (G : (Fin ℓ → F) → F) (α : Fin ℓ → F) :
-    frontSumAfter G α 0 = ∑ b : Fin ℓ → Fin 2, G (bitsF b) := by
-  unfold frontSumAfter
-  refine Finset.sum_congr rfl fun b _ => ?_
-  simp only [Nat.not_lt_zero, IsEmpty.forall_iff, implies_true, ite_true, ite_false]
-  rfl
-
-theorem bit_eq_bit (x y : Fin 2) :
-    ((x : ℕ) : F) * ((y : ℕ) : F) + (1 - ((x : ℕ) : F)) * (1 - ((y : ℕ) : F)) =
-      if x = y then 1 else 0 := by
-  fin_cases x <;> fin_cases y <;> simp
-
-/-- `eq` on two cube points is the indicator of equality -/
-theorem eqPoly_bits {ℓ : ℕ} (b b' : Fin ℓ → Fin 2) :
-    eqPoly (bitsF (F := F) b) (bitsF b') = if b = b' then 1 else 0 := by
-  unfold eqPoly bitsF
-  simp_rw [bit_eq_bit]
-  rw [Finset.prod_boole]
-  simp only [Finset.mem_univ, true_implies]
-  congr 1
-  exact propext ⟨fun h => funext h, fun h i => congrFun h i⟩
-
-/-- `mleEval T` interpolates `T` on the cube -/
 theorem mleEval_bits {ℓ : ℕ} (T : (Fin ℓ → Fin 2) → F) (b : Fin ℓ → Fin 2) :
-    mleEval T (bitsF b) = T b := by
-  unfold mleEval
-  simp_rw [eqPoly_bits, mul_ite, mul_one, mul_zero]
-  rw [Finset.sum_ite_eq']
-  simp
+    mleEval T (bitsF b) = T b := IOPKnowledge.TableExtension.mleEval_bits T b
 
-theorem eqPoly_comm {ℓ : ℕ} (τ X : Fin ℓ → F) : eqPoly τ X = eqPoly X τ := by
-  unfold eqPoly
-  exact Finset.prod_congr rfl fun i _ => by ring
-
-/-- `Σ_b eq(τ, b)·T(b) = T̃(τ)` -/
 theorem sum_eq_mleEval_comm {ℓ : ℕ} (T : (Fin ℓ → Fin 2) → F) (τ : Fin ℓ → F) :
-    ∑ b : Fin ℓ → Fin 2, eqPoly τ (bitsF b) * T b = mleEval T τ := by
-  unfold mleEval
-  exact Finset.sum_congr rfl fun b _ => by rw [eqPoly_comm, mul_comm]
+    ∑ b, eqPoly τ (bitsF b) * T b = mleEval T τ := IOPKnowledge.TableExtension.sum_eq_mleEval_comm T τ
 
 /-- `frontSumAfter` is the library's running claim `prefixSum` -/
 theorem frontSumAfter_eq_prefixSum {ℓ : ℕ} (G : (Fin ℓ → F) → F) (α : Fin ℓ → F) (m : ℕ) :
@@ -112,21 +75,39 @@ theorem frontSumAfter_eq_prefixSum {ℓ : ℕ} (G : (Fin ℓ → F) → F) (α :
   unfold frontSumAfter prefixSum prefixCube cubePt
   rw [Finset.sum_filter]
 
+/-- at `j = 0` nothing is bound: the full Boolean-cube sum -/
+theorem frontSumAfter_zero {ℓ : ℕ} (G : (Fin ℓ → F) → F) (α : Fin ℓ → F) :
+    frontSumAfter G α 0 = ∑ b : Fin ℓ → Fin 2, G (bitsF b) :=
+  (frontSumAfter_eq_prefixSum G α 0).trans (prefixSum_zero G α)
+
 /-- the Zook round polynomial `frontSumAfter G (α[j ↦ Y]) (j+1)` is the library's `roundFn` -/
 theorem frontSumAfter_update {ℓ : ℕ} (G : (Fin ℓ → F) → F) (α : Fin ℓ → F) (j : Fin ℓ) (Y : F) :
     frontSumAfter G (Function.update α j Y) (j.val + 1) = roundFn G j.val α Y := by
-  unfold frontSumAfter roundFn prefixCube
+  unfold frontSumAfter roundFn prefixCube roundPt
   rw [Finset.sum_filter]
   refine Finset.sum_congr rfl fun b _ => ?_
   congr 1
   refine congrArg G (funext fun i => ?_)
-  unfold roundPt
   by_cases hij : i = j
   · subst hij; simp
-  · have hne : i.val ≠ j.val := fun e => hij (Fin.ext e)
-    by_cases hi : i.val < j.val
+  · by_cases hi : i.val < j.val
     · simp [hi, Function.update_of_ne hij, show i.val < j.val + 1 by omega]
-    · simp [hi, hne, show ¬ i.val < j.val + 1 by omega]
+    · simp [hi, Fin.val_ne_of_ne hij, show ¬ i.val < j.val + 1 by omega]
+
+/-- **The ε-round claim is affine in `ε`** (every field, every `ℓ`, every table/mask data):
+`Σ_b Q_ε(b) = ε · res̃(τ) + Σ_b frontMask(b)`; the intercept does not depend on `ε`. -/
+theorem frontSum0_affine (ℓ : ℕ) (ε : F) (τ α : Fin ℓ → F) (az bz cz : (Fin ℓ → Fin 2) → F)
+    (M : Fin (3 * ℓ + 1) → F) :
+    frontSumAfter (Qfront ℓ ε τ az bz cz M) α 0 =
+      ε * mleEval (fun b => az b * bz b + cz b) τ + frontSumAfter (frontMask ℓ M) α 0 := by
+  have hsplit : Qfront ℓ ε τ az bz cz M =
+      fun X => ε * (eqPoly τ X * (mleEval az X * mleEval bz X + mleEval cz X)) +
+        frontMask ℓ M X := rfl
+  rw [hsplit, frontSumAfter_add,
+    frontSumAfter_zero (fun X => ε * (eqPoly τ X * (mleEval az X * mleEval bz X + mleEval cz X)))]
+  congr 1
+  simp_rw [mleEval_bits]
+  rw [← sum_eq_mleEval_comm, Finset.mul_sum]
 
 end Generic
 
@@ -145,21 +126,13 @@ theorem sum_frontMask (ℓ : ℕ) (hℓ : 1 ≤ ℓ) (α : Fin ℓ → F) (M : F
   simp only [Nat.not_lt_zero, ite_false, zero_add]
   rw [Finset.sum_eq_single (⟨0, by omega⟩ : Fin ℓ)]
   · simp [Zook.Char2.Capstone.M01.frontS, frontObsMu, Fin.sum_univ_three]
-  · intro jj _ hjj
-    rw [ite_eq_right_iff]
-    exact fun h => absurd (Fin.ext h) hjj
+  · exact fun jj _ hjj => ite_eq_right_iff.mpr fun h => absurd (Fin.ext h) hjj
   · simp
 
 /-- **R03.1** `Σ_b Q(b) = ε·res̃(τ) + s_1(1)` for the chosen `Q = Qfront` -/
 theorem sumQ : G06R2.R03.sumQ (F := F) := by
   intro ℓ hℓ ε τ α az bz cz M
-  have hsplit : Qfront ℓ ε τ az bz cz M =
-      fun X => ε * (eqPoly τ X * (mleEval az X * mleEval bz X + mleEval cz X)) + frontMask ℓ M X :=
-    rfl
-  rw [hsplit, frontSumAfter_add, sum_frontMask ℓ hℓ α M, frontSumAfter_zero]
-  congr 1
-  simp_rw [mleEval_bits]
-  rw [← sum_eq_mleEval_comm, Finset.mul_sum]
+  rw [frontSum0_affine, sum_frontMask ℓ hℓ α M]
 
 end SumQ
 
@@ -174,23 +147,11 @@ variable {F : Type} [Field F]
 def lineDeg {ℓ : ℕ} (j i : Fin ℓ) : ℕ := if i = j then 1 else 0
 
 theorem sum_lineDeg {ℓ : ℕ} (j : Fin ℓ) (s : Finset (Fin ℓ)) :
-    ∑ i ∈ s, lineDeg j i = if j ∈ s then 1 else 0 := by
-  unfold lineDeg
-  exact Finset.sum_ite_eq' s j (fun _ => 1)
+    ∑ i ∈ s, lineDeg j i = if j ∈ s then 1 else 0 :=
+  Finset.sum_ite_eq' s j (fun _ => 1)
 
 variable {ℓ : ℕ} (P : F → Fin ℓ → F) (j : Fin ℓ) (hP : ∀ i, Deg (lineDeg j i) (fun Y => P Y i))
 include hP
-
-theorem eqPoly_deg1 (σ : Fin ℓ → F) : Deg 1 (fun Y => eqPoly σ (P Y)) := by
-  have h := Deg.prod Finset.univ (d := lineDeg j)
-    (f := fun i Y => σ i * P Y i + (1 - σ i) * (1 - P Y i)) fun i =>
-      Deg.add (Deg.const_mul _ (hP i))
-        (Deg.const_mul _ (Deg.sub ((Deg.const 1).mono (Nat.zero_le _)) (hP i)))
-  rw [sum_lineDeg, ite_eq_left (Finset.mem_univ j)] at h
-  exact h
-
-theorem mleEval_deg1 (T : (Fin ℓ → Fin 2) → F) : Deg 1 (fun Y => mleEval T (P Y)) :=
-  Deg.sum Finset.univ fun b => Deg.const_mul (T b) (eqPoly_deg1 P j hP (bitsF b))
 
 theorem frontMask_deg3 (M : Fin (3 * ℓ + 1) → F) : Deg 3 (fun Y => frontMask ℓ M (P Y)) := by
   unfold frontMask
@@ -209,15 +170,6 @@ theorem frontMask_deg3 (M : Fin (3 * ℓ + 1) → F) : Deg 3 (fun Y => frontMask
   · simp only [lineDeg, hj, ite_false, mul_zero, zero_add]
     split_ifs <;> omega
 
-/-- the chosen polynomial has degree `≤ 3` along any line moving only coordinate `j` -/
-theorem qfront_deg3 (ε : F) (τ : Fin ℓ → F) (az bz cz : (Fin ℓ → Fin 2) → F)
-    (M : Fin (3 * ℓ + 1) → F) : Deg 3 (fun Y => Qfront ℓ ε τ az bz cz M (P Y)) := by
-  unfold Qfront
-  refine Deg.add (Deg.const_mul ε ?_) (frontMask_deg3 P j hP M)
-  exact Deg.mul (eqPoly_deg1 P j hP τ)
-    (Deg.add (Deg.mul (mleEval_deg1 P j hP az) (mleEval_deg1 P j hP bz))
-      ((mleEval_deg1 P j hP cz).mono (by omega)))
-
 end Degree
 
 section RoundPoly
@@ -228,10 +180,8 @@ theorem update_deg {ℓ : ℕ} (x : Fin ℓ → F) (j i : Fin ℓ) :
     Deg (lineDeg j i) (fun Y => Function.update x j Y i) := by
   by_cases hij : i = j
   · subst hij
-    simp only [lineDeg, ite_true, Function.update_self]
-    exact Deg.id
-  · simp only [lineDeg, hij, ite_false, Function.update_of_ne hij]
-    exact Deg.const _
+    simpa only [lineDeg, ite_true, Function.update_self] using Deg.id
+  · simpa only [lineDeg, hij, ite_false, Function.update_of_ne hij] using Deg.const (x i)
 
 /-- **round polynomial** (explicit `Polynomial`): `Y ↦ Σ_{b} Q(α_{<j}, Y, b)` has `natDegree ≤ 3`,
 for every prefix `α` (zeros included) and every table/mask data. From `RoundDegree.roundFn_deg`. -/
@@ -239,14 +189,18 @@ theorem round_poly (ℓ : ℕ) (ε : F) (τ : Fin ℓ → F) (az bz cz : (Fin �
     (M : Fin (3 * ℓ + 1) → F) (α : Fin ℓ → F) (j : Fin ℓ) :
     ∃ p : Polynomial F, p.natDegree ≤ 3 ∧ ∀ Y,
       frontSumAfter (Qfront ℓ ε τ az bz cz M) (Function.update α j Y) (j.val + 1) = p.eval Y := by
-  obtain ⟨p, hp, he⟩ := roundFn_deg (Qfront ℓ ε τ az bz cz M) (d := 3)
-    (fun j x => qfront_deg3 _ j (update_deg x j) ε τ az bz cz M) j.isLt α
+  have degree (i : Fin ℓ) (x : Fin ℓ → F) :
+      Deg 3 (fun y => Qfront ℓ ε τ az bz cz M (Function.update x i y)) := by
+    let table (T) := (IOPKnowledge.TableExtension.aff_mleEval T i).degree x
+    exact Deg.add (Deg.const_mul ε (Deg.mul ((IOPKnowledge.TableExtension.aff_eqPoly τ i).degree x)
+      (Deg.add (Deg.mul (table az) (table bz)) ((table cz).mono (by omega)))))
+      (frontMask_deg3 _ i (update_deg x i) M)
+  obtain ⟨p, hp, he⟩ := roundFn_deg _ degree j.isLt α
   exact ⟨p, hp, fun Y => by rw [frontSumAfter_update, he]⟩
 
 /-- **R03.2** every front round polynomial has degree `≤ 3` (every field) -/
-theorem degree3 : G06R2.R03.degree3 (F := F) := by
-  intro ℓ ε τ az bz cz M α j
-  exact Deg.coeffs (round_poly ℓ ε τ az bz cz M α j)
+theorem degree3 : G06R2.R03.degree3 (F := F) :=
+  fun ℓ ε τ az bz cz M α j => Deg.coeffs (round_poly ℓ ε τ az bz cz M α j)
 
 end RoundPoly
 
@@ -264,9 +218,5 @@ theorem partialSum : G06R2.R03.partialSum (F := F) := by
 end PartialSum
 
 /-! ## The frozen closure -/
-
-/-- **frozen target** `G06R2.R03.Target` (characteristic two) -/
-theorem target {F : Type} [Field F] [CharP F 2] : G06R2.R03.Target (F := F) :=
-  ⟨sumQ, degree3, partialSum⟩
 
 end Zook.Char2.Capstone.R03

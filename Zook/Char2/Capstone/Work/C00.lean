@@ -1,3 +1,4 @@
+import LinearCodes.CoordinateSplit
 import Zook.Char2.Capstone.TargetsRev2
 import Zook.Char2.Capstone.Work.F04
 
@@ -15,13 +16,9 @@ Frozen targets (read-only, `Zook.Char2/Capstone/TargetsRev2.lean`, namespace `G0
 Delivered here (namespace `Zook.Char2.Capstone.C00`):
 * `c00spec`, `c00dom`, `c00enc` : the three frozen targets, for EVERY `β : ℕ → F` over every
   field of characteristic two (`c00spec`/`c00enc` need no characteristic hypothesis at all);
-* total, linear, explicit encoders as `LinearMap`s: `encL` (any `CodeFam`), `encInterL`
-  (interleaved, row alphabet `Fin m → F`), `rsEncL`, and the per-level / `W2` encoders on the
-  SOURCE × PAD coordinate spaces (`levelEncSplit`, `auxEncSplit`) through the explicit linear
-  coordinate equivalences `colSplit` (LAY-DP: body ‖ κ pads ‖ carried) and `auxSplit`
-  (pad-first `[0, κ2)`), checked against the frozen layout (`bodyPos`, `padPos`, `carriedPos`,
-  `w2PadPos`, `layoutCol`);
-* the affine-slice decomposition (fixing pad coins gives a translate of the source subcode);
+* the column layout `colLayout` (body ‖ carried ‖ pads as an `Equiv` onto `Fin l.K`), checked
+  against the frozen positions `bodyPos`, `carriedPos`, `padPos` (`layout_body`, `layout_carried`,
+  `layout_pad`);
 * evaluation domains `rsDom`, `levelDom`, `auxDom` with injectivity (from the O1 normalizers,
   producer F04) and size `n`;
 * the explicit additive-FFT algorithm: `enc (rsFam β)` = LCH14 `transform` (Upstreaming).
@@ -55,25 +52,17 @@ theorem span_eq_sum_testBit (β : ℕ → F) :
     simp only [FFT.span, FFT.address, Fin.val_castSucc, Fin.val_last]
     rw [span_eq_sum_testBit β n t, add_comm]
     congr 1
-    · apply Finset.sum_congr rfl
-      intro j _
-      cases b
-      · simp
-      · simp only [↓reduceIte]
-        rw [Nat.testBit_two_pow_add_gt j.isLt]
-    · cases b
-      · simp [Nat.testBit_lt_two_pow ht]
-      · simp [Nat.testBit_two_pow_add_eq, Nat.testBit_lt_two_pow ht]
+    · refine Finset.sum_congr rfl fun j _ => ?_
+      cases b <;> simp [Nat.testBit_two_pow_add_gt j.isLt]
+    · cases b <;> simp [Nat.testBit_two_pow_add_eq, Nat.testBit_lt_two_pow ht]
 
 theorem address_addressEquiv_symm (d : ℕ) (x : Fin (2 ^ d)) :
     FFT.address ((FFT.addressEquiv d).symm x) = x :=
   congrArg Fin.val ((FFT.addressEquiv d).apply_symm_apply x)
 
 /-- **RS.C00dom (frozen target).** -/
-theorem c00dom (β : ℕ → F) : G06R2.RS.C00dom β := by
-  intro d x
-  unfold domN
-  rw [span_eq_sum_testBit, address_addressEquiv_symm]
+theorem c00dom (β : ℕ → F) : G06R2.RS.C00dom β := fun d x => by
+  rw [domN, span_eq_sum_testBit, address_addressEquiv_symm]
 
 end Span
 
@@ -95,178 +84,36 @@ theorem c00spec (β : ℕ → F) : G06R2.RS.C00spec β := by
 theorem c00enc (β : ℕ → F) : G06R2.RS.C00enc β := by
   intro d K c
   funext x
-  simp only [enc, encode]
-  exact Finset.sum_congr rfl fun i _ => by rw [c00spec β d K x i]
+  simp only [enc, encode, c00spec β d K x]
 
 end RSFam
 
 /-! ## 3. Total linear encoders (any code family) and the interleaved row alphabet -/
-
-section Linear
-variable {F : Type} [Field F]
-
-/-- the encoder `enc C n K` as an `F`-linear map (total on `Fin K → F`) -/
-def encL (C : CodeFam F) (n : ℕ+) (K : ℕ) : (Fin K → F) →ₗ[F] (Fin n → F) where
-  toFun := enc C n K
-  map_add' a b := by
-    funext x; simp only [enc, Pi.add_apply, add_mul, Finset.sum_add_distrib]
-  map_smul' a c := by
-    funext x; simp only [enc, Pi.smul_apply, smul_eq_mul, RingHom.id_apply, Finset.mul_sum, mul_assoc]
-
-@[simp] theorem encL_apply (C : CodeFam F) (n : ℕ+) (K : ℕ) (c : Fin K → F) :
-    encL C n K c = enc C n K c := rfl
-
-/-- the interleaved encoder (`m` columns; row alphabet `Fin m → F`) as an `F`-linear map -/
-def encInterL (C : CodeFam F) (n : ℕ+) (K m : ℕ) :
-    (Fin m → Fin K → F) →ₗ[F] (Fin n → Fin m → F) where
-  toFun := encInter C n K m
-  map_add' a b := by
-    funext x c; simp only [encInter, Pi.add_apply, ← encL_apply, map_add]
-  map_smul' a v := by
-    funext x c; simp only [encInter, Pi.smul_apply, RingHom.id_apply, ← encL_apply, map_smul]
-
-@[simp] theorem encInterL_apply (C : CodeFam F) (n : ℕ+) (K m : ℕ) (cols : Fin m → Fin K → F) :
-    encInterL C n K m cols = encInter C n K m cols := rfl
-
-end Linear
 
 /-! ## 4. Source / pad coordinate spaces (LAY-DP column and pad-first `W2`) -/
 
 section Coords
 variable {F : Type} [Field F]
 
-/-- assemble a LAY-DP column from source (body ⊕ carried) and pad coordinates -/
-def assemble (l : LevelShape) (s : Fin l.body ⊕ Fin l.carried → F) (r : Fin l.κ → F) :
-    Fin l.K → F := fun i =>
-  if h : i.val < l.body then s (Sum.inl ⟨i, h⟩)
-  else if h' : i.val < l.body + l.κ then r ⟨i - l.body, by omega⟩
-  else s (Sum.inr ⟨i - l.body - l.κ, by
-    have := i.isLt; unfold LevelShape.K at this; omega⟩)
+open LinearCodes.CoordinateSplit
 
-omit [Field F] in
-theorem assemble_bodyPos (l : LevelShape) (s : Fin l.body ⊕ Fin l.carried → F) (r : Fin l.κ → F)
-    (j : Fin l.body) : assemble l s r (bodyPos l j) = s (Sum.inl j) := by
-  simp_all [assemble, Zook.Char2.Bsm2.bodyPos]
+/-- The stored order is body, padding, carried. The source view joins body and carried. -/
+def colLayout (l : LevelShape) : (Fin l.body ⊕ Fin l.carried) ⊕ Fin l.κ ≃ Fin l.K :=
+  (Equiv.sumAssoc _ _ _).trans <|
+  ((Equiv.refl _).sumCongr (Equiv.sumComm _ _)).trans <|
+  (Equiv.sumAssoc _ _ _).symm.trans <|
+  (finSumFinEquiv.sumCongr (Equiv.refl _)).trans finSumFinEquiv
 
-omit [Field F] in
-theorem assemble_padPos (l : LevelShape) (s : Fin l.body ⊕ Fin l.carried → F) (r : Fin l.κ → F)
-    (j : Fin l.κ) : assemble l s r (padPos l j) = r j := by
-  simp_all [assemble, Zook.Char2.Bsm2.padPos]
-
-omit [Field F] in
-theorem assemble_carriedPos (l : LevelShape) (s : Fin l.body ⊕ Fin l.carried → F)
-    (r : Fin l.κ → F) (j : Fin l.carried) : assemble l s r (carriedPos l j) = s (Sum.inr j) := by
-  have hv : (carriedPos l j : ℕ) = l.body + l.κ + j := rfl
-  unfold assemble
-  rw [dite_eq_right (by omega), dite_eq_right (by omega)]
-  exact congrArg (fun k => s (Sum.inr k))
-    (Fin.ext (by show (carriedPos l j : ℕ) - l.body - l.κ = j; omega))
-
-/-- **level coordinate split**: `Fin K → F ≃ₗ (source = body ⊕ carried) × (κ pads)`, with the
-pad block at the frozen LAY-DP positions `[B, B+κ)` (`padPos`) -/
-def colSplit (l : LevelShape) :
-    (Fin l.K → F) ≃ₗ[F] (Fin l.body ⊕ Fin l.carried → F) × (Fin l.κ → F) where
-  toFun v := (Sum.elim (v ∘ bodyPos l) (v ∘ carriedPos l), v ∘ padPos l)
-  invFun p := assemble l p.1 p.2
-  map_add' a b := by
-    refine Prod.ext (funext fun x => ?_) rfl
-    cases x <;> rfl
-  map_smul' a v := by
-    refine Prod.ext (funext fun x => ?_) rfl
-    cases x <;> rfl
-  left_inv v := by
-    funext i
-    simp only [assemble, Sum.elim_inl, Sum.elim_inr, Function.comp_apply]
-    split_ifs with h h'
-    · exact congrArg v (Fin.ext rfl)
-    · exact congrArg v (Fin.ext (by simp [padPos]; omega))
-    · exact congrArg v (Fin.ext (by simp [carriedPos]; omega))
-  right_inv p := by
-    rcases p with ⟨s, r⟩
-    refine Prod.ext (funext fun x => ?_) (funext fun j => assemble_padPos l s r j)
-    rcases x with j | j
-    · exact assemble_bodyPos l s r j
-    · exact assemble_carriedPos l s r j
-
-@[simp] theorem colSplit_symm_apply (l : LevelShape) (s : Fin l.body ⊕ Fin l.carried → F)
-    (r : Fin l.κ → F) : (colSplit (F := F) l).symm (s, r) = assemble l s r := rfl
-
-@[simp] theorem colSplit_apply (l : LevelShape) (v : Fin l.K → F) :
-    colSplit (F := F) l v = (Sum.elim (v ∘ bodyPos l) (v ∘ carriedPos l), v ∘ padPos l) := rfl
-
-/-- source dimension of `W2` (pad-first block `[0, κ2)`, then `4 + 2·Σμ` source cells) -/
-def auxSrc (sh : Shape) : ℕ := 4 + 2 * sh.sumMu
-
-theorem K2_eq (sh : Shape) : sh.K2 = sh.aux.κ2 + auxSrc sh := by
-  unfold Shape.K2 auxSrc; omega
-
-def auxSrcPos (sh : Shape) (j : Fin (auxSrc sh)) : Fin sh.K2 :=
-  ⟨sh.aux.κ2 + j, by have := K2_eq sh; have := j.isLt; omega⟩
-
-/-- assemble a `W2` column from source and pad coordinates (pads first) -/
-def auxAssemble (sh : Shape) (s : Fin (auxSrc sh) → F) (r : Fin sh.aux.κ2 → F) :
-    Fin sh.K2 → F := fun i =>
-  if h : i.val < sh.aux.κ2 then r ⟨i, h⟩
-  else s ⟨i - sh.aux.κ2, by have := i.isLt; have := K2_eq sh; omega⟩
-
-omit [Field F] in
-theorem auxAssemble_w2PadPos (sh : Shape) (s : Fin (auxSrc sh) → F) (r : Fin sh.aux.κ2 → F)
-    (j : Fin sh.aux.κ2) : auxAssemble sh s r (w2PadPos sh j) = r j := by
-  simp_all [auxAssemble, Zook.Char2.Bsm2.w2PadPos, Zook.Char2.Capstone.C00.auxSrc]
-
-omit [Field F] in
-theorem auxAssemble_auxSrcPos (sh : Shape) (s : Fin (auxSrc sh) → F) (r : Fin sh.aux.κ2 → F)
-    (j : Fin (auxSrc sh)) : auxAssemble sh s r (auxSrcPos sh j) = s j := by
-  have hv : (auxSrcPos sh j : ℕ) = sh.aux.κ2 + j := rfl
-  unfold auxAssemble
-  rw [dite_eq_right (by omega)]
-  exact congrArg s (Fin.ext (by show (auxSrcPos sh j : ℕ) - sh.aux.κ2 = j; omega))
-
-/-- **`W2` coordinate split**: `Fin K2 → F ≃ₗ (source) × (κ2 pads)`, pads at `w2PadPos` -/
-def auxSplit (sh : Shape) : (Fin sh.K2 → F) ≃ₗ[F] (Fin (auxSrc sh) → F) × (Fin sh.aux.κ2 → F) where
-  toFun v := (v ∘ auxSrcPos sh, v ∘ w2PadPos sh)
-  invFun p := auxAssemble sh p.1 p.2
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-  left_inv v := by
-    funext i
-    simp only [auxAssemble, Function.comp_apply]
-    split_ifs with h
-    · exact congrArg v (Fin.ext rfl)
-    · exact congrArg v (Fin.ext (by simp [auxSrcPos]; omega))
-  right_inv p := by
-    rcases p with ⟨s, r⟩
-    exact Prod.ext (funext fun j => auxAssemble_auxSrcPos sh s r j)
-      (funext fun j => auxAssemble_w2PadPos sh s r j)
-
-@[simp] theorem auxSplit_symm_apply (sh : Shape) (s : Fin (auxSrc sh) → F)
-    (r : Fin sh.aux.κ2 → F) : (auxSplit (F := F) sh).symm (s, r) = auxAssemble sh s r := rfl
+@[simp] theorem layout_body (l : LevelShape) (j : Fin l.body) :
+    colLayout l (.inl (.inl j)) = bodyPos l j := rfl
+@[simp] theorem layout_carried (l : LevelShape) (j : Fin l.carried) :
+    colLayout l (.inl (.inr j)) = carriedPos l j := rfl
+@[simp] theorem layout_pad (l : LevelShape) (j : Fin l.κ) :
+    colLayout l (.inr j) = padPos l j := rfl
 
 end Coords
 
 /-! ## 5. Encoders on SOURCE × PAD coordinates; affine slices -/
-
-section SplitEnc
-variable {F : Type} [Field F]
-
-/-- level-`l` encoder on (source, pads): `enc C l.n l.K ∘ colSplit⁻¹`, linear in BOTH -/
-def levelEncSplit (C : CodeFam F) (l : LevelShape) :
-    ((Fin l.body ⊕ Fin l.carried → F) × (Fin l.κ → F)) →ₗ[F] (Fin l.n → F) :=
-  (encL C l.n l.K).comp (colSplit l).symm.toLinearMap
-
-/-- **affine slice**: with the pad coins `r` fixed, the codewords form the translate by the
-pad codeword of the source subcode (NOT the whole linear code) -/
-theorem levelEncSplit_affine (C : CodeFam F) (l : LevelShape)
-    (s : Fin l.body ⊕ Fin l.carried → F) (r : Fin l.κ → F) :
-    levelEncSplit C l (s, r) = levelEncSplit C l (0, r) + levelEncSplit C l (s, 0) := by
-  rw [← map_add]; congr 1; ext <;> simp
-
-/-- `W2` encoder on (source, pads) -/
-def auxEncSplit (C : CodeFam F) (sh : Shape) :
-    ((Fin (auxSrc sh) → F) × (Fin sh.aux.κ2 → F)) →ₗ[F] (Fin sh.aux.n2 → F) :=
-  (encL C sh.aux.n2 sh.K2).comp (auxSplit sh).symm.toLinearMap
-
-end SplitEnc
 
 /-! ## 6. Evaluation domains: injection and size (O1 normalizers, producer F04) -/
 
@@ -288,9 +135,7 @@ variable [CharP F 2]
 /-- the affine domain is injective under the normalizers below `d` -/
 theorem rsDom_injective (β : ℕ → F) (d : ℕ)
     (h : ∀ j < d, (Wpoly β j).eval (β j) ≠ 0) : Function.Injective (rsDom β d) := by
-  have hfun : rsDom β d = fun x => β d + FFT.span β ((FFT.addressEquiv d).symm x) :=
-    funext (c00dom β d)
-  rw [hfun]
+  rw [show rsDom β d = _ from funext (c00dom β d)]
   exact FFT.affine_domain_injective β d h (β d)
 
 /-- `domN β d` is injective on `[0, 2^d)` -/
@@ -298,19 +143,18 @@ theorem domN_injOn (β : ℕ → F) (d : ℕ) (h : ∀ j < d, (Wpoly β j).eval 
     {x y : ℕ} (hx : x < 2 ^ d) (hy : y < 2 ^ d) (hxy : domN β d x = domN β d y) : x = y :=
   congrArg Fin.val (rsDom_injective β d h (a₁ := ⟨x, hx⟩) (a₂ := ⟨y, hy⟩) hxy)
 
+theorem dom_embedding (β : ℕ → F) {n : ℕ+} {d : ℕ} (hn : (n : ℕ) = 2^d)
+    (norm : ∀ j < d, (Wpoly β j).eval (β j) ≠ 0) :
+    Function.Injective (fun x : Fin n => domN β d x.val) :=
+  fun x y eq => Fin.ext (domN_injOn β d norm (hn ▸ x.isLt) (hn ▸ y.isLt) eq)
+
 theorem levelDom_injective (β : ℕ → F) {e : ℕ} {l : LevelShape} (hN : G06R2.Normalizers β e)
-    (hl : RSLevel e l) : Function.Injective (levelDom β l) := by
-  intro x y hxy
-  have hn := hl.1
-  exact Fin.ext (domN_injOn β (Nat.log 2 l.n) (fun j hj => hN j (by have := hl.2.2.1; omega))
-    (by rw [← hn]; exact x.isLt) (by rw [← hn]; exact y.isLt) hxy)
+    (hl : RSLevel e l) : Function.Injective (levelDom β l) :=
+  dom_embedding β hl.1 (fun j hj => hN j (by have := hl.2.2.1; omega))
 
 theorem auxDom_injective (β : ℕ → F) {e : ℕ} {sh : Shape} (hN : G06R2.Normalizers β e)
-    (ha : RSAux e sh) : Function.Injective (auxDom β sh) := by
-  intro x y hxy
-  have hn := ha.1
-  exact Fin.ext (domN_injOn β (Nat.log 2 sh.aux.n2) (fun j hj => hN j (by have := ha.2.2.1; omega))
-    (by rw [← hn]; exact x.isLt) (by rw [← hn]; exact y.isLt) hxy)
+    (ha : RSAux e sh) : Function.Injective (auxDom β sh) :=
+  dom_embedding β ha.1 (fun j hj => hN j (by have := ha.2.2.1; omega))
 
 /-- the level evaluation domain as an embedding `Fin n ↪ F` -/
 def levelDomEmb (β : ℕ → F) {e : ℕ} {l : LevelShape} (hN : G06R2.Normalizers β e)
@@ -333,9 +177,7 @@ theorem enc_rsFam_eq_transform (β : ℕ → F) (d : ℕ) (h : ∀ j < d, (Wpoly
     (c : Fin (2 ^ d) → F) (x : Fin (2 ^ d)) :
     enc (rsFam β) (G06R2.RS.pow2 d) (2 ^ d) c x =
       FFT.transform β d (β d) (fun s => c (FFT.addressEquiv d s)) ((FFT.addressEquiv d).symm x) := by
-  rw [FFT.transform_eq_encode β d h, c00enc β d (2 ^ d) c]
-  congr 1
-  exact funext (c00dom β d)
+  rw [FFT.transform_eq_encode β d h, c00enc β d (2 ^ d) c, funext (c00dom β d)]
 
 /-- messages of dimension `K ≤ 2^d`: the encoder equals the transform of the zero-extended
 coefficient vector -/
@@ -344,17 +186,10 @@ theorem enc_rsFam_eq_transform_zeroExtend (β : ℕ → F) (d K : ℕ) (hK : K �
     enc (rsFam β) (G06R2.RS.pow2 d) K c x =
       FFT.transform β d (β d) (fun s => FFT.zeroExtend c (FFT.addressEquiv d s))
         ((FFT.addressEquiv d).symm x) := by
-  rw [FFT.transform_zeroExtend_eq_encode β d K hK h, c00enc β d K c]
-  congr 1
-  exact funext (c00dom β d)
+  rw [FFT.transform_zeroExtend_eq_encode β d K hK h, c00enc β d K c, funext (c00dom β d)]
 
 end FFTAlg
 
 /-! ## 8. Frozen-target bundle -/
-
-/-- all three frozen C00 targets, for every `β` over every finite characteristic-two field -/
-theorem target {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] (β : ℕ → F) :
-    G06R2.RS.C00spec β ∧ G06R2.RS.C00dom β ∧ G06R2.RS.C00enc β :=
-  ⟨c00spec β, c00dom β, c00enc β⟩
 
 end Zook.Char2.Capstone.C00

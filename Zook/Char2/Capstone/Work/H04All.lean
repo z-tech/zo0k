@@ -29,51 +29,10 @@ open IOPContract Zook.Char2.Bsm2 G06R2
 
 namespace Zook.Char2.Capstone.H04All
 open Zook.Char2.Capstone
-open Zook.Char2.Capstone.H04 (slotProver slotVerifier slotDecCol slotC slotPsi slotCanon)
+
 
 /-- the same `DecidableEq Field128` instance the frozen `H04` namespace, P05, H00, V04, H04 use -/
 noncomputable local instance : DecidableEq Field128 := Classical.decEq _
-
-/-- **H04 at every nine-size SPEC v3.4 profile** (`p = 64`, `q = 2^k − 64`, `16 ≤ k ≤ 24`, both
-G-4 modes, Q4 reading (A), budget `2^-100`): the three conclusions with NO hypothesis; the three
-frozen premises are `V04All.h04_premisesAll` -/
-theorem profileAll (mode : G4Mode) (k : ℕ) (h16 : 16 ≤ k) (h24 : k ≤ 24)
-    (idx : SparseIndex Field128 64 (2 ^ k - 64)) :
-    Zook.Char2.Capstone.Targets.capstoneFor (cs := idx.denote)
-        (mkModel (V04All.rsParamsAll mode k h16 h24).toParams idx
-          (slotProver (V04All.rsParamsAll mode k h16 h24) idx)
-          (slotVerifier (V04All.rsParamsAll mode k h16 h24) idx)
-          (declaredLedger (caOf mode) (V04All.rsParamsAll mode k h16 h24).shape.aux.n2 (2 ^ k - 64)
-            (V04All.rsParamsAll mode k h16 h24).shape)) ∧
-      (∃ hterm, knowledgeWithFor
-        (mkModel (V04All.rsParamsAll mode k h16 h24).toParams idx
-          (slotProver (V04All.rsParamsAll mode k h16 h24) idx)
-          (slotVerifier (V04All.rsParamsAll mode k h16 h24) idx)
-          (declaredLedger (caOf mode) (V04All.rsParamsAll mode k h16 h24).shape.aux.n2 (2 ^ k - 64)
-            (V04All.rsParamsAll mode k h16 h24).shape)) Unit
-        (EB (rsFam (V04All.rsParamsAll mode k h16 h24).field.β)
-          (slotDecCol (V04All.rsParamsAll mode k h16 h24))
-          (slotProver (V04All.rsParamsAll mode k h16 h24) idx)
-          (slotVerifier (V04All.rsParamsAll mode k h16 h24) idx))
-        (nativeState (mkIOP (slotProver (V04All.rsParamsAll mode k h16 h24) idx)
-            (slotVerifier (V04All.rsParamsAll mode k h16 h24) idx)) idx.denote.Sat
-          (DB (rsFam (V04All.rsParamsAll mode k h16 h24).field.β)
-            (slotDecCol (V04All.rsParamsAll mode k h16 h24)))
-          (chainBad (slotC (V04All.rsParamsAll mode k h16 h24) idx))
-          (roundsOf_pos 64 (2 ^ k - 64) (V04All.rsParamsAll mode k h16 h24).shape) hterm)) ∧
-      privacyWithFor
-        (mkModel (V04All.rsParamsAll mode k h16 h24).toParams idx
-          (slotProver (V04All.rsParamsAll mode k h16 h24) idx)
-          (slotVerifier (V04All.rsParamsAll mode k h16 h24) idx)
-          (declaredLedger (caOf mode) (V04All.rsParamsAll mode k h16 h24).shape.aux.n2 (2 ^ k - 64)
-            (V04All.rsParamsAll mode k h16 h24).shape))
-        (Chals Field128 64 (2 ^ k - 64) (V04All.rsParamsAll mode k h16 h24).shape ×
-          SimCoins Field128 (ell 64 (2 ^ k - 64)) (V04All.rsParamsAll mode k h16 h24).shape)
-        (M03.simOf (slotVerifier (V04All.rsParamsAll mode k h16 h24) idx)
-          (slotPsi (V04All.rsParamsAll mode k h16 h24) idx)
-          (slotCanon (V04All.rsParamsAll mode k h16 h24) idx)) :=
-  have h := V04All.h04_premisesAll mode k h16 h24
-  H04.target mode 64 (2 ^ k - 64) (V04All.rsParamsAll mode k h16 h24) idx h.1 h.2.1 h.2.2
 
 /-- **GF(2^128) corollary at all nine SPEC v3.4 sizes, NO hypothesis** (named-model form): the
 named model `P05.zookModel128` satisfies the contract capstone, knowledge soundness with the named
@@ -97,8 +56,9 @@ theorem corollary_profileAll (mode : G4Mode) (k : ℕ) (h16 : 16 ≤ k) (h24 : k
         (Chals Field128 64 (2 ^ k - 64) (V04All.rsParamsAll mode k h16 h24).shape ×
           SimCoins Field128 (ell 64 (2 ^ k - 64)) (V04All.rsParamsAll mode k h16 h24).shape)
         (P05.zookSim (V04All.rsParamsAll mode k h16 h24).toParams idx) :=
-  have h := V04All.h04_premisesAll mode k h16 h24
-  H04.corollary_zookModel128 mode (V04All.rsParamsAll mode k h16 h24) idx h.1 h.2.1 h.2.2
+  H00.rs mode _ idx (V04All.h04_premisesAll mode k h16 h24).2.2
+
+alias profileAll := corollary_profileAll
 
 /-- the capstone conjunct alone at all nine sizes -/
 theorem capstone_profileAll128 (mode : G4Mode) (k : ℕ) (h16 : 16 ≤ k) (h24 : k ≤ 24)

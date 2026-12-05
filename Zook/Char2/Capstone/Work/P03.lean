@@ -85,17 +85,16 @@ end Pre
 /-- the empty-level shape: `levels = []` (`S = 0`), `W2` code of length `n2 = 4 = K2`, radius 0 -/
 def shE : Shape := ⟨[], ⟨0, 4, 0, 1⟩⟩
 
-theorem ell_zero : ell 0 0 = 0 := by simp [ell]
+theorem ell_zero : ell 0 0 = 0 := rfl
 
-theorem rounds_shE : roundsOf 0 0 shE = 6 := by rw [roundsOf, ell_zero]; rfl
+theorem rounds_shE : roundsOf 0 0 shE = 6 := rfl
 
-theorem kind2 : roundKind (ell 0 0) shE 2 = .maskSum := by rw [ell_zero]; rfl
-theorem kind3 : roundKind (ell 0 0) shE 3 = .commitW2 4 := by rw [ell_zero]; rfl
-theorem kind4 : roundKind (ell 0 0) shE 4 = .gadget := by rw [ell_zero]; rfl
-theorem kind5 : roundKind (ell 0 0) shE 5 = .blinders 6 := by rw [ell_zero]; rfl
+theorem kind2 : roundKind (ell 0 0) shE 2 = .maskSum := rfl
+theorem kind3 : roundKind (ell 0 0) shE 3 = .commitW2 4 := rfl
+theorem kind4 : roundKind (ell 0 0) shE 4 = .gadget := rfl
+theorem kind5 : roundKind (ell 0 0) shE 5 = .blinders 6 := rfl
 
-theorem blindIdx_shE : blindIdx (ell 0 0) shE = 5 := by
-  rw [ell_zero]; rfl
+theorem blindIdx_shE : blindIdx (ell 0 0) shE = 5 := rfl
 
 section Field
 variable {F : Type} [Field F] [Fintype F] [DecidableEq F]
@@ -105,38 +104,13 @@ def idCode : CodeFam F := fun _ _ x i => if (x : ℕ) = (i : ℕ) then 1 else 0
 
 theorem enc_idCode (n : ℕ+) (K : ℕ) (u : Fin K → F) (x : Fin n) (i : Fin K) (h : (x : ℕ) = i) :
     enc idCode n K u x = u i := by
-  unfold enc idCode
-  rw [Finset.sum_eq_single i]
-  · simp [h]
-  · intro j _ hj
-    have : (x : ℕ) ≠ j := by
-      intro e; apply hj; apply Fin.ext; omega
-    simp [this]
-  · simp
+  simp [enc, idCode, h, Fin.val_inj]
 
 /-- `UHyps idCode shE` holds: no level codes, and the `W2` code (`n2 = K2 = 4`, radius 0) is the
 identity, which separates every pair of distinct interleaved messages in some row -/
 theorem uhyps_idCode : UHyps (idCode (F := F)) shE := by
   refine ⟨fun l hl => by simp [shE] at hl, ?_⟩
-  intro w v v' hne
-  obtain ⟨c, hc⟩ := Function.ne_iff.mp hne
-  obtain ⟨i, hi⟩ := Function.ne_iff.mp hc
-  have hK : (auxCode (idCode (F := F)) shE).K = 4 := rfl
-  have hn : ((auxCode (idCode (F := F)) shE).n : ℕ) = 4 := rfl
-  have hi4 : (i : ℕ) < (auxCode (idCode (F := F)) shE).n := by
-    rw [hn]; exact lt_of_lt_of_eq i.isLt hK
-  let x : Fin (auxCode (idCode (F := F)) shE).n := ⟨i, hi4⟩
-  have hrad : (auxCode (idCode (F := F)) shE).rad = 0 := rfl
-  rw [hrad, Nat.mul_zero, disagreeRows, Finset.card_pos]
-  refine ⟨x, ?_⟩
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-  refine ⟨c, ?_⟩
-  have e : ∀ u : Fin (auxCode (idCode (F := F)) shE).K → F,
-      (auxCode (idCode (F := F)) shE).enc u x = u i := by
-    intro u
-    exact enc_idCode (F := F) _ _ u x i rfl
-  simp only [LevelCode.encI, e]
-  exact hi
+  exact (C02.LevelCodeFacts.systematic_unique _ (fun _ _ => rfl) (show 4 ≤ 4 from le_rfl) rfl).2
 
 /-! ## 2. Challenges and coins -/
 
@@ -183,45 +157,39 @@ theorem fch_ρ0 {m : ℕ} (hm : m ≤ roundsOf 0 0 shE) (pf : Seq (ProofString (
   rw [R00.fch_viewOf pf _ r (by omega)]
   exact asField_chalOf _
 
-/-- cells of the honest-transcript view (round `n ≤ m`) are the prover's cells on the prefix -/
-theorem cell_honest (x : Fin 0 → F) (w : Fin 0 → F) (c : Coins F 0 0 shE) (ρ : Chals F 0 0 shE)
-    {m : ℕ} (hm : m ≤ roundsOf 0 0 shE) (r : ℕ) (hr : r < m) (i : ℕ) :
-    (R00.viewOf (((mkIOP (P00.prover idCode cs) verifier).honest x w c ρ).take m hm)
-        (ρ.take m hm)).cell (r + 1) i =
-      R00.cellD (P00.prover idCode cs x w c r (ρ.take r (by omega))) i := by
-  have h : 0 < r + 1 ∧ r + 1 ≤ m := ⟨by omega, by omega⟩
-  simp only [R00.viewOf, dif_pos h]
-  rfl
-
 /-- a cell of the prover's round-`(r+1)` string, given the round kind -/
 theorem cellD_prover (x : Fin 0 → F) (w : Fin 0 → F) (c : Coins F 0 0 shE) {r : ℕ}
     (ρ : Seq (Rand F 0 0 shE) r) {k : RoundKind} (hk : roundKind (ell 0 0) shE (r + 1) = k)
     (i : ℕ) (hi : i < k.cells) :
     R00.cellD (P00.prover idCode cs x w c r ρ) i = P00.proverKind idCode cs x w c (P00.chv ρ) k i := by
-  have hL : i < len 0 0 shE (r + 1) := by
-    show i < (roundKind (ell 0 0) shE (r + 1)).cells
-    rw [hk]; exact hi
-  unfold R00.cellD
-  rw [dif_pos hL]
+  have hL : i < len 0 0 shE (r + 1) := by simpa only [len, hk] using hi
+  rw [R00.cellD, dif_pos hL]
   exact P00.prover_of_kind idCode cs x w c ρ hk ⟨i, hL⟩
 
-theorem fin0_eq (u v : Fin 0 → F) : u = v := Subsingleton.elim u v
-
-theorem alpha_subsingleton : Subsingleton (Fin (ell 0 0) → F) := by
-  rw [ell_zero]; infer_instance
-
-/-- `frontRun` over zero front rounds is its start value -/
-theorem frontRun_len_zero {ℓ : ℕ} (h : ℓ = 0) (μt : F) (msgs : Fin ℓ → FrontMsg F) (α : Fin ℓ → F) :
-    frontRun μt msgs α ℓ = μt := by
-  subst h; rfl
+/-- cells of the honest-transcript view (round `r + 1 ≤ m`, kind `k`) are the prover's cells -/
+theorem cell_honest (x : Fin 0 → F) (w : Fin 0 → F) (c : Coins F 0 0 shE) (ρ : Chals F 0 0 shE)
+    {m : ℕ} (hm : m ≤ roundsOf 0 0 shE) (r : ℕ) (hr : r < m) {k : RoundKind}
+    (hk : roundKind (ell 0 0) shE (r + 1) = k) (i : ℕ) (hi : i < k.cells) :
+    (R00.viewOf (((mkIOP (P00.prover idCode cs) verifier).honest x w c ρ).take m hm)
+        (ρ.take m hm)).cell (r + 1) i =
+      P00.proverKind idCode cs x w c (P00.chv (ρ.take r (by omega))) k i := by
+  simp only [R00.viewOf, dif_pos (show 0 < r + 1 ∧ r + 1 ≤ m by omega)]
+  exact cellD_prover cs x w c _ hk i hi
 
 /-- the honest `W2` message vanishes for `c0` (`ρ1 = ρ2 = 0`, no pads, no stage masks) -/
 theorem f2H_c0 (w : Fin 0 → F) (V : R00.TView F 0 0 shE) (x : Fin 0 → F) :
     P00.f2H w (c0 (F := F)) V cs x = 0 := by
   funext i
-  simp only [P00.f2H, P00.f2Of, c0, P00.maskCell]
-  have hl : shE.levels.length = 0 := rfl
-  simp [Finset.univ_eq_empty, hl]
+  simp [P00.f2H, P00.f2Of, c0, P00.maskCell, Finset.univ_eq_empty, show shE.levels.length = 0 from rfl]
+
+/-- radius-0 closeness to a word under the identity `W2` code reads the word back -/
+theorem close_idCode {cols : Fin 1 → Fin shE.K2 → F} {W : Fin shE.aux.n2 → F}
+    (h : Close idCode shE.aux.n2 shE.K2 1 0 cols fun x _ => W x) (i : Fin shE.K2) :
+    cols 0 i = W ⟨i, i.isLt⟩ := by
+  have hy := Finset.eq_empty_iff_forall_notMem.mp (Finset.card_eq_zero.mp (Nat.le_zero.mp h))
+    ⟨i, i.isLt⟩
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and, not_exists, not_not] at hy
+  simpa only [encInter, enc_idCode shE.aux.n2 shE.K2 (cols 0) ⟨i, i.isLt⟩ i rfl] using hy 0
 
 /-! ## 4. The honest transcript at `shE`: `W2 = 0` and the batched claim value `µ = 1` -/
 
@@ -229,15 +197,9 @@ theorem f2H_c0 (w : Fin 0 → F) (V : R00.TView F 0 0 shE) (x : Fin 0 → F) :
 theorem W2w_honest {m : ℕ} (hm : m ≤ roundsOf 0 0 shE) (h3 : 3 ≤ m) (y : Fin shE.aux.n2) :
     R00.W2w (R00.viewOf (((mkIOP (P00.prover idCode cs) verifier).honest 0 0 c0 ρ0).take m hm)
       ((ρ0 (F := F)).take m hm)) y = 0 := by
-  have hy : (y : ℕ) < 4 := y.isLt
-  have h3' : ell 0 0 + 3 = 2 + 1 := by rw [ell_zero]
-  simp only [R00.W2w]
-  rw [h3', cell_honest cs verifier 0 0 c0 ρ0 hm 2 (by omega) y.val,
-    cellD_prover cs 0 0 c0 _ kind3 y.val hy]
-  simp only [P00.proverKind, f2H_c0]
-  split_ifs
-  · simp [enc]
-  · rfl
+  rw [R00.W2w, show ell 0 0 + 3 = 2 + 1 from rfl,
+    cell_honest cs verifier 0 0 c0 ρ0 hm 2 (by omega) kind3 _ y.isLt]
+  simp [P00.proverKind, f2H_c0, enc]
 
 /-- the verifier's batched claim value `µ = muBatch` read from the honest transcript (prefix of
 length `m ≥ 4`) is `1`: with `ε = 0`, `λ = η = 1`, `ρ1 = ρ2 = 0`, `R = µ̃ = m_0 = 1`, char 2 -/
@@ -246,60 +208,30 @@ theorem muBatch_honest {m : ℕ} (hm : m ≤ roundsOf 0 0 shE) (h4 : 4 ≤ m) :
       ((ρ0 (F := F)).take m hm)) 0) = 1 := by
   set V := R00.viewOf (((mkIOP (P00.prover idCode cs) verifier).honest 0 0 c0 ρ0).take m hm)
     ((ρ0 (F := F)).take m hm) with hV
-  simp only [muBatch]
-  have hlam : (R00.pub V 0).lam = 1 := by
-    have h : ell 0 0 + 3 = 3 := by rw [ell_zero]
-    show V.fch (ell 0 0 + 3) = 1
-    rw [h, hV, fch_ρ0 hm _ 3 (by norm_num) (by omega), kind3]; rfl
-  have heta : (R00.pub V 0).η = 1 := by
-    have h : ell 0 0 + 4 = 4 := by rw [ell_zero]
-    show V.fch (ell 0 0 + 4) = 1
-    rw [h, hV, fch_ρ0 hm _ 4 (by norm_num) (by omega), kind4]; rfl
-  have heps : (R00.pub V 0).ε = 0 := by
-    show V.fch 2 = 0
-    rw [hV, fch_ρ0 hm _ 2 (by norm_num) (by omega), kind2]; rfl
+  have hfch : ∀ n, 0 < n → n ≤ m → V.fch n = fieldVal (roundKind (ell 0 0) shE n) := fch_ρ0 hm _
+  have hlam : (R00.pub V 0).lam = 1 := (hfch 3 (by norm_num) (by omega)).trans rfl
+  have heta : (R00.pub V 0).η = 1 := (hfch 4 (by norm_num) (by omega)).trans rfl
+  have heps : (R00.pub V 0).ε = 0 := (hfch 2 (by norm_num) (by omega)).trans rfl
   have hR : (R00.pub V 0).R = 1 := by
-    show frontRun (R00.muT V) (R00.fmsg V) (R00.alpha V) (ell 0 0) = 1
-    rw [frontRun_len_zero ell_zero]
-    show V.cell (1 + 1) 0 = 1
-    rw [hV, cell_honest cs verifier 0 0 c0 ρ0 hm 1 (by omega) 0,
-      cellD_prover cs 0 0 c0 _ kind2 0 (by simp [RoundKind.cells])]
-    simp only [P00.proverKind, frontObsMu, coin, c0]
-    have h1 : ¬ (1 < 3 * ell 0 0 + 1) := by rw [ell_zero]; norm_num
-    have h2 : ¬ (2 < 3 * ell 0 0 + 1) := by rw [ell_zero]; norm_num
-    rw [dif_pos (by omega), dif_neg h1, dif_neg h2]
-    simp
-  have hl3 : (P00.chv ((ρ0 (F := F)).take 3 (by omega))).fch (ell 0 0 + 3) = 1 := by
-    have h' : ell 0 0 + 3 = 3 := by rw [ell_zero]
-    rw [h']
-    exact (fch_ρ0 (by omega) _ 3 (by norm_num) le_rfl).trans (by rw [kind3]; rfl)
-  have hx : (R00.pub V (0 : Fin 0 → F)).x = 0 := rfl
-  -- `T = ρ1 + λ·a` with `a = Ãz(α)` of the (empty) witness, so `T + λ·zA(0) = 0` (char 2)
-  have hTa : (R00.pub V 0).T + (R00.pub V 0).lam * zA cs (R00.pub V 0) 0 = 0 := by
-    have h : ell 0 0 + 4 = 3 + 1 := by rw [ell_zero]
-    show V.cell (ell 0 0 + 4) 0 + (R00.pub V 0).lam * zA cs (R00.pub V 0) 0 = 0
-    rw [h, hV, cell_honest cs verifier 0 0 c0 ρ0 hm 3 (by omega) 0,
-      cellD_prover cs 0 0 c0 _ kind4 0 (by simp [RoundKind.cells]), ← hV, hlam]
-    simp only [P00.proverKind, if_pos, P00.aAt, zA, c0, hl3, hx]
-    have := alpha_subsingleton (F := F)
-    rw [Subsingleton.elim (R00.alpha (P00.chv ((ρ0 (F := F)).take 3 (by omega)))) (R00.pub V 0).α]
-    simp only [one_mul, Prod.fst_zero, zero_add]
-    exact CharTwo.add_self_eq_zero _
-  have hUb : (R00.pub V 0).U + (R00.pub V 0).lam * zB cs (R00.pub V 0) 0 = 0 := by
-    have h : ell 0 0 + 4 = 3 + 1 := by rw [ell_zero]
-    show V.cell (ell 0 0 + 4) 1 + (R00.pub V 0).lam * zB cs (R00.pub V 0) 0 = 0
-    rw [h, hV, cell_honest cs verifier 0 0 c0 ρ0 hm 3 (by omega) 1,
-      cellD_prover cs 0 0 c0 _ kind4 1 (by simp [RoundKind.cells]), ← hV, hlam]
-    simp only [P00.proverKind, one_ne_zero, if_false, P00.bAt, zB, c0, hl3, hx]
-    have := alpha_subsingleton (F := F)
-    rw [Subsingleton.elim (R00.alpha (P00.chv ((ρ0 (F := F)).take 3 (by omega)))) (R00.pub V 0).α]
-    simp only [one_mul, Prod.snd_zero, zero_add]
-    exact CharTwo.add_self_eq_zero _
-  rw [hTa, heta, hUb, hR, heps, hlam]
+    rw [show (R00.pub V 0).R = V.cell (1 + 1) 0 from rfl,
+      cell_honest cs verifier 0 0 c0 ρ0 hm 1 (by omega) kind2 0 (by simp [RoundKind.cells])]
+    simp [P00.proverKind, frontObsMu, coin, c0, ell_zero]
+  have hα : R00.alpha (P00.chv ((ρ0 (F := F)).take 3 (by omega))) = (R00.pub V 0).α :=
+    funext fun i => i.elim0
+  -- `(T, U) = λ·(a, b)` with `(a, b) = (Ãz, B̃z)(α)` of the (empty) witness, so both residuals vanish
+  have hTU : (R00.pub V 0).T + (R00.pub V 0).lam * zA cs (R00.pub V 0) 0 = 0 ∧
+      (R00.pub V 0).U + (R00.pub V 0).lam * zB cs (R00.pub V 0) 0 = 0 := by
+    rw [show (R00.pub V 0).T = V.cell (3 + 1) 0 from rfl, show (R00.pub V 0).U = V.cell (3 + 1) 1 from rfl,
+      cell_honest cs verifier 0 0 c0 ρ0 hm 3 (by omega) kind4 0 (by simp [RoundKind.cells]),
+      cell_honest cs verifier 0 0 c0 ρ0 hm 3 (by omega) kind4 1 (by simp [RoundKind.cells]), hlam]
+    have hl3 : (P00.chv ((ρ0 (F := F)).take 3 (by omega))).fch (ell 0 0 + 3) = 1 := rfl
+    simp [P00.proverKind, P00.aAt, P00.bAt, zA, zB, c0, hα, hl3, CharTwo.add_self_eq_zero,
+      show ∀ y, (R00.pub V y).x = y from fun _ => rfl]
+  simp only [muBatch]
+  rw [hTU.1, hTU.2, hlam, heta, heps, hR]
   ring
 
-theorem sat_zero : cs.Sat (0 : Fin 0 → F) (0 : Fin 0 → F) := by
-  intro i; rcases i with i | i <;> exact i.elim0
+theorem sat_zero : cs.Sat (0 : Fin 0 → F) (0 : Fin 0 → F) := fun i => i.elim (·.elim0) (·.elim0)
 
 /-! ## 5. The refutation of P03 (blinder round `r = 5 = blindIdx`) -/
 
@@ -310,75 +242,35 @@ theorem p03_preRepair_false :
     ¬ preP03 cs (idCode (F := F)) (P00.prover idCode cs) verifier
         (R00.chain cs idCode verifier) := by
   intro hT
-  have hm : 5 ≤ roundsOf 0 0 shE := by rw [rounds_shE]; norm_num
-  have hnot : ¬ (5 ≤ ell 0 0 + 4 ∨ IsFoldRound (ell 0 0) shE 5) := by
-    rintro (h | ⟨s, j, hs, -⟩)
-    · rw [ell_zero] at h; omega
-    · exact absurd hs (Nat.not_lt_zero s)
-  have hC := hT uhyps_idCode 0 0 c0 ρ0 (sat_zero cs) 5 hm (by norm_num) hnot
-  rw [R00.chain_of_ne cs idCode verifier (by rw [rounds_shE]; norm_num),
-    R00.claimAt_of_kind _ _ _ _ kind5] at hC
+  have hm : 5 ≤ roundsOf 0 0 shE := by decide
+  have hC := hT uhyps_idCode 0 0 c0 ρ0 (sat_zero cs) 5 hm (by norm_num)
+    fun h => h.elim (absurd · (by decide)) fun ⟨s, _, hs, _⟩ => Nat.not_lt_zero s hs
+  rw [R00.chain_of_ne cs idCode verifier (by decide), R00.claimAt_of_kind _ _ _ _ kind5] at hC
   set V := R00.viewOf (((mkIOP (P00.prover idCode cs) verifier).honest 0 0 c0 ρ0).take 5 hm)
     ((ρ0 (F := F)).take 5 hm) with hV
   -- the claim after the blinder round is `C_γ` at stage `S − 1 = 0`
-  change R00.gammaClaim V idCode shE.last (R00.stageIn V cs idCode 0 (shE.S - 1)) at hC
-  have hS : shE.S - 1 = 0 := rfl
-  rw [hS] at hC
+  change R00.gammaClaim V idCode shE.last (R00.stageIn V cs idCode 0 0) at hC
   obtain ⟨va, v2, -, hc2, hsum⟩ := hC
-  -- γ = 1
-  have hγ : V.fch (blindIdx (ell 0 0) shE) = 1 := by
-    rw [blindIdx_shE, hV, fch_ρ0 hm _ 5 (by norm_num) le_rfl, kind5]; rfl
-  -- the blinder string: `G2 = enc(g2) = 0` and `µ' = 0`
-  have hblind : ∀ i, i < 6 → V.cell (blindIdx (ell 0 0) shE) i =
-      P00.blindCell (c0 (F := F)) (P00.chv ((ρ0 (F := F)).take 4 (by omega))) idCode cs 0 i := by
-    intro i hi
-    rw [blindIdx_shE, hV, cell_honest cs verifier 0 0 c0 ρ0 hm 4 (by norm_num) i,
-      cellD_prover cs 0 0 c0 _ kind5 i hi]
-    rfl
-  have hG2 : ∀ y : Fin shE.aux.n2, V.cell (blindIdx (ell 0 0) shE) (shE.last.n + y.val) = 0 := by
-    intro y
-    have hy : (y : ℕ) < 4 := y.isLt
-    have hn : ((shE.last.n : ℕ+) : ℕ) = 1 := rfl
-    rw [hblind _ (by rw [hn]; omega)]
-    simp only [P00.blindCell, hn]
-    rw [dif_neg (by omega), dif_pos (by show 1 + y.val - 1 < 4; omega)]
-    simp [enc, c0]
-  have hmu' : V.cell (blindIdx (ell 0 0) shE) (shE.last.n + shE.aux.n2) = 0 := by
-    have hn : ((shE.last.n : ℕ+) : ℕ) = 1 := rfl
-    have hn2 : ((shE.aux.n2 : ℕ+) : ℕ) = 4 := rfl
-    rw [hblind _ (by rw [hn, hn2]; norm_num)]
-    simp only [P00.blindCell, hn, hn2]
-    rw [dif_neg (by norm_num), dif_neg (by norm_num)]
-    simp [P00.muPrimeH, c0]
+  -- the blinder string `G_a ‖ G2 ‖ µ'` is zero (`g_a = g2 = 0`), and γ = 1
+  have hB0 : ∀ i, i < 6 → V.cell (blindIdx (ell 0 0) shE) i = 0 := fun i hi => by
+    rw [show blindIdx (ell 0 0) shE = 4 + 1 from rfl,
+      cell_honest cs verifier 0 0 c0 ρ0 hm 4 (by norm_num) kind5 i hi]
+    simp [P00.proverKind, P00.blindCell, P00.muPrimeH, enc, c0]
+    exact fun _ => Finset.sum_eq_zero fun _ _ => zero_mul _
+  have hγ : V.fch (blindIdx (ell 0 0) shE) = 1 := (fch_ρ0 hm _ 5 (by norm_num) le_rfl).trans rfl
   -- from `Close` at radius 0 with the identity code: `v2 = G2 + γ W2 = 0`
-  have hv2 : v2 = 0 := by
-    have hdis := hc2
-    unfold Close disagreeRows at hdis
-    have hzero := Finset.card_eq_zero.mp (Nat.le_zero.mp hdis)
-    funext i
-    have hi4 : (i : ℕ) < (shE.aux.n2 : ℕ) := i.isLt
-    let y : Fin shE.aux.n2 := ⟨i, hi4⟩
-    have hy : y ∉ Finset.univ.filter fun x => ∃ c,
-        encInter idCode shE.aux.n2 shE.K2 1 (fun _ => v2) x c ≠
-          (fun x _ => V.cell (blindIdx (ell 0 0) shE) (shE.last.n + x.val) +
-            V.fch (blindIdx (ell 0 0) shE) * R00.W2w V x) x c := by
-      rw [hzero]; exact Finset.notMem_empty y
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, not_exists, not_not] at hy
-    have e := hy 0
-    simp only [encInter] at e
-    rw [enc_idCode shE.aux.n2 shE.K2 v2 y i rfl, hG2 y, hV, W2w_honest cs verifier hm (by norm_num) y] at e
-    simpa using e
+  have hv2 : v2 = 0 := funext fun i => by
+    have hi : (i : ℕ) < 4 := i.isLt
+    rw [show v2 i = _ from close_idCode hc2 i]
+    beta_reduce
+    rw [hB0 _ (by change 1 + (i : ℕ) < 6; omega), W2w_honest cs verifier hm (by norm_num)]
+    simp
   -- the running claim at the stage end: `run = µ = 1` (`μ = 0` folds, `start0.run = muBatch`)
-  have hrun : R00.runEnd V (R00.stageIn V cs idCode 0 0) 0 = 1 := by
-    have hμ : (shE.levelAt 0).μ = 0 := rfl
-    simp only [R00.runEnd, hμ, R00.runAt, R00.stageIn, R00.start0]
-    exact muBatch_honest cs verifier hm (by norm_num)
+  have hrun : R00.runEnd V (R00.stageIn V cs idCode 0 0) (shE.S - 1) = 1 :=
+    muBatch_honest cs verifier hm (by norm_num)
   -- `(Σ_{Fin 0} va·k') + ⟨v2, σ2⟩ = µ' + γ·run` becomes `0 = 1`
-  have hK : shE.last.K = 0 := rfl
-  rw [hS, hv2, hmu', hγ, hrun] at hsum
-  have h0 : (∑ i : Fin shE.last.K, va i * R00.kEnd V (R00.stageIn V cs idCode 0 0) shE.last 0 i) = 0 := by
-    apply Finset.sum_eq_zero; intro i _; exact absurd (lt_of_lt_of_eq i.isLt hK) (Nat.not_lt_zero _)
-  rw [h0] at hsum
+  have : IsEmpty (Fin shE.last.K) := Fin.isEmpty'
+  rw [hv2, hB0 _ (by decide), hγ, hrun] at hsum
   simp at hsum
 
 /-! ## 6. The same instance refutes P02 (the `η` round `r = ℓ + 4 = 4`; shared obstruction) -/
@@ -390,41 +282,21 @@ theorem p02_preRepair_false :
     ¬ preP02 cs (idCode (F := F)) (P00.prover idCode cs) verifier
         (R00.chain cs idCode verifier) := by
   intro hT
-  have hm : 4 ≤ roundsOf 0 0 shE := by rw [rounds_shE]; norm_num
-  have hC := hT uhyps_idCode 0 0 c0 ρ0 (sat_zero cs) 4 hm (by norm_num)
-    (Or.inl (by rw [ell_zero]))
-  rw [R00.chain_of_ne cs idCode verifier (by rw [rounds_shE]; norm_num),
-    R00.claimAt_of_kind _ _ _ _ kind4] at hC
-  set V := R00.viewOf (((mkIOP (P00.prover idCode cs) verifier).honest 0 0 c0 ρ0).take 4 hm)
-    ((ρ0 (F := F)).take 4 hm) with hV
+  have hm : 4 ≤ roundsOf 0 0 shE := by decide
+  have hC := hT uhyps_idCode 0 0 c0 ρ0 (sat_zero cs) 4 hm (by norm_num) (Or.inl le_rfl)
+  rw [R00.chain_of_ne cs idCode verifier (by decide), R00.claimAt_of_kind _ _ _ _ kind4] at hC
   obtain ⟨V1, f2, -, hD2, hsum⟩ := hC
   -- `D2 = some f2` ⇒ `f2` is (the first column of) a radius-0 decoding of `W2 = 0` ⇒ `f2 = 0`
   have hf2 : f2 = 0 := by
     simp only [R00.D2, decSpec] at hD2
     split at hD2
     · rename_i h
-      simp only [Option.map_some, Option.some.injEq] at hD2
-      have hc := h.exists.choose_spec
-      unfold Close disagreeRows at hc
-      have hzero := Finset.card_eq_zero.mp (Nat.le_zero.mp hc)
-      funext i
-      have hi4 : (i : ℕ) < (shE.aux.n2 : ℕ) := i.isLt
-      let y : Fin shE.aux.n2 := ⟨i, hi4⟩
-      have hy := Finset.eq_empty_iff_forall_notMem.mp hzero y
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, not_exists, not_not] at hy
-      have e := hy 0
-      simp only [encInter] at e
-      have hW : R00.W2w V y = 0 := by rw [hV]; exact W2w_honest cs verifier hm (by norm_num) y
-      rw [enc_idCode shE.aux.n2 shE.K2 _ y i rfl, hW] at e
-      rw [← hD2]
-      exact e
+      obtain rfl := Option.some.inj hD2
+      exact funext fun i => (close_idCode h.exists.choose_spec i).trans
+        (W2w_honest cs verifier hm (by norm_num) _)
     · simp at hD2
-  have hK : shE.level0.K = 0 := rfl
-  have h0 : (∑ c, ∑ i : Fin shE.level0.K, V1 c i * sigma1 cs (R00.pub V 0) shE.level0 c i) = 0 := by
-    apply Finset.sum_eq_zero; intro c _
-    apply Finset.sum_eq_zero; intro i _
-    exact absurd (lt_of_lt_of_eq i.isLt hK) (Nat.not_lt_zero _)
-  rw [h0, hf2, hV, muBatch_honest cs verifier hm (by norm_num)] at hsum
+  have : IsEmpty (Fin shE.level0.K) := Fin.isEmpty'
+  rw [hf2, muBatch_honest cs verifier hm (by norm_num)] at hsum
   simp at hsum
 
 end Field
@@ -439,21 +311,9 @@ end Control
 section EndFacts
 variable {F : Type} [Field F] [Fintype F] [DecidableEq F] {p q : ℕ} {sh : Shape}
 
-theorem agrC_trans {m : ℕ} {V V' V'' : R00.TView F p q sh} (h1 : P02.AgrC m V V')
-    (h2 : P02.AgrC m V' V'') : P02.AgrC m V V'' :=
-  ⟨fun r a c => (h1.1 r a c).trans (h2.1 r a c), fun r a c => (h1.2.1 r a c).trans (h2.2.1 r a c),
-    fun a => (h1.2.2 a).trans (h2.2.2 a)⟩
+theorem S_pos (hne : sh.levels ≠ []) : 0 < sh.S := List.length_pos_iff.2 hne
 
-theorem S_pos (hne : sh.levels ≠ []) : 0 < sh.S := by
-  unfold Shape.S
-  cases h : sh.levels with
-  | nil => exact absurd h hne
-  | cons _ _ => simp
-
-theorem blind_succ : blindIdx (ell p q) sh + 1 = roundsOf p q sh := by
-  rfl
-
-theorem term_eq : termIdx (ell p q) sh = roundsOf p q sh := rfl
+theorem blind_succ : blindIdx (ell p q) sh + 1 = roundsOf p q sh := rfl
 
 /-- the last stage's folds end right before the blinder round -/
 theorem lastStage_end (hne : sh.levels ≠ []) :
@@ -470,8 +330,6 @@ omit [Fintype F] [DecidableEq F] in
 theorem enc_lin (b : CodeFam F) (n : ℕ+) (K : ℕ) (g v : Fin K → F) (γ : F) (y : Fin n) :
     enc b n K (fun i => g i + γ * v i) y = enc b n K g y + γ * enc b n K v y := by
   simp only [enc, add_mul, Finset.sum_add_distrib, Finset.mul_sum, mul_assoc]
-
-variable (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (b : CodeFam F) (x : Fin p → F)
 
 end EndFacts
 
@@ -494,16 +352,9 @@ theorem FEnd_last (hne : sh.levels ≠ []) (y : Fin sh.last.n) :
         (R00.stageIn (P02.HV b cs verifier x w c ρ) cs b x (sh.S - 1)) sh.last (sh.S - 1) y =
       enc b sh.last.n sh.last.K (fun i => vH b cs verifier x w c ρ i.val) y := by
   have hS := S_pos hne
-  have key : ∀ la, sh.levelAt (sh.S - 1) = la → ∀ y : Fin la.n,
-      R00.FEnd (P02.HV b cs verifier x w c ρ)
-          (R00.stageIn (P02.HV b cs verifier x w c ρ) cs b x (sh.S - 1)) la (sh.S - 1) y =
-        enc b la.n la.K (fun i => vH b cs verifier x w c ρ i.val) y := by
-    intro la hla
-    subst hla
-    intro y
-    rw [P02.FEnd_H b cs verifier x w c ρ hne (sh.S - 1) (by omega) y]
-    rfl
-  exact key _ (R00.levelAt_last sh) y
+  revert y
+  rw [← R00.levelAt_last sh]
+  exact P02.FEnd_H b cs verifier x w c ρ hne (sh.S - 1) (by omega)
 
 /-- the last stage's end identity `⟨v^{(S)}, k'⟩ + ⟨f2, σ2^{(S)}⟩ = run` (P02 `stage_all`, `end_eq`) -/
 theorem run_last (hadm : Adm p q sh) (hsat : cs.Sat x w) :
@@ -515,59 +366,30 @@ theorem run_last (hadm : Adm p q sh) (hsat : cs.Sat x w) :
           (R00.stageIn (P02.HV b cs verifier x w c ρ) cs b x (sh.S - 1)) (sh.S - 1) i) =
       R00.runEnd (P02.HV b cs verifier x w c ρ)
         (R00.stageIn (P02.HV b cs verifier x w c ρ) cs b x (sh.S - 1)) (sh.S - 1) := by
-  have hne : sh.levels ≠ [] := hadm.2.1
-  have hS := S_pos hne
+  have hS := S_pos hadm.2.1
   have hrun := P02.stage_all b cs verifier x w c ρ hadm hsat (P02.one_le_ell hadm.1) (sh.S - 1)
     (by omega) (sh.levelAt (sh.S - 1)).μ 0 (by omega)
   rw [P02.end_eq] at hrun
-  have key : ∀ la, sh.levelAt (sh.S - 1) = la →
-      (∑ i : Fin la.K, vH b cs verifier x w c ρ i.val *
-          R00.kEnd (P02.HV b cs verifier x w c ρ)
-            (R00.stageIn (P02.HV b cs verifier x w c ρ) cs b x (sh.S - 1)) la (sh.S - 1) i) +
-        (∑ i, P00.f2H w c (P02.GV ρ) cs x i *
-          R00.σ2End (P02.HV b cs verifier x w c ρ)
-            (R00.stageIn (P02.HV b cs verifier x w c ρ) cs b x (sh.S - 1)) (sh.S - 1) i) =
-        R00.runEnd (P02.HV b cs verifier x w c ρ)
-          (R00.stageIn (P02.HV b cs verifier x w c ρ) cs b x (sh.S - 1)) (sh.S - 1) := by
-    intro la hla
-    subst hla
-    exact hrun
-  exact key _ (R00.levelAt_last sh)
-
-/-- the honest blinder string, read through the full honest view -/
-theorem blind_cell (hne : sh.levels ≠ []) (pos : ℕ) (hpos : pos < sh.last.n + sh.n2 + 1) :
-    (P02.HV b cs verifier x w c ρ).cell (blindIdx (ell p q) sh) pos =
-      P00.blindCell c ((P02.GV ρ).trunc (blindIdx (ell p q) sh - 1)) b cs x pos := by
-  have hb := blind_succ (p := p) (q := q) (sh := sh)
-  have hend := lastStage_end (p := p) (q := q) hne
-  have hlen : pos < len p q sh (blindIdx (ell p q) sh) := by
-    show pos < (roundKind (ell p q) sh (blindIdx (ell p q) sh)).cells
-    rw [I02.roundKind_blind]
-    exact hpos
-  rw [P02.honest_cell' b cs verifier x w c ρ _ pos (by omega) (by omega) hlen, I02.roundKind_blind]
-  rfl
+  rw [← R00.levelAt_last sh]
+  exact hrun
 
 theorem Ga_H (hne : sh.levels ≠ []) (y : Fin sh.last.n) :
     (P02.HV b cs verifier x w c ρ).cell (blindIdx (ell p q) sh) y.val =
       enc b sh.last.n sh.last.K c.2.2.2.2.2.1 y := by
-  rw [blind_cell b cs verifier x w c ρ hne _ (by have := y.isLt; omega)]
-  simp only [P00.blindCell, y.isLt, ↓reduceDIte]
+  rw [P02.honest_kind b cs verifier x w c ρ (I02.roundKind_blind _ _) _
+    (by have := y.isLt; simp only [RoundKind.cells]; omega)]
+  simp only [P00.proverKind, P00.blindCell, y.isLt, ↓reduceDIte]
 
 theorem G2_H (hne : sh.levels ≠ []) (y : Fin sh.aux.n2) :
     (P02.HV b cs verifier x w c ρ).cell (blindIdx (ell p q) sh) (sh.last.n + y.val) =
       enc b sh.aux.n2 sh.K2 c.2.2.2.2.2.2 y := by
-  have hy := y.isLt
-  rw [blind_cell b cs verifier x w c ρ hne _ (by simp only [Shape.n2]; omega)]
-  simp only [P00.blindCell]
-  rw [dif_neg (by omega), dif_pos (by omega)]
-  congr 1
-  exact Fin.ext (by simp)
+  rw [P02.honest_kind b cs verifier x w c ρ (I02.roundKind_blind _ _) _
+    (by have := y.isLt; simp only [Shape.n2, RoundKind.cells]; omega)]
+  simp [P00.proverKind, P00.blindCell]
 
-/-- the prover's view of the blinder round agrees with `HV` on every round it reads -/
-theorem agr_blind :
-    P02.AgrC (blindIdx (ell p q) sh - 1) ((P02.GV ρ).trunc (blindIdx (ell p q) sh - 1))
-      (P02.HV b cs verifier x w c ρ) :=
-  agrC_trans (P02.agrC_trunc_G ρ _) (P02.agrC_HG b cs verifier x w c ρ _).symm
+/-- the prover's view of a round agrees with `HV` on every round it reads -/
+theorem agr_trunc (m : ℕ) : P02.AgrC m ((P02.GV ρ).trunc m) (P02.HV b cs verifier x w c ρ) :=
+  P02.agrC_trunc_G ρ m
 
 theorem mu'_H (hne : sh.levels ≠ []) :
     (P02.HV b cs verifier x w c ρ).cell (blindIdx (ell p q) sh) (sh.last.n + sh.aux.n2) =
@@ -577,10 +399,11 @@ theorem mu'_H (hne : sh.levels ≠ []) :
           (R00.stageIn (P02.HV b cs verifier x w c ρ) cs b x (sh.S - 1)) (sh.S - 1) i := by
   have hS := S_pos hne
   have hend := lastStage_end (p := p) (q := q) hne
-  rw [blind_cell b cs verifier x w c ρ hne _ (by simp only [Shape.n2]; omega)]
-  simp only [P00.blindCell]
+  rw [P02.honest_kind b cs verifier x w c ρ (I02.roundKind_blind _ _) _
+    (by simp only [Shape.n2, RoundKind.cells]; omega)]
+  simp only [P00.proverKind, P00.blindCell]
   rw [dif_neg (by omega), dif_neg (by omega)]
-  have h := agr_blind b cs verifier x w c ρ
+  have h := agr_trunc b cs verifier x w c ρ (blindIdx (ell p q) sh - 1)
   obtain ⟨hk, hσ⟩ := P02.stageIn_kerσ_congr h cs b x (sh.S - 1) (by omega) (by omega)
   have hθ : ∀ i, 1 ≤ i → i ≤ (sh.levelAt (sh.S - 1)).μ →
       R00.theta ((P02.GV ρ).trunc (blindIdx (ell p q) sh - 1)) (sh.S - 1) i =
@@ -592,25 +415,6 @@ theorem mu'_H (hne : sh.levels ≠ []) :
   simp only [P00.muPrimeH, P00.kLast, P00.σ2Last, P02.kEnd_congr sh.last (sh.S - 1) hθ hk,
     R00.σ2End, hσ, hvec]
 
-/-- the honest terminal string, read through the full honest view -/
-theorem term_cell (pos : ℕ) (hpos : pos < sh.NS + sh.K2) :
-    (P02.HV b cs verifier x w c ρ).cell (termIdx (ell p q) sh) pos =
-      P00.termCell w c ((P02.GV ρ).trunc (termIdx (ell p q) sh - 1)) cs x pos := by
-  have hb := blind_succ (p := p) (q := q) (sh := sh)
-  have hlen : pos < len p q sh (termIdx (ell p q) sh) := by
-    show pos < (roundKind (ell p q) sh (termIdx (ell p q) sh)).cells
-    rw [I02.roundKind_term]
-    exact hpos
-  rw [P02.honest_cell' b cs verifier x w c ρ _ pos (by rw [term_eq]; omega) (le_of_eq (term_eq)) hlen,
-    I02.roundKind_term]
-  rfl
-
-/-- the prover's view of the terminal round agrees with `HV` on every round it reads -/
-theorem agr_term :
-    P02.AgrC (termIdx (ell p q) sh - 1) ((P02.GV ρ).trunc (termIdx (ell p q) sh - 1))
-      (P02.HV b cs verifier x w c ρ) :=
-  agrC_trans (P02.agrC_trunc_G ρ _) (P02.agrC_HG b cs verifier x w c ρ _).symm
-
 theorem term_parts (hne : sh.levels ≠ []) :
     ((P02.GV ρ).trunc (termIdx (ell p q) sh - 1)).fch (blindIdx (ell p q) sh) =
         (P02.HV b cs verifier x w c ρ).fch (blindIdx (ell p q) sh) ∧
@@ -620,9 +424,9 @@ theorem term_parts (hne : sh.levels ≠ []) :
   have hS := S_pos hne
   have hend := lastStage_end (p := p) (q := q) hne
   have hb := blind_succ (p := p) (q := q) (sh := sh)
-  have ht : termIdx (ell p q) sh - 1 = blindIdx (ell p q) sh := by rw [term_eq]; omega
+  have ht : termIdx (ell p q) sh - 1 = blindIdx (ell p q) sh := by rw [M02.termIdx_eq_rounds]; omega
   have hbs := P02.stageBase_ge (ell p q) sh (sh.S - 1)
-  have h := agr_term b cs verifier x w c ρ
+  have h := agr_trunc b cs verifier x w c ρ (termIdx (ell p q) sh - 1)
   refine ⟨h.1 _ (by omega) (by omega), fun i => ?_,
     P02.f2H_congr cs x w c (P02.agrC_trunc_G ρ _) (by omega)⟩
   have hθ : ∀ j, 1 ≤ j → j ≤ (sh.levelAt (sh.S - 1)).μ →
@@ -637,19 +441,18 @@ theorem ua_H (hne : sh.levels ≠ []) (i : Fin sh.NS) :
       c.2.2.2.2.2.1 i + (P02.HV b cs verifier x w c ρ).fch (blindIdx (ell p q) sh) *
         vH b cs verifier x w c ρ i.val := by
   obtain ⟨hγ, hv, -⟩ := term_parts b cs verifier x w c ρ hne
-  rw [term_cell b cs verifier x w c ρ _ (by have := i.isLt; omega)]
-  simp only [P00.termCell, i.isLt, ↓reduceDIte, hγ, hv]
+  rw [P02.honest_kind b cs verifier x w c ρ (I02.roundKind_term _ _) _
+    (by have := i.isLt; simp only [RoundKind.cells]; omega)]
+  simp only [P00.proverKind, P00.termCell, i.isLt, ↓reduceDIte, hγ, hv]
 
 theorem u2_H (hne : sh.levels ≠ []) (i : Fin sh.K2) :
     (P02.HV b cs verifier x w c ρ).cell (termIdx (ell p q) sh) (sh.NS + i.val) =
       c.2.2.2.2.2.2 i + (P02.HV b cs verifier x w c ρ).fch (blindIdx (ell p q) sh) *
         P00.f2H w c (P02.GV ρ) cs x i := by
   obtain ⟨hγ, -, hf⟩ := term_parts b cs verifier x w c ρ hne
-  have hi := i.isLt
-  rw [term_cell b cs verifier x w c ρ _ (by omega)]
-  simp only [P00.termCell, hγ, hf]
-  rw [dif_neg (by omega), dif_pos (by omega)]
-  simp only [Nat.add_sub_cancel_left]
+  rw [P02.honest_kind b cs verifier x w c ρ (I02.roundKind_term _ _) _
+    (by have := i.isLt; simp only [RoundKind.cells]; omega)]
+  simp [P00.proverKind, P00.termCell, hγ, hf]
 
 /-- **honest terminal checks** on the full honest view, for EVERY pair of query tuples -/
 theorem termOK_H (hadm : Adm p q sh) (hsat : cs.Sat x w) (Q : QueryTuple sh.last.t sh.last.n)
@@ -670,22 +473,12 @@ theorem termOK_H (hadm : Adm p q sh) (hsat : cs.Sat x w) (Q : QueryTuple sh.last
   · rw [mu'_H b cs verifier x w c ρ hne]
     exact R07.termHonest_holds sh.last.K sh.K2 c.2.2.2.2.2.1 (fun i => vH b cs verifier x w c ρ i.val)
       c.2.2.2.2.2.2 (P00.f2H w c (P02.GV ρ) cs x) _ _ _ γ (run_last b cs verifier x w c ρ hadm hsat)
-  · have e := enc_lin b sh.last.n sh.last.K c.2.2.2.2.2.1 (fun i => vH b cs verifier x w c ρ i.val) γ (Q i)
-    beta_reduce
-    rw [Ga_H b cs verifier x w c ρ hne, FEnd_last b cs verifier x w c ρ hne]
-    exact e
-  · have e := enc_lin b sh.aux.n2 sh.K2 c.2.2.2.2.2.2 (P00.f2H w c (P02.GV ρ) cs x) γ (S2 i)
-    beta_reduce
-    rw [G2_H b cs verifier x w c ρ hne, P02.W2w_H b cs verifier x w c ρ hne]
-    exact e
+  · simp only [Ga_H b cs verifier x w c ρ hne, FEnd_last b cs verifier x w c ρ hne]
+    exact enc_lin _ _ _ _ _ _ _
+  · simp only [G2_H b cs verifier x w c ρ hne, P02.W2w_H b cs verifier x w c ρ hne]
+    exact enc_lin _ _ _ _ _ _ _
 
 end HonestEnd
 
-/-! ## 9. The frozen target -/
-
-section Main
-variable {F : Type} [Field F] [Fintype F] [DecidableEq F] {p q : ℕ} {sh : Shape}
-
-end Main
 
 end Zook.Char2.Capstone.P03

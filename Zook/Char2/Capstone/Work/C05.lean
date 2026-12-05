@@ -1,3 +1,4 @@
+import IOPKnowledge.AffineOpening
 import Zook.Char2.Capstone.Work.C09
 import Zook.Char2.Capstone.Work.C02
 
@@ -20,7 +21,7 @@ Delivered (namespace `Zook.Char2.Capstone.C05`):
 
 * `close_of_rows`         — closeness from a row set of size `≤ rad` outside which the codeword
                             matches the word (the one counting step used everywhere below).
-* `enc_sub`, `encInter_lin` — linearity of the generator-row encoding.
+* `enc_sub`               — linearity of the generator-row encoding.
 * `foldFar_holds`         — C05.1: if `O` (width `2^(r+1)`) is far from every interleaved
                             codeword, the pair `(lo O, lo O + hi O)` is NOT jointly close
                             (`V = (v0 ‖ v1 − v0)` witnesses the contrapositive).
@@ -31,13 +32,8 @@ Delivered (namespace `Zook.Char2.Capstone.C05`):
 * `switchAfter_iff_pair`  — any characteristic: with `decSpec = some V` and `StepAdm`, the padded
                             switch claim `D_{s+1,0}` holds iff the `msgCell` pairing equation holds
                             (C09 `pair_switchKernel`).
-* `switchIff_holds`       — C05.3: the char-2 rewrite of the above.
 * `switchNone_holds`      — C05.4: `decSpec = none` under U ⇒ the switch claim is false
                             (C02 `decSpecOfU`).
-* `gammaRoot_holds`       — C05.5 (N6′): both-close premises + `¬ D` ⇒ at most one `γ` satisfies
-                            `C_γ` (unique decoding pins `va = ga + γ wa`, `v2 = g2 + γ w2`; the
-                            residual is a degree-1 polynomial in `γ` with nonzero leading
-                            coefficient `⟨wa,k'⟩ + ⟨w2,σ2⟩ − run`).
 * `termIncl_holds`        — C05.6: `¬ C_γ` and an accepted terminal pairing check ⇒ the transmitted
                             `ua` or `u2` agrees with its combined word on fewer than `n − rad` rows.
 * `target : G06R2.C05.Target b`.
@@ -60,29 +56,16 @@ variable {F : Type} [Field F] [DecidableEq F]
 theorem close_of_rows {cf : CodeFam F} {n : ℕ+} {K w rad : ℕ} {v : Fin w → Fin K → F}
     {y : Fin n → Fin w → F} (S : Finset (Fin n)) (hS : S.card ≤ rad)
     (hout : ∀ x, x ∉ S → ∀ c, encInter cf n K w v x c = y x c) : Close cf n K w rad v y := by
-  unfold Close disagreeRows
-  refine le_trans (Finset.card_le_card fun x hx => ?_) hS
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx
-  obtain ⟨c, hc⟩ := hx
-  by_contra hxS
-  exact hc (hout x hxS c)
+  rw [Close, C02.disagreeRows_eq_errors]
+  exact (LinearCodes.RowAgreement.bound (p := fun x => x ∈ S) fun x hx => funext (hout x hx)).trans
+    (by simpa using hS)
 
 omit [DecidableEq F] in
 theorem enc_sub (cf : CodeFam F) (n : ℕ+) (K : ℕ) (a a' : Fin K → F) (x : Fin n) :
     enc cf n K (a - a') x = enc cf n K a x - enc cf n K a' x := by
   simp only [enc, Pi.sub_apply, sub_mul, Finset.sum_sub_distrib]
 
-omit [DecidableEq F] in
-theorem encInter_lin (cf : CodeFam F) (n : ℕ+) (K w : ℕ) (v0 v1 : Fin w → Fin K → F) (α β : F)
-    (x : Fin n) (c : Fin w) :
-    encInter cf n K w (fun c i => α * v0 c i + β * v1 c i) x c =
-      α * encInter cf n K w v0 x c + β * encInter cf n K w v1 x c := by
-  simp only [encInter, enc, add_mul, Finset.sum_add_distrib, Finset.mul_sum, mul_assoc]
-
 /-! ## 1. Fold rounds (C05.1, C05.2) -/
-
-theorem two_pow_succ_eq (r : ℕ) : 2 ^ (r + 1) = 2 ^ r + 2 ^ r := by
-  rw [pow_succ]; omega
 
 /-- **C05.1 fold far case** (no hypothesis): a word far from every `2^(r+1)`-interleaved codeword
 has `(lo, lo + hi)` NOT jointly close at width `2^r`. Contrapositive witness `V = (v0 ‖ v1 − v0)`. -/
@@ -98,57 +81,40 @@ theorem foldFar_holds (b : CodeFam F) : C05.foldFar b := by
     obtain ⟨v0, v1, hcard⟩ := hJC
     exact key v0 v1 hcard
   intro v0 v1 hcard
-  have hlt : ∀ col : Fin (2 ^ (r + 1)), ¬ col.val < 2 ^ r → col.val - 2 ^ r < 2 ^ r := by
-    intro col h
-    have h1 := col.isLt
-    have h2 := two_pow_succ_eq r
-    omega
+  have hlt (col : Fin (2 ^ (r + 1))) (h : ¬ col.val < 2 ^ r) : col.val - 2 ^ r < 2 ^ r :=
+    Nat.sub_lt_left_of_lt_add (not_lt.mp h) (by rw [← two_mul, ← pow_succ']; exact col.isLt)
   refine ⟨fun col => if h : col.val < 2 ^ r then v0 ⟨col.val, h⟩
       else v1 ⟨col.val - 2 ^ r, hlt col h⟩ - v0 ⟨col.val - 2 ^ r, hlt col h⟩, ?_⟩
   refine close_of_rows _ hcard fun x hx col => ?_
   simp only [Finset.mem_filter, Finset.mem_univ, true_and, not_exists, not_or, not_not] at hx
   by_cases h : col.val < 2 ^ r
   · have h0 := (hx ⟨col.val, h⟩).1
-    simp only [encInter] at h0 ⊢
-    simp only [h, ↓reduceDIte]
+    simp only [encInter, h, ↓reduceDIte] at h0 ⊢
     rw [h0]
     rfl
   · have h0 := (hx ⟨col.val - 2 ^ r, hlt col h⟩).1
     have h1 := (hx ⟨col.val - 2 ^ r, hlt col h⟩).2
-    simp only [encInter] at h0 h1 ⊢
-    simp only [h, ↓reduceDIte]
+    simp only [encInter, h, ↓reduceDIte] at h0 h1 ⊢
     rw [enc_sub, h0, h1, add_sub_cancel_left]
     simp only [C05.hi]
     congr 1
-    apply Fin.ext
-    simp only [Fin.val_cast]
-    omega
+    exact Fin.ext (by simp only [Fin.val_cast]; omega)
 
 /-- **C05.2 fold close case (F1)** (no hypothesis): folding the columns of a close word and of its
 close message by the same `θ` keeps them close (the disagreement rows can only shrink). -/
 theorem foldClose_holds (b : CodeFam F) : C05.foldClose b := by
   intro l r V O θ hV
-  unfold Close disagreeRows at hV
-  refine close_of_rows _ hV fun x hx c => ?_
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and, not_exists, not_not] at hx
-  have hrow : encInter b l.n l.K (2 ^ (r + 1)) V x = O x := funext hx
-  rw [Zook.Char2.Capstone.C09.foldEnc_holds b l.n l.K r V θ]
-  show foldCols θ (encInter b l.n l.K (2 ^ (r + 1)) V x) c = foldCols θ (O x) c
-  rw [hrow]
+  simp only [Close, C02.disagreeRows_eq_errors] at hV ⊢
+  rw [C09.foldEnc_holds b l.n l.K r V θ]
+  exact (LinearCodes.RowAgreement.map_le (fun _ => foldCols θ) _ _).trans hV
 
 /-! ## 2. Switch round (C05.3, C05.4) -/
 
 /-- `decSpec = some V` ⇒ `V` is close and every close message equals `V` (no code hypothesis) -/
 theorem decSpec_some {cf : CodeFam F} {n : ℕ+} {K m rad : ℕ} {y : Fin n → Fin m → F}
     {V : Fin m → Fin K → F} (h : decSpec cf n K m rad y = some V) :
-    Close cf n K m rad V y ∧ ∀ v, Close cf n K m rad v y → v = V := by
-  unfold decSpec at h
-  split at h
-  · rename_i hex
-    have hV : hex.exists.choose = V := Option.some.inj h
-    subst hV
-    exact ⟨hex.exists.choose_spec, fun v hv => hex.unique hv hex.exists.choose_spec⟩
-  · cases h
+    Close cf n K m rad V y ∧ ∀ v, Close cf n K m rad v y → v = V :=
+  LinearCodes.RowAgreement.decode_some (near := fun v => Close cf n K m rad v y) h
 
 /-- **switch claim = pairing equation** (ANY characteristic): if the next oracle decodes to `V`
 (`decSpec = some V`) and `StepAdm l l'`, the padded switch claim `D_{s+1,0}` holds iff
@@ -162,12 +128,7 @@ theorem switchAfter_iff_pair (b : CodeFam F) (l l' : LevelShape) (hstep : StepAd
         run + ∑ u, ζ u * Fs (Q u) := by
   obtain ⟨hV, huniq⟩ := decSpec_some hdec
   rw [← Zook.Char2.Capstone.C09.pair_switchKernel b l l' hstep V k' Q ζ]
-  constructor
-  · rintro ⟨V', hV', heq⟩
-    rw [huniq V' hV'] at heq
-    exact heq
-  · intro heq
-    exact ⟨V, hV, heq⟩
+  exact ⟨fun ⟨V', hV', heq⟩ => by rwa [huniq V' hV'] at heq, fun heq => ⟨V, hV, heq⟩⟩
 
 omit [DecidableEq F] in
 /-- the kernel pairing splits into the `k'` part and the encoded spot values at `Q` -/
@@ -178,33 +139,12 @@ theorem pair_kernel_split (b : CodeFam F) (l : LevelShape) (mv : Fin l.K → F) 
   simp only [mul_add, Finset.sum_add_distrib, Finset.mul_sum, enc, Bas]
   congr 1
   rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun u _ => Finset.sum_congr rfl fun i _ => ?_
-  ring
-
-/-- **C05.3 SW reduction** (hyps: `StepAdm`; characteristic two for the frozen rewrite). The
-frozen premise `U` of the next level is NOT needed: `decSpec = some V` already carries existence
-and uniqueness of the close message (`decSpec_some`). The padded switch claim holds iff
-`⟨msgCell V, k'⟩ + c + run + Σ_u ζ_u (Enc(msgCell V)(Q_u) + Fs(Q_u)) = 0`. -/
-theorem switchIff_holds [CharP F 2] (b : CodeFam F) : C05.switchIff b := by
-  intro l l' hstep _hU Onext V hdec k' c run Fs t Q ζ
-  rw [switchAfter_iff_pair b l l' hstep Onext V hdec k' c run Fs Q ζ,
-    pair_kernel_split b l (fun i : Fin l.K => msgCell l' V i) k' Q ζ]
-  have hsplit : (∑ u, ζ u * (enc b l.n l.K (fun i : Fin l.K => msgCell l' V i) (Q u) + Fs (Q u))) =
-      (∑ u, ζ u * enc b l.n l.K (fun i : Fin l.K => msgCell l' V i) (Q u)) + ∑ u, ζ u * Fs (Q u) := by
-    simp only [mul_add, Finset.sum_add_distrib]
-  rw [hsplit]
-  have h2 : (2 : F) = 0 := CharTwo.two_eq_zero
-  constructor
-  · intro h
-    linear_combination h + (run + ∑ u, ζ u * Fs (Q u)) * h2
-  · intro h
-    linear_combination h - (run + ∑ u, ζ u * Fs (Q u)) * h2
+  exact Finset.sum_congr rfl fun u _ => Finset.sum_congr rfl fun i _ => by ring
 
 /-- **C05.4 far next oracle** (hyp: `U` of the next level): `decSpec = none` ⇒ no close message,
 so the padded switch claim (which asserts one) is false, for every query tuple and `ζ`. -/
 theorem switchNone_holds (b : CodeFam F) : C05.switchNone b := by
-  intro l l' hU Onext hnone k' c run Fs t Q ζ hsw
-  obtain ⟨V, hV, _⟩ := hsw
+  rintro l l' hU Onext hnone k' c run Fs t Q ζ ⟨V, hV, _⟩
   exact (Zook.Char2.Capstone.C02.decSpecOfU b l'.n l'.K l'.rad hU l'.m Onext).2 hnone V hV
 
 /-! ## 3. γ round (C05.5) and terminal (C05.6) -/
@@ -224,76 +164,65 @@ theorem close_of_jointly1 {cf : CodeFam F} {n : ℕ+} {K rad : ℕ} {g w : Fin 1
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, not_exists, not_or, not_not] at hx
     exact hx 0
   refine ⟨close_of_rows _ h fun x hxS c => (hx x hxS).2, fun γ => close_of_rows _ h fun x hxS c => ?_⟩
-  have h1 := encInter_lin cf n K 1 (fun _ => g 0) (fun _ => w 0) 1 γ x c
-  simp only [one_mul] at h1
-  rw [h1]
-  simp only [encInter, (hx x hxS).1, (hx x hxS).2]
+  rw [← (hx x hxS).1, ← (hx x hxS).2]
+  simp only [encInter, enc, add_mul, Finset.sum_add_distrib, Finset.mul_sum, mul_assoc]
 
 omit [DecidableEq F] in
 theorem pair_lin {K : ℕ} (a b k : Fin K → F) (γ : F) :
     (∑ i, (a i + γ * b i) * k i) = (∑ i, a i * k i) + γ * ∑ i, b i * k i := by
   simp only [add_mul, Finset.sum_add_distrib, Finset.mul_sum, mul_assoc]
 
+open IOPKnowledge.AffineOpening
+
+def measurement (b : CodeFam F) (n : ℕ+) (K rad : ℕ) (G W : Fin n → F)
+    (k : Fin K → F) : Observation F where
+  base y := ∃ v, Close b n K 1 rad (fun _ => v) (fun x _ => W x) ∧ (∑ i, v i*k i) = y
+  read t y := ∃ v, Close b n K 1 rad (fun _ => v) (fun x _ => G x+t*W x) ∧ (∑ i, v i*k i) = y
+
+theorem measurement_good [Fintype F] (b : CodeFam F) (n : ℕ+) (K rad : ℕ) (G W : Fin n → F)
+    (k : Fin K → F) (hu : (codeAt b n K rad).U)
+    (joint : (codeAt b n K rad).JointlyClose 1 (fun x _ => G x) (fun x _ => W x)) (e : ℕ) :
+    Certificate (measurement b n K rad G W k) e := by
+  obtain ⟨g,w,h⟩ := joint
+  obtain ⟨base,line⟩ := close_of_jointly1 (cf := b) (G := G) (W := W) h
+  refine ⟨Or.inl ⟨∑ i, g 0 i*k i, ∑ i, w 0 i*k i, ⟨w 0,base,rfl⟩, ?_⟩⟩
+  rintro t _ ⟨v,hv,rfl⟩
+  rw [show v = _ from congrFun (C02.unique (codeAt b n K rad) hu 1 _ _ _ hv (line t)) 0]
+  exact pair_lin (g 0) (w 0) k t
+
 open Classical in
-/-- **C05.5 N6′ both-close root** (hyps: `U` of both γ codes): if `(Ga, Fw)` and `(G2, W2)` are
-jointly close and the pre-γ claim `D` is false, at most ONE `γ` makes `C_γ` true. -/
-theorem gammaRoot_holds [Fintype F] (b : CodeFam F) : C05.gammaRoot b := by
-  intro la n2 K2 rad2 hUa hU2 Ga Fw G2 W2 k' σ2 μ' run hpre hJa hJ2
-  -- the records' jointly-close witnesses, restated over the interface encoder (definitional)
-  obtain ⟨ga, wa, hca⟩ : ∃ ga wa : Fin 1 → Fin la.K → F,
-      (Finset.univ.filter fun x : Fin la.n => ∃ c : Fin 1,
-        encInter b la.n la.K 1 ga x c ≠ Ga x ∨ encInter b la.n la.K 1 wa x c ≠ Fw x).card ≤
-          la.rad := hJa
-  obtain ⟨g2, w2, hc2⟩ : ∃ g2 w2 : Fin 1 → Fin K2 → F,
-      (Finset.univ.filter fun x : Fin n2 => ∃ c : Fin 1,
-        encInter b n2 K2 1 g2 x c ≠ G2 x ∨ encInter b n2 K2 1 w2 x c ≠ W2 x).card ≤ rad2 := hJ2
-  obtain ⟨hFw, hGa⟩ := close_of_jointly1 hca
-  obtain ⟨hW2, hG2⟩ := close_of_jointly1 hc2
-  -- the pre-γ residual is nonzero
-  have hd : (∑ i, wa 0 i * k' i) + (∑ i, w2 0 i * σ2 i) - run ≠ 0 := by
-    intro h0
-    exact hpre ⟨wa 0, w2 0, hFw, hW2, sub_eq_zero.mp h0⟩
-  -- every γ in the set satisfies the degree-1 residual equation
-  have hroot : ∀ γ, CGamma b la n2 K2 rad2 Ga Fw G2 W2 k' σ2 μ' γ run →
-      ((∑ i, ga 0 i * k' i) + (∑ i, g2 0 i * σ2 i) - μ') +
-        γ * ((∑ i, wa 0 i * k' i) + (∑ i, w2 0 i * σ2 i) - run) = 0 := by
-    rintro γ ⟨va, v2, hva, hv2, heq⟩
-    have ea : (fun _ : Fin 1 => va) = fun _ i => ga 0 i + γ * wa 0 i :=
-      Zook.Char2.Capstone.C02.unique (levelCode b la) hUa 1 _ _ _ hva (hGa γ)
-    have e2 : (fun _ : Fin 1 => v2) = fun _ i => g2 0 i + γ * w2 0 i :=
-      Zook.Char2.Capstone.C02.unique (codeAt b n2 K2 rad2) hU2 1 _ _ _ hv2 (hG2 γ)
-    have ea' : va = fun i => ga 0 i + γ * wa 0 i := congrFun ea 0
-    have e2' : v2 = fun i => g2 0 i + γ * w2 0 i := congrFun e2 0
-    subst ea' e2'
-    simp only [pair_lin] at heq
-    linear_combination heq
-  rw [Finset.card_le_one]
-  intro γ1 h1 γ2 h2
-  rw [Finset.mem_filter] at h1 h2
-  have r1 := hroot γ1 h1.2
-  have r2 := hroot γ2 h2.2
-  have hmul : (γ1 - γ2) * ((∑ i, wa 0 i * k' i) + (∑ i, w2 0 i * σ2 i) - run) = 0 := by
-    linear_combination r1 - r2
-  rcases mul_eq_zero.mp hmul with h | h
-  · exact sub_eq_zero.mp h
-  · exact absurd h hd
+theorem measurement_cert [Fintype F] (b : CodeFam F) (n : ℕ+) (K rad : ℕ) (G W : Fin n → F)
+    (k : Fin K → F) (e : ℕ) (hu : (codeAt b n K rad).U) (ca : (codeAt b n K rad).CA 1 e) :
+    Certificate (measurement b n K rad G W k) e := by
+  by_cases h : (codeAt b n K rad).JointlyClose 1 (fun x _ => G x) (fun x _ => W x)
+  · exact measurement_good b n K rad G W k hu h e
+  · refine ⟨Or.inr ((Finset.card_le_card fun t ht => ?_).trans (ca _ _ h))⟩
+    obtain ⟨_,v,near,_⟩ := (Finset.mem_filter.mp ht).2
+    exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun _ => v, near⟩
+
+open Classical in
+theorem gamma_count [Fintype F] (b : CodeFam F) (la : LevelShape) (n2 : ℕ+) (K2 rad2 ea eb : ℕ)
+    (Ga Fw : Fin la.n → F) (G2 W2 : Fin n2 → F) (k : Fin la.K → F) (σ : Fin K2 → F) (μ run : F)
+    (a : Certificate (measurement b la.n la.K la.rad Ga Fw k) ea)
+    (b' : Certificate (measurement b n2 K2 rad2 G2 W2 σ) eb)
+    (invalid : ¬ GammaPre b la n2 K2 rad2 Fw W2 k σ run) :
+    (Finset.univ.filter fun t => CGamma b la n2 K2 rad2 Ga Fw G2 W2 k σ μ t run).card ≤ max (max ea eb) 1 := by
+  apply le_trans (Finset.card_le_card _) ((a.add b').count μ run _)
+  · intro t ht
+    obtain ⟨v,w,hv,hw,eq⟩ := (Finset.mem_filter.mp ht).2
+    exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, _, _, ⟨v,hv,rfl⟩, ⟨w,hw,rfl⟩, eq⟩
+  · rintro ⟨_,_,⟨v,hv,rfl⟩,⟨w,hw,rfl⟩,eq⟩
+    exact invalid ⟨v,w,hv,hw,eq⟩
 
 /-- **C05.6 TERM inclusion** (no hypothesis): if `C_γ` is false but the terminal pairing check on
 the transmitted `(ua, u2)` passes, then `ua` or `u2` agrees with its combined word on fewer than
 `n − rad` rows (so a uniform spot check passes only on that agreement set). -/
 theorem termIncl_holds (b : CodeFam F) : C05.termIncl b := by
   intro la n2 K2 rad2 Ga Fw G2 W2 k' σ2 μ' γ run ua u2 hnot hcheck
-  by_contra h
-  rw [not_or, not_lt, not_lt] at h
+  by_contra! h
   exact hnot ⟨ua, u2, (close_iff_agree _ _ _ _ _ _ _).2 h.1,
     (close_iff_agree _ _ _ _ _ _ _).2 h.2, hcheck⟩
 
 end Generic
-
-/-- **the frozen target** `G06R2.C05.Target b` (any characteristic-two field, any code family) -/
-theorem target {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] (b : CodeFam F) :
-    C05.Target b :=
-  ⟨foldFar_holds b, foldClose_holds b, switchIff_holds b, switchNone_holds b, gammaRoot_holds b,
-    termIncl_holds b⟩
 
 end Zook.Char2.Capstone.C05

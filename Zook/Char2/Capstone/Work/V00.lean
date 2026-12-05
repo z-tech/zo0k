@@ -29,7 +29,7 @@ Supporting API (beyond the frozen target; for V01/V02/P01/M07/I04 consumers):
 * flattened vector reads `readVec j ps cont` (read the positions `ps` of string `j` in order, then
   continue on the answer list), with `run_readVec_fst`, `readSet_readVec_self` (`ps.toFinset ∪ …`),
   `readSet_readVec_of_ne`, `readsWithin_readVec`, and `toFinset_ofFn_cellIdx` (reading row `x`
-  of an I03 word reads exactly `I03.rowCells h x`, `m` distinct cells);
+  of an I03 word reads exactly the `m` cells of row `x`);
 * contract bridge `queryComplexity_of_readsWithin` — read lists with card `≤ q` give
   `IOP.QueryComplexity q`.
 
@@ -52,71 +52,14 @@ export IOPKnowledge.Query
     readSet_done readSet_read_self readSet_read_of_ne card_readSet_read_self_le run_snd_eq_none_or
     run_snd_eq numReads sum_card_readSet_le_numReads bind readVec)
 
-section QueryLemmas
-variable {Sym : ℕ → Type} {len : ℕ → ℕ} {k : ℕ}
+export IOPKnowledge.Query
+  (readSet_subset_of_readsWithin card_readSet_le run_eq_of_agreeOn readsWithin_mono
+    readsWithin_union_right queryComplexity_of_readsWithin)
 
-/-- the frozen `G06R2.ReadsWithin` is the library's `IOPKnowledge.Query.ReadsWithin` -/
-theorem readsWithin_iff {R : (j : Fin k) → Finset (Fin (len (j.val + 1)))} (Q : Query Sym len k) :
-    ReadsWithin R Q ↔ IOPKnowledge.Query.ReadsWithin R Q := by
-  induction Q with
-  | done b => exact Iff.rfl
-  | read j p next ih =>
-    exact and_congr Iff.rfl (forall_congr' fun a => ih a)
-
-/-! ## `ReadsWithin` bounds the read set on every path -/
-
-theorem readSet_subset_of_readsWithin {R : (j : Fin k) → Finset (Fin (len (j.val + 1)))}
-    {Q : Query Sym len k} (hQ : ReadsWithin R Q) (pf : Seq (ProofString Sym len) k) (j : Fin k) :
-    readSet pf Q j ⊆ R j :=
-  IOPKnowledge.Query.readSet_subset_of_readsWithin ((readsWithin_iff Q).1 hQ) pf j
-
-theorem card_readSet_le {R : (j : Fin k) → Finset (Fin (len (j.val + 1)))}
-    {Q : Query Sym len k} (hQ : ReadsWithin R Q) (pf : Seq (ProofString Sym len) k) (j : Fin k) :
-    (readSet pf Q j).card ≤ (R j).card :=
-  IOPKnowledge.Query.card_readSet_le ((readsWithin_iff Q).1 hQ) pf j
-
-/-! ## The frozen components -/
-
-/-- V00.1 (L-READ) -/
-theorem run_eq_of_agreeOn {R : (j : Fin k) → Finset (Fin (len (j.val + 1)))}
-    {Q : Query Sym len k} {pf pf' : Seq (ProofString Sym len) k} (hQ : ReadsWithin R Q)
-    (hA : AgreeOn R pf pf') : Q.run pf = Q.run pf' :=
-  IOPKnowledge.Query.run_eq_of_agreeOn ((readsWithin_iff Q).1 hQ) hA
-
-/-- V00.3 -/
-theorem readsWithin_mono {R R' : (j : Fin k) → Finset (Fin (len (j.val + 1)))}
-    {Q : Query Sym len k} (hQ : ReadsWithin R Q) (hR : ∀ j, R j ⊆ R' j) : ReadsWithin R' Q :=
-  (readsWithin_iff Q).2 (IOPKnowledge.Query.readsWithin_mono ((readsWithin_iff Q).1 hQ) hR)
-
-theorem readsWithin_union_right (R : (j : Fin k) → Finset (Fin (len (j.val + 1))))
-    {R' : (j : Fin k) → Finset (Fin (len (j.val + 1)))} {Q : Query Sym len k}
-    (hQ : ReadsWithin R' Q) : ReadsWithin (fun j => R j ∪ R' j) Q :=
-  readsWithin_mono hQ fun _ => Finset.subset_union_right
-
-end QueryLemmas
-
-/-! ## Contract bridge -/
-
-/-- read lists of card `≤ q` give the contract's `QueryComplexity q` -/
-theorem queryComplexity_of_readsWithin {Stmt Wit Coins : Type} {Sym : ℕ → Type} {len : ℕ → ℕ}
-    {Rand : ℕ → Type} (π : IOP Stmt Wit Sym len Rand Coins)
-    (L : Stmt → Seq Rand π.rounds → (j : Fin π.rounds) → Finset (Fin (len (j.val + 1))))
-    (hL : ∀ x ρ, ReadsWithin (L x ρ) (π.verifier x ρ)) (q : ℕ → Stmt → ℕ)
-    (hq : ∀ x ρ j, (L x ρ j).card ≤ q (j.val + 1) x) : π.QueryComplexity q :=
-  IOPKnowledge.Query.queryComplexity_of_readsWithin π L (fun x ρ => (readsWithin_iff _).1 (hL x ρ))
-    q hq
+theorem readsWithin_iff {Sym : ℕ → Type} {len : ℕ → ℕ} {k : ℕ}
+    {R : (j : Fin k) → Finset (Fin (len (j.val + 1)))} (Q : Query Sym len k) :
+    ReadsWithin R Q ↔ IOPKnowledge.Query.ReadsWithin R Q := Iff.rfl
 
 /-! ## The frozen target -/
-
-theorem lread : G06R2.V00.lread :=
-  fun _ _ _ _ _ _ _ hQ hA => run_eq_of_agreeOn hQ hA
-
-theorem card : G06R2.V00.card :=
-  fun _ _ _ _ _ hQ pf j => card_readSet_le hQ pf j
-
-theorem mono : G06R2.V00.mono :=
-  fun _ _ _ _ _ _ hQ hR => readsWithin_mono hQ hR
-
-theorem target : G06R2.V00.Target := ⟨lread, card, mono⟩
 
 end Zook.Char2.Capstone.V00

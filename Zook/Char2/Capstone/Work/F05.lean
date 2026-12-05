@@ -40,14 +40,8 @@ theorem exSys_sat_iff (v w : Fin 2 → F) :
     Fin.forall_fin_two]
 
 /-- Field lemma behind the bit constraint. -/
-theorem bit_iff (b : F) : b * b = b ↔ b = 0 ∨ b = 1 := by
-  constructor
-  · intro h
-    have : b * (b - 1) = 0 := by rw [mul_sub, mul_one, h, sub_self]
-    rcases mul_eq_zero.1 this with h0 | h1
-    · exact Or.inl h0
-    · exact Or.inr (sub_eq_zero.1 h1)
-  · rintro (rfl | rfl) <;> simp
+theorem bit_iff (b : F) : b * b = b ↔ b = 0 ∨ b = 1 :=
+  IsIdempotentElem.iff_eq_zero_or_one
 
 theorem withOne_one_coords (x : F) :
     withOne (fun _ : Fin 1 => x) = ![1, x] := by
@@ -74,11 +68,8 @@ theorem free_coordinate_arbitrary (y : F) (b : F) (hb : b = 0 ∨ b = 1) :
 violates the binding constraint, hence the relation. -/
 theorem public_binding (x x' b y : F) (hne : x' ≠ x)
     (h : (exSys F).Sat (withOne (fun _ : Fin 1 => x)) ![b, y]) :
-    ¬ (exSys F).Sat (withOne (fun _ : Fin 1 => x')) ![b, y] := by
-  intro h'
-  rw [exSys_sat_withOne_iff] at h h'
-  simp at h h'
-  exact hne (h'.2.symm.trans h.2)
+    ¬ (exSys F).Sat (withOne (fun _ : Fin 1 => x')) ![b, y] := fun h' =>
+  hne (((exSys_sat_withOne_iff _ _).1 h').2.symm.trans ((exSys_sat_withOne_iff _ _).1 h).2)
 
 /-- Without the pin the binding disappears: with constant slot `0`, any `x` is accepted at
 `y = 0`, so the constraint no longer ties `y` to `x`. -/
@@ -92,17 +83,8 @@ end Generic
 theorem exists_non_bit (F : Type) [Field F] [Fintype F] (h : 2 < Fintype.card F) :
     ∃ g : F, g ≠ 0 ∧ g ≠ 1 := by
   classical
-  have hc : ({0, 1} : Finset F).card < (Finset.univ : Finset F).card := by
-    calc ({0, 1} : Finset F).card ≤ 2 := Finset.card_le_two
-      _ < _ := by rwa [Finset.card_univ]
-  obtain ⟨g, -, hg⟩ := Finset.exists_mem_notMem_of_card_lt_card hc
-  simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hg
-  exact ⟨g, hg.1, hg.2⟩
+  obtain ⟨g, -, hg⟩ := Finset.exists_mem_notMem_of_card_lt_card (s := ({0, 1} : Finset F))
+    (t := Finset.univ) (Finset.card_le_two.trans_lt (h.trans_eq Finset.card_univ.symm))
+  exact ⟨g, by simpa using hg⟩
 
-section Capstone
-
-/-- The example as a target-relation constraint system. -/
-noncomputable abbrev exTarget : ConstraintSystem 2 2 := exSys Field128
-
-end Capstone
 end Zook.Char2.Capstone.R1CSExamples

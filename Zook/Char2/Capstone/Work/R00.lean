@@ -1,5 +1,7 @@
+import LinearCodes.CoordinateSplit
+import IOPKnowledge.PrefixScan
 import Upstreaming.Folding
-import Zook.Char2.Capstone.TargetsRev2
+import Zook.Char2.Capstone.Work.I02
 
 /-!
 # R00 — stage relations, retained oracles and the claim chain `C` of `B^sm[Σ]`
@@ -33,13 +35,12 @@ Contents.
    * τ→ε: `C1leaf_iff_mle` (premises `R01.mleAgree`, `R01.resTable`);
    * front rounds and λ: `frontSumAfter_congr`, `frontRun_succ`, `frontSumAfter_full` (code-free);
    * η→first fold: `eta_of_start0` (premises `M01.stageStart`, `C02.decSpecOfU`, level-0 U);
-   * fold→fold: `foldClaim_succ` (code-free; `foldN` = frozen `foldCols`);
    * fold end→switch/γ: `foldClaim_end_iff` (premise `M01.maskCoeffEq`), `stageEnd_of_gammaPre`
      (premises `C02.decSpecOfU`, `W2` U);
    * switch→next stage: `switchClaim_iff_start` (premise `M01.stageStart`);
    * `μ_s = 0` stages: `foldClaim_start_end`; level-shape transport: `levelAt_eq_get`,
      `levelAt_zero`, `levelAt_last`;
-   * non-degeneracy: `chain_zero`, `chain_one_of_D1_none`.
+   * non-degeneracy: `chain_zero`.
    Every premise is a frozen G06 target with a named producer; none is a security conclusion.
 6. **Stage-certificate inventory** (§6): `Stage`, `Oracle`, `Access`, `retained`, `oracleRound`,
    `stageRound`, and the retained-oracle ordering invariant (INV-3): `retained_fold_before`,
@@ -49,7 +50,6 @@ Contents.
 
 No `sorry`, no `axiom`, no `native_decide`. No `Prop` field anywhere: every structure is data.
 -/
-
 
 open IOPContract Zook.Char2.Bsm2 G06R2
 open scoped BigOperators
@@ -93,9 +93,7 @@ omit [Field F] in
 /-- `foldN` restricted to `2^r` columns is the frozen `foldCols` (top-bit fold via `foldOnce`) -/
 theorem foldN_eq_foldCols {W : Type} [Add W] [SMul F W] (θ : F) (r : ℕ) (g : ℕ → W) :
     (fun c : Fin (2 ^ r) => foldN θ (2 ^ r) g c.val) =
-      foldCols θ (fun c : Fin (2 ^ (r + 1)) => g c.val) := by
-  funext c
-  rfl
+      foldCols θ (fun c : Fin (2 ^ (r + 1)) => g c.val) := rfl
 
 end Adapters
 
@@ -136,31 +134,14 @@ theorem viewOf_take {j : ℕ} (pf : Seq (ProofString (fun _ => F) (len p q sh)) 
     (ρ : Seq (Rand F p q sh) j) (m : ℕ) (hm : m ≤ j) :
     viewOf (pf.take m hm) (ρ.take m hm) = (viewOf pf ρ).trunc m := by
   simp only [viewOf, TView.trunc, Seq.take]
-  congr 1
-  · funext r i
-    by_cases h : 0 < r ∧ r ≤ m
-    · rw [dif_pos h, if_pos h, dif_pos ⟨h.1, h.2.trans hm⟩]
-    · rw [dif_neg h, if_neg h]
-  · funext r
-    by_cases h : 0 < r ∧ r ≤ m
-    · rw [dif_pos h, if_pos h, dif_pos ⟨h.1, h.2.trans hm⟩]
-    · rw [dif_neg h, if_neg h]
-  · by_cases h : 0 < m
-    · rw [dif_pos h, if_pos h, dif_pos (lt_of_lt_of_le h hm)]
-    · rw [dif_neg h, if_neg h]
-  · funext r t n
-    by_cases h : 0 < r ∧ r ≤ m
-    · rw [dif_pos h, if_pos h, dif_pos ⟨h.1, h.2.trans hm⟩]
-    · rw [dif_neg h, if_neg h]
+  congr 1 <;> funext <;> split_ifs <;> first | rfl | omega
 
 /-- the I06 shape: `C (n+1)` sees the truncation of `C (n+2)`'s view -/
 theorem viewOf_take_snoc {n : ℕ} (pf : Seq (ProofString (fun _ => F) (len p q sh)) (n + 2))
     (ρ : Seq (Rand F p q sh) (n + 1)) (c : Rand F p q sh (n + 2)) :
     viewOf (pf.take (n + 1) (Nat.le_succ _)) ρ = (viewOf pf (ρ.snoc c)).trunc (n + 1) := by
   rw [← viewOf_take pf (ρ.snoc c) (n + 1) (Nat.le_succ _)]
-  congr 1
-  funext j
-  exact (snoc_apply_lt ρ c ⟨j.val, by omega⟩ j.isLt).symm
+  exact congrArg (viewOf _) (funext fun j => (snoc_apply_lt ρ c ⟨j.val, by omega⟩ j.isLt).symm)
 
 end View
 
@@ -289,6 +270,77 @@ def stageIn : ℕ → StageIn F sh.K2
 
 end Derived
 
+/-! The public kernel, the running value and each oracle have different transcript
+dependencies. Each projection consumes a typed prefix of the fields it actually reads. -/
+namespace Trace
+open IOPKnowledge.PrefixScan
+variable {F : Type} [Field F] [Fintype F] [DecidableEq F] {p q : ℕ} {sh : Shape}
+
+abbrev Kernel (F : Type) (sh : Shape) := (ℕ → ℕ → F) × (Fin sh.K2 → F)
+abbrev Public (F : Type) (sh : Shape) (s : ℕ) :=
+  (Fin (sh.levelAt s).μ → F) × QueryTuple (sh.levelAt s).t (sh.levelAt s).n × (Fin (sh.levelAt s).t → F)
+
+def publicInput (V : TView F p q sh) (s : ℕ) : Public F sh s := (thetaVec V s, swChal V s)
+
+def extend {n : ℕ} (ts : Fin n → F) (j : ℕ) : F :=
+  if h : 0 < j ∧ j ≤ n then ts ⟨j-1, by omega⟩ else 0
+
+def kernelStep (b : CodeFam F) (s : ℕ) (r : Public F sh s) (state : Kernel F sh) : Kernel F sh :=
+  let l := sh.levelAt s
+  let k := foldsN l.μ (extend r.1) l.μ state.1 0
+  (natOf2 (switchKernel b l (sh.levelAt (s+1)) (fun i => k i.val) r.2.1 r.2.2),
+    sigma2Next (sh.aux.κ2 + sh.maskOffset s) l.μ state.2 r.1)
+
+def kernel (st : StageIn F sh.K2) : Kernel F sh := (st.ker, st.σ2)
+
+theorem kernel_prefix (V : TView F p q sh) (cs : Generic.ConstraintSystem F p q) (b : CodeFam F)
+    (x : Fin p → F) (s : ℕ) :
+    kernel (stageIn V cs b x s) = eval (kernel (start0 V cs x)) (kernelStep b)
+      s (fun i => publicInput V i.val) := by
+  refine projects (fun i => stageIn V cs b x i) (fun _ st => kernel st) _ _ (publicInput V) rfl
+    (fun i => ?_) s
+  have fold := IOPKnowledge.Folding.foldsN_congr (sh.levelAt i).μ (theta V i)
+    (extend (thetaVec V i)) (stageIn V cs b x i).ker (sh.levelAt i).μ (fun j hj hμ => by
+      simp [extend, thetaVec, hμ, show 0 < j by omega, show j - 1 + 1 = j by omega])
+  simp only [stageIn, kernelStep, kernel, publicInput, switchStep, σ2End]
+  unfold kEnd kerAt
+  rw [fold]
+
+def oracle (V : TView F p q sh) : ℕ → ℕ → ℕ → F
+  | 0 => fun y c => V.cell 1 (y*sh.level0.m+c)
+  | s+1 => fun y c => V.cell (switchIdx (ell p q) sh s) (y*(sh.levelAt (s+1)).m+c)
+
+theorem oracle_eq (V : TView F p q sh) (cs : Generic.ConstraintSystem F p q) (b : CodeFam F)
+    (x : Fin p → F) (s : ℕ) : (stageIn V cs b x s).word = oracle V s := by cases s <;> rfl
+
+def message (V : TView F p q sh) (s j : ℕ) : FoldMsg F × F :=
+  (foldMsg V s (j+1), theta V s (j+1))
+
+def update (_ : ℕ) (m : FoldMsg F × F) (run : F) := foldStep run m.1 m.2
+
+theorem run_prefix (V : TView F p q sh) (st : StageIn F sh.K2) (s j : ℕ) :
+    runAt V st s j = eval st.run update j (fun i => message V s i.val) :=
+  projects (runAt V st s) (fun _ x => x) _ _ (message V s) rfl (fun _ => rfl) j
+
+abbrev RunInput (F : Type) (sh : Shape) (s : ℕ) := (Fin (sh.levelAt s).μ → FoldMsg F × F) × F
+
+def running (V : TView F p q sh) (s : ℕ) : RunInput F sh s :=
+  let l := sh.levelAt s
+  let r := swChal V s
+  (fun i => message V s i.val,
+    ∑ u, r.2 u * foldsN l.μ (theta V s) l.μ (oracle V s ((r.1 u).val)) 0)
+
+def runStep (s : ℕ) (r : RunInput F sh s) (v : F) := eval v update _ r.1 + r.2
+
+theorem value_prefix (V : TView F p q sh) (cs : Generic.ConstraintSystem F p q) (b : CodeFam F)
+    (x : Fin p → F) (s : ℕ) :
+    (stageIn V cs b x s).run = eval (start0 V cs x).run (runStep (sh := sh)) s (fun i => running V i.val) := by
+  refine projects (fun i => stageIn V cs b x i) (fun _ st => st.run) _ _ (running V) rfl
+    (fun i => ?_) s
+  simp only [stageIn, switchStep, runStep, running, runEnd, run_prefix, FEnd, wordAt, oracle_eq]
+
+end Trace
+
 /-! ## 4. The typed relation chain and the claim family -/
 
 section Chain
@@ -366,11 +418,8 @@ noncomputable def chain (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q
 claim is the decision bit of `mkIOP prover verifier`. -/
 theorem chain_last (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (b : CodeFam F)
     (prover : ProverFn F p q sh) (verifier : QueryFn F p q sh) [CharP F 2] :
-    G06R2.R00.Last prover verifier (chain cs b verifier) := by
-  intro x pf ρ
-  show (if h : roundsOf p q sh = roundsOf p q sh then _ else _) = _
-  rw [dif_pos rfl]
-  rfl
+    G06R2.R00.Last prover verifier (chain cs b verifier) :=
+  fun _ _ _ => dite_eq_left rfl
 
 open Classical in
 /-- every non-terminal claim is `claimAt` of the prefix's view -/
@@ -378,21 +427,10 @@ theorem chain_of_ne (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (b
     (verifier : QueryFn F p q sh) {j : ℕ} (hj : j ≠ roundsOf p q sh) (x : Fin p → F)
     (pf : Seq (ProofString (fun _ => F) (len p q sh)) j) (ρ : Seq (Rand F p q sh) j) :
     chain cs b verifier j x pf ρ = true ↔ claimAt (viewOf pf ρ) cs b x j := by
-  simp only [chain, dif_neg hj, decide_eq_true_eq]
+  simp only [chain, dite_eq_right hj, decide_eq_true_eq]
 
 theorem one_lt_roundsOf (p q : ℕ) (sh : Shape) : 1 < roundsOf p q sh := by
   simp [roundsOf, schedule, frontRounds]
-
-/-- **non-degeneracy**: if `W1` does not decode, the round-1 claim is `false` (so `chainBad`'s
-round-1 event and the `C1leaf` row are genuinely constrained; `C` is not constant) -/
-theorem chain_one_of_D1_none (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (b : CodeFam F)
-    (verifier : QueryFn F p q sh) (x : Fin p → F)
-    (pf : Seq (ProofString (fun _ => F) (len p q sh)) 1) (ρ : Seq (Rand F p q sh) 1)
-    (h : D1 (viewOf pf ρ) b = none) : chain cs b verifier 1 x pf ρ = false := by
-  have hk : (1 : ℕ) ≠ roundsOf p q sh := Nat.ne_of_lt (one_lt_roundsOf p q sh)
-  simp only [chain, dif_neg hk, decide_eq_false_iff_not]
-  rw [claimAt, roundKind_one]
-  simp [claimOfKind, h]
 
 end Family
 
@@ -409,40 +447,31 @@ theorem W1w_viewOf {j : ℕ} (pf : Seq (ProofString (fun _ => F) (len p q sh)) j
   funext y c
   have hlt : y.val * sh.level0.m + c.val < len p q sh 1 := by
     rw [len_one]; nlinarith [y.isLt, c.isLt]
-  have h1 : (0 < 1 ∧ 1 ≤ j) := ⟨Nat.one_pos, hj⟩
-  simp only [W1w, viewOf, dif_pos h1, firstWordOf, unflatten, cellD]
-  rw [dif_pos hlt]
+  simp only [W1w, viewOf, dite_eq_left (⟨Nat.one_pos, hj⟩ : 0 < 1 ∧ 1 ≤ j), firstWordOf, unflatten,
+    cellD, dite_eq_left hlt]
   congr 1
-  apply Fin.ext
-  simp [finProdFinEquiv]
-  ring
+  simp [finProdFinEquiv, Nat.mul_comm, Nat.add_comm]
 
 theorem fch_viewOf {j : ℕ} (pf : Seq (ProofString (fun _ => F) (len p q sh)) j)
     (ρ : Seq (Rand F p q sh) j) (r : ℕ) (hr : r < j) :
-    (viewOf pf ρ).fch (r + 1) = (ChalView.asField (roundKind (ell p q) sh (r + 1)) (ρ ⟨r, hr⟩)).getD 0 := by
-  have h1 : 0 < r + 1 ∧ r + 1 ≤ j := ⟨Nat.succ_pos r, hr⟩
-  simp only [viewOf, dif_pos h1]
-  rfl
+    (viewOf pf ρ).fch (r + 1) = (ChalView.asField (roundKind (ell p q) sh (r + 1)) (ρ ⟨r, hr⟩)).getD 0 :=
+  dite_eq_left ⟨Nat.succ_pos r, hr⟩
 
 theorem tau_viewOf {j : ℕ} (pf : Seq (ProofString (fun _ => F) (len p q sh)) j)
     (ρ : Seq (Rand F p q sh) j) (hj : 0 < j) (τ : Fin (ell p q) → F)
     (h : ChalView.asTau (roundKind (ell p q) sh 1) (ρ ⟨0, hj⟩) = some ⟨ell p q, τ⟩) :
     (viewOf pf ρ).tau = τ := by
-  simp only [viewOf, dif_pos hj]
-  erw [h]
-  exact fitTau_self _ τ
+  simp only [viewOf, dite_eq_left hj]
+  erw [h, fitTau_self]
 
 theorem sw_viewOf {j : ℕ} (pf : Seq (ProofString (fun _ => F) (len p q sh)) j)
     (ρ : Seq (Rand F p q sh) j) (r : ℕ) (hr : r < j) (t : ℕ) (n : ℕ+)
     (e : QueryTuple t n × (Fin t → F))
     (h : ChalView.asSwitch (roundKind (ell p q) sh (r + 1)) (ρ ⟨r, hr⟩) = some ⟨t, n, e⟩) :
     (viewOf pf ρ).sw (r + 1) t n = e := by
-  have h1 : 0 < r + 1 ∧ r + 1 ≤ j := ⟨Nat.succ_pos r, hr⟩
-  simp only [viewOf, dif_pos h1]
+  refine (dite_eq_left (⟨r.succ_pos, hr⟩ : 0 < r + 1 ∧ r + 1 ≤ j)).trans ?_
   show fitSwitch t n (ChalView.asSwitch (roundKind (ell p q) sh (r + 1)) (ρ ⟨r, hr⟩)) = e
-  rw [h]
-  exact fitSwitch_self t n e.1 e.2
-
+  exact h ▸ fitSwitch_self t n e.1 e.2
 
 /-! ### Fold interfaces (code-free; M01 facts as premises where needed) -/
 
@@ -450,8 +479,7 @@ theorem thetaList_zero (V : TView F p q sh) (s : ℕ) : thetaList V s 0 = [] := 
 
 theorem thetaList_succ (V : TView F p q sh) (s j : ℕ) :
     thetaList V s (j + 1) = thetaList V s j ++ [theta V s (j + 1)] := by
-  rw [thetaList, thetaList, List.ofFn_succ', List.concat_eq_append]
-  rfl
+  simp [thetaList, List.ofFn_succ', -List.ofFn_succ]
 
 omit [Fintype F] [DecidableEq F] in
 theorem foldN_eq_foldCols' {W : Type} [Add W] [SMul F W] (θ : F) (μ j r : ℕ) (hr : r = μ - (j + 1))
@@ -460,108 +488,25 @@ theorem foldN_eq_foldCols' {W : Type} [Add W] [SMul F W] (θ : F) (μ j r : ℕ)
       foldCols θ (fun c : Fin (2 ^ (r + 1)) => g c.val) := by
   subst hr; exact foldN_eq_foldCols θ _ g
 
-/-- **fold → fold** (leaf form of `LeafCert .fold`): the claim after fold `(s, j+1)` is
-`DClaim` on `foldCols θ` of the `j`-fold objects, `θs ++ [θ]` and `foldStep` -/
-theorem foldClaim_succ (b : CodeFam F) (V : TView F p q sh) (l : LevelShape) (s j : ℕ)
-    (st : StageIn F sh.K2) (f2 : Fin sh.K2 → F) (hl : l.μ = (sh.levelAt s).μ) :
-    foldClaim V b l s (j + 1) st f2 ↔
-      DClaim b l (j + 1) (l.μ - (j + 1))
-        (fun y => foldCols (theta V s (j + 1))
-          (fun c : Fin (2 ^ (l.μ - (j + 1) + 1)) => wordAt V st s j y.val c.val))
-        (foldCols (theta V s (j + 1))
-          (fun (c : Fin (2 ^ (l.μ - (j + 1) + 1))) (i : Fin l.K) => kerAt V st s j c.val i.val))
-        (stageMaskOf sh f2 s l.μ) (thetaList V s j ++ [theta V s (j + 1)]) (∑ i, f2 i * st.σ2 i)
-        (foldStep (runAt V st s j) (foldMsg V s (j + 1)) (theta V s (j + 1))) := by
-  have hr : l.μ - (j + 1) = (sh.levelAt s).μ - (j + 1) := by rw [hl]
-  have hw : (fun (y : Fin l.n) (c : Fin (2 ^ (l.μ - (j + 1)))) => wordAt V st s (j + 1) y.val c.val) =
-      fun y => foldCols (theta V s (j + 1))
-        (fun c : Fin (2 ^ (l.μ - (j + 1) + 1)) => wordAt V st s j y.val c.val) := by
-    funext y
-    exact foldN_eq_foldCols' (theta V s (j + 1)) (sh.levelAt s).μ j _ hr (wordAt V st s j y.val)
-  have hk : (fun (c : Fin (2 ^ (l.μ - (j + 1)))) (i : Fin l.K) => kerAt V st s (j + 1) c.val i.val) =
-      foldCols (theta V s (j + 1))
-        (fun (c : Fin (2 ^ (l.μ - (j + 1) + 1))) (i : Fin l.K) => kerAt V st s j c.val i.val) := by
-    have := foldN_eq_foldCols' (theta V s (j + 1)) (sh.levelAt s).μ j _ hr (kerAt V st s j)
-    funext c i
-    have h2 := congrFun (congrFun this c) i.val
-    simp only [foldCols, foldOnce] at h2 ⊢
-    simp only [Pi.add_apply, Pi.smul_apply] at h2 ⊢
-    exact h2
-  rw [foldClaim, hw, hk, thetaList_succ]
-  rfl
-
 /-- **switch → next stage start** (SM1 form, premise `M01.stageStart`, producer M01): the padded
 switch claim is the stage-`(s+1)` start claim `D_{s+1,0}` in fold form at `j = 0` -/
 theorem switchClaim_iff_start (hst : M01.stageStart (F := F)) (b : CodeFam F) (V : TView F p q sh)
     (s : ℕ) (st : StageIn F sh.K2) (f2 : Fin sh.K2 → F) :
     foldClaim V b (sh.levelAt (s + 1)) (s + 1) 0 (switchStep V st b s) f2 ↔
       switchClaim V b (sh.levelAt s) (sh.levelAt (s + 1)) s st f2 := by
-  have hker : ∀ (v : Fin (sh.levelAt (s + 1)).m → Fin (sh.levelAt (s + 1)).K → F),
-      (∑ c : Fin (sh.levelAt (s + 1)).m, ∑ i : Fin (sh.levelAt (s + 1)).K,
-          v c i * kerAt V (switchStep V st b s) (s + 1) 0 c.val i.val) =
-        ∑ c, ∑ i, v c i * switchKernel b (sh.levelAt s) (sh.levelAt (s + 1)) (kEnd V st (sh.levelAt s) s)
-          (V.sw (switchIdx (ell p q) sh s) (sh.levelAt s).t (sh.levelAt s).n).1
-          (V.sw (switchIdx (ell p q) sh s) (sh.levelAt s).t (sh.levelAt s).n).2 c i := by
-    intro v
-    refine Finset.sum_congr rfl fun c _ => Finset.sum_congr rfl fun i _ => ?_
-    simp [kerAt, foldsN, switchStep, swChal, natOf2, c.isLt, i.isLt]
-  simp only [foldClaim, DClaim, switchClaim, SwitchAfter, thetaList_zero]
-  constructor
-  · rintro ⟨v, hc, hps⟩
-    refine ⟨v, hc, ?_⟩
-    have e := hst (sh.levelAt (s + 1)).μ (sh.levelAt (s + 1)).K v
-      (fun c i => kerAt V (switchStep V st b s) (s + 1) 0 c.val i.val)
-      (stageMaskOf sh f2 (s + 1) (sh.levelAt (s + 1)).μ) (∑ i, f2 i * (switchStep V st b s).σ2 i)
-    rw [← hker v]
-    exact e.symm.trans hps
-  · rintro ⟨v, hc, hps⟩
-    refine ⟨v, hc, ?_⟩
-    have e := hst (sh.levelAt (s + 1)).μ (sh.levelAt (s + 1)).K v
-      (fun c i => kerAt V (switchStep V st b s) (s + 1) 0 c.val i.val)
-      (stageMaskOf sh f2 (s + 1) (sh.levelAt (s + 1)).μ) (∑ i, f2 i * (switchStep V st b s).σ2 i)
-    refine e.trans (Eq.trans ?_ hps)
-    congr 1
-    exact hker v
-
+  simp only [foldClaim, DClaim, switchClaim, SwitchAfter, thetaList_zero, Nat.sub_zero]
+  refine exists_congr fun v => and_congr_right fun _ => ?_
+  rw [hst]
+  simp [kerAt, foldsN, switchStep, swChal, natOf2, LevelShape.m, runAt]
+  rfl
 
 omit [Fintype F] [DecidableEq F] in
 /-- reindexing of the `M_s` block of `σ2` (the cells `[off, off+2μ)`) -/
 theorem sum_block_reindex {K : ℕ} (f : Fin K → F) (off μ : ℕ) (g : Fin (2 * μ) → F) :
     (∑ i : Fin K, f i * (if h : off ≤ i.val ∧ i.val < off + 2 * μ then g ⟨i.val - off, by omega⟩ else 0)) =
       ∑ i' : Fin (2 * μ), vecD f (off + i'.val) * g i' := by
-  have hL : ∀ i : Fin K, f i * (if h : off ≤ i.val ∧ i.val < off + 2 * μ then g ⟨i.val - off, by omega⟩ else 0) =
-      ∑ i' : Fin (2 * μ), if i.val = off + i'.val then f i * g i' else 0 := by
-    intro i
-    by_cases h : off ≤ i.val ∧ i.val < off + 2 * μ
-    · rw [dif_pos h, Finset.sum_eq_single ⟨i.val - off, by omega⟩]
-      · rw [if_pos (by simp; omega)]
-      · intro i' _ hne
-        rw [if_neg]
-        intro he; apply hne; ext; simp; omega
-      · simp
-    · rw [dif_neg h, mul_zero]
-      symm
-      apply Finset.sum_eq_zero
-      intro i' _
-      rw [if_neg]
-      intro he; apply h; constructor <;> omega
-  have hR : ∀ i' : Fin (2 * μ), vecD f (off + i'.val) * g i' =
-      ∑ i : Fin K, if i.val = off + i'.val then f i * g i' else 0 := by
-    intro i'
-    by_cases h : off + i'.val < K
-    · rw [Finset.sum_eq_single ⟨off + i'.val, h⟩]
-      · simp [vecD, h]
-      · intro i _ hne
-        rw [if_neg]
-        intro he; apply hne; ext; simp; omega
-      · simp
-    · simp only [vecD, dif_neg h, zero_mul]
-      symm
-      apply Finset.sum_eq_zero
-      intro i _
-      rw [if_neg]
-      omega
-  rw [Finset.sum_congr rfl (fun i _ => hL i), Finset.sum_congr rfl (fun i' _ => hR i'), Finset.sum_comm]
+  simpa only [mul_dite, dite_mul, mul_zero, zero_mul, vecD] using
+    LinearCodes.CoordinateSplit.sum_window K (2*μ) off (fun i j => f i * g j)
 
 omit [Fintype F] [DecidableEq F] in
 theorem sigma2Next_inner {K2 : ℕ} (f2 σ2 : Fin K2 → F) (off μ : ℕ) (θ : Fin μ → F) :
@@ -572,28 +517,26 @@ theorem sigma2Next_inner {K2 : ℕ} (f2 σ2 : Fin K2 → F) (off μ : ℕ) (θ :
   simp only [sigma2Next]
   ring
 
-theorem thetaList_getD (V : TView F p q sh) (s μ : ℕ) (i : Fin μ) :
-    (thetaList V s μ).getD i.val 0 = theta V s (i.val + 1) := by
-  simp [thetaList, List.getD_eq_getElem?_getD, i.isLt]
-
-theorem thetaList_prod (V : TView F p q sh) (s μ : ℕ) :
-    (thetaList V s μ).prod = ∏ i : Fin μ, theta V s (i.val + 1) := by
-  simp [thetaList, List.prod_ofFn]
-
 /-- PS at a fully folded stage (`j = μ`, `r = 0`): one column -/
 theorem PS_end (μ K : ℕ) (v k : Fin (2 ^ 0) → Fin K → F) (M : Fin (2 * μ) → F) (θs : List F) (c' : F) :
     PS μ μ 0 K v k M θs c' = (∑ i, v 0 i * k 0 i) + Mstage μ M (stageX μ μ 0 θs 0) + c' * θs.prod := by
-  simp only [PS]
-  rw [Fintype.sum_eq_single (0 : Fin (2 ^ 0))]
+  rw [PS, Fintype.sum_eq_single (0 : Fin (2 ^ 0))]
   · simp
-  · intro b hb
-    exact absurd (Fin.ext (by have h1 : (b : ℕ) < 1 := b.isLt; simp only [Fin.val_zero]; omega)) hb
+  · exact fun b hb => absurd (Subsingleton.elim (α := Fin 1) b 0) hb
 
 theorem stageX_end (V : TView F p q sh) (s μ : ℕ) (b : Fin (2 ^ 0)) :
-    stageX μ μ 0 (thetaList V s μ) b = fun i : Fin μ => theta V s (i.val + 1) := by
-  funext i
-  simp only [stageX, if_pos i.isLt]
-  exact thetaList_getD V s μ i
+    stageX μ μ 0 (thetaList V s μ) b = fun i : Fin μ => theta V s (i.val + 1) :=
+  funext fun i => by simp [stageX, thetaList]
+
+/-- The same scalar crosses the switch boundary in the honest, replay and soundness proofs. -/
+theorem boundary_value (hmc : M01.maskCoeffEq (F := F)) (V : TView F p q sh) (s : ℕ)
+    (st : StageIn F sh.K2) (f2 : Fin sh.K2 → F) :
+    Mstage (sh.levelAt s).μ (stageMaskOf sh f2 s _) (stageX _ (sh.levelAt s).μ 0 (thetaList V s (sh.levelAt s).μ) 0) +
+      (∑ i, f2 i * st.σ2 i) * (thetaList V s (sh.levelAt s).μ).prod = ∑ i, f2 i * σ2End V st s i := by
+  rw [stageX_end, thetaList, List.prod_ofFn, hmc, σ2End, sigma2Next_inner]
+  simp only [stageMaskOf]
+  rw [show thetaVec V s = fun i => theta V s (i.val + 1) from rfl]
+  ring
 
 omit [Fintype F] in
 /-- a one-column `DClaim` (`r = 0`, any proof of `r = 0`) in single-vector form -/
@@ -603,20 +546,9 @@ theorem DClaim_r0 (b : CodeFam F) (l : LevelShape) (j r : ℕ) (hr : r = 0) (O :
       ∃ v : Fin l.K → F, Close b l.n l.K 1 l.rad (fun _ => v) (fun y _ => O y.val 0) ∧
         PS l.μ j 0 l.K (fun _ => v) (fun _ i => k 0 i.val) M θs c' = run := by
   subst hr
-  have h0 : ∀ c : Fin (2 ^ 0), c.val = 0 := fun c => by have h1 : (c : ℕ) < 1 := c.isLt; omega
-  have hO : (fun (y : Fin l.n) (c : Fin (2 ^ 0)) => O y.val c.val) = fun y _ => O y.val 0 := by
-    funext y c; rw [h0 c]
-  have hk : (fun (c : Fin (2 ^ 0)) (i : Fin l.K) => k c.val i.val) = fun _ i => k 0 i.val := by
-    funext c i; rw [h0 c]
-  simp only [DClaim]
-  rw [hO, hk]
-  constructor
-  · rintro ⟨v, hc, hps⟩
-    have hv : v = fun _ => v 0 := by funext c; congr 1; exact Fin.ext (h0 c)
-    rw [hv] at hc hps
-    exact ⟨v 0, hc, hps⟩
-  · rintro ⟨v, hc, hps⟩
-    exact ⟨fun _ => v, hc, hps⟩
+  have h0 : ∀ c : Fin (2 ^ 0), c.val = 0 := Fin.val_eq_zero
+  simp only [DClaim, h0]
+  exact (Equiv.funUnique (Fin 1) (Fin l.K → F)).exists_congr_left
 
 /-- **fold end → stage end** (premise `M01.maskCoeffEq`, producer M01): the claim after the last
 fold of stage `s` (`D_{s,μ_s}`, `DClaim` at `r = 0`) is `StageEnd` with the updated
@@ -628,19 +560,8 @@ theorem foldClaim_end_iff (hmc : M01.maskCoeffEq (F := F)) (b : CodeFam F) (V : 
         (∑ i, f2 i * σ2End V st s i) (runEnd V st s) := by
   rw [foldClaim, DClaim_r0 b _ _ _ (Nat.sub_self _) (wordAt V st s (sh.levelAt s).μ)
     (kerAt V st s (sh.levelAt s).μ)]
-  have key : ∀ v : Fin (sh.levelAt s).K → F,
-      PS (sh.levelAt s).μ (sh.levelAt s).μ 0 (sh.levelAt s).K (fun _ => v)
-          (fun _ i => kerAt V st s (sh.levelAt s).μ 0 i.val) (stageMaskOf sh f2 s (sh.levelAt s).μ)
-          (thetaList V s (sh.levelAt s).μ) (∑ i, f2 i * st.σ2 i) =
-        (∑ i, v i * kEnd V st (sh.levelAt s) s i) + ∑ i, f2 i * σ2End V st s i := by
-    intro v
-    rw [PS_end, stageX_end, thetaList_prod, hmc, σ2End, sigma2Next_inner]
-    simp only [kEnd, stageMaskOf]
-    rw [show thetaVec V s = fun i => theta V s (i.val + 1) from rfl]
-    ring
-  simp only [StageEnd, key]
+  simp only [StageEnd, PS_end, add_assoc, boundary_value hmc V s st f2]
   rfl
-
 
 /-- `levelAt s` is the frozen `levels.get ⟨s, _⟩` used by `LeafCert` (the claims take the level
 shape as an argument, so this equation rewrites them) -/
@@ -659,8 +580,7 @@ theorem stageEnd_of_gammaPre (hdec : C02.decSpecOfU (F := F)) (b : CodeFam F)
     ∃ f2, D2 V b = some f2 ∧ StageEnd b la Fw k' (∑ i, f2 i * σ2 i) run := by
   obtain ⟨va, v2, hca, hc2, hsum⟩ := h
   have hd := (hdec b sh.aux.n2 sh.K2 sh.aux.rad2 hU2 1 (fun y _ => W2w V y)).1 (fun _ => v2) hc2
-  refine ⟨v2, ?_, va, hca, hsum⟩
-  simp only [D2, hd, Option.map_some]
+  exact ⟨v2, by simp only [D2, hd, Option.map_some], va, hca, hsum⟩
 
 /-- **stage 0 start → η claim** (premises `M01.stageStart`, `C02.decSpecOfU`, U at level 0): the
 fold-form start claim `D_{0,0}` implies the batched η claim (SPEC §8.2 `C_η ≡ D_{0,0}`). Used for
@@ -673,18 +593,11 @@ theorem eta_of_start0 (hst : M01.stageStart (F := F)) (hdec : C02.decSpecOfU (F 
       (∑ c, ∑ i, V1 c i * sigma1 cs (pub V x) sh.level0 c i) + (∑ i, f2 i * sigma2Init (pub V x) sh i) =
         muBatch cs (pub V x) := by
   obtain ⟨v, hc, hps⟩ := h
-  have hd := (hdec b sh.level0.n sh.level0.K sh.level0.rad hU0 sh.level0.m (W1w V)).1 v hc
-  refine ⟨v, hd, ?_⟩
-  have e := hst sh.level0.μ sh.level0.K v (fun c i => kerAt V (start0 V cs x) 0 0 c.val i.val)
-    (stageMaskOf sh f2 0 sh.level0.μ) (∑ i, f2 i * (start0 V cs x).σ2 i)
-  have hker : (∑ c : Fin sh.level0.m, ∑ i : Fin sh.level0.K,
-      v c i * kerAt V (start0 V cs x) 0 0 c.val i.val) =
-        ∑ c, ∑ i, v c i * sigma1 cs (pub V x) sh.level0 c i := by
-    refine Finset.sum_congr rfl fun c _ => Finset.sum_congr rfl fun i _ => ?_
-    simp [kerAt, foldsN, start0, natOf2, c.isLt, i.isLt]
-  refine Eq.trans ?_ (e.symm.trans hps)
+  refine ⟨v, (hdec b sh.level0.n sh.level0.K sh.level0.rad hU0 sh.level0.m (W1w V)).1 v hc, ?_⟩
+  refine Eq.trans ?_ ((hst _ _ v _ _ _).symm.trans hps)
   congr 1
-  exact hker.symm
+  refine Finset.sum_congr rfl fun c _ => Finset.sum_congr rfl fun i _ => ?_
+  simp [kerAt, foldsN, start0, natOf2, c.isLt, i.isLt]
 
 /-! ### Front-end interfaces (code-free; R01 facts as premises where needed) -/
 
@@ -698,14 +611,9 @@ omit [Fintype F] [DecidableEq F] in
 /-- the `j = ℓ` endpoint: `Σ_{b ∈ {0,1}^0} G(α, b) = G(α)` (the λ row's premise form) -/
 theorem frontSumAfter_full {ℓ : ℕ} (G : (Fin ℓ → F) → F) (α : Fin ℓ → F) :
     frontSumAfter G α ℓ = G α := by
-  unfold frontSumAfter
-  rw [Finset.sum_eq_single (fun _ => 0)]
-  · rw [if_pos (fun _ _ => rfl)]
-    congr 1; funext i; rw [if_pos i.isLt]
-  · intro b' _ hne
-    rw [if_neg]
-    intro hall; apply hne; funext i; exact hall i i.isLt
-  · simp
+  rw [frontSumAfter, Fintype.sum_eq_single (fun _ => 0)
+    fun b' hne => ite_eq_right fun hall => hne (funext fun i => hall i i.isLt)]
+  simp
 
 omit [Fintype F] [DecidableEq F] in
 /-- the front running claim steps by `frontStep` (`c_{j,1} := run + c_{j,2} + c_{j,3}`) -/
@@ -721,12 +629,7 @@ theorem C1leaf_iff_mle (hmle : R01.mleAgree (F := F) (p := p) (q := q))
     (τ : Fin (ell p q) → F) :
     C1leaf cs x w τ ↔
       mleEval (fun b => rowTable cs x w .A b * rowTable cs x w .B b + rowTable cs x w .C b) τ = 0 := by
-  unfold C1leaf
-  rw [hmle cs x w τ]
-  have : Zook.Char2.Capstone.R1CSIndex.cubeResidual cs x (Zook.Char2.Capstone.R1CSIndex.pow2Witness w) =
-      fun b => rowTable cs x w .A b * rowTable cs x w .B b + rowTable cs x w .C b :=
-    funext (hres cs x w)
-  rw [this]
+  rw [C1leaf, hmle cs x w τ, funext (hres cs x w)]
   exact Iff.rfl
 
 /-- `levelAt 0` is `level0` (stage 0 objects are typed at either) -/
@@ -737,14 +640,7 @@ theorem levelAt_zero (sh : Shape) : sh.levelAt 0 = sh.level0 := by
 /-- `levelAt (S−1)` is `last` (the γ objects are typed at either) -/
 theorem levelAt_last (sh : Shape) : sh.levelAt (sh.S - 1) = sh.last := by
   unfold Shape.levelAt Shape.last Shape.S
-  induction sh.levels with
-  | nil => rfl
-  | cons a t ih =>
-    cases t with
-    | nil => rfl
-    | cons a' t' =>
-      simp only [List.length_cons, Nat.add_sub_cancel, List.getD_cons_succ, List.getLastD_cons] at ih ⊢
-      simpa using ih
+  rcases List.eq_nil_or_concat sh.levels with h | ⟨L, l, h⟩ <;> simp [h, List.getD_eq_getElem?_getD]
 
 end Bridges
 
@@ -783,35 +679,13 @@ inductive Stage where
   | decision
   deriving DecidableEq, Repr
 
-theorem take_sum_le_sum (L : List ℕ) (i : ℕ) : (L.take i).sum ≤ L.sum := by
-  have e := List.take_append_drop i L
-  conv_rhs => rw [← e]
-  rw [List.sum_append]
-  exact Nat.le_add_right _ _
-
-theorem stageBase_succ (ℓ : ℕ) (sh : Shape) (s : ℕ) (hs : s < sh.S) :
-    stageBase ℓ sh (s + 1) = stageBase ℓ sh s + (sh.levelAt s).μ + 1 := by
-  unfold stageBase Shape.levelAt
-  have hs' : s < sh.levels.length := hs
-  rw [List.take_succ, List.map_append, List.sum_append, List.getElem?_eq_getElem hs']
-  simp [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hs']
-  omega
+export I02 (stageBase_succ)
 
 /-- every switch precedes the blinder round -/
 theorem switchIdx_lt_blindIdx (ℓ : ℕ) (sh : Shape) (s : ℕ) (hs : s + 1 < sh.S) :
     switchIdx ℓ sh s < blindIdx ℓ sh := by
-  have hne : sh.levels ≠ [] := by
-    intro h; simp [Shape.S, h] at hs
-  have h1 := stageBase_succ ℓ sh s (by omega)
-  have h2 := stageBase_succ ℓ sh (s + 1) hs
-  have h3 : ((sh.levels.take (s + 1 + 1)).map (fun l => l.μ + 1)).sum ≤ sh.sumMu + sh.S := by
-    rw [List.map_take]
-    refine (take_sum_le_sum _ _).trans (le_of_eq ?_)
-    simp [Shape.sumMu, Shape.S, List.sum_map_add]
-  have hb : blindIdx ℓ sh = ℓ + 4 + sh.sumMu + sh.S := by
-    unfold blindIdx; rw [length_schedule ℓ sh hne]; omega
-  unfold switchIdx
-  unfold stageBase at h1 h2 ⊢
+  have h := I02.pre_le_back sh hs
+  rw [switchIdx, ← I02.stageBase_succ ℓ sh s (by omega), I02.stageBase_eq, I02.blindIdx_eq]
   omega
 
 /-! ## 7. The stage congruence law (O02)
@@ -834,16 +708,71 @@ variable {F : Type} [Field F]
 
 /-- `j ≤ μ` top-bit folds read only the first `2^μ` input columns -/
 theorem foldsN_congr_cols (μ : ℕ) (θ : ℕ → F) {g g' : ℕ → F} (hg : ∀ c < 2 ^ μ, g c = g' c) :
-    ∀ j, j ≤ μ → ∀ c, c < 2 ^ (μ - j) → foldsN μ θ j g c = foldsN μ θ j g' c
-  | 0, _, c, hc => hg c (by simpa using hc)
-  | j + 1, hj, c, hc => by
-    have h2 : 2 ^ (μ - j) = 2 * 2 ^ (μ - (j + 1)) := by
-      rw [show μ - j = (μ - (j + 1)) + 1 by omega, pow_succ]; ring
-    simp only [foldsN, foldN]
-    rw [foldsN_congr_cols μ θ hg j (by omega) c (by omega),
-      foldsN_congr_cols μ θ hg j (by omega) (c + 2 ^ (μ - (j + 1))) (by omega)]
+    ∀ j, j ≤ μ → ∀ c, c < 2 ^ (μ - j) → foldsN μ θ j g c = foldsN μ θ j g' c :=
+  IOPKnowledge.Folding.foldsN_rel Eq (fun _ _ _ _ _ ha hb => by subst_vars; rfl) μ θ hg
 
 end FoldCols
+
+namespace Trace
+open IOPKnowledge.PrefixScan
+variable {F : Type} [Field F] [Fintype F] [DecidableEq F] {p q : ℕ} {sh : Shape}
+    {V V' : TView F p q sh}
+
+theorem kernel_agree (cs : Generic.ConstraintSystem F p q) (b : CodeFam F) (x : Fin p → F) (s : ℕ)
+    (start : kernel (start0 V cs x) = kernel (start0 V' cs x))
+    (inputs : ∀ i : Fin s, publicInput V i = publicInput V' i) :
+    kernel (stageIn V cs b x s) = kernel (stageIn V' cs b x s) := by
+  rw [kernel_prefix, kernel_prefix]
+  exact agree _ start inputs
+
+/-- The transcript consumed by the first `n` folds is a typed prefix of pairs
+of prover messages and public challenges. Its consumers include the verifier,
+the stage machine, the soundness replay and the observable-view proof. -/
+def SameFolds (V V' : TView F p q sh) (s n : ℕ) : Prop :=
+  ∀ i : Fin n, message V s i = message V' s i
+
+namespace SameFolds
+variable {s n : ℕ} {st st' : StageIn F sh.K2} (h : SameFolds V V' s n)
+include h
+
+theorem challenges : (fun i : Fin n => theta V s (i.val+1)) = fun i => theta V' s (i.val+1) :=
+  funext fun i => congrArg Prod.snd (h i)
+
+theorem folded {A : Type} [Add A] [SMul F A] (cols : ℕ → A) :
+    foldsN (sh.levelAt s).μ (theta V s) n cols = foldsN (sh.levelAt s).μ (theta V' s) n cols := by
+  refine IOPKnowledge.Folding.foldsN_congr _ _ _ _ _ fun i lo hi => ?_
+  obtain ⟨j,rfl⟩ : ∃ j, i = j+1 := ⟨i-1, by omega⟩
+  exact congrFun h.challenges ⟨j, by omega⟩
+
+theorem value (start : st.run = st'.run) : runAt V st s n = runAt V' st' s n := by
+  rw [run_prefix, run_prefix]
+  exact agree _ start h
+
+theorem word (st : StageIn F sh.K2) : wordAt V st s n = wordAt V' st s n :=
+  funext fun y => h.folded (st.word y)
+
+theorem ker (st : StageIn F sh.K2) : kerAt V st s n = kerAt V' st s n := h.folded st.ker
+
+theorem coins : thetaList V s n = thetaList V' s n := congrArg List.ofFn h.challenges
+
+end SameFolds
+
+theorem running_agree (s : ℕ) (frames : SameFolds V V' s (sh.levelAt s).μ)
+    (sw : swChal V s = swChal V' s)
+    (rows : ∀ u, ∀ c < (sh.levelAt s).m, oracle V s ((swChal V s).1 u).val c =
+      oracle V' s ((swChal V s).1 u).val c) : running V s = running V' s := by
+  refine Prod.ext (funext frames) ?_
+  simp only [running, ← sw, frames.folded]
+  refine Finset.sum_congr rfl fun u _ => congrArg _ ?_
+  exact foldsN_congr_cols _ _ (rows u) _ le_rfl 0 (by simp)
+
+theorem value_agree (cs : Generic.ConstraintSystem F p q) (b : CodeFam F) (x : Fin p → F) (s : ℕ)
+    (start : (start0 V cs x).run = (start0 V' cs x).run)
+    (inputs : ∀ i : Fin s, running V i = running V' i) :
+    (stageIn V cs b x s).run = (stageIn V' cs b x s).run := by
+  rw [value_prefix, value_prefix]
+  exact agree _ start inputs
+end Trace
 
 section Congruence
 variable {F : Type} [Field F] [Fintype F] [DecidableEq F] {p q : ℕ} {sh : Shape}
@@ -890,20 +819,13 @@ theorem ObsAgree.swChal (h : ObsAgree V V') (s : ℕ) : R00.swChal V s = R00.swC
   simp only [R00.swChal, h.sw]
 
 theorem ObsAgree.pub (h : ObsAgree V V') (x : Fin p → F) : R00.pub V x = R00.pub V' x := by
-  have hα : R00.alpha V = R00.alpha V' := funext fun i => h.fch _
-  have hmu : R00.muT V = R00.muT V' := h.muT
+  have hα : R00.alpha V = R00.alpha V' := funext fun _ => h.fch _
   have hfm : R00.fmsg V = R00.fmsg V' := funext h.front
-  have he : R00.eps V = R00.eps V' := h.fch 2
-  unfold R00.pub
-  rw [hα, hmu, hfm, he, h.tau, h.fch (ell p q + 3), h.fch (ell p q + 4), h.tu0, h.tu1]
+  simp only [R00.pub, R00.muT, R00.eps, hα, hfm, h.fch, h.tau, h.muT, h.tu0, h.tu1]
 
-theorem ObsAgree.runAt (h : ObsAgree V V') {s : ℕ} {st st' : StageIn F sh.K2}
-    (hrun : st.run = st'.run) :
-    ∀ j, j ≤ (sh.levelAt s).μ → R00.runAt V st s j = R00.runAt V' st' s j
-  | 0, _ => hrun
-  | j + 1, hj => by
-    simp only [R00.runAt]
-    rw [ObsAgree.runAt h hrun j (by omega), h.fold s (j + 1) (by omega) hj, h.theta]
+theorem ObsAgree.folds (h : ObsAgree V V') (s n : ℕ) (bound : n ≤ (sh.levelAt s).μ) :
+    Trace.SameFolds V V' s n :=
+  fun i => Prod.ext (h.fold s _ (by omega) (by have := i.isLt; omega)) (h.fch _)
 
 theorem ObsAgree.kerAt (h : ObsAgree V V') {s : ℕ} {st st' : StageIn F sh.K2}
     (hk : st.ker = st'.ker) (j : ℕ) : R00.kerAt V st s j = R00.kerAt V' st' s j := by
@@ -919,7 +841,7 @@ theorem ObsAgree.σ2End (h : ObsAgree V V') {s : ℕ} {st st' : StageIn F sh.K2}
 
 theorem ObsAgree.runEnd (h : ObsAgree V V') {s : ℕ} {st st' : StageIn F sh.K2}
     (hrun : st.run = st'.run) : R00.runEnd V st s = R00.runEnd V' st' s :=
-  h.runAt hrun _ le_rfl
+  (h.folds s _ le_rfl).value hrun
 
 /-- the folded word `F_s` agrees at a row on which the unfolded words agree in the first `m_s`
 columns -/
@@ -931,55 +853,22 @@ theorem ObsAgree.FEnd (h : ObsAgree V V') {s : ℕ} {st st' : StageIn F sh.K2} (
 
 variable (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (b : CodeFam F) (x : Fin p → F)
 
-theorem start0_agree (h : ObsAgree V V') {Y : ℕ → ℕ → Prop} (hY : RowsAgree V V' Y) :
-    StageAgree Y 0 (R00.start0 V cs x) (R00.start0 V' cs x) := by
-  have hp := h.pub x
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · simp only [R00.start0, hp]
-  · simp only [R00.start0, hp]
-  · simp only [R00.start0, hp]
-  · intro y hy c hc
-    have := hY.1 y hy c hc
-    rw [levelAt_zero] at this
-    simpa only [R00.start0] using this
+private theorem oracle_agree {Y : ℕ → ℕ → Prop} (hY : RowsAgree V V' Y) (s y : ℕ) (hy : Y s y) :
+    ∀ c < (sh.levelAt s).m, Trace.oracle V s y c = Trace.oracle V' s y c := by
+  cases s with
+  | zero => simpa only [Trace.oracle, levelAt_zero] using hY.1 y hy
+  | succ s => exact hY.2 s y hy
 
-theorem switchStep_agree (h : ObsAgree V V') {Y : ℕ → ℕ → Prop} (hY : RowsAgree V V' Y) {s : ℕ}
-    (hQ : ∀ u, Y s ((R00.swChal V s).1 u).val) {st st' : StageIn F sh.K2}
-    (hst : StageAgree Y s st st') :
-    StageAgree Y (s + 1) (R00.switchStep V st b s) (R00.switchStep V' st' b s) := by
-  obtain ⟨hk, hσ, hr, hw⟩ := hst
-  have hsw := h.swChal s
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · simp only [R00.switchStep, h.kEnd hk, hsw]
-  · simp only [R00.switchStep, h.σ2End hσ]
-  · simp only [R00.switchStep]
-    rw [← hsw, h.runEnd hr]
-    congr 1
-    refine Finset.sum_congr rfl fun u _ => ?_
-    rw [h.FEnd (sh.levelAt s) ((R00.swChal V s).1 u) (hw _ (hQ u))]
-  · intro y hy c hc
-    exact hY.2 s y hy c hc
-
-/-- **The stage congruence law.** If `V` and `V'` agree on the challenges, switch challenges and
-front/fold message cells (`ObsAgree`) and on the oracle rows `Y s` (`RowsAgree`), and every queried
-row `Q_s[u]` of `swChal V s` with `s < n` lies in `Y s`, then the stage inputs of the two views agree
-at stage `n`: kernel, `σ2`, running claim, and the stage oracle `O_n` on the rows `Y n` (columns
-`< m_n`). Stage `n` is built by the switches `s < n` only, so no condition is placed on later
-switches. No whole-oracle equality is assumed or implied; nothing about the blind or terminal round
-is read. -/
-theorem stageIn_congr (h : ObsAgree V V') {Y : ℕ → ℕ → Prop} (hY : RowsAgree V V' Y) :
-    ∀ n, (∀ s, s < n → ∀ u, Y s ((R00.swChal V s).1 u).val) →
-      StageAgree Y n (R00.stageIn V cs b x n) (R00.stageIn V' cs b x n)
-  | 0, _ => start0_agree cs x h hY
-  | s + 1, hQ => switchStep_agree b h hY (hQ s (Nat.lt_succ_self s))
-      (stageIn_congr h hY s fun s' hs' => hQ s' (Nat.lt_succ_of_lt hs'))
-
-/-- queried-rows form: `Y s y` is "`y` is a row `Q_s[u]` of `V`'s switch challenge `s`" -/
-theorem stageIn_congr_queried (h : ObsAgree V V')
-    (hY : RowsAgree V V' fun s y => ∃ u, ((R00.swChal V s).1 u).val = y) :
-    ∀ s, StageAgree (fun s y => ∃ u, ((R00.swChal V s).1 u).val = y) s (R00.stageIn V cs b x s)
-      (R00.stageIn V' cs b x s) :=
-  fun s => stageIn_congr cs b x h hY s fun _ _ u => ⟨u, rfl⟩
+theorem stageIn_congr (h : ObsAgree V V') {Y : ℕ → ℕ → Prop} (hY : RowsAgree V V' Y)
+    (s : ℕ) (queries : ∀ i, i < s → ∀ u, Y i ((swChal V i).1 u).val) :
+    StageAgree Y s (stageIn V cs b x s) (stageIn V' cs b x s) := by
+  have start := h.pub x
+  have k := Trace.kernel_agree cs b x s (V := V) (V' := V')
+    (by simp only [Trace.kernel, start0, start]) (fun i => Prod.ext (h.thetaVec i) (h.swChal i))
+  refine ⟨congrArg Prod.fst k, congrArg Prod.snd k, Trace.value_agree cs b x s
+    (by simp only [start0, start]) fun i => Trace.running_agree i (h.folds i _ le_rfl)
+      (h.swChal i) (fun u => oracle_agree hY i _ (queries i i.isLt u)), ?_⟩
+  simpa only [Trace.oracle_eq] using oracle_agree hY s
 
 /-- stage-end objects: running claim, `σ2` update and kernel agree at stage `s` -/
 theorem stageEnd_congr (h : ObsAgree V V') {Y : ℕ → ℕ → Prop} (hY : RowsAgree V V' Y) (s : ℕ)

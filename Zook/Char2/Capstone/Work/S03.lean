@@ -45,7 +45,7 @@ WITH replacement):
 
 Every code premise comes from `CodeHyps b P.shape ca ca2` (H00 premise; RS producers C01/C02/C03/
 C08 via `RS.discharge`); every admissibility premise from `P.adm` (F04). The round-kind coverage of
-`ℓ+3 … k` is I02 (`partition_all` and the kind lemmas). Declared ≥ proved on every kind:
+`ℓ+3 … k` is I02 (the kind lemmas). Declared ≥ proved on every kind:
 `caseSplit_le_profile` (needs `rad < n` per level and for `W2`, from `P.adm`).
 
 No `sorry`, no `admit`, no `axiom`, no `native_decide`.
@@ -61,9 +61,7 @@ namespace Zook.Char2.Capstone.S03
 /-- `levelAt` of an existing level is that level -/
 theorem levelAt_eq_get (sh : Shape) (s : ℕ) (hs : s < sh.levels.length) :
     sh.levelAt s = sh.levels.get ⟨s, hs⟩ := by
-  unfold Shape.levelAt
-  rw [List.getD_eq_getElem _ _ hs]
-  rfl
+  simp [Shape.levelAt, hs]
 
 section Levels
 variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q : ℕ}
@@ -74,11 +72,7 @@ theorem levelAt_rad_lt (P : Params F p q) (s : ℕ) :
     (P.shape.levelAt s).rad < ((P.shape.levelAt s).n : ℕ) := by
   by_cases hs : s < P.shape.S
   · exact Zook.Char2.Capstone.F04.levelAdm_rad_lt_n (Zook.Char2.Capstone.F04.levelAdm_levelAt P hs)
-  · have hd : P.shape.levelAt s = default := by
-      unfold Shape.levelAt
-      unfold Shape.S at hs
-      exact List.getD_eq_default _ _ (by omega)
-    rw [hd]
+  · rw [Shape.levelAt, List.getD_eq_default _ _ (by unfold Shape.S at hs; omega)]
     exact (default : LevelShape).n.pos
 
 end Levels
@@ -88,9 +82,8 @@ end Levels
 /-- `A/n ≤ 1 − rad/n` for `rad < n` (`A = n − rad − 1`) -/
 theorem agree_ratio_le {n : ℕ+} {rad : ℕ} (h : rad < (n : ℕ)) :
     (agreeA n rad : ℚ) / (n : ℕ) ≤ 1 - (rad : ℚ) / (n : ℕ) := by
-  have hA : agreeA n rad + rad + 1 = n := Zook.Char2.Capstone.F04.agreeA_add h
   have hn : (0 : ℚ) < (n : ℕ) := by exact_mod_cast n.pos
-  have hAq : ((agreeA n rad : ℕ) : ℚ) + rad + 1 = (n : ℕ) := by exact_mod_cast hA
+  have hAq : ((agreeA n rad : ℕ) : ℚ) + rad + 1 = (n : ℕ) := by exact_mod_cast F04.agreeA_add h
   rw [div_le_iff₀ hn, sub_mul, div_mul_cancel₀ _ hn.ne', one_mul]
   linarith
 
@@ -103,14 +96,9 @@ theorem agree_pow_le {n : ℕ+} {rad : ℕ} (h : rad < (n : ℕ)) (t : ℕ) :
 theorem switchRow_le {c : ℚ} (hc : 1 ≤ c) (l : LevelShape) (h : l.rad < (l.n : ℕ)) :
     ((agreeA l.n l.rad : ℚ) / (l.n : ℕ)) ^ l.t * (1 - 1 / c) + 1 / c ≤ (1 - l.δ) ^ l.t + 1 / c := by
   have hX : 0 ≤ ((agreeA l.n l.rad : ℚ) / (l.n : ℕ)) ^ l.t := by positivity
-  have hc' : 0 ≤ 1 / c := by
-    have : (0 : ℚ) < c := by linarith
-    positivity
-  have h1 : ((agreeA l.n l.rad : ℚ) / (l.n : ℕ)) ^ l.t * (1 - 1 / c) ≤
-      ((agreeA l.n l.rad : ℚ) / (l.n : ℕ)) ^ l.t :=
-    mul_le_of_le_one_right hX (by linarith)
+  have hc' : 0 ≤ 1 / c := one_div_nonneg.mpr (by linarith)
   have h2 : ((agreeA l.n l.rad : ℚ) / (l.n : ℕ)) ^ l.t ≤ (1 - l.δ) ^ l.t := agree_pow_le h l.t
-  linarith
+  linarith [mul_nonneg hX hc']
 
 section Dom
 variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q : ℕ}
@@ -121,96 +109,42 @@ theorem caseSplit_le_profile (P : Params F p q) (ca : CACounts) (ca2 : ℕ) (k :
     kappaCaseSplit ca ca2 P.shape (ell p q) (Fintype.card F) k ≤
       kappaProfile ca ca2 P.shape (ell p q) (Fintype.card F) k := by
   have hc : (1 : ℚ) ≤ (Fintype.card F : ℚ) := by exact_mod_cast Fintype.card_pos
-  have hc0 : (0 : ℚ) ≤ (Fintype.card F : ℚ) := by linarith
   cases k with
-  | commitW1 => exact le_rfl
-  | maskSum => exact le_rfl
-  | front => exact le_rfl
-  | commitW2 => exact le_rfl
-  | gadget => exact le_rfl
-  | fold s j =>
-    show (((max (ca (P.shape.levelAt s) (2 ^ ((P.shape.levelAt s).μ - j))) 2 : ℕ) : ℚ) /
-        (Fintype.card F : ℚ)) ≤
-      (((ca (P.shape.levelAt s) (2 ^ ((P.shape.levelAt s).μ - j)) : ℕ) : ℚ) + 2) / (Fintype.card F : ℚ)
-    refine div_le_div_of_nonneg_right ?_ hc0
-    refine le_of_le_of_eq (Nat.cast_le (α := ℚ).mpr
-      (show max (ca (P.shape.levelAt s) (2 ^ ((P.shape.levelAt s).μ - j))) 2 ≤
-        ca (P.shape.levelAt s) (2 ^ ((P.shape.levelAt s).μ - j)) + 2 by omega)) ?_
-    push_cast
-    ring
+  | fold s j | blinders c =>
+    exact div_le_div_of_nonneg_right (by norm_cast; omega) (Nat.cast_nonneg _)
   | switch s c t n =>
     exact switchRow_le hc (P.shape.levelAt s) (levelAt_rad_lt P s)
-  | blinders c =>
-    show (((max (max (ca P.shape.last 1) ca2) 1 : ℕ) : ℚ) / (Fintype.card F : ℚ)) ≤
-      (((ca P.shape.last 1 + ca2 + 1 : ℕ) : ℚ) / (Fintype.card F : ℚ))
-    refine div_le_div_of_nonneg_right ?_ hc0
-    exact_mod_cast (show max (max (ca P.shape.last 1) ca2) 1 ≤ ca P.shape.last 1 + ca2 + 1 by omega)
   | terminal c t n t2 n2 =>
     exact max_le_max
       (agree_pow_le (Zook.Char2.Capstone.F04.levelAdm_rad_lt_n (Zook.Char2.Capstone.F04.levelAdm_last P)) _)
       (agree_pow_le (Zook.Char2.Capstone.F04.aux_rad2_lt_n2 P) _)
-  | barrier => exact le_rfl
+  | _ => exact le_rfl
 
 end Dom
 
-/-! ## 3. The six S03 rows as frozen `LeafCert`s, for any row value above the proved bound -/
 
-section Leaves
-variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q : ℕ}
-variable (P : Params F p q) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (b : CodeFam F)
-  (ca : CACounts) (ca2 : ℕ) (x : Fin p → F)
 
-end Leaves
 
-/-! ## 4. Round coverage: rounds `ℓ+3 … k` carry only S03 kinds (I02) -/
-
-section Coverage
-variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q : ℕ}
-
-end Coverage
-
-/-! ## 5. The frozen target -/
-
-section Target
-variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q : ℕ}
-
-end Target
-
-/-! ## 6. Per-stage families (G06.md §9), at the frozen round indices -/
-
-section Stages
-variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q : ℕ}
-variable (P : Params F p q) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (b : CodeFam F)
-  (ca : CACounts) (ca2 : ℕ) (x : Fin p → F)
-
-end Stages
 
 /-! ## 7. The ledger slot is load-bearing (non-vacuity of the rows) -/
 
 section Slot
 variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q : ℕ}
 
-/-- the λ row is FALSE at value `0` (its premise is satisfiable and its event has a root), so
-`S03.Target` is not provable for an arbitrary slot `κ`; it is proved for the declared ledger and for
-every ledger above the proved column (`target_of_dom`). -/
-theorem lam_row_zero_false (P : Params F p q) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
-    (b : CodeFam F) (x : Fin p → F) (c : ℕ) : ¬ LeafCert P cs b x (.commitW2 c) 0 := by
-  intro h
+/-- At every statement, a false front claim can survive one batch challenge. -/
+theorem lam_can_survive (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (x : Fin p → F) :
+    ∃ (pub : FrontPub F p (ell p q)) (w : Fin q → F) (M : Fin (3 * ell p q + 1) → F)
+      (aux : F × F × F × F), pub.x = x ∧
+      Qfront (ell p q) pub.ε pub.τ (rowTable cs x w .A) (rowTable cs x w .B)
+        (rowTable cs x w .C) M pub.α ≠ pub.R ∧
+      0 < prob (fun L : F => decide (PhiLam cs { pub with lam := L } w M aux = 0)) := by
   let w : Fin q → F := 0
   let M : Fin (3 * ell p q + 1) → F := 0
   let Q : F := Qfront (ell p q) 0 0 (rowTable cs x w .A) (rowTable cs x w .B) (rowTable cs x w .C) M 0
   let pub : FrontPub F p (ell p q) := ⟨x, 0, 0, 0, 0, 0, 0, 0, Q + 1⟩
-  have hne : Qfront (ell p q) pub.ε pub.τ (rowTable cs pub.x w .A) (rowTable cs pub.x w .B)
-      (rowTable cs pub.x w .C) M pub.α ≠ pub.R := by
-    show Q ≠ Q + 1
-    intro h'
-    simp at h'
-  have h1 := h pub w M (0, 0, 0, 0) rfl hne
-  refine absurd h1 (not_le.mpr ?_)
-  unfold prob
-  apply div_pos
-  · exact_mod_cast Finset.card_pos.mpr ⟨0, by simp [pub, PhiLam]⟩
-  · exact_mod_cast Fintype.card_pos
+  refine ⟨pub, w, M, (0, 0, 0, 0), rfl, show Q ≠ Q + 1 by simp, ?_⟩
+  exact div_pos (by exact_mod_cast Finset.card_pos.mpr ⟨0, by simp [pub, PhiLam]⟩)
+    (by exact_mod_cast Fintype.card_pos)
 
 end Slot
 

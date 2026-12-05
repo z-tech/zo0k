@@ -59,56 +59,17 @@ variable {F : Type}
 /-- ArkLib's relative radius for a row radius: `δ = rad / n` in `ℝ≥0`. -/
 noncomputable def relRad (L : LevelCode F) : ℝ≥0 := (L.rad : ℝ≥0) / ((L.n : ℕ) : ℝ≥0)
 
-theorem relRad_pos (L : LevelCode F) (h : 0 < L.rad) : 0 < relRad L := by
-  unfold relRad
-  have hn : (0 : ℝ≥0) < ((L.n : ℕ) : ℝ≥0) := by exact_mod_cast L.n.pos
-  exact div_pos (by exact_mod_cast h) hn
+theorem relRad_pos (L : LevelCode F) (h : 0 < L.rad) : 0 < relRad L :=
+  div_pos (by exact_mod_cast h) (by exact_mod_cast L.n.pos)
 
-/-- ArkLib's size condition `|T| ≥ n(1 − δ)` at `δ = rad/n` is the row count `n ≤ |T| + rad`. -/
-theorem card_ge_iff (L : LevelCode F) (T : Finset (Fin L.n)) :
-    ((T.card : ℝ) ≥ (Fintype.card (Fin L.n) : ℝ) * (1 - ((relRad L : ℝ≥0) : ℝ))) ↔
-      (L.n : ℕ) ≤ T.card + L.rad := by
-  have hn : (0 : ℝ) < ((L.n : ℕ) : ℝ) := by exact_mod_cast L.n.pos
-  rw [Fintype.card_fin, relRad, NNReal.coe_div, NNReal.coe_natCast, NNReal.coe_natCast, mul_sub,
-    mul_one, mul_div_cancel₀ _ hn.ne', ge_iff_le, sub_le_iff_le_add]
-  exact_mod_cast Iff.rfl
+/-- Convert the code's integer error budget to ArkLib's normalized distance. -/
+theorem near_iff {A : Type} [DecidableEq A] (L : LevelCode F) (C : Set (Fin L.n → A))
+    (u : Fin L.n → A) :
+    δᵣ(u, C) ≤ relRad L ↔ ∃ v ∈ C, hammingDist u v ≤ L.rad := by
+  simpa [relRad] using (Code.distFromCode_le_iff_relDistFromCode_le (C := C) u L.rad).symm.trans
+    (Code.closeToCode_iff_closeToCodeword_of_minDist u L.rad)
 
 end Radius
-
-section Agree
-variable {F : Type} [Field F] [Fintype F] [DecidableEq F]
-
-/-- rows on which the interleaved codeword `encI v` agrees with `y` in every column -/
-def agreeSet (L : LevelCode F) (w : ℕ) (v : Fin w → Fin L.K → F) (y : Fin L.n → Fin w → F) :
-    Finset (Fin L.n) :=
-  Finset.univ.filter fun x => ∀ c, L.encI w v x c = y x c
-
-omit [Fintype F] in
-/-- agreement rows + disagreement rows = `n` -/
-theorem card_agreeSet_add (L : LevelCode F) (w : ℕ) (v : Fin w → Fin L.K → F)
-    (y : Fin L.n → Fin w → F) :
-    (agreeSet L w v y).card + disagreeRows (L.encI w v) y = L.n := by
-  have h := Finset.card_filter_add_card_filter_not
-    (s := (Finset.univ : Finset (Fin L.n))) (fun x => ∀ c, L.encI w v x c = y x c)
-  have hneg : (Finset.univ.filter fun x : Fin L.n => ¬ ∀ c, L.encI w v x c = y x c) =
-      Finset.univ.filter fun x => ∃ c, L.encI w v x c ≠ y x c := by
-    ext x
-    simp [not_forall]
-  rw [hneg, Finset.card_univ, Fintype.card_fin] at h
-  exact h
-
-omit [Fintype F] in
-/-- `Close` (row radius) gives an agreement set of size `≥ n − rad` -/
-theorem le_card_agreeSet_add (L : LevelCode F) (w : ℕ) (v : Fin w → Fin L.K → F)
-    (y : Fin L.n → Fin w → F) (h : L.Close w v y) :
-    (L.n : ℕ) ≤ (agreeSet L w v y).card + L.rad := by
-  have := card_agreeSet_add L w v y
-  unfold LevelCode.Close at h
-  omega
-
-end Agree
-
-/-! ## 2. Code identification on the interleaved code (bridge ii) -/
 
 section Interleaved
 variable {F : Type} [Field F] [Fintype F] [DecidableEq F]
@@ -119,29 +80,13 @@ noncomputable abbrev rsInter (L : LevelCode F) (α : Fin L.n ↪ F) (w : ℕ) :
   (ReedSolomon.code α L.K : ModuleCode (Fin L.n) F F) ^⋈ (Fin w)
 
 omit [Fintype F] [DecidableEq F] in
-/-- membership of a projected word in a projected module code, as agreement on `T` -/
-theorem mem_projected_iff {ι A : Type} [AddCommMonoid A] [Module F A] (MC : ModuleCode ι F A)
-    (T : Finset ι) (y : ι → A) :
-    projectedWord y T ∈ projectedCodeSubmod MC T ↔ ∃ c ∈ MC, ∀ t ∈ T, c t = y t := by
-  unfold projectedCodeSubmod
-  rw [Submodule.mem_map]
-  constructor
-  · rintro ⟨c, hc, heq⟩
-    exact ⟨c, hc, fun t ht => congrFun heq ⟨t, ht⟩⟩
-  · rintro ⟨c, hc, heq⟩
-    exact ⟨c, hc, funext fun t => heq t.1 t.2⟩
-
-omit [Fintype F] [DecidableEq F] in
 /-- (ii, ⊆) with the range identified, every interleaved encoding is an interleaved codeword -/
 theorem encI_mem_interleaved (L : LevelCode F) (α : Fin L.n ↪ F)
     (hrange : Set.range L.enc =
       ((ReedSolomon.code α L.K : Submodule F (Fin L.n → F)) : Set (Fin L.n → F)))
     (w : ℕ) (v : Fin w → Fin L.K → F) :
-    (L.encI w v : Fin L.n → InterleavedSymbol F (Fin w)) ∈ rsInter L α w := by
-  intro k
-  have hk : L.enc (v k) ∈ Set.range L.enc := ⟨v k, rfl⟩
-  rw [hrange] at hk
-  exact hk
+    (L.encI w v : Fin L.n → InterleavedSymbol F (Fin w)) ∈ rsInter L α w :=
+  fun k => (Set.ext_iff.mp hrange (L.enc (v k))).mp ⟨v k, rfl⟩
 
 omit [Fintype F] [DecidableEq F] in
 /-- (ii, ⊇) every interleaved codeword is an interleaved encoding -/
@@ -150,15 +95,9 @@ theorem exists_encI_of_mem_interleaved (L : LevelCode F) (α : Fin L.n ↪ F)
       ((ReedSolomon.code α L.K : Submodule F (Fin L.n → F)) : Set (Fin L.n → F)))
     (w : ℕ) (V : Fin L.n → InterleavedSymbol F (Fin w)) (hV : V ∈ rsInter L α w) :
     ∃ v : Fin w → Fin L.K → F, L.encI w v = V := by
-  have hcol : ∀ k : Fin w, ∃ c : Fin L.K → F, L.enc c = fun x => V x k := by
-    intro k
-    have hk : (fun x => V x k) ∈
-        ((ReedSolomon.code α L.K : Submodule F (Fin L.n → F)) : Set (Fin L.n → F)) := hV k
-    rw [← hrange] at hk
-    exact hk
+  have hcol (k : Fin w) : (fun x => V x k) ∈ Set.range L.enc := by rw [hrange]; exact hV k
   choose v hv using hcol
-  refine ⟨v, funext fun x => funext fun k => ?_⟩
-  exact congrFun (hv k) x
+  exact ⟨v, funext fun x => funext fun k => congrFun (hv k) x⟩
 
 end Interleaved
 
@@ -178,46 +117,25 @@ theorem isMCA_of_far_of_close (L : LevelCode F) (α : Fin L.n ↪ F)
     (hθ : ∃ v, L.Close w v (fun x c => u0 x c + θ * u1 x c)) :
     IsMCA (AffineLineGenerator F) (rsInter L α w) θ
       (![u0, u1] : Fin 2 → Fin L.n → InterleavedSymbol F (Fin w)) ((relRad L : ℝ≥0) : ℝ) := by
-  obtain ⟨v, hv⟩ := hθ
-  set T := agreeSet L w v (fun x c => u0 x c + θ * u1 x c) with hTdef
-  have hT : (L.n : ℕ) ≤ T.card + L.rad := le_card_agreeSet_add L w v _ hv
-  refine ⟨T, (card_ge_iff L T).2 hT, ?_, ?_⟩
-  · show projectedWord (fun k => ∑ j, AffineLineGenerator F θ j •
-        (![u0, u1] : Fin 2 → Fin L.n → InterleavedSymbol F (Fin w)) j k) T ∈
-      projectedCodeSubmod (rsInter L α w) T
-    rw [mem_projected_iff]
-    refine ⟨L.encI w v, encI_mem_interleaved L α hrange w v, fun t ht => ?_⟩
-    have ht' := (Finset.mem_filter.1 ht).2
-    funext c
-    rw [ht' c]
-    simp [Fin.sum_univ_two]
-  · by_contra hall
-    have hall' : ∀ j, projectedWord
-        ((![u0, u1] : Fin 2 → Fin L.n → InterleavedSymbol F (Fin w)) j) T ∈
-          projectedCodeSubmod (rsInter L α w) T :=
-      fun j => not_not.1 (not_exists.1 hall j)
+  classical
+  apply isMCA_of_close_of_not_jointProximity
+  · intro joint
+    obtain ⟨V, hV, near⟩ := (near_iff L _ _).mp joint
+    obtain ⟨v₀, hv₀⟩ := exists_encI_of_mem_interleaved L α hrange w _ (hV 0)
+    obtain ⟨v₁, hv₁⟩ := exists_encI_of_mem_interleaved L α hrange w _ (hV 1)
     apply hfar
-    obtain ⟨V0, hV0, hT0⟩ := (mem_projected_iff _ T _).1 (hall' 0)
-    obtain ⟨V1, hV1, hT1⟩ := (mem_projected_iff _ T _).1 (hall' 1)
-    obtain ⟨v0, rfl⟩ := exists_encI_of_mem_interleaved L α hrange w V0 hV0
-    obtain ⟨v1, rfl⟩ := exists_encI_of_mem_interleaved L α hrange w V1 hV1
-    refine ⟨v0, v1, ?_⟩
-    have hsub : (Finset.univ.filter fun x => ∃ c, L.encI w v0 x c ≠ u0 x c ∨
-        L.encI w v1 x c ≠ u1 x c) ⊆ Finset.univ \ T := by
-      intro x hx
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx
-      simp only [Finset.mem_sdiff, Finset.mem_univ, true_and]
-      intro hxT
-      obtain ⟨c, hc⟩ := hx
-      have h0 := congrFun (hT0 x hxT) c
-      have h1 := congrFun (hT1 x hxT) c
-      simp only [Matrix.cons_val_zero, Matrix.cons_val_one] at h0 h1
-      rcases hc with hc | hc
-      · exact hc h0
-      · exact hc h1
-    calc _ ≤ (Finset.univ \ T).card := Finset.card_le_card hsub
-      _ = (L.n : ℕ) - T.card := by rw [Finset.card_univ_sdiff, Fintype.card_fin]
-      _ ≤ L.rad := by omega
+    refine ⟨v₀, v₁, (Finset.card_le_card fun x hx => ?_).trans near⟩
+    obtain ⟨c, hc⟩ := (Finset.mem_filter.mp hx).2
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    exact fun eq => hc.elim
+      (fun h => h ((congrFun (congrFun hv₀ x) c).trans (congrFun (congrFun eq 0) c).symm))
+      (fun h => h ((congrFun (congrFun hv₁ x) c).trans (congrFun (congrFun eq 1) c).symm))
+  · obtain ⟨v, hv⟩ := hθ
+    apply (near_iff L _ _).2
+    refine ⟨_, encI_mem_interleaved L α hrange w v, ?_⟩
+    simp only [Fin.sum_univ_two, AffineLineGenerator, Matrix.cons_val_zero,
+      Matrix.cons_val_one, one_smul]
+    rwa [hammingDist_comm, ← C02.disagreeRows_eq_hammingDist]
 
 end Event
 
@@ -237,13 +155,10 @@ theorem relRad_le_relUDR (L : LevelCode F) (α : Fin L.n ↪ F) (hK : 0 < L.K)
   have hd := ReedSolomon.dist_eq_of_le (α := α) (n := L.K)
     (by rw [Fintype.card_fin]; omega)
   rw [Fintype.card_fin] at hd
-  have hn : (0 : ℝ≥0) < ((L.n : ℕ) : ℝ≥0) := by exact_mod_cast L.n.pos
-  unfold relativeUniqueDecodingRadius
-  rw [hd, Fintype.card_fin]
-  have hsub : ((((L.n : ℕ) - L.K + 1 : ℕ) : ℝ≥0) - 1) = (((L.n : ℕ) - L.K : ℕ) : ℝ≥0) := by
-    push_cast
-    simp
-  rw [hsub, relRad, div_le_div_iff_of_pos_right hn, le_div_iff₀ (by norm_num : (0 : ℝ≥0) < 2)]
+  rw [relativeUniqueDecodingRadius, hd, Fintype.card_fin]
+  have hsub : ((((L.n : ℕ) - L.K + 1 : ℕ) : ℝ≥0) - 1) = (((L.n : ℕ) - L.K : ℕ) : ℝ≥0) := by simp
+  rw [hsub, relRad, div_le_div_iff_of_pos_right (by exact_mod_cast L.n.pos),
+    le_div_iff₀ (by norm_num : (0 : ℝ≥0) < 2)]
   exact_mod_cast (by omega : L.rad * 2 ≤ (L.n : ℕ) - L.K)
 
 /-- **Probability bound (bridge i).** For a non-jointly-close pair, the uniform seed `θ ∈ F`
@@ -300,10 +215,8 @@ theorem ca_of_rs (L : LevelCode F) (α : Fin L.n ↪ F)
   intro u0 u1 hfar
   have hq := seedProb_lineClose_le L α hrange hrad0 hrad hK hw u0 u1 hfar
   unfold LinearCodes.seedProb at hq
-  have hF : (0 : ℚ) < Fintype.card F := by exact_mod_cast Fintype.card_pos
-  rw [div_le_div_iff_of_pos_right hF] at hq
-  have hc := (Nat.cast_le (α := ℚ)).1 hq
-  convert hc using 3
+  rw [div_le_div_iff_of_pos_right (Nat.cast_pos.mpr Fintype.card_pos)] at hq
+  convert (Nat.cast_le (α := ℚ)).1 hq using 3
 
 /-- `CA` is monotone in the count -/
 theorem ca_mono (L : LevelCode F) {w e e' : ℕ} (h : L.CA w e) (hle : e ≤ e') : L.CA w e' :=
@@ -323,25 +236,14 @@ theorem le_caCount (mode : G06R2.G4Mode) (n : ℕ) {w : ℕ} (hw : 1 ≤ w) :
 section RS
 variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2]
 
-/-- **CA at every RS level, factor 1**: count `n` at every width `w ≥ 1` -/
-theorem level_ca (β : ℕ → F) {e : ℕ} (hN : G06R2.Normalizers β e) {l : LevelShape}
-    (hl : RSLevel e l) {w : ℕ} (hw : 1 ≤ w) : (levelCode (rsFam β) l).CA w l.n := by
-  have hK : 0 < l.K := by have := hl.2.2.2.2.2.2.1; unfold LevelShape.K; omega
-  exact ca_of_rs (levelCode (rsFam β) l) (Zook.Char2.Capstone.C00.levelDomEmb β hN hl)
-    (Zook.Char2.Capstone.C01.range_levelCode β hN hl) hl.2.2.2.1 hl.2.2.2.2.1 hK hw
-
-/-- **CA at the aux code `W2`, factor 1**, at every width (the frozen target uses width 1) -/
-theorem aux_ca (β : ℕ → F) {e : ℕ} (hN : G06R2.Normalizers β e) {sh : Shape}
-    (ha : RSAux e sh) {w : ℕ} (hw : 1 ≤ w) : (auxCode (rsFam β) sh).CA w sh.aux.n2 := by
-  have hK : 0 < sh.K2 := by unfold Shape.K2; omega
-  exact ca_of_rs (auxCode (rsFam β) sh) (Zook.Char2.Capstone.C00.auxDomEmb β hN ha)
-    (Zook.Char2.Capstone.C01.range_auxCode β hN ha) ha.2.2.2.1 ha.2.2.2.2 hK hw
+theorem ca_of_evaluation {L : LevelCode F} (ev : C01.Evaluation L) {w : ℕ} (hw : 1 ≤ w) :
+    L.CA w L.n := ca_of_rs L ev.points ev.image ev.radius_pos ev.capacity ev.dimension_pos hw
 
 /-- **RS.C03 (frozen target)**, both G-4 modes, over every finite field of characteristic two -/
 theorem rs_c03 (β : ℕ → F) (e : ℕ) (mode : G06R2.G4Mode) : G06R2.RS.C03 β e mode := by
   intro hN
-  refine ⟨fun l hl w hw => ?_, fun sh ha => aux_ca β hN ha le_rfl⟩
-  exact ca_mono _ (level_ca β hN hl hw) (le_caCount mode _ hw)
+  refine ⟨fun l hl w hw => ?_, fun sh ha => ca_of_evaluation (C01.auxEvaluation β hN ha) le_rfl⟩
+  exact ca_mono _ (ca_of_evaluation (C01.levelEvaluation β hN hl) hw) (le_caCount mode _ hw)
 
 end RS
 
@@ -359,11 +261,8 @@ theorem target_rsParams (mode : G06R2.G4Mode) (P : RSParams F p q) :
   rs_c03 P.field.β P.field.e mode (Zook.Char2.Capstone.F04.rs_normalizers P)
 
 /-- the last level of an admissible shape is one of its levels -/
-theorem last_mem (P : RSParams F p q) : P.shape.last ∈ P.shape.levels := by
-  have hne : P.shape.levels ≠ [] := P.adm.2.1
-  unfold Shape.last
-  rw [List.getLastD_eq_getLast?, List.getLast?_eq_some_getLast hne, Option.getD_some]
-  exact List.getLast_mem hne
+theorem last_mem (P : RSParams F p q) : P.shape.last ∈ P.shape.levels :=
+  F04.last_mem P.toParams
 
 /-- **the CA clauses of `CodeHyps`** for every RS bundle with `ca = caOf mode`, `ca2 = n2`:
 every fold width `2^{μ−(j+1)}` at every level, width 1 at the last level, width 1 at `W2` -/

@@ -1,3 +1,4 @@
+import IOPKnowledge.ObservableHistory
 import Upstreaming.Folding
 import Zook.Char2.Capstone.Work.R00
 import Zook.Char2.Capstone.Work.I03
@@ -44,7 +45,6 @@ proof that the simulator is unchanged).
 
 No `sorry`, no `axiom`, no `native_decide`. No `Prop` field anywhere.
 -/
-
 
 open IOPContract Zook.Char2.Bsm2 G06R2
 open scoped BigOperators
@@ -116,28 +116,20 @@ variable {α : Type} [DecidableEq α] {t : ℕ}
 def firstOcc (Q : Fin t → α) (i : Fin t) : Fin t :=
   (Finset.univ.filter fun i' => Q i' = Q i).min' ⟨i, by simp⟩
 
-theorem firstOcc_spec (Q : Fin t → α) (i : Fin t) : Q (firstOcc Q i) = Q i := by
-  have h := Finset.min'_mem (Finset.univ.filter fun i' => Q i' = Q i) ⟨i, by simp⟩
-  rw [Finset.mem_filter] at h
-  exact h.2
+theorem firstOcc_spec (Q : Fin t → α) (i : Fin t) : Q (firstOcc Q i) = Q i :=
+  (Finset.mem_filter.1 (Finset.min'_mem (Finset.univ.filter fun i' => Q i' = Q i) ⟨i, by simp⟩)).2
 
 theorem firstOcc_congr (Q : Fin t → α) {i i' : Fin t} (h : Q i = Q i') :
     firstOcc Q i = firstOcc Q i' := by
-  unfold firstOcc
-  congr 1
-  simp [h]
-
-theorem firstOcc_idem (Q : Fin t → α) (i : Fin t) : firstOcc Q (firstOcc Q i) = firstOcc Q i :=
-  firstOcc_congr Q (firstOcc_spec Q i)
+  simp only [firstOcc, h]
 
 /-- the first slot reading position `x`, if any -/
 def firstSlot (Q : Fin t → α) (x : α) : Option (Fin t) :=
   if h : (Finset.univ.filter fun i => Q i = x).Nonempty then
     some ((Finset.univ.filter fun i => Q i = x).min' h) else none
 
-theorem firstSlot_at (Q : Fin t → α) (i : Fin t) : firstSlot Q (Q i) = some (firstOcc Q i) := by
-  have h : (Finset.univ.filter fun i' => Q i' = Q i).Nonempty := ⟨i, by simp⟩
-  simp only [firstSlot, firstOcc, h, ↓reduceDIte]
+theorem firstSlot_at (Q : Fin t → α) (i : Fin t) : firstSlot Q (Q i) = some (firstOcc Q i) :=
+  dite_eq_left ⟨i, by simp⟩
 
 end Slots
 
@@ -185,42 +177,30 @@ theorem levelAt_get (sh : Shape) (s : Fin sh.levels.length) : sh.levelAt s.val =
 
 theorem last_get (sh : Shape) (s : Fin sh.levels.length) (hs : s.val + 1 = sh.levels.length) :
     sh.last = sh.levels.get s := by
-  have hne : sh.levels ≠ [] := by
-    intro h; have := s.isLt; simp [h] at this
-  simp only [Shape.last, List.getLastD_eq_getLast? , List.getLast?_eq_some_getLast hne, Option.getD_some,
-    List.getLast_eq_getElem, List.get_eq_getElem]
-  congr 1
-  omega
+  rw [← R00.levelAt_last, ← levelAt_get, show sh.S - 1 = s.val by unfold Shape.S; omega]
 
-theorem level0_eq_levelAt (sh : Shape) : sh.level0 = sh.levelAt 0 := by
-  unfold Shape.level0 Shape.levelAt
-  cases sh.levels <;> rfl
+theorem level0_eq_levelAt (sh : Shape) : sh.level0 = sh.levelAt 0 := (R00.levelAt_zero sh).symm
 
 /-- **M02.1 (frozen `G06R2.M02.qSpec`)**: the query slots are exactly the challenge components,
 for every challenge sequence `ρ` (zeros and repeated positions included). -/
 theorem qSpec_holds {F : Type} (p q : ℕ) (sh : Shape) :
     G06R2.M02.qSpec (F := F) (p := p) (q := q) sh qOf s2Of := by
-  intro ρ s j
-  constructor
-  · intro hs hj
-    have hr : qRound p q sh s.val - 1 = j.val := by
+  refine fun ρ s j => ⟨fun hs hj => ?_, fun hs hj => ?_⟩
+  · have hr : qRound p q sh s.val - 1 = j.val := by
       simp only [qRound, Shape.S, hs, ite_true]; omega
     have hk : roundKind (ell p q) sh (j.val + 1) =
         .switch s.val ((sh.levelAt (s.val + 1)).n * (sh.levelAt (s.val + 1)).m)
           (sh.levels.get s).t (sh.levels.get s).n := by
       rw [hj, I02.roundKind_switch _ _ hs, levelAt_get]
-    unfold qOf
-    rw [hr, chalAt_val]
+    rw [qOf, hr, chalAt_val]
     exact qOfChal_switch _ _ _ _ _ _ hk
-  · intro hs hj
-    have hr : qRound p q sh s.val - 1 = j.val := by
+  · have hr : qRound p q sh s.val - 1 = j.val := by
       simp only [qRound, Shape.S, hs, lt_irrefl, ite_false]; omega
     have hr2 : termIdx (ell p q) sh - 1 = j.val := by omega
     have hk : roundKind (ell p q) sh (j.val + 1) =
         .terminal (sh.NS + sh.K2) (sh.levels.get s).t (sh.levels.get s).n sh.aux.t2 sh.aux.n2 := by
       rw [hj, I02.roundKind_term, last_get sh s hs]
-    unfold qOf s2Of
-    rw [hr, hr2, chalAt_val]
+    rw [qOf, s2Of, hr, hr2, chalAt_val]
     exact qOfChal_terminal _ _ _ _ _ _ _ hk
 
 /-! ## 3. The core history projection (SPEC §9 `Y`, in actual field cells) -/
@@ -233,11 +213,8 @@ def cellAt (pf : Proofs F p q sh) (r i : ℕ) : F :=
   if h : 0 < r ∧ r ≤ roundsOf p q sh then cellD (pf ⟨r - 1, by omega⟩) i else 0
 
 theorem cellAt_succ (pf : Proofs F p q sh) {r : ℕ} (hr : r < roundsOf p q sh) (i : ℕ) :
-    cellAt pf (r + 1) i = cellD (pf ⟨r, hr⟩) i := by
-  unfold cellAt
-  split
-  · rfl
-  · rename_i h; exact absurd ⟨Nat.succ_pos r, hr⟩ h
+    cellAt pf (r + 1) i = cellD (pf ⟨r, hr⟩) i :=
+  dite_eq_left ⟨Nat.succ_pos r, hr⟩
 
 /-- reading a genuine cell of a genuine round returns that cell -/
 theorem cellAt_fin (pf : Proofs F p q sh) (j : Fin (roundsOf p q sh))
@@ -292,10 +269,6 @@ occurrence; every other block is untouched. -/
 def canon : G06R2.M02.CanonFn F p q sh := fun ρ y =>
   (y.1, y.2.1, fun s i => y.2.2.1 s (firstOcc (qv ρ s) i), y.2.2.2.1,
    fun i => y.2.2.2.2.1 (firstOcc (s2v ρ) i), y.2.2.2.2.2)
-
-theorem canon_idem (ρ : Chals F p q sh) (y : SimCoins F (ell p q) sh) :
-    canon ρ (canon ρ y) = canon ρ y := by
-  simp only [canon, firstOcc_idem]
 
 /-- every core projection is canonical (a repeated slot reads the same cell twice) -/
 theorem canon_coreOf (ρ : Chals F p q sh) (pf : Proofs F p q sh) :
@@ -464,11 +437,6 @@ theorem roundsOf_eq (p q : ℕ) (sh : Shape) :
 
 theorem termIdx_eq_rounds (p q : ℕ) (sh : Shape) : termIdx (ell p q) sh = roundsOf p q sh := rfl
 
-theorem foldIdx_lt {p q : ℕ} {sh : Shape} {s j : ℕ} (hs : s < sh.S) (h1 : 1 ≤ j)
-    (h2 : j ≤ (sh.levelAt s).μ) : foldIdx (ell p q) sh s j < roundsOf p q sh := by
-  have := ((I02.order_all (ell p q) sh).1 s j hs h1 h2).2
-  rw [I02.blindIdx_eq] at this; rw [roundsOf_eq]; omega
-
 theorem foldIdx_pos {p q : ℕ} {sh : Shape} {s j : ℕ} (h1 : 1 ≤ j) :
     0 < foldIdx (ell p q) sh s j := by
   unfold foldIdx; omega
@@ -479,15 +447,12 @@ theorem switchIdx_lt {p q : ℕ} {sh : Shape} {s : ℕ} (hs : s + 1 < sh.S) :
   rw [switchIdx, I02.stageBase_eq, roundsOf_eq]; omega
 
 theorem mul_add_lt {a n m c : ℕ} (ha : a < n) (hc : c < m) : a * m + c < n * m := by
-  calc a * m + c < a * m + m := by omega
-    _ = (a + 1) * m := by ring
-    _ ≤ n * m := Nat.mul_le_mul_right _ ha
+  nlinarith
 
 theorem mul_add_div {a m c : ℕ} (hc : c < m) : (a * m + c) / m = a := by
   rw [Nat.add_comm, Nat.add_mul_div_right _ _ (by omega), Nat.div_eq_of_lt hc, Nat.zero_add]
 
-theorem mul_add_mod {a m c : ℕ} (hc : c < m) : (a * m + c) % m = c := by
-  rw [Nat.add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt hc]
+theorem mul_add_mod {a m c : ℕ} (hc : c < m) : (a * m + c) % m = c := Nat.mul_add_mod_of_lt hc
 
 end Ranges
 
@@ -502,21 +467,14 @@ theorem cellAt_psiOf (V : VCore F) {r i : ℕ} (hr0 : 0 < r) (hr : r ≤ roundsO
     cellAt (psiOf ρ V b cs x) r i = psiKind ρ V b cs x (roundKind (ell p q) sh r) i := by
   obtain ⟨r, rfl⟩ : ∃ r', r = r' + 1 := ⟨r - 1, by omega⟩
   rw [cellAt_succ _ (by omega)]
-  unfold cellD
-  split
-  · rfl
-  · rename_i h; exact absurd hi h
+  exact dite_eq_left hi
 
 variable (y : SimCoins F (ell p q) sh)
 
 theorem readY_row (s : Fin sh.levels.length) (i : Fin (sh.levels.get s).t)
     (c : Fin (sh.levels.get s).m) :
     (readY ρ y).row s.val (qv ρ s i) c.val = y.2.2.1 s (firstOcc (qv ρ s) i) c := by
-  obtain ⟨s, hs⟩ := s
-  have hs' : s < sh.S := hs
-  simp only [readY, hs', ↓reduceDIte]
-  rw [firstSlot_at]
-  exact cellD_fin _ _
+  simp only [readY, show s.val < sh.S from s.isLt, ↓reduceDIte, Fin.eta, firstSlot_at, cellD_fin]
 
 end CoreLemmas
 
@@ -537,11 +495,9 @@ theorem card_rowsCells (m : ℕ) (X : Finset ℕ) : (rowsCells m X).card = m * X
   unfold rowsCells
   rw [Finset.card_image_of_injOn, Finset.card_product, Finset.card_range, Nat.mul_comm]
   rintro ⟨x, c⟩ hxc ⟨x', c'⟩ hxc' he
-  simp only [Finset.coe_product, Set.mem_prod, Finset.mem_coe, Finset.mem_range] at hxc hxc'
-  simp only at he
-  have h1 : x = x' := by rw [← mul_add_div (a := x) hxc.2, he, mul_add_div hxc'.2]
-  have h2 : c = c' := by rw [← mul_add_mod (a := x) hxc.2, he, mul_add_mod hxc'.2]
-  rw [h1, h2]
+  simp only [Finset.coe_product, Set.mem_prod, Finset.mem_coe, Finset.mem_range] at hxc hxc' he
+  exact Prod.ext (by rw [← mul_add_div (a := x) hxc.2, he, mul_add_div hxc'.2])
+    (by rw [← mul_add_mod (a := x) hxc.2, he, mul_add_mod hxc'.2])
 
 /-- `set Q_s` (distinct rows of `O_s` read; `∅` for `s ≥ S`) -/
 def qSet (ρ : Chals F p q sh) (s : ℕ) : Finset ℕ :=
@@ -552,15 +508,12 @@ def s2Set (ρ : Chals F p q sh) : Finset ℕ := Finset.univ.image (s2v ρ)
 
 theorem card_qSet_le (ρ : Chals F p q sh) (s : ℕ) : (qSet ρ s).card ≤ (sh.levelAt s).t := by
   unfold qSet
-  split
-  · rename_i hs
-    refine (Finset.card_image_le).trans ?_
-    rw [Finset.card_univ, Fintype.card_fin, levelAt_get sh ⟨s, hs⟩]
+  split_ifs with hs
+  · exact Finset.card_image_le.trans (by simp [levelAt_get sh ⟨s, hs⟩])
   · simp
 
-theorem card_s2Set_le (ρ : Chals F p q sh) : (s2Set ρ).card ≤ sh.aux.t2 := by
-  unfold s2Set
-  exact (Finset.card_image_le).trans (by simp)
+theorem card_s2Set_le (ρ : Chals F p q sh) : (s2Set ρ).card ≤ sh.aux.t2 :=
+  Finset.card_image_le.trans (by simp)
 
 theorem s2Set_lt (ρ : Chals F p q sh) {x : ℕ} (hx : x ∈ s2Set ρ) : x < sh.aux.n2 := by
   obtain ⟨i, -, rfl⟩ := Finset.mem_image.1 hx
@@ -613,153 +566,35 @@ theorem card_revealed_le_queries (ρ : Chals F p q sh) (r : ℕ) :
   | commitW2 c => exact card_s2Set_le ρ
   | blinders c =>
       simp only [readsOfKind, queriesOf]
-      refine (Finset.card_union_le _ _).trans ?_
-      refine Nat.add_le_add ((Finset.card_union_le _ _).trans (Nat.add_le_add ?_ ?_)) (by simp)
-      · refine (card_qSet_le ρ _).trans (le_of_eq ?_)
-        unfold Shape.levelAt Shape.last Shape.S
-        rcases List.eq_nil_or_concat sh.levels with h | ⟨L, l, h⟩
-        · simp [h]
-        · simp [h, List.getD_eq_getElem?_getD]
-      · exact Finset.card_image_le.trans (card_s2Set_le ρ)
-  | terminal c t n t2 n2 => simp [readsOfKind, queriesOf]
-  | maskSum => simp [readsOfKind, queriesOf]
-  | front j => simp [readsOfKind, queriesOf]
-  | gadget => simp [readsOfKind, queriesOf]
-  | fold s j => simp [readsOfKind, queriesOf]
-  | barrier => simp [readsOfKind, queriesOf]
+      refine (Finset.card_union_le _ _).trans (Nat.add_le_add ((Finset.card_union_le _ _).trans
+        (Nat.add_le_add ((card_qSet_le ρ _).trans (by rw [R00.levelAt_last]))
+          (Finset.card_image_le.trans (card_s2Set_le ρ)))) (by simp))
+  | _ => simp [readsOfKind, queriesOf]
 
 end Reads
 
 /-! ### The full observable history, in round order -/
 
-/-- one entry of the verifier's observable history: a read field cell of a proof string, or a
+/- one entry of the verifier's observable history: a read field cell of a proof string, or a
 challenge. -/
-inductive Entry (F : Type) (p q : ℕ) (sh : Shape) where
-  | cell (j : Fin (roundsOf p q sh)) (pos : Fin (len p q sh (j.val + 1))) (v : F)
-  | chal (j : Fin (roundsOf p q sh)) (c : Rand F p q sh (j.val + 1))
-
 section History
 variable {F : Type} {p q : ℕ} {sh : Shape}
+open IOPKnowledge
 
-/-- round `j+1` of the history: its read cells in increasing position, then `ρ_{j+1}` -/
-def roundEntries (ρ : Chals F p q sh) (pf : Proofs F p q sh) (j : Fin (roundsOf p q sh)) :
-    List (Entry F p q sh) :=
-  ((readList ρ j).sort (· ≤ ·)).map (fun pos => .cell j pos (pf j pos)) ++ [.chal j (ρ j)]
+abbrev Entry (F : Type) (p q : ℕ) (sh : Shape) :=
+  ObservableHistory.Entry F (len p q sh) (Rand F p q sh) (roundsOf p q sh)
 
-/-- **The full observable history** of the verifier on proof strings `pf` and challenges `ρ`:
-for each round `1..k` in the order of the round schedule, every read field cell (every cell of a
-scalar message, the read cells of each oracle) and then the challenge. Total; causal: round
-`j`'s entries mention only `pf j` and `ρ j`. -/
 def history (ρ : Chals F p q sh) (pf : Proofs F p q sh) : List (Entry F p q sh) :=
-  (List.finRange (roundsOf p q sh)).flatMap (roundEntries ρ pf)
+  ObservableHistory.history (readList ρ) ρ pf
 
-theorem length_roundEntries (ρ : Chals F p q sh) (pf : Proofs F p q sh)
-    (j : Fin (roundsOf p q sh)) : (roundEntries ρ pf j).length = (readList ρ j).card + 1 := by
-  simp [roundEntries, Finset.length_sort]
+def answersOfHistory (h : List (Entry F p q sh)) := ObservableHistory.answersOfHistory h
 
-/-- history length = read cells + one challenge per round -/
-theorem history_length (ρ : Chals F p q sh) (pf : Proofs F p q sh) :
-    (history ρ pf).length = ∑ j, (readList ρ j).card + roundsOf p q sh := by
-  rw [history, List.length_flatMap]
-  simp only [length_roundEntries]
-  rw [← Fin.sum_univ_def, Finset.sum_add_distrib]
-  simp
-
-theorem mem_history_cell (ρ : Chals F p q sh) (pf : Proofs F p q sh) (j : Fin (roundsOf p q sh))
-    (pos : Fin (len p q sh (j.val + 1))) (v : F) :
-    Entry.cell j pos v ∈ history ρ pf ↔ pos ∈ readList ρ j ∧ v = pf j pos := by
-  simp only [history, roundEntries, List.mem_flatMap, List.mem_finRange, true_and,
-    List.mem_append, List.mem_map, Finset.mem_sort, List.mem_singleton, reduceCtorEq, or_false]
-  constructor
-  · rintro ⟨j', pos', hp, he⟩
-    cases he
-    exact ⟨hp, rfl⟩
-  · rintro ⟨hp, rfl⟩
-    exact ⟨j, pos, hp, rfl⟩
-
-theorem mem_history_chal (ρ : Chals F p q sh) (pf : Proofs F p q sh) (j : Fin (roundsOf p q sh))
-    (c : Rand F p q sh (j.val + 1)) : Entry.chal j c ∈ history ρ pf ↔ c = ρ j := by
-  simp only [history, roundEntries, List.mem_flatMap, List.mem_finRange, true_and,
-    List.mem_append, List.mem_map, List.mem_singleton, reduceCtorEq, and_false, exists_false,
-    false_or]
-  constructor
-  · rintro ⟨j', he⟩; cases he; rfl
-  · rintro rfl; exact ⟨j, rfl⟩
-
-/-! ### Projection of the history to Review's `View` -/
-
-/-- the answer an entry gives for cell `pos` of round `j+1` -/
-def entryAnswer (j : Fin (roundsOf p q sh)) (pos : Fin (len p q sh (j.val + 1))) :
-    Entry F p q sh → Option F
-  | .cell j' pos' v => if j' = j ∧ pos'.val = pos.val then some v else none
-  | .chal _ _ => none
-
-/-- **total projection** of a history to Review's `QueryAnswers` (`none` = cell not in history) -/
-def answersOfHistory (h : List (Entry F p q sh)) :
-    QueryAnswers (fun _ => F) (len p q sh) (roundsOf p q sh) :=
-  fun j pos => h.findSome? (entryAnswer j pos)
-
-/-- the read-list answers of proof strings `pf` -/
 def histAnswers (ρ : Chals F p q sh) (pf : Proofs F p q sh) :
     QueryAnswers (fun _ => F) (len p q sh) (roundsOf p q sh) :=
   fun j pos => if pos ∈ readList ρ j then some (pf j pos) else none
 
-theorem entryAnswer_some {j : Fin (roundsOf p q sh)} {pos : Fin (len p q sh (j.val + 1))}
-    {e : Entry F p q sh} {v : F} (h : entryAnswer j pos e = some v) : e = .cell j pos v := by
-  cases e with
-  | chal _ _ => simp [entryAnswer] at h
-  | cell j' pos' v' =>
-      simp only [entryAnswer] at h
-      split_ifs at h with hc
-      obtain ⟨rfl, hp⟩ := hc
-      cases h
-      rw [Fin.ext hp]
-
-/-- the projection recovers exactly the read-list answers -/
-theorem answersOfHistory_history (ρ : Chals F p q sh) (pf : Proofs F p q sh) :
-    answersOfHistory (history ρ pf) = histAnswers ρ pf := by
-  funext j pos
-  simp only [answersOfHistory, histAnswers]
-  split_ifs with hmem
-  · cases hf : (history ρ pf).findSome? (entryAnswer j pos) with
-    | none =>
-        rw [List.findSome?_eq_none_iff] at hf
-        have := hf _ ((mem_history_cell ρ pf j pos _).2 ⟨hmem, rfl⟩)
-        simp [entryAnswer] at this
-    | some v =>
-        obtain ⟨e, he, hv⟩ := List.exists_of_findSome?_eq_some hf
-        rw [entryAnswer_some hv] at he
-        rw [((mem_history_cell ρ pf j pos v).1 he).2]
-  · rw [List.findSome?_eq_none_iff]
-    intro e he
-    cases hv : entryAnswer j pos e with
-    | none => rfl
-    | some v =>
-        rw [entryAnswer_some hv] at he
-        exact absurd ((mem_history_cell ρ pf j pos v).1 he).1 hmem
-
-/-- `Query.run` sees only the cells of a read list it stays within (local L-READ; V00 owns the
-generic statement `V00.lread`) -/
-theorem run_congr {Sym : ℕ → Type} {ln : ℕ → ℕ} {k : ℕ} (R : (j : Fin k) → Finset (Fin (ln (j.val + 1))))
-    (Q : Query Sym ln k) (hQ : ReadsWithin R Q) (pf pf' : Seq (ProofString Sym ln) k)
-    (h : AgreeOn R pf pf') : Q.run pf = Q.run pf' := by
-  induction Q with
-  | done b => rfl
-  | read j pos next ih =>
-      simp only [ReadsWithin] at hQ
-      simp only [Query.run]
-      rw [h j pos hQ.1, ih _ (hQ.2 _)]
-
-variable [Zero F]
-
-/-- proof strings filled from answers (`0` at unanswered cells) -/
-def fillOf (A : QueryAnswers (fun _ => F) (len p q sh) (roundsOf p q sh)) : Proofs F p q sh :=
-  fun j pos => (A j pos).getD 0
-
-theorem agreeOn_fill (ρ : Chals F p q sh) (pf : Proofs F p q sh) :
-    AgreeOn (readList ρ) pf (fillOf (answersOfHistory (history ρ pf))) := by
-  intro j pos hpos
-  simp [answersOfHistory_history, fillOf, histAnswers, hpos]
+def fillOf [Zero F] (A : QueryAnswers (fun _ => F) (len p q sh) (roundsOf p q sh)) :
+    Proofs F p q sh := ObservableHistory.fillOf A
 
 end History
 
@@ -777,7 +612,7 @@ theorem run_history (verifier : QueryFn F p q sh)
     (hreads : ∀ x ρ, ReadsWithin (readList ρ) (verifier x ρ)) (x : Fin p → F) (ρ : Chals F p q sh)
     (pf : Proofs F p q sh) :
     (verifier x ρ).run pf = (verifier x ρ).run (fillOf (answersOfHistory (history ρ pf))) :=
-  run_congr _ _ (hreads x ρ) _ _ (agreeOn_fill ρ pf)
+  IOPKnowledge.ObservableHistory.run_history _ _ (hreads x ρ) ρ pf
 
 /-- **Review's `View` is a total projection of the full history** (for any prover; the verifier
 reads within `readList`, the P01.reads premise) -/
@@ -797,9 +632,7 @@ theorem simOf_eq_projectView [CharP F 2] (verifier : QueryFn F p q sh)
     (x : Fin p → F) (ρ : Chals F p q sh) (y : SimCoins F (ell p q) sh) :
     M03.simOf verifier Psi canon x (ρ, y) =
       projectView verifier x ρ (answersOfHistory (history ρ (Psi x ρ (canon ρ y)))) := by
-  have := run_history verifier hreads x ρ (Psi x ρ (canon ρ y))
-  simp only [M03.simOf, projectView]
-  rw [← this]
+  simp only [M03.simOf, projectView, ← run_history verifier hreads]
 
 end Project
 
@@ -818,27 +651,9 @@ structure LedgerRow where
   budget : ℕ
   deriving DecidableEq, Repr
 
-variable [CharP F 2]
-
 end Ledger
 
 /-! ### Leakage count: fresh simulator coordinates vs derived cells -/
-
-/-! ## 9. Well-formedness and "no security conclusion" -/
-
-section Sanity
-variable {F : Type} [Field F] [Fintype F] [DecidableEq F] {p q : ℕ} {sh : Shape}
-
-end Sanity
-
-/-! ### Hidden cells of `Ψ` are never simulated (they are `0`) -/
-
-section Hidden
-variable {F : Type} [Field F] [Fintype F] [DecidableEq F] {p q : ℕ} {sh : Shape}
-  (b : CodeFam F) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (x : Fin p → F)
-  (ρ : Chals F p q sh) (y : SimCoins F (ell p q) sh)
-
-end Hidden
 
 /-! ## 10. Reader and cell identities of the observed-core view `coreView ρ V` (O01)
 
@@ -850,104 +665,39 @@ section CoreView
 variable {F : Type} [Field F] [Fintype F] [DecidableEq F] {p q : ℕ} {sh : Shape}
 variable (ρ : Chals F p q sh) (V : VCore F)
 
-theorem ell_add_six_le_roundsOf : ell p q + 6 ≤ roundsOf p q sh := by
-  rw [roundsOf_eq]; omega
-
 theorem switchIdx_pos (s : ℕ) : 0 < switchIdx (ell p q) sh s := by
   unfold switchIdx stageBase; omega
 
 /-- a cell of a genuine round of the view is the kind's core cell -/
 theorem coreView_cell {r : ℕ} (hr0 : 0 < r) (hr : r ≤ roundsOf p q sh) (i : ℕ) :
-    (coreView ρ V).cell r i = coreKind sh V (roundKind (ell p q) sh r) i := by
-  simp only [coreView]
-  exact ite_eq_left ⟨hr0, hr⟩
+    (coreView ρ V).cell r i = coreKind sh V (roundKind (ell p q) sh r) i :=
+  ite_eq_left ⟨hr0, hr⟩
 
 /-! ### Challenge readers against the view of any proof prefix -/
 
 /-- the view of ANY proof prefix has the same challenge readers as the core view -/
 theorem fch_eq_viewOf (pf : Proofs F p q sh) (r : ℕ) : fch ρ r = (R00.viewOf pf ρ).fch r := by
   unfold fch
-  rcases Nat.eq_zero_or_pos r with h0 | h0
+  by_cases h0 : r = 0
   · subst h0; simp [R00.viewOf]
-  · rw [ite_eq_right (by omega)]
-    obtain ⟨r, rfl⟩ : ∃ r', r = r' + 1 := ⟨r - 1, by omega⟩
-    by_cases hr : r < roundsOf p q sh
-    · rw [R00.fch_viewOf pf ρ r hr]
-      simp only [Nat.add_sub_cancel, chalAt, dite_eq_left hr]
-      rfl
-    · have h1 : ¬ (0 < r + 1 ∧ r + 1 ≤ roundsOf p q sh) := by omega
-      simp only [Nat.add_sub_cancel, chalAt, dite_eq_right hr, R00.viewOf, dite_eq_right h1]
+  · simp only [h0, ite_false, chalAt, R00.viewOf]
+    split_ifs <;> first | rfl | omega
 
 theorem tauOfChal_eq_fit (ℓ : ℕ) (k : RoundKind) (c : k.Chal F) :
     tauOfChal ℓ k c = R00.fitTau ℓ (ChalView.asTau k c) := by
   cases k <;> rfl
 
 theorem tauOf_eq_viewOf (pf : Proofs F p q sh) : tauOf ρ = (R00.viewOf pf ρ).tau := by
-  have h0 := roundsOf_pos p q sh
-  simp only [tauOf, chalAt, dite_eq_left h0, R00.viewOf]
-  exact tauOfChal_eq_fit _ _ _
+  simp only [tauOf, chalAt, dite_eq_left (roundsOf_pos p q sh), R00.viewOf, tauOfChal_eq_fit]
 
 /-- the switch challenges of the core view and of the view of any proof prefix agree at EVERY
 round and shape (so `R00.ObsAgree.sw` holds against `viewOf pf ρ`) -/
 theorem sw_viewOf_eq_coreView (pf : Proofs F p q sh) (r : ℕ) (t : ℕ) (n : ℕ+) :
     (R00.viewOf pf ρ).sw r t n = (coreView ρ V).sw r t n := by
   by_cases h0 : r = 0
-  · subst h0
-    simp [R00.viewOf, coreView]
-  · obtain ⟨r, rfl⟩ : ∃ r', r = r' + 1 := ⟨r - 1, by omega⟩
-    by_cases hr : r < roundsOf p q sh
-    · have h1 : 0 < r + 1 ∧ r + 1 ≤ roundsOf p q sh := ⟨by omega, hr⟩
-      simp only [R00.viewOf, coreView, dite_eq_left h1, h0, ite_false, Nat.add_sub_cancel, chalAt,
-        dite_eq_left hr]
-    · have h1 : ¬ (0 < r + 1 ∧ r + 1 ≤ roundsOf p q sh) := by omega
-      simp only [R00.viewOf, coreView, dite_eq_right h1, h0, ite_false, Nat.add_sub_cancel, chalAt,
-        dite_eq_right hr]
-
-/-! ### Cells of the core view -/
-
-theorem cell_mask (i : ℕ) : (coreView ρ V).cell 2 i = V.tsc 0 := by
-  have := ell_add_six_le_roundsOf (p := p) (q := q) (sh := sh)
-  rw [coreView_cell ρ V (r := 2) (by omega) (by omega), I02.roundKind_two]
-  rfl
-
-theorem cell_front {i : ℕ} (hi : i < ell p q) (e : ℕ) :
-    (coreView ρ V).cell (i + 3) e = V.tsc (1 + 3 * i + e) := by
-  have := ell_add_six_le_roundsOf (p := p) (q := q) (sh := sh)
-  rw [coreView_cell ρ V (r := i + 3) (by omega) (by omega),
-    show i + 3 = 2 + (i + 1) by omega, I02.roundKind_front _ _ (by omega) (by omega)]
-  simp only [coreKind, Nat.add_sub_cancel]
-
-theorem cell_gadget (i : ℕ) :
-    (coreView ρ V).cell (ell p q + 4) i = if i = 0 then V.tu.1 else V.tu.2 := by
-  have := ell_add_six_le_roundsOf (p := p) (q := q) (sh := sh)
-  rw [coreView_cell ρ V (r := ell p q + 4) (by omega) (by omega), I02.roundKind_gadget]
-  rfl
-
-/-- the fold message cells `(c0, c2)` of fold `(s, j)` are `V.fold s j` -/
-theorem foldMsg_coreView {s j : ℕ} (hs : s < sh.S) (h1 : 1 ≤ j) (h2 : j ≤ (sh.levelAt s).μ) :
-    R00.foldMsg (coreView ρ V) s j = V.fold s j := by
-  have hc := coreView_cell ρ V (r := foldIdx (ell p q) sh s j) (foldIdx_pos h1)
-    (foldIdx_lt hs h1 h2).le
-  simp [R00.foldMsg, hc, I02.roundKind_fold _ _ hs h1 h2, coreKind]
-
-/-- **the oracle-row identity**: the core view's cell of the round carrying `O_s`, at row `y`,
-column `c < m_s`, IS the observed row `V.row s y c` (every row `y`; nothing is assumed about
-which rows are queried: `V.row` is total) -/
-theorem cell_oracle {s : ℕ} (hs : s < sh.S) (y : ℕ) {c : ℕ} (hc : c < (sh.levelAt s).m) :
-    (coreView ρ V).cell (oracleRound p q sh s) (y * (sh.levelAt s).m + c) = V.row s y c := by
-  have := ell_add_six_le_roundsOf (p := p) (q := q) (sh := sh)
-  rcases s with _ | s
-  · show (coreView ρ V).cell 1 (y * (sh.levelAt 0).m + c) = V.row 0 y c
-    rw [coreView_cell ρ V (r := 1) (by omega) (by omega), roundKind_one]
-    simp only [coreKind]
-    rw [mul_add_div hc, mul_add_mod hc]
-  · have hsw : s + 1 < sh.S := hs
-    show (coreView ρ V).cell (switchIdx (ell p q) sh s) (y * (sh.levelAt (s + 1)).m + c) =
-      V.row (s + 1) y c
-    rw [coreView_cell ρ V (r := switchIdx (ell p q) sh s) (switchIdx_pos s) (switchIdx_lt hsw).le,
-      I02.roundKind_switch _ _ hsw]
-    simp only [coreKind]
-    rw [mul_add_div hc, mul_add_mod hc]
+  · simp [R00.viewOf, coreView, h0]
+  · simp only [R00.viewOf, coreView, h0, ite_false, chalAt]
+    split_ifs <;> first | rfl | omega
 
 end CoreView
 

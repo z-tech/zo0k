@@ -1,3 +1,4 @@
+import IOPKnowledge.Encoding
 import ArkLib.ProofSystem.ConstraintSystem.R1CS
 import Zook.Char2.Capstone.Targets
 
@@ -24,12 +25,15 @@ Main results:
   the ArkLib relation on `toArkMatrices cs` holds iff
   `cs.Sat (ofArkStatement x) (ofArkWitness wit)`.
   Since the statement map is an `Equiv`, this is exact public-input binding.
-* `relation_of_sat` (honest direction) and `sat_of_relation` (extraction, arbitrary witness).
 * Padded version reusing ArkLib's `relation_embed_iff`, `pullbackWitness_embedWitness`,
   `embed_preserves_relation` for any larger ArkLib size: `padded_relation_iff` (arbitrary target
-  witness, no honest-padding assumption), `padded_relation_of_sat`, `unpadWitness_padWitness`,
-  `unpadStatement_padStatement`.
-* `Field128` specialisations at the capstone `ConstraintSystem`.
+  witness, no honest-padding assumption), `unpadWitness_padWitness`, `unpadStatement_padStatement`.
+
+All layouts are packaged by ONE contract, `RelEncoding` (statement map, witness encode/decode, exact
+decoding law for every enlarged witness, injective statement map). The honest direction, the
+extraction direction and the language-level equivalence are proved once from it
+(`RelEncoding.of_rel`, `.dec_rel`, `.exists_iff`); `squareEncoding` and `paddedEncoding` here, and
+`pow2Encoding` and `affineEncoding` in F03, are its instances.
 
 Neither relation carries an implicit constant-one coordinate; affine constants must be encoded by
 a public coordinate pinned to `1` (F03), and this bridge maps it unchanged.
@@ -38,6 +42,12 @@ a public coordinate pinned to `1` (F03), and this bridge maps it unchanged.
 namespace Zook.Char2.Capstone.R1CSBridge
 
 open Matrix
+
+/-! ## The relation-encoding contract -/
+
+abbrev RelEncoding {S W S' W' : Type} (R : S → W → Prop) (R' : S' → W' → Prop) :=
+  IOPContract.BindingEncoding R R'
+
 
 /-! ## Generic facts about ArkLib's `𝕫` layout (any size, any coefficient type) -/
 
@@ -78,12 +88,10 @@ def ofArkStatement (x : R1CS.Statement R (squareSize p q)) : Fin p → R :=
   fun i => x (Fin.cast (squareSize_n_x p q).symm i)
 
 @[simp] theorem ofArkStatement_toArkStatement (v : Fin p → R) :
-    ofArkStatement (q := q) (toArkStatement v) = v := by
-  funext i; simp [ofArkStatement, toArkStatement]
+    ofArkStatement (q := q) (toArkStatement v) = v := rfl
 
 @[simp] theorem toArkStatement_ofArkStatement (x : R1CS.Statement R (squareSize p q)) :
-    toArkStatement (ofArkStatement x) = x := by
-  funext j; simp [ofArkStatement, toArkStatement]
+    toArkStatement (ofArkStatement x) = x := rfl
 
 /-- The statement correspondence is a bijection: public inputs are bound exactly. -/
 def statementEquiv (R : Type) (p q : ℕ) :
@@ -111,24 +119,20 @@ theorem z_toArk (v : Fin p → R) (w : Fin q → R) (j : Fin (p + q)) :
       Sum.elim v w (finSumFinEquiv.symm j) := by
   induction j using Fin.addCases with
   | left i =>
-    rw [finSumFinEquiv_symm_apply_castAdd, Sum.elim_inl]
-    have hj : (Fin.castAdd q i : Fin (p + q)) = Fin.cast (squareSize p q).n_eq_n_x_add_n_w.symm
-        (Fin.castAdd (squareSize p q).n_w (Fin.cast (squareSize_n_x p q).symm i)) := Fin.ext rfl
-    rw [hj]
+    rw [finSumFinEquiv_symm_apply_castAdd, Sum.elim_inl, show (Fin.castAdd q i : Fin (p + q)) =
+      Fin.cast (squareSize p q).n_eq_n_x_add_n_w.symm
+        (Fin.castAdd (squareSize p q).n_w (Fin.cast (squareSize_n_x p q).symm i)) from Fin.ext rfl]
     exact (z_castAdd (squareSize p q) _ _ _).trans (by simp [toArkStatement])
   | right i =>
-    rw [finSumFinEquiv_symm_apply_natAdd, Sum.elim_inr]
-    have hj : (Fin.natAdd p i : Fin (p + q)) = Fin.cast (squareSize p q).n_eq_n_x_add_n_w.symm
-        (Fin.natAdd (squareSize p q).n_x (i : Fin (squareSize p q).n_w)) := by
-      ext; simp
-    rw [hj]
+    rw [finSumFinEquiv_symm_apply_natAdd, Sum.elim_inr, show (Fin.natAdd p i : Fin (p + q)) =
+      Fin.cast (squareSize p q).n_eq_n_x_add_n_w.symm
+        (Fin.natAdd (squareSize p q).n_x (i : Fin (squareSize p q).n_w)) from Fin.ext (by simp)]
     exact z_natAdd (squareSize p q) _ _ _
 
 theorem z_toArk_comp (v : Fin p → R) (w : Fin q → R) :
     R1CS.𝕫 (sz := squareSize p q) (toArkStatement v) (toArkWitness w) ∘ finSumFinEquiv =
-      Sum.elim v w := by
-  funext s
-  exact (z_toArk v w (finSumFinEquiv s)).trans (by simp)
+      Sum.elim v w :=
+  funext fun s => (z_toArk v w (finSumFinEquiv s)).trans (by simp)
 
 end Maps
 
@@ -164,8 +168,7 @@ theorem toArkMatrices_mulVec' [CommSemiring R] (cs : Zook.R1CS R (Fin p) (Fin q)
     toArkMatrices cs idx *ᵥ R1CS.𝕫 x wit =
       (selectMatrix cs idx *ᵥ Sum.elim (ofArkStatement x) (ofArkWitness wit)) ∘
         finSumFinEquiv.symm := by
-  have h := toArkMatrices_mulVec cs idx (ofArkStatement x) (ofArkWitness wit)
-  rwa [toArkStatement_ofArkStatement, toArkWitness_ofArkWitness] at h
+  simpa using toArkMatrices_mulVec cs idx (ofArkStatement x) (ofArkWitness wit)
 
 end Matrices
 
@@ -185,34 +188,20 @@ theorem relation_iff_sat (cs : Zook.R1CS F (Fin p) (Fin q))
   show toArkMatrices cs .A *ᵥ R1CS.𝕫 x wit * (toArkMatrices cs .B *ᵥ R1CS.𝕫 x wit) =
       toArkMatrices cs .C *ᵥ R1CS.𝕫 x wit ↔ _
   rw [toArkMatrices_mulVec', toArkMatrices_mulVec', toArkMatrices_mulVec']
-  constructor
-  · intro h s
-    have := congr_fun h (finSumFinEquiv s)
-    simpa [Pi.mul_apply, selectMatrix] using this
-  · intro h
-    funext j
-    simpa [Pi.mul_apply, selectMatrix] using h (finSumFinEquiv.symm j)
+  exact ⟨fun h s => by simpa [Pi.mul_apply, selectMatrix] using congr_fun h (finSumFinEquiv s),
+    fun h => funext fun j => by simpa [Pi.mul_apply, selectMatrix] using h (finSumFinEquiv.symm j)⟩
 
-/-- Bridge on encoded public input and encoded witness. -/
-theorem toArk_relation_iff (cs : Zook.R1CS F (Fin p) (Fin q)) (v : Fin p → F) (w : Fin q → F) :
-    R1CS.relation F (squareSize p q) (toArkStatement v) (toArkMatrices cs) (toArkWitness w) ↔
-      cs.Sat v w := by
-  rw [relation_iff_sat]; simp
-
-/-- Honest direction. -/
-theorem relation_of_sat (cs : Zook.R1CS F (Fin p) (Fin q)) (v : Fin p → F) (w : Fin q → F)
-    (h : cs.Sat v w) :
-    R1CS.relation F (squareSize p q) (toArkStatement v) (toArkMatrices cs) (toArkWitness w) :=
-  (toArk_relation_iff cs v w).2 h
-
-/-- Extraction direction: ANY ArkLib witness satisfying the relation for the encoded public input
-`v` decodes to a satisfying original witness for the SAME `v`. -/
-theorem sat_of_relation (cs : Zook.R1CS F (Fin p) (Fin q)) (v : Fin p → F)
-    (wit : R1CS.Witness F (squareSize p q))
-    (h : R1CS.relation F (squareSize p q) (toArkStatement v) (toArkMatrices cs) wit) :
-    cs.Sat v (ofArkWitness wit) := by
-  have := (relation_iff_sat cs (toArkStatement v) wit).1 h
-  simpa using this
+/-- The square layout as an instance of the contract (`stmt_inj` is the exact public binding
+`statementEquiv`). -/
+def squareEncoding (cs : Zook.R1CS F (Fin p) (Fin q)) :
+    RelEncoding cs.Sat
+      (fun x wit => R1CS.relation F (squareSize p q) x (toArkMatrices cs) wit) where
+  stmt := toArkStatement
+  enc := toArkWitness
+  dec := ofArkWitness
+  stmt_inj := (statementEquiv F p q).injective
+  dec_enc _ := rfl
+  iff _ _ := by rw [relation_iff_sat]; simp
 
 end Relation
 
@@ -223,8 +212,8 @@ section Padded
 variable {F : Type} [Field F]
 
 theorem squareSize_n_x_le {p q : ℕ} {sz : R1CS.Size} (hx : p ≤ sz.n_x) :
-    (squareSize p q).n_x ≤ sz.n_x := by
-  rw [squareSize_n_x]; exact hx
+    (squareSize p q).n_x ≤ sz.n_x :=
+  (squareSize_n_x p q).trans_le hx
 
 /-- Public input, encoded and zero-padded into the larger statement. -/
 def padStatement (p q : ℕ) (sz : R1CS.Size) (v : Fin p → F) : R1CS.Statement F sz :=
@@ -275,14 +264,17 @@ statement. -/
   simp [unpadStatement, padStatement, R1CS.embedStatement, ofArkStatement, toArkStatement,
     Fin.rightpad]
 
+/-- The padded layout, at any enlarged size, as an instance of the contract. -/
+def paddedEncoding {p q : ℕ} (sz : R1CS.Size) (hm : p + q ≤ sz.m) (hx : p ≤ sz.n_x)
+    (hw : q ≤ sz.n_w) (cs : Zook.R1CS F (Fin p) (Fin q)) :
+    RelEncoding cs.Sat (fun x wit => R1CS.relation F sz x (padMatrices sz cs) wit) where
+  stmt := padStatement p q sz
+  enc := padWitness p q sz
+  dec := unpadWitness p q sz hw
+  stmt_inj a b h := by simpa using congrArg (unpadStatement p q sz hx) h
+  dec_enc := unpadWitness_padWitness sz hw
+  iff := padded_relation_iff sz hm hx hw cs
+
 end Padded
-
-/-! ## Capstone field specialisations -/
-
-section Capstone
-
-variable {p q : ℕ}
-
-end Capstone
 
 end Zook.Char2.Capstone.R1CSBridge

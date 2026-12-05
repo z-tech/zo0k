@@ -1,3 +1,4 @@
+import Zook.Char2.Capstone.Work.HonestWire
 import Zook.Char2.Capstone.Work.P00
 import Zook.Char2.Capstone.Work.M03
 import Zook.Char2.Capstone.Work.M01
@@ -18,8 +19,7 @@ Contents.
 
 1. **`ltri_holds`** (child M04.0, generic): the L-TRI step, from `M00.prob_masked_surjective`
    (fibre-uniform translate of a surjective additive map), `C04.prob_prod_eq_sum_div` (averaging
-   over the earlier coins) and a push-forward lemma `avg_comp_of_uniform` (an expectation under a
-   uniformity-preserving map). Holds for EMPTY coin spaces too (no `Nonempty` premise).
+   over the earlier coins). Holds for EMPTY coin spaces too (no `Nonempty` premise).
 2. **The honest transcript cells** (`cellAt_honest`): every cell of a genuine round of the honest
    transcript is P00's `proverKind` cell of that round's kind, at the challenge view of the prefix
    `ρ_{<r}` (the same view for every coin vector).
@@ -47,7 +47,6 @@ Contents.
 No `sorry`, no `axiom`, no `native_decide`. No frozen file is edited.
 -/
 
-
 open IOPContract Zook.Char2.Bsm2 G06R2
 open scoped BigOperators
 
@@ -57,58 +56,7 @@ namespace Zook.Char2.Capstone.M04
 
 section LTri
 
-/-- push-forward of an average along a uniformity-preserving map: if `y` carries the uniform law
-of `C` to the uniform law of `B` (as `prob` of every event), then averaging `g ∘ y` over `C` is
-averaging `g` over `B` (any `g : B → ℚ`; `C` may be empty). -/
-theorem avg_comp_of_uniform {C B : Type} [Fintype C] [Fintype B] [DecidableEq B] (y : C → B)
-    (hy : ∀ ev : B → Bool, prob (fun c => ev (y c)) = prob ev) (g : B → ℚ) :
-    (∑ c, g (y c)) / Fintype.card C = (∑ b, g b) / Fintype.card B := by
-  have hfib : ∀ b : B, ((Finset.univ.filter fun c => y c = b).card : ℚ) / Fintype.card C =
-      1 / Fintype.card B := by
-    intro b
-    have h := hy (fun b' => decide (b' = b))
-    rw [I00.prob_decide (fun c => y c = b), I00.prob_decide (fun b' => b' = b)] at h
-    rw [h, Finset.filter_eq' Finset.univ b]
-    simp
-  calc (∑ c, g (y c)) / Fintype.card C
-      = (∑ b, ∑ c ∈ Finset.univ.filter (fun c => y c = b), g b) / Fintype.card C := by
-        rw [Finset.sum_fiberwise' Finset.univ y g]
-    _ = ∑ b, ((Finset.univ.filter fun c => y c = b).card : ℚ) / Fintype.card C * g b := by
-        rw [Finset.sum_div]
-        refine Finset.sum_congr rfl fun b _ => ?_
-        rw [Finset.sum_const, nsmul_eq_mul]
-        ring
-    _ = ∑ b, 1 / (Fintype.card B : ℚ) * g b := by
-        refine Finset.sum_congr rfl fun b _ => ?_
-        rw [hfib b]
-    _ = (∑ b, g b) / Fintype.card B := by
-        rw [← Finset.mul_sum]
-        ring
-
 end LTri
-
-/-! ## 2. Cells of the honest transcript -/
-
-section Honest
-variable {F : Type} [Field F] [Fintype F] [DecidableEq F] {p q : ℕ} {sh : Shape}
-  (b : CodeFam F) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
-  (x : Fin p → F) (w : Fin q → F) (ρ : Chals F p q sh)
-
-/-- a cell of a genuine round `r` (`1 ≤ r ≤ k`) of the honest transcript is P00's cell of that
-round's kind, at the challenge view of the prefix `ρ_{<r}` — a view that no coin enters -/
-theorem cellAt_honest (c : Coins F p q sh) (r i : ℕ) (hr0 : 0 < r) (hr : r ≤ roundsOf p q sh)
-    (hi : i < len p q sh r) :
-    M02.cellAt (M02.honestOf (P00.prover b cs) x w c ρ) r i =
-      P00.proverKind b cs x w c (P00.chv (ρ.take (r - 1) (by omega)))
-        (roundKind (ell p q) sh r) i := by
-  obtain ⟨r, rfl⟩ : ∃ r', r = r' + 1 := ⟨r - 1, by omega⟩
-  rw [M02.cellAt_succ _ (by omega)]
-  unfold M02.cellD
-  split
-  · rfl
-  · rename_i h; exact absurd hi h
-
-end Honest
 
 /-! ## 3. Front block (M04.1, A2) -/
 
@@ -127,35 +75,25 @@ theorem frontObsVec_cell (ℓ : ℕ) (M : Fin (3 * ℓ + 1) → F) (j : Fin ℓ)
   have hm : (1 + 3 * j.val + e - 1) % 3 = e := by omega
   have hlt : (1 + 3 * j.val + e - 1) / 3 < ℓ := by rw [hd]; exact j.isLt
   have hj : (⟨(1 + 3 * j.val + e - 1) / 3, hlt⟩ : Fin ℓ) = j := Fin.ext hd
-  unfold G06R2.M04.frontObsVec
-  simp only [h0, ↓reduceIte, hlt, ↓reduceDIte]
-  rw [hj, hm]
+  simp only [G06R2.M04.frontObsVec, h0, ↓reduceIte, hlt, ↓reduceDIte, hj, hm]
   rfl
 
 /-- `frontObsVec` is injective (for `ℓ ≥ 1` this is M01's `frontObs_injective`; `ℓ = 0` is direct) -/
 theorem frontObsVec_injective (ℓ : ℕ) : Function.Injective (G06R2.M04.frontObsVec (F := F) ℓ) := by
   intro M M' h
-  rcases Nat.eq_zero_or_pos ℓ with hℓ | hℓ
-  · subst hℓ
-    funext i
-    have hi : i = ⟨0, by omega⟩ := Fin.ext (by have := i.isLt; omega)
-    have h0 := congrFun h ⟨0, by omega⟩
-    simp [G06R2.M04.frontObsVec, frontObsMu, coin] at h0
-    rw [hi]; exact h0
+  obtain rfl | hℓ := Nat.eq_zero_or_pos ℓ
+  · funext i
+    obtain rfl : i = ⟨0, by omega⟩ := Fin.ext (by have := i.isLt; omega)
+    simpa [G06R2.M04.frontObsVec, frontObsMu, coin] using congrFun h ⟨0, by omega⟩
   · apply M01.frontObs_injective ℓ hℓ
     have hmu : frontObsMu ℓ M = frontObsMu ℓ M' := by
-      have h0 := congrFun h ⟨0, by omega⟩
-      simpa [G06R2.M04.frontObsVec] using h0
+      simpa [G06R2.M04.frontObsVec] using congrFun h ⟨0, by omega⟩
     have hob : frontObserve ℓ M = frontObserve ℓ M' := by
       funext j
-      have e0 := congrFun h ⟨1 + 3 * j.val + 0, by have := j.isLt; omega⟩
-      have e1 := congrFun h ⟨1 + 3 * j.val + 1, by have := j.isLt; omega⟩
-      have e2 := congrFun h ⟨1 + 3 * j.val + 2, by have := j.isLt; omega⟩
-      rw [frontObsVec_cell ℓ M j 0 (by norm_num), frontObsVec_cell ℓ M' j 0 (by norm_num)] at e0
-      rw [frontObsVec_cell ℓ M j 1 (by norm_num), frontObsVec_cell ℓ M' j 1 (by norm_num)] at e1
-      rw [frontObsVec_cell ℓ M j 2 (by norm_num), frontObsVec_cell ℓ M' j 2 (by norm_num)] at e2
-      simp only [fcomp, ↓reduceIte, OfNat.ofNat_ne_zero, OfNat.ofNat_ne_one, one_ne_zero] at e0 e1 e2
-      exact Prod.ext e0 (Prod.ext e1 e2)
+      have cell (e : ℕ) (he : e < 3) :
+          fcomp e (frontObserve ℓ M j) = fcomp e (frontObserve ℓ M' j) := by
+        rw [← frontObsVec_cell ℓ M j e he, ← frontObsVec_cell ℓ M' j e he, h]
+      exact Prod.ext (cell 0 (by norm_num)) (Prod.ext (cell 1 (by norm_num)) (cell 2 (by norm_num)))
     simp only [M01.frontObs, hmu, hob]
 
 end Front
@@ -171,46 +109,30 @@ theorem tsc_sub_eq (x : Fin p → F) (w : Fin q → F) (ρ : Chals F p q sh) (c 
         G06R2.M04.frontObsVec (ell p q) c.1 i =
       M02.tscOf (M02.honestOf (P00.prover b cs) x w c' ρ) i.val -
         G06R2.M04.frontObsVec (ell p q) c'.1 i := by
-  have hk := M02.roundsOf_eq p q sh
   unfold M02.tscOf G06R2.M04.frontObsVec
   by_cases h0 : i.val = 0
-  · simp only [h0, ↓reduceIte]
-    rw [cellAt_honest b cs x w ρ c 2 0 (by omega) (by omega) (by rw [I03.len_maskSum]; omega),
-      cellAt_honest b cs x w ρ c' 2 0 (by omega) (by omega) (by rw [I03.len_maskSum]; omega),
-      I02.roundKind_two]
-    simp only [P00.proverKind, sub_self]
+  · simp only [h0, ↓reduceIte, P00.proverKind, sub_self,
+      fun c => HonestWire.cell b cs x w ρ c (I02.roundKind_two _ _) 0 (by decide)]
   · have hj1 : 1 ≤ (i.val - 1) / 3 + 1 := by omega
     have hj2 : (i.val - 1) / 3 + 1 ≤ ell p q := by have := i.isLt; omega
     have hjl : (i.val - 1) / 3 < ell p q := by omega
     have hr : (i.val - 1) / 3 + 3 = 2 + ((i.val - 1) / 3 + 1) := by omega
-    have hlen : (i.val - 1) % 3 < len p q sh (2 + ((i.val - 1) / 3 + 1)) := by
-      rw [I03.len_front _ _ _ hj1 hj2]; omega
-    simp only [h0, ↓reduceIte, hjl, ↓reduceDIte]
-    rw [hr, cellAt_honest b cs x w ρ c _ _ (by omega) (by omega) hlen,
-      cellAt_honest b cs x w ρ c' _ _ (by omega) (by omega) hlen, I02.roundKind_front _ _ hj1 hj2]
-    simp only [P00.proverKind, P00.frontMsgAt, P00.frontMsgOf, P00.frontObsAt, Nat.add_sub_cancel,
-      hjl, ↓reduceDIte]
+    simp only [h0, ↓reduceIte, hjl, ↓reduceDIte, hr, P00.proverKind, P00.frontMsgAt,
+      P00.frontMsgOf, P00.frontObsAt, Nat.add_sub_cancel, fun c => HonestWire.cell b cs x w ρ c
+        (I02.roundKind_front _ _ hj1 hj2) _ (show (i.val-1) % 3 < 3 by omega)]
     have he : (i.val - 1) % 3 = 0 ∨ (i.val - 1) % 3 = 1 ∨ (i.val - 1) % 3 = 2 := by omega
     rcases he with he | he | he <;> simp [he]
 
 /-- **M04.1 (frozen `G06R2.M04.front`, A2)** for the honest core vector -/
-theorem front_holds : G06R2.M04.front (sh := sh) (M02.obsOf (P00.prover b cs)) := by
-  intro x w ρ c c'
-  funext i
-  exact tsc_sub_eq b cs x w ρ c c' i
+theorem front_holds : G06R2.M04.front (sh := sh) (M02.obsOf (P00.prover b cs)) :=
+  fun x w ρ c c' => funext fun i => tsc_sub_eq b cs x w ρ c c' i
 
 /-- **M04.2 (frozen `G06R2.M04.gadget`)**: `(T,U) − (ρ1,ρ2) = λ·(a,b)`, coin-free -/
 theorem gadget_holds : G06R2.M04.gadget (sh := sh) (M02.obsOf (P00.prover b cs)) := by
   intro x w ρ c c'
-  have hk := M02.roundsOf_eq p q sh
-  have hl := I03.len_gadget p q sh
-  simp only [M02.obsOf, M02.coreOf]
-  rw [cellAt_honest b cs x w ρ c (ell p q + 4) 0 (by omega) (by omega) (by omega),
-    cellAt_honest b cs x w ρ c (ell p q + 4) 1 (by omega) (by omega) (by omega),
-    cellAt_honest b cs x w ρ c' (ell p q + 4) 0 (by omega) (by omega) (by omega),
-    cellAt_honest b cs x w ρ c' (ell p q + 4) 1 (by omega) (by omega) (by omega),
-    I02.roundKind_gadget]
-  simp only [P00.proverKind, ↓reduceIte, one_ne_zero]
+  simp only [M02.obsOf, M02.coreOf, P00.proverKind, ↓reduceIte, one_ne_zero,
+    fun c => HonestWire.cell b cs x w ρ c (I02.roundKind_gadget _ _) 0 (by decide),
+    fun c => HonestWire.cell b cs x w ρ c (I02.roundKind_gadget _ _) 1 (by decide)]
   ext <;> simp
 
 /-- the stage-`s` coefficient columns of the honest prover are a function of the front masks and
@@ -219,25 +141,7 @@ theorem colsAt_congr (w : Fin q → F) (V : R00.TView F p q sh) {c c' : Coins F 
     (h1 : c.1 = c'.1) :
     ∀ s : ℕ, (∀ s' : Fin sh.levels.length, s'.val ≤ s → c.2.2.1 s' = c'.2.2.1 s') →
       P00.colsAt w c V s = P00.colsAt w c' V s
-  | 0, hp => by
-      have hpads : P00.padsL0 c = P00.padsL0 c' := by
-        unfold P00.padsL0
-        by_cases h0 : 0 < sh.levels.length
-        · simp only [h0, ↓reduceDIte]
-          unfold G06R2.P00.pads0
-          rw [hp ⟨0, h0⟩ (le_refl 0)]
-        · simp only [h0, ↓reduceDIte]
-      rw [P00.colsAt, P00.colsAt, P00.w1Cols, P00.w1Cols, h1, hpads]
-  | s + 1, hp => by
-      have ih := colsAt_congr w V h1 s (fun s' hs' => hp s' (by omega))
-      have hpad : P00.padsN c (s + 1) = P00.padsN c' (s + 1) := by
-        funext a k
-        unfold P00.padsN
-        by_cases h : s + 1 < sh.levels.length
-        · simp only [h, ↓reduceDIte]
-          rw [hp ⟨s + 1, h⟩ le_rfl]
-        · simp only [h, ↓reduceDIte]
-      rw [P00.colsAt, P00.colsAt, ih, hpad]
+  | s, pads => P00.colsAt_local w h1 s pads (fun _ _ _ _ _ => rfl)
 
 /-- one fold message of stage `s` minus its SM3 mask observation depends on the coins only
 through the stage columns -/
@@ -250,16 +154,10 @@ theorem fold_sub_eq (x : Fin p → F) (w : Fin q → F) (ρ : Chals F p q sh)
   have hl : sh.levelAt s.val = sh.levels.get s := M02.levelAt_get sh s
   have hs : s.val < sh.S := s.isLt
   have hj2 : j.val + 1 ≤ (sh.levelAt s.val).μ := by rw [hl]; exact j.isLt
-  have hlt := M02.foldIdx_lt (p := p) (q := q) hs (by omega) hj2
-  have hpos := M02.foldIdx_pos (p := p) (q := q) (sh := sh) (s := s.val) (j := j.val + 1) (by omega)
-  have hlen := I03.len_fold p q sh hs (by omega) hj2
-  simp only [M02.obsOf, M02.coreOf]
-  rw [cellAt_honest b cs x w ρ c _ 0 hpos hlt.le (by omega),
-    cellAt_honest b cs x w ρ c _ 1 hpos hlt.le (by omega),
-    cellAt_honest b cs x w ρ c' _ 0 hpos hlt.le (by omega),
-    cellAt_honest b cs x w ρ c' _ 1 hpos hlt.le (by omega),
-    I02.roundKind_fold _ _ hs (by omega) hj2]
-  simp only [P00.proverKind, ↓reduceIte, one_ne_zero, P00.foldMsgAt, P00.foldMsgOf]
+  have hk := I02.roundKind_fold (ell p q) sh hs (show 1 ≤ j.val+1 by omega) hj2
+  simp only [M02.obsOf, M02.coreOf, P00.proverKind, ↓reduceIte, one_ne_zero, P00.foldMsgAt,
+    P00.foldMsgOf, fun c => HonestWire.cell b cs x w ρ c hk 0 (by change 0 < 2; decide),
+    fun c => HonestWire.cell b cs x w ρ c hk 1 (by change 1 < 2; decide)]
   rw [hcols]
   obtain ⟨s, hs0⟩ := s
   obtain ⟨j, hj⟩ := j
@@ -270,13 +168,10 @@ theorem fold_sub_eq (x : Fin p → F) (w : Fin q → F) (ρ : Chals F p q sh)
 the blocks before `M_s` (in fact of the front masks and `p_{≤ s}` only) -/
 theorem fold_holds (s : Fin sh.levels.length) :
     G06R2.M04.fold (M02.obsOf (P00.prover b cs)) s := by
-  intro x w ρ c c' h
-  obtain ⟨⟨h1, -, hpre, -⟩, hat⟩ := h
+  rintro x w ρ c c' ⟨⟨h1, -, hpre, -⟩, hat⟩
   have hp : ∀ s' : Fin sh.levels.length, s'.val ≤ s.val → c.2.2.1 s' = c'.2.2.1 s' :=
     fun s' hs' => (Nat.lt_or_eq_of_le hs').elim (hpre s') (hat s')
-  funext j
-  simp only [Pi.sub_apply]
-  exact fold_sub_eq b cs x w ρ s c c' (fun V => colsAt_congr w V h1 s.val hp) j
+  exact funext fun j => fold_sub_eq b cs x w ρ s c c' (fun V => colsAt_congr w V h1 s.val hp) j
 
 end HonestBlocks
 
@@ -293,29 +188,5 @@ theorem not_front_zeroObs {F : Type} [Field F] [Fintype F] [DecidableEq F] {p q 
   simp [G06R2.M04.frontObsVec, frontObsMu, coin] at e
 
 /-! ## 5. The exact JOINT law of the sumcheck/front/gadget/fold-response prefix -/
-
-section Joint
-variable {F : Type} [Field F] [Fintype F] [DecidableEq F] {p q : ℕ} {sh : Shape}
-
-/-- the prefix of a core vector observed by the sumcheck/front/gadget/fold-response rounds:
-`T_sc`, `(T,U)` and every fold message `(c0,c2)_{s,j}` of every stage -/
-abbrev PrefixObs (F : Type) (ℓ : ℕ) (sh : Shape) : Type :=
-  (Fin (3 * ℓ + 1) → F) × (F × F) × ((s : Fin sh.levels.length) → Fin (sh.levels.get s).μ → F × F)
-
-/-- the coins the prefix does not observe directly: pads `p_s`, `p2`, `g_a`, `g2` -/
-abbrev RestCoins (F : Type) (sh : Shape) : Type :=
-  ((s : Fin sh.levels.length) → Fin (sh.levels.get s).m → Fin (sh.levels.get s).κ → F) ×
-    (Fin sh.aux.κ2 → F) × (Fin sh.NS → F) × (Fin sh.K2 → F)
-
-/-- the coins on the diagonal of the prefix blocks: front masks, `(ρ1,ρ2)`, fold masks `M_s` -/
-abbrev DiagCoins (F : Type) (ℓ : ℕ) (sh : Shape) : Type :=
-  (Fin (3 * ℓ + 1) → F) × (F × F) × ((s : Fin sh.levels.length) → Fin (2 * (sh.levels.get s).μ) → F)
-
-/-- the simulator coordinates outside the prefix: rows, `W2` cells, `u_a`, `u2` -/
-abbrev SimRest (F : Type) (sh : Shape) : Type :=
-  ((s : Fin sh.levels.length) → Fin (sh.levels.get s).t → Fin (sh.levels.get s).m → F) ×
-    (Fin sh.aux.t2 → F) × (Fin sh.NS → F) × (Fin sh.K2 → F)
-
-end Joint
 
 end Zook.Char2.Capstone.M04

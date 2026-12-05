@@ -1,6 +1,8 @@
+import IOPKnowledge.HonestRounds
 import Zook.Char2.Capstone.Work.R03
 import Zook.Char2.Capstone.Work.P00
 import IOPKnowledge.RoundCodec
+import IOPKnowledge.CubicConstraint
 
 /-!
 # R04 — all-round honest prover / sumcheck representation bridge
@@ -33,10 +35,8 @@ Delivered.
 5. **Frozen targets** (§5): `front : G06R2.R04.front ℓ (Qfront …) (P00.frontMsgsFn …)` and
    `fold : G06R2.R04.fold μ K M c' (P00.foldMsgFn μ K M)`.
 6. **All-round acceptance invariant / terminal claim** (§6): `frontRun_eq` — the verifier's
-   running value on the honest messages equals the true partial sum after EVERY round;
-   `frontSumAfter_full` — after `ℓ` rounds the partial sum is `Q(α)`; `front_terminal` — for the
-   honest prover on a satisfied residual (`ε·res̃(τ) = 0`), the front verifier starting from
-   `µ̃ = frontObsMu` ends at exactly `Qfront(α)`.
+   running value on the honest messages equals the true partial sum after EVERY round (after
+   `ℓ` rounds the partial sum is `Q(α)`: `R00.frontSumAfter_full`).
 
 Reuse: Mathlib (`Finset` sums/products, `Nat.testBit`, `CharTwo`); integrated R03
 (`partialSum`, `frontSumAfter_add`, `sumQ`), integrated M01 (`frontA1_holds`, `sm23_holds`,
@@ -46,7 +46,6 @@ bridge is proved at round 0 only (`multi_round_correctness` open, `doc/stability
 targets here are function-level and char-2-compressed, so no z-lean import is used.
 No `sorry`, no `axiom`, no `native_decide`.
 -/
-
 
 open Zook.Char2.Bsm2 G06R2
 open scoped BigOperators
@@ -101,11 +100,9 @@ theorem front_of_rep {ℓ : ℕ} (Q : (Fin ℓ → F) → F) (msgs : (Fin ℓ �
     (hrep : ∀ (α : Fin ℓ → F) (j : Fin ℓ), ∃ c1 : F, ∀ Y,
       frontSumAfter Q (Function.update α j Y) (j.val + 1) =
         (msgs α j).1 + c1 * Y + (msgs α j).2.1 * Y ^ 2 + (msgs α j).2.2 * Y ^ 3) :
-    G06R2.R04.front ℓ Q msgs := by
-  refine ⟨hc, fun α j Y => ?_⟩
-  obtain ⟨c1, hh⟩ := hrep α j
-  exact frontStep_of_rep _ _ (fun Y => frontSumAfter Q (Function.update α j Y) (j.val + 1)) c1 hh
-    (Zook.Char2.Capstone.R03.partialSum ℓ Q α j).symm Y
+    G06R2.R04.front ℓ Q msgs :=
+  ⟨hc, fun α j Y => (hrep α j).elim fun c1 hh =>
+    frontStep_of_rep _ _ _ c1 hh (Zook.Char2.Capstone.R03.partialSum ℓ Q α j).symm Y⟩
 
 end Generic
 
@@ -139,63 +136,32 @@ theorem foldCols_zero {K r : ℕ} (v : Fin (2 ^ (r + 1)) → Fin K → F) (b : F
 theorem foldCols_one [CharP F 2] {K r : ℕ} (v : Fin (2 ^ (r + 1)) → Fin K → F) (b : Fin (2 ^ r)) :
     foldCols (1 : F) v b = v (hiIdx b) := by
   rw [foldCols_apply, one_smul]
-  funext i
-  simp only [Pi.add_apply]
-  rw [← add_assoc, CharTwo.add_self_eq_zero, zero_add]
+  exact funext fun i => CharTwo.add_cancel_left _ _
 
 /-- the `j`-th prefix coordinate after appending the fresh challenge -/
 theorem getD_append_at (θs : List F) (Y : F) (j : ℕ) (hlen : θs.length = j) (i : ℕ) (hi : i < j + 1) :
     (θs ++ [Y]).getD i 0 = if i < j then θs.getD i 0 else Y := by
-  split_ifs with h
-  · exact List.getD_append _ _ _ _ (by omega)
-  · have : i = θs.length := by omega
-    subst this
-    simp [List.getD_eq_getElem?_getD]
+  grind
 
-theorem stageX_lo {μ j r : ℕ} (hμ : j + 1 + r = μ) (θs : List F) (hlen : θs.length = j)
-    (b : Fin (2 ^ r)) : stageX μ j (r + 1) θs (loIdx b) = stageX μ (j + 1) r (θs ++ [0]) b := by
+/-- the stage point of column `t·2^r + b` after one more fold appends the bit `t` -/
+theorem stageX_split {μ j r : ℕ} (hμ : j + 1 + r = μ) (θs : List F) (hlen : θs.length = j)
+    (b : Fin (2 ^ r)) (e : Fin (2 ^ (r + 1))) (t : Bool)
+    (he : e.val = (if t then 2 ^ r else 0) + b.val) :
+    stageX μ j (r + 1) θs e = stageX μ (j + 1) r (θs ++ [if t then 1 else 0]) b := by
   funext i
-  have hi := i.isLt
   unfold stageX
   by_cases h1 : i.val < j
-  · rw [ite_eq_left h1, ite_eq_left (show i.val < j + 1 by omega), getD_append_at θs 0 j hlen i.val (by omega), ite_eq_left h1]
-  · rw [ite_eq_right h1]
-    by_cases h2 : i.val = j
-    · rw [ite_eq_left (show i.val < j + 1 by omega), getD_append_at θs 0 j hlen i.val (by omega), ite_eq_right h1]
-      have hb : (loIdx b).val.testBit r = false := Nat.testBit_lt_two_pow b.isLt
-      have he : j + r - i.val = r := by omega
-      simp [he, hb]
-    · rw [ite_eq_right (show ¬ i.val < j + 1 by omega)]
-      have hb : (loIdx b).val.testBit (j + (r + 1) - 1 - i.val) =
-          b.val.testBit (j + 1 + r - 1 - i.val) := by
-        rw [show j + (r + 1) - 1 - i.val = j + 1 + r - 1 - i.val by omega]
-        rfl
-      simp only [hb]
-
-theorem stageX_hi {μ j r : ℕ} (hμ : j + 1 + r = μ) (θs : List F) (hlen : θs.length = j)
-    (b : Fin (2 ^ r)) : stageX μ j (r + 1) θs (hiIdx b) = stageX μ (j + 1) r (θs ++ [1]) b := by
-  funext i
-  have hi := i.isLt
-  have hv : (hiIdx b).val = 2 ^ r + b.val := by
-    show b.val + 2 ^ r = 2 ^ r + b.val
-    omega
-  unfold stageX
-  by_cases h1 : i.val < j
-  · rw [ite_eq_left h1, ite_eq_left (show i.val < j + 1 by omega), getD_append_at θs 1 j hlen i.val (by omega), ite_eq_left h1]
-  · rw [ite_eq_right h1]
-    by_cases h2 : i.val = j
-    · rw [ite_eq_left (show i.val < j + 1 by omega), getD_append_at θs 1 j hlen i.val (by omega), ite_eq_right h1]
-      have hb : (hiIdx b).val.testBit r = true := by
-        rw [hv, Nat.testBit_two_pow_add_eq, Nat.testBit_lt_two_pow b.isLt]
-        rfl
-      have he : j + r - i.val = r := by omega
-      simp [he, hb]
-    · rw [ite_eq_right (show ¬ i.val < j + 1 by omega)]
-      have hb : (hiIdx b).val.testBit (j + (r + 1) - 1 - i.val) =
-          b.val.testBit (j + 1 + r - 1 - i.val) := by
-        rw [show j + (r + 1) - 1 - i.val = j + 1 + r - 1 - i.val by omega, hv,
-          Nat.testBit_two_pow_add_gt (by omega)]
-      simp only [hb]
+  · rw [ite_eq_left h1, ite_eq_left (show i.val < j + 1 by omega),
+      getD_append_at θs _ j hlen i.val (by omega), ite_eq_left h1]
+  rw [ite_eq_right h1]
+  by_cases h2 : i.val = j
+  · rw [ite_eq_left (show i.val < j + 1 by omega), getD_append_at θs _ j hlen i.val (by omega),
+      ite_eq_right h1]
+    have h3 : j + r - i.val = r := by omega
+    cases t <;> simp [h3, he, Nat.testBit_lt_two_pow b.isLt, Nat.testBit_two_pow_add_eq]
+  · rw [ite_eq_right (show ¬ i.val < j + 1 by omega), he,
+      show j + (r + 1) - 1 - i.val = j + 1 + r - 1 - i.val by omega]
+    cases t <;> simp [Nat.testBit_two_pow_add_gt (show j + r - i.val < r by omega)]
 
 /-- **fold partial-sum identity** (characteristic two; every malicious `v k M c'`, every `θs`,
 zeros included): `PS_{j}(v) = h(0) + h(1)` for the next-fold round function `h` -/
@@ -207,17 +173,16 @@ theorem fold_partial [CharP F 2] (μ j r K : ℕ) (hμ : j + 1 + r = μ)
         PS μ (j + 1) r K (foldCols (1 : F) v) (foldCols (1 : F) k) M (θs ++ [1]) c' := by
   unfold PS
   rw [sum_pow_succ r]
-  have hpow : 2 ^ (r + 1) = 2 ^ r + 2 ^ r := by rw [pow_succ]; ring
   congr 1 <;> refine Finset.sum_congr rfl fun b _ => ?_
-  · rw [foldCols_zero, foldCols_zero, stageX_lo hμ θs hlen b]
+  · rw [foldCols_zero, foldCols_zero, stageX_split hμ θs hlen b _ false (by simp [loIdx])]
     have hb := b.isLt
     have hn : ¬ ((loIdx b).val + 1 = 2 ^ (r + 1)) := by simp only [loIdx]; omega
-    simp only [hn, ite_false, mul_zero, zero_mul, add_zero, List.prod_append, List.prod_cons,
-      List.prod_nil, mul_one]
-  · rw [foldCols_one, foldCols_one, stageX_hi hμ θs hlen b]
+    simp only [hn, Bool.false_eq_true, ite_false, mul_zero, zero_mul, add_zero, List.prod_append,
+      List.prod_cons, List.prod_nil, mul_one]
+  · rw [foldCols_one, foldCols_one, stageX_split hμ θs hlen b _ true (by simp [hiIdx]; omega)]
     have hiff : ((hiIdx b).val + 1 = 2 ^ (r + 1)) ↔ (b.val + 1 = 2 ^ r) := by
       simp only [hiIdx]; omega
-    simp only [hiff, List.prod_append, List.prod_cons, List.prod_nil, mul_one]
+    simp only [hiff, ite_true, List.prod_append, List.prod_cons, List.prod_nil, mul_one]
 
 /-- **generic fold bridge**: stage messages whose `(c0, c2)` are coefficients of the true
 next-fold round polynomial satisfy the frozen `R04.fold` -/
@@ -228,12 +193,9 @@ theorem fold_of_rep [CharP F 2] (μ K : ℕ) (M : Fin (2 * μ) → F) (c' : F)
       θs.length = j → ∃ c1 : F, ∀ Y,
         PS μ (j + 1) r K (foldCols Y v) (foldCols Y k) M (θs ++ [Y]) c' =
           (msgFn j r v k θs).1 + c1 * Y + (msgFn j r v k θs).2 * Y ^ 2) :
-    G06R2.R04.fold μ K M c' msgFn := by
-  intro j r hμ v k θs hlen Y
-  obtain ⟨c1, hh⟩ := hrep j r hμ v k θs hlen
-  exact foldStep_of_rep _ _
-    (fun Y => PS μ (j + 1) r K (foldCols Y v) (foldCols Y k) M (θs ++ [Y]) c') c1 hh
-    (fold_partial μ j r K hμ v k M θs hlen c') Y
+    G06R2.R04.fold μ K M c' msgFn := fun j r hμ v k θs hlen Y =>
+  (hrep j r hμ v k θs hlen).elim fun c1 hh =>
+    foldStep_of_rep _ _ _ c1 hh (fold_partial μ j r K hμ v k M θs hlen c') Y
 
 end FoldPartial
 
@@ -244,66 +206,13 @@ variable {F : Type} [Field F]
 
 open Zook.Char2.Capstone.P00 (frontPt frontCubeSum frontObsAt frontMsgOf frontMsgsFn)
 
-/-- `f` is affine in coordinate `j` -/
-def Aff {ℓ : ℕ} (f : (Fin ℓ → F) → F) (j : Fin ℓ) : Prop :=
-  ∀ (X : Fin ℓ → F) (y : F), f (Function.update X j y) =
-    f (Function.update X j 0) + y * (f (Function.update X j 1) - f (Function.update X j 0))
-
-theorem eqPoly_update {ℓ : ℕ} (τ X : Fin ℓ → F) (j : Fin ℓ) (y : F) :
-    eqPoly τ (Function.update X j y) = (τ j * y + (1 - τ j) * (1 - y)) *
-      ∏ i ∈ Finset.univ.erase j, (τ i * X i + (1 - τ i) * (1 - X i)) := by
-  unfold eqPoly
-  rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ j), Function.update_self]
-  congr 1
-  refine Finset.prod_congr rfl fun i hi => ?_
-  rw [Function.update_of_ne (Finset.ne_of_mem_erase hi)]
-
-theorem aff_eqPoly {ℓ : ℕ} (τ : Fin ℓ → F) (j : Fin ℓ) : Aff (eqPoly τ) j := by
-  intro X y
-  rw [eqPoly_update, eqPoly_update, eqPoly_update]
-  ring
-
-theorem aff_mleEval {ℓ : ℕ} (T : (Fin ℓ → Fin 2) → F) (j : Fin ℓ) : Aff (mleEval T) j := by
-  intro X y
-  unfold mleEval
-  rw [← Finset.sum_sub_distrib, Finset.mul_sum, ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun b _ => ?_
-  rw [aff_eqPoly (bitsF b) j X y]
-  ring
-
-theorem frontPt_update {ℓ : ℕ} (α : Fin ℓ → F) (j : Fin ℓ) (y : F) (b : Fin ℓ → Fin 2) :
-    Function.update (frontPt α j.val 0 b) j y = frontPt α j.val y b := by
-  funext i
-  by_cases hij : i = j
-  · subst hij; simp [frontPt]
-  · rw [Function.update_of_ne hij]
-    have : i.val ≠ j.val := fun e => hij (Fin.ext e)
-    simp [frontPt, this]
-
-/-- a factor affine in coordinate `j`, along the round-`j` line through cube point `b` -/
-theorem aff_frontPt {ℓ : ℕ} {f : (Fin ℓ → F) → F} {j : Fin ℓ} (hf : Aff f j) (α : Fin ℓ → F)
-    (b : Fin ℓ → Fin 2) (y : F) :
-    f (frontPt α j.val y b) =
-      f (frontPt α j.val 0 b) + y * (f (frontPt α j.val 1 b) - f (frontPt α j.val 0 b)) := by
-  have := hf (frontPt α j.val 0 b) y
-  rwa [frontPt_update, frontPt_update, frontPt_update] at this
-
 /-- the round-`j` evaluation point of `frontSumAfter … (α[j ↦ Y]) (j+1)` is P00's `frontPt` -/
 theorem frontSumAfter_pt {ℓ : ℕ} (G : (Fin ℓ → F) → F) (α : Fin ℓ → F) (j : Fin ℓ) (Y : F) :
     frontSumAfter G (Function.update α j Y) (j.val + 1) =
       ∑ b : Fin ℓ → Fin 2, if (∀ i : Fin ℓ, i.val < j.val + 1 → b i = 0) then
         G (frontPt α j.val Y b) else 0 := by
-  unfold frontSumAfter
-  refine Finset.sum_congr rfl fun b _ => ?_
-  congr 2
-  funext i
-  by_cases hij : i = j
-  · subst hij; simp [frontPt]
-  · have : i.val ≠ j.val := fun e => hij (Fin.ext e)
-    rw [Function.update_of_ne hij]
-    by_cases hlt : i.val < j.val
-    · simp [frontPt, hlt, show i.val < j.val + 1 by omega]
-    · simp [frontPt, hlt, this, show ¬ i.val < j.val + 1 by omega]
+  rw [R03.frontSumAfter_update]
+  exact Finset.sum_filter _ _
 
 /-- **front representation** (characteristic two; every `α` incl. zeros, every table/mask): the true
 round polynomial `h_j(Y) = Σ_b Qfront(α_{<j}, Y, b)` has coefficients `(c0, c1, c2, c3)` with
@@ -316,42 +225,26 @@ theorem front_rep [CharP F 2] (ℓ : ℕ) (ε : F) (τ : Fin ℓ → F) (az bz c
           (frontMsgsFn ℓ ε τ az bz cz M α j).2.1 * Y ^ 2 +
           (frontMsgsFn ℓ ε τ az bz cz M α j).2.2 * Y ^ 3 := by
   obtain ⟨cm, hm⟩ := Zook.Char2.Capstone.M01.frontA1_holds ℓ M α j
-  -- the four affine factors along the round-`j` line
-  set E : F → (Fin ℓ → Fin 2) → F := fun y b => eqPoly τ (frontPt α j.val y b) with hE
-  set A : F → (Fin ℓ → Fin 2) → F := fun y b => mleEval az (frontPt α j.val y b) with hA
-  set B : F → (Fin ℓ → Fin 2) → F := fun y b => mleEval bz (frontPt α j.val y b) with hB
-  set C : F → (Fin ℓ → Fin 2) → F := fun y b => mleEval cz (frontPt α j.val y b) with hC
-  set P : (Fin ℓ → Fin 2) → Prop := fun b => ∀ i : Fin ℓ, i.val < j.val + 1 → b i = 0 with hP
-  let k1 : (Fin ℓ → Fin 2) → F := fun b =>
-    (E 1 b - E 0 b) * (A 0 b * B 0 b + C 0 b) +
-      E 0 b * ((A 1 b - A 0 b) * B 0 b + A 0 b * (B 1 b - B 0 b) + (C 1 b - C 0 b))
-  refine ⟨ε * (∑ b, if P b then k1 b else 0) + cm, fun Y => ?_⟩
+  let E := fun y b => eqPoly τ (frontPt α j.val y b)
+  let T := fun (t : (Fin ℓ → Fin 2) → F) y b => mleEval t (frontPt α j.val y b)
+  let S := IOPKnowledge.CubicConstraint.sumOn (F := F) (fun b : Fin ℓ → Fin 2 =>
+    ∀ i : Fin ℓ, i.val < j.val + 1 → b i = 0)
+  have ht (t) : IOPKnowledge.CubicConstraint.Affine (T t) :=
+    fun y b => (IOPKnowledge.TableExtension.aff_mleEval t j).round α y b
+  obtain ⟨l, hl⟩ := IOPKnowledge.CubicConstraint.representation S (E := E)
+    (fun y b => (IOPKnowledge.TableExtension.aff_eqPoly τ j).round α y b) (ht az) (ht bz) (ht cz)
+  refine ⟨ε*l + cm, fun Y => ?_⟩
   have hsplit : Qfront ℓ ε τ az bz cz M = fun X =>
       ε * (eqPoly τ X * (mleEval az X * mleEval bz X + mleEval cz X)) + frontMask ℓ M X := rfl
-  rw [hsplit, Zook.Char2.Capstone.R03.frontSumAfter_add, hm, frontSumAfter_pt]
-  have hobs : frontObsAt ℓ M j.val = frontObserve ℓ M j := by
-    simp [frontObsAt, j.isLt]
-  simp only [frontMsgsFn, frontMsgOf, frontCubeSum, hobs]
-  -- the core part, per cube point
-  have hcore : ∀ b : Fin ℓ → Fin 2,
-      (if P b then ε * (eqPoly τ (frontPt α j.val Y b) * (mleEval az (frontPt α j.val Y b) *
-        mleEval bz (frontPt α j.val Y b) + mleEval cz (frontPt α j.val Y b))) else 0) =
-      ε * (if P b then E 0 b * (A 0 b * B 0 b + C 0 b) else 0) +
-        Y * (ε * (if P b then k1 b else 0)) +
-        Y ^ 2 * (ε * (if P b then (E 1 b - E 0 b) * (A 1 b - A 0 b) * B 0 b +
-          (E 1 b - E 0 b) * A 0 b * (B 1 b - B 0 b) + E 0 b * (A 1 b - A 0 b) * (B 1 b - B 0 b) +
-          (E 1 b - E 0 b) * (C 1 b - C 0 b) else 0)) +
-        Y ^ 3 * (ε * (if P b then (E 1 b - E 0 b) * (A 1 b - A 0 b) * (B 1 b - B 0 b) else 0)) := by
-    intro b
-    by_cases hb : P b
-    · simp only [ite_eq_left hb]
-      rw [aff_frontPt (aff_eqPoly τ j) α b Y, aff_frontPt (aff_mleEval az j) α b Y,
-        aff_frontPt (aff_mleEval bz j) α b Y, aff_frontPt (aff_mleEval cz j) α b Y]
-      simp only [hE, hA, hB, hC, k1]
-      ring
-    · simp only [ite_eq_right hb, mul_zero, add_zero]
-  rw [Finset.sum_congr rfl fun b _ => hcore b]
-  simp only [Finset.sum_add_distrib, ← Finset.mul_sum]
+  rw [hsplit, R03.frontSumAfter_add, hm, frontSumAfter_pt]
+  let k := IOPKnowledge.CubicConstraint.coefficients S E (T az) (T bz) (T cz)
+  have hc := hl Y
+  change S (E Y * (T az Y * T bz Y + T cz Y)) = k.1 + l*Y + k.2.1*Y^2 + k.2.2*Y^3 at hc
+  change S (ε • (E Y * (T az Y * T bz Y + T cz Y))) + _ = _
+  rw [map_smul, smul_eq_mul, hc]
+  have obs : frontObsAt ℓ M j.val = frontObserve ℓ M j := by simp [frontObsAt, j.isLt]
+  simp only [frontMsgsFn, frontMsgOf, obs]
+  change _ = (ε*k.1 + _) + _ + (ε*k.2.1 + _)*Y^2 + (ε*k.2.2 + _)*Y^3
   ring
 
 end FrontRep
@@ -425,38 +318,15 @@ end Targets
 section Run
 variable {F : Type} [Field F]
 
-/-- after all `ℓ` rounds the partial sum is the polynomial at the challenge point -/
-theorem frontSumAfter_full {ℓ : ℕ} (G : (Fin ℓ → F) → F) (α : Fin ℓ → F) :
-    frontSumAfter G α ℓ = G α :=
-  R00.frontSumAfter_full G α
-
 /-- **all-round invariant**: on messages satisfying `R04.front`, the verifier's running value
 after every round `j ≤ ℓ` is the TRUE partial sum at the challenge prefix -/
 theorem frontRun_eq [CharP F 2] {ℓ : ℕ} {Q : (Fin ℓ → F) → F}
     {msgs : (Fin ℓ → F) → Fin ℓ → FrontMsg F} (h : G06R2.R04.front ℓ Q msgs) (α : Fin ℓ → F) :
-    ∀ j, j ≤ ℓ → frontRun (frontSumAfter Q α 0) (msgs α) α j = frontSumAfter Q α j := by
-  intro j
-  induction j with
-  | zero => intro _; rfl
-  | succ j ih =>
-    intro hj
-    have hlt : j < ℓ := by omega
-    simp only [frontRun, dite_eq_left hlt]
-    rw [ih (by omega)]
-    have := h.2 α ⟨j, hlt⟩ (α ⟨j, hlt⟩)
-    rwa [Function.update_eq_self] at this
-
-/-- **terminal claim** for the honest front prover: on a satisfied residual (`ε·res̃(τ) = 0`),
-the front verifier started at `µ̃ = frontObsMu` (the honest `maskSum` message) and fed the honest
-messages ends, after all `ℓ ≥ 1` rounds, at exactly `Qfront(α)` — every `α`, zeros included -/
-theorem front_terminal [CharP F 2] (ℓ : ℕ) (hℓ : 1 ≤ ℓ) (ε : F) (τ : Fin ℓ → F)
-    (az bz cz : (Fin ℓ → Fin 2) → F) (M : Fin (3 * ℓ + 1) → F)
-    (hres : ε * mleEval (fun b => az b * bz b + cz b) τ = 0) (α : Fin ℓ → F) :
-    frontRun (frontObsMu ℓ M) (Zook.Char2.Capstone.P00.frontMsgsFn ℓ ε τ az bz cz M α) α ℓ =
-      Qfront ℓ ε τ az bz cz M α := by
-  have h0 : frontObsMu ℓ M = frontSumAfter (Qfront ℓ ε τ az bz cz M) α 0 := by
-    rw [Zook.Char2.Capstone.R03.sumQ ℓ hℓ ε τ α az bz cz M, hres, zero_add]
-  rw [h0, frontRun_eq (front ℓ ε τ az bz cz M) α ℓ le_rfl, frontSumAfter_full]
+    ∀ j, j ≤ ℓ → frontRun (frontSumAfter Q α 0) (msgs α) α j = frontSumAfter Q α j :=
+  fun j hj => IOPKnowledge.HonestRounds.tracks (n := ℓ) (frontRun (frontSumAfter Q α 0) (msgs α) α)
+    (fun j _ => frontSumAfter Q α j) (fun i value => frontStep value (msgs α i) (α i)) rfl
+    (fun i => by simp only [frontRun, dite_eq_left i.isLt])
+    (fun i _ _ => by simpa only [Function.update_eq_self] using h.2 α i (α i)) j (ℓ - j) (by omega)
 
 end Run
 

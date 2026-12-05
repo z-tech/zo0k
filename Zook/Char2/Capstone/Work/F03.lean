@@ -66,13 +66,6 @@ theorem toArkMatrices_apply (cs : Zook.R1CS R (Fin p) (Fin q)) (idx : R1CS.Matri
 
 end Concat
 
-/-! ## 3. Generic ArkLib padding: residuals (any coefficient ring, arbitrary enlarged witness) -/
-
-section EmbedResidual
-
-variable {R : Type} [CommRing R]
-
-end EmbedResidual
 
 /-! ## 4. Square instance padded into an arbitrary ArkLib size: index maps and laws -/
 
@@ -94,36 +87,27 @@ def colIndex (hx : p ≤ sz.n_x) (hw : q ≤ sz.n_w) : Fin p ⊕ Fin q → Fin s
 variable {sz}
 
 @[simp] theorem rowIndex_inl_val (hm : p + q ≤ sz.m) (j : Fin p) :
-    (rowIndex sz hm (Sum.inl j)).val = j.val := by
-  simp [rowIndex]
+    (rowIndex sz hm (Sum.inl j)).val = j.val := rfl
 
 @[simp] theorem rowIndex_inr_val (hm : p + q ≤ sz.m) (k : Fin q) :
-    (rowIndex sz hm (Sum.inr k)).val = p + k.val := by
-  simp [rowIndex]
+    (rowIndex sz hm (Sum.inr k)).val = p + k.val := rfl
 
 @[simp] theorem colIndex_inl_val (hx : p ≤ sz.n_x) (hw : q ≤ sz.n_w) (j : Fin p) :
-    (colIndex sz hx hw (Sum.inl j)).val = j.val := by
-  simp [colIndex]
+    (colIndex sz hx hw (Sum.inl j)).val = j.val := rfl
 
 @[simp] theorem colIndex_inr_val (hx : p ≤ sz.n_x) (hw : q ≤ sz.n_w) (k : Fin q) :
-    (colIndex sz hx hw (Sum.inr k)).val = sz.n_x + k.val := by
-  simp [colIndex]
+    (colIndex sz hx hw (Sum.inr k)).val = sz.n_x + k.val := rfl
 
 theorem colIndex_injective (hx : p ≤ sz.n_x) (hw : q ≤ sz.n_w) :
-    Function.Injective (colIndex sz hx hw) := by
-  rintro (j | k) (j' | k') h <;> have h' := congrArg Fin.val h <;>
-    simp only [colIndex_inl_val, colIndex_inr_val] at h'
-  · exact congrArg Sum.inl (Fin.ext h')
-  · omega
-  · omega
-  · exact congrArg Sum.inr (Fin.ext (by omega))
+    Function.Injective (colIndex sz hx hw) :=
+  Function.Injective.sumElim (fun _ _ h => Fin.ext (by simpa using congrArg Fin.val h))
+    (fun _ _ h => Fin.ext (by simpa using congrArg Fin.val h))
+    fun a b h => by have := congrArg Fin.val h; simp at this; omega
 
 theorem exists_colIndex_iff (hx : p ≤ sz.n_x) (hw : q ≤ sz.n_w) (c : Fin sz.n) :
     (∃ t, colIndex sz hx hw t = c) ↔ c.val < p ∨ (sz.n_x ≤ c.val ∧ c.val < sz.n_x + q) := by
   constructor
-  · rintro ⟨j | k, rfl⟩
-    · left; simp
-    · right; simp
+  · rintro ⟨j | k, rfl⟩ <;> simp
   · rintro (h | ⟨h1, h2⟩)
     · exact ⟨Sum.inl ⟨c.val, h⟩, Fin.ext (by simp)⟩
     · exact ⟨Sum.inr ⟨c.val - sz.n_x, by omega⟩, Fin.ext (by simp; omega)⟩
@@ -139,8 +123,7 @@ theorem z_pad_colIndex (hx : p ≤ sz.n_x) (hw : q ≤ sz.n_w) (v : Fin p → F)
   rcases t with j | k
   · simp only [colIndex, Sum.elim_inl]
     rw [z_castAdd]
-    have hj : (Fin.castLE hx j).val < (squareSize p q).n_x := by
-      rw [squareSize_n_x]; exact j.isLt
+    have hj : (Fin.castLE hx j).val < (squareSize p q).n_x := by simp [squareSize_n_x]
     simp only [padStatement, R1CS.embedStatement, Fin.rightpad_apply_lt _ _ _ _ hj]
     simp [toArkStatement]
   · simp only [colIndex, Sum.elim_inr]
@@ -156,8 +139,7 @@ theorem padMatrices_rowIndex_colIndex (hm : p + q ≤ sz.m) (hx : p ≤ sz.n_x) 
     Fin.ext rfl
   simp only [padMatrices, R1CS.embedMatrices, R1CS.embedMatrix, hs, ↓reduceDIte, hrow]
   rcases t with j | k
-  · have hj : (Fin.castLE hx j).val < (squareSize p q).n_x := by
-      rw [squareSize_n_x]; exact j.isLt
+  · have hj : (Fin.castLE hx j).val < (squareSize p q).n_x := by simp [squareSize_n_x]
     simp only [colIndex, Sum.elim_inl, Function.comp_apply, Fin.cast_cast, Fin.cast_eq_self,
       Fin.append_left, Fin.rightpad_apply_lt _ _ _ _ hj]
     convert toArkMatrices_apply cs idx s (Sum.inl j) using 2
@@ -221,8 +203,7 @@ theorem pow2_hm (p q : ℕ) : p + q ≤ (pow2Size p q).m :=
 
 /-- Public inputs fit. -/
 theorem pow2_hx (p q : ℕ) : p ≤ (pow2Size p q).n_x := by
-  have := (Spartan.PublicParams.forSize_bounds (squareSize p q)).2.1
-  rwa [squareSize_n_x] at this
+  simpa [squareSize_n_x] using (Spartan.PublicParams.forSize_bounds (squareSize p q)).2.1
 
 /-- Private inputs fit. -/
 theorem pow2_hw (p q : ℕ) : q ≤ (pow2Size p q).n_w :=
@@ -261,10 +242,11 @@ theorem pow2_relation_iff (cs : Zook.R1CS F (Fin p) (Fin q)) (v : Fin p → F)
       cs.Sat v (pow2Unpad wit) :=
   padded_relation_iff _ (pow2_hm p q) (pow2_hx p q) (pow2_hw p q) cs v wit
 
-theorem pow2_relation_of_sat (cs : Zook.R1CS F (Fin p) (Fin q)) (v : Fin p → F)
-    (w : Fin q → F) (h : cs.Sat v w) :
-    R1CS.relation F (pow2Size p q) (pow2Statement v) (pow2Matrices cs) (pow2Witness w) := by
-  rw [pow2_relation_iff, pow2Unpad_pow2Witness]; exact h
+/-- The power-of-two layout is the padded instance of the contract at `pow2Size`. -/
+def pow2Encoding (cs : Zook.R1CS F (Fin p) (Fin q)) :
+    RelEncoding cs.Sat
+      (fun x wit => R1CS.relation F (pow2Size p q) x (pow2Matrices cs) wit) :=
+  paddedEncoding _ (pow2_hm p q) (pow2_hx p q) (pow2_hw p q) cs
 
 end Pow2
 
@@ -296,11 +278,9 @@ theorem sat_iff_cubeResidual (cs : Zook.R1CS F (Fin p) (Fin q)) (v : Fin p → F
     (wit : R1CS.Witness F (pow2Size p q)) :
     cs.Sat v (pow2Unpad wit) ↔ ∀ b, cubeResidual cs v wit b = 0 := by
   rw [pow2Unpad, sat_iff_padResidual_eq_zero (pow2_hm p q) (pow2_hx p q) (pow2_hw p q)]
-  constructor
-  · intro h b; exact congr_fun h (cubeIndex b)
-  · intro h; funext i
-    exact (congrArg (arkResidual (pow2Size p q) (pow2Statement v) (pow2Matrices cs) wit)
-      (Equiv.apply_symm_apply cubeIndex i)).symm.trans (h (cubeIndex.symm i))
+  exact ⟨fun h b => congr_fun h (cubeIndex b), fun h => funext fun i =>
+    (congrArg (arkResidual (pow2Size p q) (pow2Statement v) (pow2Matrices cs) wit)
+      (Equiv.apply_symm_apply cubeIndex i)).symm.trans (h (cubeIndex.symm i))⟩
 
 open MvPolynomial in
 /-- Multilinear extension of the hypercube residual (ArkLib `MLE`). -/
@@ -359,8 +339,7 @@ def homogenize (M : Matrix ι (Fin p ⊕ Fin q) F) (a : ι → F) : Matrix ι (F
 
 @[simp] theorem homogenize_dropConst (M : Matrix ι (Fin (p + 1) ⊕ Fin q) F) :
     homogenize (dropConst M) (constCol M) = M := by
-  funext i t
-  rcases t with j | k
+  ext i (j | k)
   · induction j using Fin.cases <;> rfl
   · rfl
 
@@ -429,6 +408,17 @@ theorem toR1CS_sat_iff (S : AffineR1CS F (Fin (p + 1) ⊕ Fin q) p q) (v : Fin p
     S.toR1CS.Sat (withOne v) w ↔ S.Sat v w := by
   rw [sat_withOne_iff, AffineR1CS.ofR1CS_toR1CS]
 
+/-- The pinned constant coordinate as an instance of the contract: the affine relation at `v` is
+the homogenized relation at `withOne v`, and `withOne` is injective (the public input is bound). -/
+def affineEncoding (S : AffineR1CS F (Fin (p + 1) ⊕ Fin q) p q) :
+    RelEncoding S.Sat S.toR1CS.Sat where
+  stmt := withOne
+  enc := id
+  dec := id
+  stmt_inj a b h := by simpa [withOne] using congrArg Fin.tail h
+  dec_enc _ := rfl
+  iff := toR1CS_sat_iff S
+
 /-- Any public input whose coordinate `0` is `1` is read affinely. -/
 theorem sat_of_pinned_iff (cs : Zook.R1CS F (Fin (p + 1)) (Fin q)) (u : Fin (p + 1) → F)
     (hu : u 0 = 1) (w : Fin q → F) :
@@ -443,16 +433,12 @@ theorem pin_required :
     ∃ S : AffineR1CS F (Fin (0 + 1) ⊕ Fin 0) 0 0,
       (∀ v w, ¬ S.Sat v w) ∧ ∀ v w, S.toR1CS.Sat (Fin.cons 0 v) w := by
   refine ⟨⟨0, 0, 0, 0, 0, 1⟩, fun v w h => ?_, fun v w => ?_⟩
-  · have := h (Sum.inl 0)
-    simp at this
-  · rw [sat_cons_iff]
-    intro i
-    simp [AffineR1CS.toR1CS]
+  · simpa using h (Sum.inl 0)
+  · simp [sat_cons_iff, AffineR1CS.toR1CS]
 
 /-- Location of the constant in a padded layout: column `0`. -/
 theorem colIndex_const_val (sz : R1CS.Size) (hx : p + 1 ≤ sz.n_x) (hw : q ≤ sz.n_w) :
-    (colIndex sz hx hw (Sum.inl 0)).val = 0 := by
-  simp
+    (colIndex sz hx hw (Sum.inl 0)).val = 0 := rfl
 
 /-- The padded assignment holds `1` at the constant column, for EVERY padded witness. -/
 theorem z_pad_const (sz : R1CS.Size) (hx : p + 1 ≤ sz.n_x) (hw : q ≤ sz.n_w) (v : Fin p → F)
@@ -478,13 +464,5 @@ theorem affine_pow2_relation_iff (S : AffineR1CS F (Fin (p + 1) ⊕ Fin q) p q) 
   rw [pow2_relation_iff, toR1CS_sat_iff]
 
 end Const
-
-/-! ## 8. Capstone field specialisations -/
-
-section Capstone
-
-variable {p q : ℕ}
-
-end Capstone
 
 end Zook.Char2.Capstone.R1CSIndex

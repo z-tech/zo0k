@@ -1,43 +1,7 @@
+import Zook.Char2.Capstone.Work.V04
 import Zook.Char2.Capstone.Work.H00
 
-/-!
-# H04 — the GF(2^128) corollary of the Zook.Char2 capstone (RS instance)
-
-Frozen target `G06R2.H04.Target mode prover verifier decCol C Psi canon`
-(`Zook.Char2/Capstone/TargetsRev2.lean`, rev 7): for all `p q`, `P : RSParams Field128 p q` and sparse
-index `idx`,
-
-  `p + q ≤ 2^24 → P.knowledgeBudget = 1/2^100 → V03.budgetHyp (caOf mode) P.shape.aux.n2 P.toParams →
-     Targets.capstoneFor (mkModel P.toParams idx (prover P idx) (verifier P idx) κ) ∧
-     (∃ hterm, knowledgeWithFor (mkModel …) Unit (EB (rsFam P.field.β) (decCol P) …) (nativeState …)) ∧
-     privacyWithFor (mkModel …) (Chals × SimCoins) (M03.simOf (verifier P idx) (Psi P idx) (canon P idx))`
-
-with `κ := declaredLedger (caOf mode) P.shape.aux.n2 q P.shape`.
-
-Delivered at the INTEGRATED slot families (`slot*` below, all `abbrev`s of producer definitions):
-`prover P idx := P00.prover P.toParams.code idx.denote`, `verifier P idx := P01.verifier …`,
-`decCol P := C07.decColRS P`, `C P idx := R00.chain idx.denote P.toParams.code (verifier P idx)`,
-`Psi P idx := M02.psi P.toParams.code idx.denote`, `canon _ _ := M02.canon`.
-
-**Hypotheses: exactly the frozen three.** Two of them (`p + q ≤ 2^24`, budget `2^-100`) are not
-used by the proof (the RS H00 bundle holds without them); the numeric `V03.budgetHyp` is used for
-`BoundsValid` only. `CodeHyps` (S06.codeHyps_rs) and `C07.DC` (C07.c07_target) are discharged
-inside H00.rs, not premises.
-
-**Deliverables.**
-* `target mode` : the frozen `H04.Target` at the integrated slot families (both G-4 modes).
-* `body` : its body as a named theorem at one `P idx` (same three premises).
-* `profile mode k hk idx` : the body at the V04 exhibited GF(2^128) RS bundle
-  `V04.rsParams mode k hk` (`p = 64`, `q = 2^k − 64`, `k ∈ {16,19,20,23,24}`), NO premise left
-  (all three frozen premises from `V04.h04_premises`).
-* `corollary_zookModel128` / `corollary_profile` : the same three conjuncts stated at the P05
-  named model `P05.zookModel128 P idx mode` with the named extractor `EB` and the named simulator
-  `P05.zookSim` (the paper's form).
-
-Pure specialization of integrated H00 (`H00.rs`) and V04 (`h04_premises`). No `sorry`, `admit`,
-`axiom` or `native_decide`; no hypothesis is introduced.
--/
-
+/-! Specialize the single certified protocol to the concrete field and profiles. -/
 
 open IOPContract Zook.Char2.Bsm2 G06R2
 
@@ -81,26 +45,14 @@ noncomputable abbrev slotCanon {p q : ℕ} (P : RSParams Field128 p q) (_idx : S
 
 /-! ## 2. The frozen target -/
 
-/-- **H04 body** at one RS bundle and index (the three frozen premises, the three conclusions) -/
+private abbrev CertifiedAt {p q : ℕ} (mode : G4Mode) (P : RSParams Field128 p q)
+    (idx : SparseIndex Field128 p q) :=
+  H00.Certified P.toParams idx (C07.decColRS P) (caOf mode) P.shape.aux.n2
+
 theorem body (mode : G4Mode) {p q : ℕ} (P : RSParams Field128 p q) (idx : SparseIndex Field128 p q)
     (_hN : p + q ≤ 2 ^ 24) (_hBud : P.knowledgeBudget = 1 / 2 ^ 100)
-    (hB : V03.budgetHyp (caOf mode) P.shape.aux.n2 P.toParams) :
-    Zook.Char2.Capstone.Targets.capstoneFor (cs := idx.denote)
-        (mkModel P.toParams idx (slotProver P idx) (slotVerifier P idx)
-          (declaredLedger (caOf mode) P.shape.aux.n2 q P.shape)) ∧
-      (∃ hterm, knowledgeWithFor
-        (mkModel P.toParams idx (slotProver P idx) (slotVerifier P idx)
-          (declaredLedger (caOf mode) P.shape.aux.n2 q P.shape)) Unit
-        (EB (rsFam P.field.β) (slotDecCol P) (slotProver P idx) (slotVerifier P idx))
-        (nativeState (mkIOP (slotProver P idx) (slotVerifier P idx)) idx.denote.Sat
-          (DB (rsFam P.field.β) (slotDecCol P)) (chainBad (slotC P idx))
-          (roundsOf_pos p q P.shape) hterm)) ∧
-      privacyWithFor
-        (mkModel P.toParams idx (slotProver P idx) (slotVerifier P idx)
-          (declaredLedger (caOf mode) P.shape.aux.n2 q P.shape))
-        (Chals Field128 p q P.shape × SimCoins Field128 (ell p q) P.shape)
-        (M03.simOf (slotVerifier P idx) (slotPsi P idx) (slotCanon P idx)) :=
-  Zook.Char2.Capstone.H00.rs mode P idx hB
+    (budget : V03.budgetHyp (caOf mode) P.shape.aux.n2 P.toParams) : CertifiedAt mode P idx :=
+  H00.rs mode P idx budget
 
 /-- **H04 (frozen `G06R2.H04.Target`, rev 7)** at the integrated slot families, both G-4 modes.
 Premises: exactly the frozen `p + q ≤ 2^24`, `P.knowledgeBudget = 1/2^100`, `V03.budgetHyp`. -/
@@ -110,84 +62,12 @@ theorem target (mode : G4Mode) :
       (fun P idx => slotCanon P idx) :=
   fun _ _ P idx hN hBud hB => body mode P idx hN hBud hB
 
-/-! ## 3. Non-vacuity: the exhibited GF(2^128) SM-R profiles, NO premise -/
-
-/-- **H04 at every V04 exhibited profile** (`p = 64`, `q = 2^k − 64`, `k ∈ {16,19,20,23,24}`,
-both G-4 modes, Q4 reading (A), budget `2^-100`): the three conclusions with NO hypothesis; the
-three frozen premises are `V04.h04_premises` -/
 theorem profile (mode : G4Mode) (k : ℕ) (hk : k ∈ RS.smrExps)
-    (idx : SparseIndex Field128 64 (2 ^ k - 64)) :
-    Zook.Char2.Capstone.Targets.capstoneFor (cs := idx.denote)
-        (mkModel (V04.rsParams mode k hk).toParams idx
-          (slotProver (V04.rsParams mode k hk) idx) (slotVerifier (V04.rsParams mode k hk) idx)
-          (declaredLedger (caOf mode) (V04.rsParams mode k hk).shape.aux.n2 (2 ^ k - 64)
-            (V04.rsParams mode k hk).shape)) ∧
-      (∃ hterm, knowledgeWithFor
-        (mkModel (V04.rsParams mode k hk).toParams idx
-          (slotProver (V04.rsParams mode k hk) idx) (slotVerifier (V04.rsParams mode k hk) idx)
-          (declaredLedger (caOf mode) (V04.rsParams mode k hk).shape.aux.n2 (2 ^ k - 64)
-            (V04.rsParams mode k hk).shape)) Unit
-        (EB (rsFam (V04.rsParams mode k hk).field.β) (slotDecCol (V04.rsParams mode k hk))
-          (slotProver (V04.rsParams mode k hk) idx) (slotVerifier (V04.rsParams mode k hk) idx))
-        (nativeState (mkIOP (slotProver (V04.rsParams mode k hk) idx)
-            (slotVerifier (V04.rsParams mode k hk) idx)) idx.denote.Sat
-          (DB (rsFam (V04.rsParams mode k hk).field.β) (slotDecCol (V04.rsParams mode k hk)))
-          (chainBad (slotC (V04.rsParams mode k hk) idx))
-          (roundsOf_pos 64 (2 ^ k - 64) (V04.rsParams mode k hk).shape) hterm)) ∧
-      privacyWithFor
-        (mkModel (V04.rsParams mode k hk).toParams idx
-          (slotProver (V04.rsParams mode k hk) idx) (slotVerifier (V04.rsParams mode k hk) idx)
-          (declaredLedger (caOf mode) (V04.rsParams mode k hk).shape.aux.n2 (2 ^ k - 64)
-            (V04.rsParams mode k hk).shape))
-        (Chals Field128 64 (2 ^ k - 64) (V04.rsParams mode k hk).shape ×
-          SimCoins Field128 (ell 64 (2 ^ k - 64)) (V04.rsParams mode k hk).shape)
-        (M03.simOf (slotVerifier (V04.rsParams mode k hk) idx) (slotPsi (V04.rsParams mode k hk) idx)
-          (slotCanon (V04.rsParams mode k hk) idx)) :=
-  have h := V04.h04_premises mode k hk
-  target mode 64 (2 ^ k - 64) (V04.rsParams mode k hk) idx h.1 h.2.1 h.2.2
+    (idx : SparseIndex Field128 64 (2 ^ k - 64)) : CertifiedAt mode (V04.rsParams mode k hk) idx :=
+  H00.rs mode _ idx (V04.h04_premises mode k hk).2.2
 
-/-! ## 4. Paper form: the P05 named model `zookModel128`, named extractor, named simulator -/
-
-/-- **GF(2^128) corollary, named-model form.** For every RS bundle over GF(2^128) with
-`p + q ≤ 2^24`, budget `2^-100` and the numeric `V03.budgetHyp`: the named model
-`P05.zookModel128 P idx mode` satisfies the contract capstone (GF(2^128) `Targets.capstoneFor`),
-knowledge soundness with the named straight-line extractor `E_B` (Unit extractor coins, native
-state function), and HVZK (error 0) with the named simulator `P05.zookSim`. -/
-theorem corollary_zookModel128 (mode : G4Mode) {p q : ℕ} (P : RSParams Field128 p q)
-    (idx : SparseIndex Field128 p q)
-    (hN : p + q ≤ 2 ^ 24) (hBud : P.knowledgeBudget = 1 / 2 ^ 100)
-    (hB : V03.budgetHyp (caOf mode) P.shape.aux.n2 P.toParams) :
-    Zook.Char2.Capstone.Targets.capstoneFor (cs := idx.denote) (P05.zookModel128 P idx mode) ∧
-      (∃ hterm, knowledgeWithFor (P05.zookModel128 P idx mode) Unit
-        (EB (rsFam P.field.β) (C07.decColRS P) (P05.zookProver P.toParams idx)
-          (P05.zookVerifier P.toParams idx))
-        (nativeState (P05.zookIOP P.toParams idx) idx.denote.Sat
-          (DB (rsFam P.field.β) (C07.decColRS P)) (chainBad (P05.zookChain P.toParams idx))
-          (roundsOf_pos p q P.shape) hterm)) ∧
-      privacyWithFor (P05.zookModel128 P idx mode)
-        (Chals Field128 p q P.shape × SimCoins Field128 (ell p q) P.shape)
-        (P05.zookSim P.toParams idx) :=
-  body mode P idx hN hBud hB
-
-/-- **GF(2^128) corollary at the exhibited profiles, NO hypothesis** (named-model form) -/
-theorem corollary_profile (mode : G4Mode) (k : ℕ) (hk : k ∈ RS.smrExps)
-    (idx : SparseIndex Field128 64 (2 ^ k - 64)) :
-    Zook.Char2.Capstone.Targets.capstoneFor (cs := idx.denote)
-        (P05.zookModel128 (V04.rsParams mode k hk) idx mode) ∧
-      (∃ hterm, knowledgeWithFor (P05.zookModel128 (V04.rsParams mode k hk) idx mode) Unit
-        (EB (rsFam (V04.rsParams mode k hk).field.β) (C07.decColRS (V04.rsParams mode k hk))
-          (P05.zookProver (V04.rsParams mode k hk).toParams idx)
-          (P05.zookVerifier (V04.rsParams mode k hk).toParams idx))
-        (nativeState (P05.zookIOP (V04.rsParams mode k hk).toParams idx) idx.denote.Sat
-          (DB (rsFam (V04.rsParams mode k hk).field.β) (C07.decColRS (V04.rsParams mode k hk)))
-          (chainBad (P05.zookChain (V04.rsParams mode k hk).toParams idx))
-          (roundsOf_pos 64 (2 ^ k - 64) (V04.rsParams mode k hk).shape) hterm)) ∧
-      privacyWithFor (P05.zookModel128 (V04.rsParams mode k hk) idx mode)
-        (Chals Field128 64 (2 ^ k - 64) (V04.rsParams mode k hk).shape ×
-          SimCoins Field128 (ell 64 (2 ^ k - 64)) (V04.rsParams mode k hk).shape)
-        (P05.zookSim (V04.rsParams mode k hk).toParams idx) :=
-  have h := V04.h04_premises mode k hk
-  corollary_zookModel128 mode (V04.rsParams mode k hk) idx h.1 h.2.1 h.2.2
+alias corollary_zookModel128 := body
+alias corollary_profile := profile
 
 /-- the capstone conjunct alone at the exhibited profiles, under the retained GF(2^128) name -/
 theorem capstone_profile128 (mode : G4Mode) (k : ℕ) (hk : k ∈ RS.smrExps)

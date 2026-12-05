@@ -1,3 +1,4 @@
+import IOPKnowledge.BlockLayout
 import Zook.Char2.Capstone.Work.R00
 import Zook.Char2.Capstone.Work.I02
 
@@ -11,10 +12,8 @@ Task P00 ("Construct finite coins and causal honest prover"), against the FROZEN
 
 Contents.
 
-1. **Coins** (§1, SPEC v3.3 §6): the frozen coin space `Coins F p q sh` with named views
-   (`frontMaskCoins`, `rho1`, `rho2`, `padCoins`, `foldMaskCoins`, `p2Coins`, `gaCoins`,
-   `g2Coins`), `coinsFinite`, `coinsNonempty` and the exact count
-   `card_coins : |Coins| = |F| ^ coinDim` (`coinDim` = SPEC §6 sum). Derived cells (the copies of
+1. **Coins** (§1, SPEC v3.3 §6): the frozen coin space `Coins F p q sh`, with `coinsFinite` and
+   `coinsNonempty`. Derived cells (the copies of
    `M_s` in `W2`, `ρ1ρ2`, `σ`, every oracle cell) are functions of these coins, never extra coins.
 2. **Total cell helpers** (§2): `wordCell` (row-major `x·m+c` reader of an `n × m` word, `0` off
    range) and its inverse lemma on the `finProdFinEquiv` flattening.
@@ -40,13 +39,12 @@ Contents.
    (out-of-range rounds are `barrier` strings of length 0; `levels = []` uses zero pads), lengths
    by type (`len p q sh (i+1)`).
 8. **Structural lemmas and the frozen target** (§8): `prover_of_kind`, `chv_take` (prefix
-   stability), `alpha_chv` (the front `α` of the view = frozen `frontAlphaOf`), `w1_holds`,
+   stability), `w1_holds`,
    `w2_holds`, **`target`** : `G06R2.P00.Target cs b (prover b cs)`.
 
 No honest-prover completeness claim is made here (P02/P03). No `sorry`, no `axiom`, no
 `native_decide`. No `Prop` field anywhere.
 -/
-
 
 open IOPContract Zook.Char2.Bsm2 G06R2
 open scoped BigOperators
@@ -58,31 +56,6 @@ namespace Zook.Char2.Capstone.P00
 section Coins
 variable {F : Type} {p q : ℕ} {sh : Shape}
 
-/-- front masks `m ∈ F^{3ℓ+1}` -/
-abbrev frontMaskCoins (c : Coins F p q sh) : Fin (3 * ell p q + 1) → F := c.1
-/-- `ρ1` -/
-abbrev rho1 (c : Coins F p q sh) : F := c.2.1.1
-/-- `ρ2` -/
-abbrev rho2 (c : Coins F p q sh) : F := c.2.1.2
-/-- level pads `p_s ∈ F^{m_s × κ_s}` -/
-abbrev padCoins (c : Coins F p q sh) (s : Fin sh.levels.length) :
-    Fin (sh.levels.get s).m → Fin (sh.levels.get s).κ → F := c.2.2.1 s
-/-- fold-mask coins `M_s ∈ F^{2μ_s}` -/
-abbrev foldMaskCoins (c : Coins F p q sh) (s : Fin sh.levels.length) :
-    Fin (2 * (sh.levels.get s).μ) → F := c.2.2.2.1 s
-/-- `W2` pads `p2 ∈ F^{κ2}` -/
-abbrev p2Coins (c : Coins F p q sh) : Fin sh.aux.κ2 → F := c.2.2.2.2.1
-/-- blinder `g_a ∈ F^{N_S}` -/
-abbrev gaCoins (c : Coins F p q sh) : Fin sh.NS → F := c.2.2.2.2.2.1
-/-- blinder `g2 ∈ F^{K2}` -/
-abbrev g2Coins (c : Coins F p q sh) : Fin sh.K2 → F := c.2.2.2.2.2.2
-
-variable (p q sh) in
-/-- SPEC §6 coin count: `(3ℓ+1) + 2 + Σ_s m_sκ_s + Σ_s 2μ_s + κ2 + N_S + K2` -/
-def coinDim : ℕ :=
-  (3 * ell p q + 1) + 2 + (∑ s : Fin sh.levels.length, (sh.levels.get s).κ * (sh.levels.get s).m) +
-    (∑ s : Fin sh.levels.length, 2 * (sh.levels.get s).μ) + sh.aux.κ2 + sh.NS + sh.K2
-
 variable (F p q sh) [Field F] [Fintype F] [DecidableEq F]
 
 /-- the coin space is finite (the instance `mkModel.coinsFinite` uses) -/
@@ -90,12 +63,6 @@ abbrev coinsFinite : Fintype (Coins F p q sh) := inferInstance
 
 /-- the coin space is nonempty (the instance `mkModel.coinsNonempty` uses) -/
 theorem coinsNonempty : Nonempty (Coins F p q sh) := inferInstance
-
-/-- exactly `coinDim` independent uniform field coins -/
-theorem card_coins : Fintype.card (Coins F p q sh) = Fintype.card F ^ coinDim p q sh := by
-  simp only [Coins, Fintype.card_prod, Fintype.card_pi, Finset.prod_const, Finset.card_univ,
-    Fintype.card_fin, ← pow_mul, Finset.prod_pow_eq_pow_sum, coinDim, pow_add]
-  ring
 
 end Coins
 
@@ -110,16 +77,11 @@ def wordCell {n m : ℕ} (W : Fin n → Fin m → F) (pos : ℕ) : F :=
 
 theorem wordCell_flat {n m : ℕ} (W : Fin n → Fin m → F) (y : Fin n) (c : Fin m) :
     wordCell W (c.val + m * y.val) = W y c := by
-  have hm : 0 < m := lt_of_le_of_lt (Nat.zero_le _) c.isLt
   have hdiv : (c.val + m * y.val) / m = y.val := by
-    rw [Nat.add_mul_div_left _ _ hm, Nat.div_eq_of_lt c.isLt, Nat.zero_add]
+    rw [Nat.add_mul_div_left _ _ c.pos, Nat.div_eq_of_lt c.isLt, Nat.zero_add]
   have hmod : (c.val + m * y.val) % m = c.val := by
     rw [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt c.isLt]
-  have h : (c.val + m * y.val) / m < n ∧ (c.val + m * y.val) % m < m := by
-    rw [hdiv, hmod]; exact ⟨y.isLt, c.isLt⟩
-  unfold wordCell
-  rw [dite_eq_left_of_eq_true (eq_true h)]
-  congr 1 <;> apply Fin.ext <;> simp [hdiv, hmod]
+  simp [wordCell, hdiv, hmod]
 
 end Cells
 
@@ -179,9 +141,8 @@ theorem frontMsgOf_congr (ℓ : ℕ) (ε : F) (τ : Fin ℓ → F) (az bz cz : (
 theorem frontMsgsFn_causal (ℓ : ℕ) (ε : F) (τ : Fin ℓ → F) (az bz cz : (Fin ℓ → Fin 2) → F)
     (M : Fin (3 * ℓ + 1) → F) :
     ∀ (α α' : Fin ℓ → F) (j : Fin ℓ), (∀ i : Fin ℓ, i < j → α i = α' i) →
-      frontMsgsFn ℓ ε τ az bz cz M α j = frontMsgsFn ℓ ε τ az bz cz M α' j := by
-  intro α α' j h
-  exact frontMsgOf_congr ℓ ε τ az bz cz M (fun i hi => h i hi)
+      frontMsgsFn ℓ ε τ az bz cz M α j = frontMsgsFn ℓ ε τ az bz cz M α' j :=
+  fun _ _ _ h => frontMsgOf_congr ℓ ε τ az bz cz M fun i hi => h i hi
 
 end Front
 
@@ -230,20 +191,11 @@ def muPre (sh : Shape) (s : ℕ) : ℕ := ((sh.levels.take s).map LevelShape.μ)
 theorem maskOffset_eq (sh : Shape) (s : ℕ) : sh.maskOffset s = 4 + 2 * muPre sh s := rfl
 
 theorem muPre_succ (sh : Shape) (s : ℕ) (h : s < sh.levels.length) :
-    muPre sh (s + 1) = muPre sh s + (sh.levels.get ⟨s, h⟩).μ := by
-  unfold muPre
-  rw [List.take_add_one, List.map_append, List.sum_append, List.getElem?_eq_getElem h]
-  simp
-
-theorem muPre_le_succ (sh : Shape) (s : ℕ) : muPre sh s ≤ muPre sh (s + 1) := by
-  by_cases h : s < sh.levels.length
-  · rw [muPre_succ sh s h]; omega
-  · have h1 : sh.levels.take s = sh.levels := List.take_of_length_le (by omega)
-    have h2 : sh.levels.take (s + 1) = sh.levels := List.take_of_length_le (by omega)
-    simp [muPre, h1, h2]
+    muPre sh (s + 1) = muPre sh s + (sh.levels.get ⟨s, h⟩).μ :=
+  IOPKnowledge.BlockLayout.offset_succ _ _ ⟨s,h⟩
 
 theorem muPre_mono (sh : Shape) {a b : ℕ} (h : a ≤ b) : muPre sh a ≤ muPre sh b :=
-  monotone_nat_of_le_succ (muPre_le_succ sh) h
+  IOPKnowledge.BlockLayout.monotone _ _ h
 
 theorem muPre_length (sh : Shape) : muPre sh sh.levels.length = sh.sumMu := by
   simp [muPre, Shape.sumMu]
@@ -258,31 +210,10 @@ def maskCell (sh : Shape) (Ms : (s : Fin sh.levels.length) → Fin (2 * (sh.leve
 
 theorem maskCell_at (sh : Shape) (Ms : (s : Fin sh.levels.length) → Fin (2 * (sh.levels.get s).μ) → F)
     (s : Fin sh.levels.length) (i : Fin (2 * (sh.levels.get s).μ)) :
-    maskCell sh Ms (2 * muPre sh s + i.val) = Ms s i := by
-  unfold maskCell
-  rw [Finset.sum_eq_single s]
-  · have h : 2 * muPre sh s ≤ 2 * muPre sh s + i.val ∧
-        2 * muPre sh s + i.val < 2 * muPre sh s + 2 * (sh.levels.get s).μ := ⟨by omega, by omega⟩
-    rw [dite_eq_left_of_eq_true (eq_true h)]
-    congr 1
-    apply Fin.ext
-    simp
-  · intro s' _ hne
-    refine dite_eq_right_of_eq_false (eq_false ?_)
-    rintro ⟨h1, h2⟩
-    have hi := i.isLt
-    rcases lt_or_gt_of_ne (fun e : s'.val = s.val => hne (Fin.ext e)) with hlt | hgt
-    · have e1 := muPre_succ sh s'.val s'.isLt
-      have e2 := muPre_mono sh (show s'.val + 1 ≤ s.val by omega)
-      have : (sh.levels.get ⟨s'.val, s'.isLt⟩) = sh.levels.get s' := rfl
-      rw [this] at e1
-      omega
-    · have e1 := muPre_succ sh s.val s.isLt
-      have e2 := muPre_mono sh (show s.val + 1 ≤ s'.val by omega)
-      have : (sh.levels.get ⟨s.val, s.isLt⟩) = sh.levels.get s := rfl
-      rw [this] at e1
-      omega
-  · intro h; exact absurd (Finset.mem_univ s) h
+    maskCell sh Ms (2 * muPre sh s + i.val) = Ms s i :=
+  IOPKnowledge.BlockLayout.lookup (fun n => 2 * muPre sh n) (fun t => 2 * (sh.levels.get t).μ)
+    (fun _ _ h => Nat.mul_le_mul_left _ (muPre_mono sh h))
+    (fun t => by cases t with | mk t ht => rw [muPre_succ sh t ht, Nat.mul_add]) Ms s i
 
 /-- **`f2 = (p2 ‖ ρ1, ρ2, π, σ ‖ M_0 ‖ … ‖ M_{S−1})`** (pad-first, SPEC §3.2/§3.3) -/
 def f2Of (sh : Shape) (p2 : Fin sh.aux.κ2 → F) (aux : F × F × F × F)
@@ -309,21 +240,15 @@ theorem stageMaskOf_f2Of (sh : Shape) (p2 : Fin sh.aux.κ2 → F) (aux : F × F 
     stageMaskOf sh (f2Of sh p2 aux Ms) s (sh.levels.get s).μ = Ms s := by
   funext i
   have hi := i.isLt
-  have e1 := muPre_succ sh s.val s.isLt
+  have e1 : muPre sh (s + 1) = muPre sh s + (sh.levels.get s).μ := muPre_succ sh s.val s.isLt
   have e2 := muPre_mono sh (show s.val + 1 ≤ sh.levels.length by have := s.isLt; omega)
   rw [muPre_length] at e2
-  have hget : (sh.levels.get ⟨s.val, s.isLt⟩) = sh.levels.get s := rfl
-  rw [hget] at e1
   have hlt : sh.aux.κ2 + sh.maskOffset s + i.val < sh.K2 := by
     rw [maskOffset_eq]; unfold Shape.K2; omega
   have hmo := maskOffset_eq sh s
-  have n0 : ¬ (sh.aux.κ2 + sh.maskOffset s + i.val < sh.aux.κ2) := by omega
-  have n1 : ¬ (sh.aux.κ2 + sh.maskOffset s + i.val = sh.aux.κ2) := by omega
-  have n2 : ¬ (sh.aux.κ2 + sh.maskOffset s + i.val = sh.aux.κ2 + 1) := by omega
-  have n3 : ¬ (sh.aux.κ2 + sh.maskOffset s + i.val = sh.aux.κ2 + 2) := by omega
-  have n4 : ¬ (sh.aux.κ2 + sh.maskOffset s + i.val = sh.aux.κ2 + 3) := by omega
-  simp only [stageMaskOf, vecD, hlt, ↓reduceDIte, f2Of, n0, n1, n2, n3, n4, ↓reduceIte]
-  rw [show sh.aux.κ2 + sh.maskOffset s + i.val - (sh.aux.κ2 + 4) = 2 * muPre sh s + i.val by omega]
+  simp only [stageMaskOf, vecD, hlt, ↓reduceDIte, f2Of]
+  rw [dif_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega),
+    show sh.aux.κ2 + sh.maskOffset s + i.val - (sh.aux.κ2 + 4) = 2 * muPre sh s + i.val by omega]
   exact maskCell_at sh Ms s i
 
 end W2
@@ -361,6 +286,25 @@ def colsAt : ℕ → ℕ → ℕ → F
   | s + 1 => R00.natOf2 (placeNext (sh.levelAt s) (sh.levelAt (s + 1))
       (fun i => R00.foldsN (sh.levelAt s).μ (R00.theta V s) (sh.levelAt s).μ (colsAt s) 0 i.val)
       (padsN c (s + 1)))
+
+/-- The encoded columns at a stage use its own padding, earlier pads and public
+fold challenges. This describes both the privacy and honest-replay projections. -/
+theorem colsAt_local {c c' : Coins F p q sh} {V V' : R00.TView F p q sh} (mask : c.1 = c'.1) :
+    ∀ s, (∀ i : Fin sh.levels.length, i.val ≤ s → c.2.2.1 i = c'.2.2.1 i) →
+      (∀ t, t < s → ∀ j, 1 ≤ j → j ≤ (sh.levelAt t).μ → R00.theta V t j = R00.theta V' t j) →
+      colsAt w c V s = colsAt w c' V' s
+  | 0, pads, _ => by
+    simp only [colsAt, w1Cols, mask]
+    congr 2
+    unfold padsL0
+    split <;> first | rfl | simp only [G06R2.P00.pads0, pads ⟨0, by assumption⟩ le_rfl]
+  | t+1, pads, theta => by
+    have prior := colsAt_local mask t (fun i hi => pads i (by omega)) (fun u hu => theta u (by omega))
+    have fresh : padsN c (t+1) = padsN c' (t+1) := by
+      funext a k
+      unfold padsN
+      split <;> first | rfl | rw [pads ⟨t+1, by assumption⟩ le_rfl]
+    simp only [colsAt, prior, fresh, IOPKnowledge.Folding.foldsN_congr _ _ _ _ _ (theta t (by omega))]
 
 /-- the folded vector `v^{(s+1)}` at the end of stage `s` (column `0` after `μ_s` folds) -/
 def vEnd (s : ℕ) : ℕ → F :=
@@ -481,15 +425,6 @@ theorem prover_of_kind (b : CodeFam F) (cs : Zook.Char2.Capstone.Generic.Constra
 theorem chv_take [Fintype F] [DecidableEq F] {i : ℕ} (ρ : Seq (Rand F p q sh) i) (m : ℕ) (hm : m ≤ i) :
     chv (ρ.take m hm) = (chv ρ).trunc m :=
   R00.viewOf_take (zeroPf i) ρ m hm
-
-/-- the front `α` of the view at round `ℓ+3` is the FROZEN `frontAlphaOf` -/
-theorem alpha_chv (ρ : Seq (Rand F p q sh) (ell p q + 2)) :
-    R00.alpha (chv ρ) = G06R2.P00.frontAlphaOf le_rfl ρ := by
-  funext j
-  have hj := j.isLt
-  have h1 : 0 < j.val + 3 ∧ j.val + 3 ≤ ell p q + 2 := ⟨by omega, by omega⟩
-  simp only [R00.alpha, chv, R00.viewOf, h1, and_self, ↓reduceDIte, G06R2.P00.frontAlphaOf]
-  rfl
 
 end Lemmas
 

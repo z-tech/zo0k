@@ -90,18 +90,7 @@ def sim (b : CodeFam F) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q
     (verifier : QueryFn F p q sh) : (Fin p → F) → SimRand F p q sh → SimView F p q sh :=
   G06R2.M03.simOf verifier (psi b cs) canon
 
-variable (b : CodeFam F) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
-  (verifier : QueryFn F p q sh)
-
 end Sim
 
-/-! ## 3. Support and reachable prefixes -/
-
-section Support
-variable {F : Type} [Field F] [Fintype F] [DecidableEq F] {p q : ℕ} {sh : Shape}
-variable (b : CodeFam F) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
-  (verifier : QueryFn F p q sh)
-
-end Support
 
 end Zook.Char2.Capstone.M03

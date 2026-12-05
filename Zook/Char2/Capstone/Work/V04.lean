@@ -1,3 +1,5 @@
+import LinearCodes.QueryBudget
+import IOPKnowledge.MonotoneSearch
 import Zook.Char2.Capstone.Work.V03
 import Zook.Char2.Capstone.Work.V01
 
@@ -81,38 +83,19 @@ def TOK (n rad lam t : ℕ) : Prop := (n - rad) ^ t * 2 ^ lam ≤ n ^ t
 
 instance (n rad lam t : ℕ) : Decidable (TOK n rad lam t) := Nat.decLe _ _
 
-/-- binary phase on `(lo, hi]` -/
-def binSearch (n rad lam : ℕ) : ℕ → ℕ → ℕ → ℕ
-  | 0, _, hi => hi
-  | f + 1, lo, hi =>
-    if lo + 1 < hi then
-      if TOK n rad lam ((lo + hi) / 2) then binSearch n rad lam f lo ((lo + hi) / 2)
-      else binSearch n rad lam f ((lo + hi) / 2) hi
-    else hi
-
-/-- exponential phase `hi = 1, 2, 4, …` (`0` = not found within the fuel) -/
-def expSearch (n rad lam : ℕ) : ℕ → ℕ → ℕ → ℕ
-  | 0, _, _ => 0
-  | f + 1, lo, hi =>
-    if TOK n rad lam hi then binSearch n rad lam 64 lo hi else expSearch n rad lam f hi (2 * hi)
-
 /-- **the query count** `t(n, rad, λ)`: the least `t ≥ 1` with `(1 − rad/n)^t ≤ 2^-λ`
 (`minT_spec`). `0` is the "no such `t`" value: `rad = 0` (`δ = 0`, where `g03_params.min_t` does
 not terminate) or not found below `2^64`. -/
-def minT (n rad lam : ℕ) : ℕ := if rad = 0 then 0 else expSearch n rad lam 64 0 1
+def minT (n rad lam : ℕ) : ℕ := if rad = 0 then 0 else IOPKnowledge.MonotoneSearch.expSearch (TOK n rad lam) 64 64 0 1
 
 theorem TOK_succ {n rad lam t : ℕ} (h : TOK n rad lam t) : TOK n rad lam (t + 1) := by
   unfold TOK at *
-  calc (n - rad) ^ (t + 1) * 2 ^ lam = (n - rad) * ((n - rad) ^ t * 2 ^ lam) := by ring
-    _ ≤ (n - rad) * n ^ t := Nat.mul_le_mul_left _ h
-    _ ≤ n * n ^ t := Nat.mul_le_mul_right _ (Nat.sub_le n rad)
-    _ = n ^ (t + 1) := by ring
+  rw [pow_succ, pow_succ, mul_right_comm]
+  exact Nat.mul_le_mul h (Nat.sub_le n rad)
 
 /-- `TOK` is monotone in `t` -/
-theorem TOK_mono {n rad lam t t' : ℕ} (h : TOK n rad lam t) (ht : t ≤ t') : TOK n rad lam t' := by
-  induction ht with
-  | refl => exact h
-  | step _ ih => exact TOK_succ ih
+theorem TOK_mono {n rad lam t t' : ℕ} (h : TOK n rad lam t) (ht : t ≤ t') : TOK n rad lam t' :=
+  Nat.le_induction h (fun _ _ => TOK_succ) t' ht
 
 /-- `TOK` is the SPEC's rational condition `(1 − δ)^t ≤ 2^-λ`, `δ = rad/n` -/
 theorem TOK_iff {n rad lam t : ℕ} (hn : 0 < n) (hr : rad ≤ n) :
@@ -122,44 +105,6 @@ theorem TOK_iff {n rad lam t : ℕ} (hn : 0 < n) (hr : rad ≤ n) :
   unfold TOK
   exact_mod_cast Iff.rfl
 
-theorem binSearch_spec (n rad lam : ℕ) : ∀ (f lo hi : ℕ),
-    (∀ t, 1 ≤ t → t ≤ lo → ¬ TOK n rad lam t) → TOK n rad lam hi → lo < hi → hi - lo ≤ 2 ^ f →
-    lo < binSearch n rad lam f lo hi ∧ TOK n rad lam (binSearch n rad lam f lo hi) ∧
-      ∀ t, 1 ≤ t → t < binSearch n rad lam f lo hi → ¬ TOK n rad lam t
-  | 0, lo, hi, hlo, hhi, hlt, hf => by
-    simp only [binSearch]
-    rw [pow_zero] at hf
-    exact ⟨hlt, hhi, fun t h1 ht => hlo t h1 (by omega)⟩
-  | f + 1, lo, hi, hlo, hhi, hlt, hf => by
-    rw [pow_succ] at hf
-    simp only [binSearch]
-    split_ifs with h1 h2
-    · exact binSearch_spec n rad lam f lo ((lo + hi) / 2) hlo h2 (by omega) (by omega)
-    · obtain ⟨a, b, c⟩ := binSearch_spec n rad lam f ((lo + hi) / 2) hi
-        (fun t ht1 ht2 hT => h2 (TOK_mono hT ht2)) hhi (by omega) (by omega)
-      exact ⟨by omega, b, c⟩
-    · exact ⟨hlt, hhi, fun t ht1 ht2 => hlo t ht1 (by omega)⟩
-
-theorem expSearch_spec (n rad lam : ℕ) : ∀ (f lo hi : ℕ),
-    (∀ t, 1 ≤ t → t ≤ lo → ¬ TOK n rad lam t) → lo < hi → hi * 2 ^ f ≤ 2 ^ 64 →
-    expSearch n rad lam f lo hi ≠ 0 →
-    1 ≤ expSearch n rad lam f lo hi ∧ TOK n rad lam (expSearch n rad lam f lo hi) ∧
-      ∀ t, 1 ≤ t → t < expSearch n rad lam f lo hi → ¬ TOK n rad lam t
-  | 0, _, _, _, _, _, hne => by simp [expSearch] at hne
-  | f + 1, lo, hi, hlo, hlt, hb, hne => by
-    simp only [expSearch] at hne ⊢
-    split_ifs at hne ⊢ with h
-    · have hhi : hi ≤ 2 ^ 64 :=
-        le_trans (Nat.le_mul_of_pos_right hi (Nat.two_pow_pos _)) hb
-      obtain ⟨a, b, c⟩ := binSearch_spec n rad lam 64 lo hi hlo h hlt (by omega)
-      exact ⟨by omega, b, c⟩
-    · have hb' : 2 * hi * 2 ^ f ≤ 2 ^ 64 := by
-        calc 2 * hi * 2 ^ f = hi * 2 ^ (f + 1) := by ring
-          _ ≤ 2 ^ 64 := hb
-      refine expSearch_spec n rad lam f hi (2 * hi) ?_ (by omega) hb' hne
-      intro t ht1 ht2 hT
-      exact h (TOK_mono hT ht2)
-
 /-- **`minT` is the least `t ≥ 1` with `(1 − rad/n)^t ≤ 2^-λ`** whenever it is not `0` -/
 theorem minT_spec {n rad lam : ℕ} (h : minT n rad lam ≠ 0) :
     1 ≤ minT n rad lam ∧ TOK n rad lam (minT n rad lam) ∧
@@ -167,7 +112,7 @@ theorem minT_spec {n rad lam : ℕ} (h : minT n rad lam ≠ 0) :
   unfold minT at h ⊢
   split_ifs at h ⊢ with hr
   · exact absurd rfl h
-  · exact expSearch_spec n rad lam 64 0 1 (fun t h1 h2 => absurd h2 (by omega)) (by omega)
+  · exact IOPKnowledge.MonotoneSearch.expSearch_spec (TOK n rad lam) (fun {_ _} h ht => TOK_mono ht h) 64 64 0 1 (fun t h1 h2 => absurd h2 (by omega)) (by omega)
       (by norm_num) h
 
 end Search
@@ -197,24 +142,23 @@ section Rule
 /-- domain size `2^⌈log₂ (4x)⌉` (rate ≤ 1/4) -/
 def dom4 (x : ℕ) : ℕ+ := RS.pow2 (Nat.clog 2 (4 * x))
 
-/-- the `κ = t` fixed point of one level with `msg = B + C` non-pad cells; the domain is sized by
-`nsize` when given (SM-R level 0: `B_0`), else by `K = msg + κ`. Returns `(κ, n, rad, t)`;
-`n ≤ K` returns `(κ, n, 0, 0)` (the generator's `None`). -/
-def levelFix (lam msg : ℕ) (nsize : Option ℕ) : ℕ → ℕ → ℕ × ℕ+ × ℕ × ℕ
-  | 0, _ => (0, 1, 0, 0)
-  | f + 1, kap =>
-    let K := msg + kap
-    let n := dom4 (nsize.getD K)
-    if (n : ℕ) ≤ K then (kap, n, 0, 0)
-    else
-      let rad := ((n : ℕ) - K) / 2
-      let t := minT n rad lam
-      if t ≤ kap then (kap, n, rad, t) else levelFix lam msg nsize f t
+open LinearCodes.QueryBudget
+
+def levelBudget (lam msg : ℕ) (nsize : Option ℕ) : Policy :=
+  ⟨fun pad => msg + pad, fun dim => dom4 (nsize.getD dim), fun n rad => minT n rad lam⟩
+
+def auxBudget (lam sumMu : ℕ) : Policy :=
+  ⟨fun pad => pad + 4 + 2 * sumMu, dom4, fun n rad => minT n rad lam⟩
+
+def asAux (c : LinearCodes.QueryBudget.Candidate) : AuxShape := ⟨c.pad, c.domain, c.radius, c.queries⟩
+
+def levelFix (lam msg : ℕ) (nsize : Option ℕ) (fuel pad : ℕ) :=
+  (search (levelBudget lam msg nsize) fuel pad).defaulted
 
 /-- one LAY-DP level `(μ = 4, body B, κ, carried C, n, rad, t)` -/
 def mkLevel (lam B C : ℕ) (nsize : Option ℕ) : LevelShape :=
   let r := levelFix lam (B + C) nsize 1024 1
-  { μ := 4, body := B, κ := r.1, carried := C, n := r.2.1, rad := r.2.2.1, t := r.2.2.2 }
+  { μ := 4, body := B, κ := r.pad, carried := C, n := r.domain, rad := r.radius, t := r.queries }
 
 /-- levels `s ≥ 1`, from the previous level, until `K_s ≤ 512` -/
 def stagesFrom (lam : ℕ) : ℕ → LevelShape → List LevelShape
@@ -226,14 +170,8 @@ def stagesFrom (lam : ℕ) : ℕ → LevelShape → List LevelShape
       L :: stagesFrom lam f L
 
 /-- the `W2` fixed point (`K2 = κ2 + 4 + 2Σμ`, rate ≤ 1/4 including pads) -/
-def auxFix (lam sumMu : ℕ) : ℕ → ℕ → AuxShape
-  | 0, _ => { κ2 := 0, n2 := 1, rad2 := 0, t2 := 0 }
-  | f + 1, kap =>
-    let K2 := kap + 4 + 2 * sumMu
-    let n2 := dom4 K2
-    let rad2 := ((n2 : ℕ) - K2) / 2
-    let t2 := minT n2 rad2 lam
-    if t2 ≤ kap then { κ2 := kap, n2 := n2, rad2 := rad2, t2 := t2 } else auxFix lam sumMu f t2
+def auxFix (lam sumMu fuel pad : ℕ) : AuxShape :=
+  asAux (search (auxBudget lam sumMu) fuel pad).defaulted
 
 /-- `B_0`: the largest power of two `≤ ⌈N1/16⌉` -/
 def smrB0 (p q : ℕ) : ℕ := 2 ^ Nat.log 2 ((N1 p q + 15) / 16)
@@ -283,11 +221,8 @@ theorem lamOf_of_noShape (mode : G4Mode) (p q : ℕ)
   rw [List.find?_eq_none.mpr]
   · rfl
   · intro x hx
-    simp only [lamGrid, List.mem_map, List.mem_range] at hx
-    obtain ⟨i, hi, rfl⟩ := hx
-    simp only [lamOK, Bool.and_eq_true, decide_eq_true_eq, not_and]
-    intro hA
-    exact absurd hA (by rw [Nat.add_comm]; exact h i hi)
+    obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hx
+    simp [lamOK, Nat.add_comm i 101, h i (List.mem_range.mp hi)]
 
 /-- `lamOf` is one of the searched values `101 + i`, `i < 29` -/
 theorem lamOf_mem (mode : G4Mode) (p q : ℕ) : ∃ i < 29, lamOf mode p q = 101 + i := by
@@ -295,45 +230,19 @@ theorem lamOf_mem (mode : G4Mode) (p q : ℕ) : ∃ i < 29, lamOf mode p q = 101
   cases h : lamGrid.find? (lamOK mode p q) with
   | none => exact ⟨0, by norm_num, rfl⟩
   | some x =>
-    have hx := List.mem_of_find?_eq_some h
-    simp only [lamGrid, List.mem_map, List.mem_range] at hx
-    obtain ⟨i, hi, rfl⟩ := hx
-    exact ⟨i, hi, by simp [Nat.add_comm]⟩
+    obtain ⟨i, hi, rfl⟩ := List.mem_map.mp (List.mem_of_find?_eq_some h)
+    exact ⟨i, List.mem_range.mp hi, by simp [Nat.add_comm]⟩
 
 /-! ### Faithfulness: every query count the rule outputs is the SPEC's least `t` (all inputs) -/
-
-theorem levelFix_t (lam msg : ℕ) (nsize : Option ℕ) : ∀ f kap,
-    (levelFix lam msg nsize f kap).2.2.2 = 0 ∨
-      (levelFix lam msg nsize f kap).2.2.2 =
-        minT (levelFix lam msg nsize f kap).2.1 (levelFix lam msg nsize f kap).2.2.1 lam
-  | 0, _ => Or.inl rfl
-  | f + 1, kap => by
-    simp only [levelFix]
-    split_ifs
-    · exact Or.inl rfl
-    · exact Or.inr rfl
-    · exact levelFix_t lam msg nsize f _
-
-theorem auxFix_t (lam sumMu : ℕ) : ∀ f kap,
-    (auxFix lam sumMu f kap).t2 = 0 ∨
-      (auxFix lam sumMu f kap).t2 = minT (auxFix lam sumMu f kap).n2 (auxFix lam sumMu f kap).rad2 lam
-  | 0, _ => Or.inl rfl
-  | f + 1, kap => by
-    simp only [auxFix]
-    split_ifs
-    · exact Or.inr rfl
-    · exact auxFix_t lam sumMu f _
 
 theorem mkLevel_t (lam B C : ℕ) (nsize : Option ℕ) :
     (mkLevel lam B C nsize).t = 0 ∨
       (mkLevel lam B C nsize).t = minT (mkLevel lam B C nsize).n (mkLevel lam B C nsize).rad lam :=
-  levelFix_t lam (B + C) nsize 1024 1
+  Result.defaulted_count _
 
 theorem stagesFrom_t (lam : ℕ) : ∀ f prev, ∀ l ∈ stagesFrom lam f prev,
     l.t = 0 ∨ l.t = minT l.n l.rad lam
-  | 0, _, l, hl => by
-    simp only [stagesFrom, List.mem_singleton] at hl
-    subst hl; exact Or.inl rfl
+  | 0, _, l, hl => Or.inl (by rw [List.mem_singleton.mp hl]; rfl)
   | f + 1, prev, l, hl => by
     simp only [stagesFrom] at hl
     split_ifs at hl
@@ -355,9 +264,8 @@ theorem smrAt_t_spec (lam p q : ℕ) :
   have key : ∀ (n rad t : ℕ), (t = 0 ∨ t = minT n rad lam) → t ≠ 0 →
       1 ≤ t ∧ TOK n rad lam t ∧ ∀ t', 1 ≤ t' → t' < t → ¬ TOK n rad lam t' := by
     rintro n rad t (h | rfl) hne
-    · exact absurd h hne
-    · exact minT_spec hne
-  refine ⟨fun l hl hne => key _ _ _ ?_ hne, fun hne => key _ _ _ (auxFix_t _ _ _ _) hne⟩
+    exacts [absurd h hne, minT_spec hne]
+  refine ⟨fun l hl hne => key _ _ _ ?_ hne, fun hne => key _ _ _ (Result.defaulted_count (search (auxBudget lam _) 1024 1)) hne⟩
   rcases List.mem_cons.mp hl with rfl | hl
   · exact mkLevel_t _ _ _ _
   · exact stagesFrom_t lam 64 _ l hl
@@ -416,10 +324,9 @@ theorem grid : ∀ k, 6 ≤ k → k ≤ 24 → ∀ i < 29,
 theorem noShape {k : ℕ} (h6 : 6 ≤ k) (h24 : k ≤ 24) (hk : k ∉ RS.smrExps) :
     ∀ i < 29, ¬ RS.RSAdmissible 64 (2 ^ k - 64) (smrAt (101 + i) 64 (2 ^ k - 64)) := by
   intro i hi hA
-  have h := ((grid k h6 h24 i hi).2.mp hA)
+  have h := (grid k h6 h24 i hi).2.mp hA
   simp only [mem_smrExps, not_or] at hk
-  obtain ⟨h1, h2, h3, h4, h5⟩ := hk
-  simp [expectedAdm, h1, h2, h3, h4, h5] at h
+  simp [expectedAdm, hk] at h
 
 theorem lamOf_of_not_mem (mode : G4Mode) {k : ℕ} (h6 : 6 ≤ k) (h24 : k ≤ 24) (hk : k ∉ RS.smrExps) :
     lamOf mode 64 (2 ^ k - 64) = 101 :=
@@ -447,8 +354,7 @@ theorem not_admissibleN_smrAt_high {lam : ℕ} (h1 : 105 ≤ lam) (h2 : lam ≤ 
     ¬ RS.admissibleN (smrAt lam) RS.smrExps := by
   intro h
   have h19 := (h 19 (by norm_num) (by norm_num)).mpr (by decide)
-  have h19' := (admissibleN_smrAt_high h1 h2 19 (by norm_num) (by norm_num)).mp h19
-  simp at h19'
+  exact absurd ((admissibleN_smrAt_high h1 h2 19 (by norm_num) (by norm_num)).mp h19) (by decide)
 
 /-- **`RS.V04general` is FALSE for the SM-R rule** (both modes, every Q4 accounting): REVIEW D4's
 refutation, kernel-checked here at `p = 64`, `N = 2^17` (no RS-admissible shape) -/
@@ -457,11 +363,8 @@ theorem not_v04general (mode : G4Mode) (acct : TerminalAcct) :
   intro h
   obtain ⟨h1, h2, h3, -⟩ := h 64 (2 ^ 17 - 64) (by norm_num) (by norm_num)
   have hk : (17 : ℕ) ∉ RS.smrExps := by decide
-  have he := lamOf_of_not_mem mode (k := 17) (by norm_num) (by norm_num) hk
-  apply noShape (k := 17) (by norm_num) (by norm_num) hk 0 (by norm_num)
-  unfold smrRule at h1 h2 h3
-  rw [he] at h1 h2 h3
-  exact ⟨h1, h2, h3⟩
+  rw [smrRule, lamOf_of_not_mem mode (k := 17) (by norm_num) (by norm_num) hk] at h1 h2 h3
+  exact noShape (k := 17) (by norm_num) (by norm_num) hk 0 (by norm_num) ⟨h1, h2, h3⟩
 
 end AdmissibleN
 
@@ -492,11 +395,9 @@ theorem v04profile_rule (mode : G4Mode) :
 clause does (all other conjuncts are `acct`-free) -/
 theorem v04profile_iff_terminal (mode : G4Mode) (acct : TerminalAcct) :
     RS.V04profile mode acct (table mode) ↔ ∀ k ∈ RS.smrExps, TerminalOK acct (table mode k) := by
-  constructor
-  · intro h k hk; exact (h k hk).2.2.2.1
-  · intro h k hk
-    obtain ⟨a, b, c, -, e⟩ := v04shape_table mode k hk
-    exact ⟨a, b, c, h k hk, e⟩
+  refine ⟨fun h k hk => (h k hk).2.2.2.1, fun h k hk => ?_⟩
+  obtain ⟨a, b, c, -, e⟩ := v04shape_table mode k hk
+  exact ⟨a, b, c, h k hk, e⟩
 
 /-- terminal cells per reading at `k = 16, 19, 20, 23, 24`: (A) `u_a = N_S`, (B) body, (C) `N_S + K2` -/
 theorem terminal_factor1 :
@@ -526,9 +427,7 @@ theorem v04profile_readingB (mode : G4Mode) :
 theorem not_v04profile_readingC (mode : G4Mode) :
     ¬ RS.V04profile mode { reading := .uaPlusU2, bound := 512 } (table mode) := by
   rw [v04profile_iff_terminal]
-  intro h
-  have h16 := h 16 (by decide)
-  cases mode <;> revert h16 <;> decide +kernel
+  cases mode <;> exact fun h => absurd (h 16 (by decide)) (by decide +kernel)
 
 /-- reading (C) does pass at the two sizes with a 128-cell terminal body (437 at 2^19, 429 at 2^23) -/
 theorem v04shape_readingC_19_23 (mode : G4Mode) :
@@ -554,9 +453,7 @@ theorem v04profile_factor1_fb : RS.V04profile .factor1 {} Profiles.smrProfileFb 
 accounting -/
 theorem not_v04profile_columnUnion_smrProfile (acct : TerminalAcct) :
     ¬ RS.V04profile .columnUnion acct Profiles.smrProfile := by
-  intro h
-  have := (h 24 (by decide)).2.2.2.2
-  revert this; decide +kernel
+  exact fun h => absurd (h 24 (by decide)).2.2.2.2 (by decide +kernel)
 
 end Profile
 
@@ -607,16 +504,6 @@ theorem h04_premises (mode : G4Mode) (k : ℕ) (hk : k ∈ RS.smrExps) :
       V03.budgetHyp (caOf mode) (rsParams mode k hk).shape.aux.n2 (rsParams mode k hk).toParams := by
   refine ⟨?_, rfl, budgetHyp128 mode hk _ rfl rfl⟩
   rcases mem_smrExps.mp hk with rfl | rfl | rfl | rfl | rfl <;> norm_num
-
-/-- the frozen V03 budget conclusion (`budgetsFor`) at the GF(2^128) named model, exhibited profiles -/
-theorem budgets_rsParams (mode : G4Mode) (k : ℕ) (hk : k ∈ RS.smrExps)
-    (idx : SparseIndex Field128 64 (2 ^ k - 64)) :
-    Zook.Char2.Capstone.Generic.Targets.budgetsFor
-      (mkModel (rsParams mode k hk).toParams idx (P05.zookProver (rsParams mode k hk).toParams idx)
-        (P05.zookVerifier (rsParams mode k hk).toParams idx)
-        (declaredLedger (caOf mode) (rsParams mode k hk).shape.aux.n2 (2 ^ k - 64)
-          (rsParams mode k hk).shape)) :=
-  V03.budgets128 (rsParams mode k hk) idx mode {} (v04shape_table mode k hk) rfl
 
 end Premises
 
