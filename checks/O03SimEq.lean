@@ -27,6 +27,72 @@ set_option linter.unusedSectionVars false
 set_option linter.deprecated false
 set_option linter.unusedVariables false
 
+/-! Helpers this check needs. They were deleted from `M02` as unused by the capstone; they are
+restated here, verbatim from commit f7d7d82, so the check compiles without growing the library. -/
+
+namespace Zook.Char2.Capstone.M02
+
+section CheckHelpers
+variable {F : Type} [Field F] [Fintype F] [DecidableEq F] {p q : ℕ} {sh : Shape}
+
+theorem ell_add_six_le_roundsOf : ell p q + 6 ≤ roundsOf p q sh := by
+  rw [roundsOf_eq]; omega
+
+theorem foldIdx_pos {p q : ℕ} {sh : Shape} {s j : ℕ} (h1 : 1 ≤ j) :
+    0 < foldIdx (ell p q) sh s j := by
+  unfold foldIdx; omega
+
+theorem foldIdx_lt {p q : ℕ} {sh : Shape} {s j : ℕ} (hs : s < sh.S) (h1 : 1 ≤ j)
+    (h2 : j ≤ (sh.levelAt s).μ) : foldIdx (ell p q) sh s j < roundsOf p q sh := by
+  have := ((I02.order_all (ell p q) sh).1 s j hs h1 h2).2
+  rw [I02.blindIdx_eq] at this; rw [roundsOf_eq]; omega
+
+variable (ρ : Chals F p q sh) (V : VCore F)
+
+theorem cell_front {i : ℕ} (hi : i < ell p q) (e : ℕ) :
+    (coreView ρ V).cell (i + 3) e = V.tsc (1 + 3 * i + e) := by
+  have := ell_add_six_le_roundsOf (p := p) (q := q) (sh := sh)
+  rw [coreView_cell ρ V (r := i + 3) (by omega) (by omega),
+    show i + 3 = 2 + (i + 1) by omega, I02.roundKind_front _ _ (by omega) (by omega)]
+  simp only [coreKind, Nat.add_sub_cancel]
+
+theorem cell_gadget (i : ℕ) :
+    (coreView ρ V).cell (ell p q + 4) i = if i = 0 then V.tu.1 else V.tu.2 := by
+  have := ell_add_six_le_roundsOf (p := p) (q := q) (sh := sh)
+  rw [coreView_cell ρ V (r := ell p q + 4) (by omega) (by omega), I02.roundKind_gadget]
+  rfl
+
+theorem cell_mask (i : ℕ) : (coreView ρ V).cell 2 i = V.tsc 0 := by
+  have := ell_add_six_le_roundsOf (p := p) (q := q) (sh := sh)
+  rw [coreView_cell ρ V (r := 2) (by omega) (by omega), I02.roundKind_two]
+  rfl
+
+theorem cell_oracle {s : ℕ} (hs : s < sh.S) (y : ℕ) {c : ℕ} (hc : c < (sh.levelAt s).m) :
+    (coreView ρ V).cell (oracleRound p q sh s) (y * (sh.levelAt s).m + c) = V.row s y c := by
+  have := ell_add_six_le_roundsOf (p := p) (q := q) (sh := sh)
+  rcases s with _ | s
+  · show (coreView ρ V).cell 1 (y * (sh.levelAt 0).m + c) = V.row 0 y c
+    rw [coreView_cell ρ V (r := 1) (by omega) (by omega), roundKind_one]
+    simp only [coreKind]
+    rw [mul_add_div hc, mul_add_mod hc]
+  · have hsw : s + 1 < sh.S := hs
+    show (coreView ρ V).cell (switchIdx (ell p q) sh s) (y * (sh.levelAt (s + 1)).m + c) =
+      V.row (s + 1) y c
+    rw [coreView_cell ρ V (r := switchIdx (ell p q) sh s) (switchIdx_pos s) (switchIdx_lt hsw).le,
+      I02.roundKind_switch _ _ hsw]
+    simp only [coreKind]
+    rw [mul_add_div hc, mul_add_mod hc]
+
+theorem foldMsg_coreView {s j : ℕ} (hs : s < sh.S) (h1 : 1 ≤ j) (h2 : j ≤ (sh.levelAt s).μ) :
+    R00.foldMsg (coreView ρ V) s j = V.fold s j := by
+  have hc := coreView_cell ρ V (r := foldIdx (ell p q) sh s j) (foldIdx_pos h1)
+    (foldIdx_lt hs h1 h2).le
+  simp [R00.foldMsg, hc, I02.roundKind_fold _ _ hs h1 h2, coreKind]
+
+end CheckHelpers
+
+end Zook.Char2.Capstone.M02
+
 namespace O03Check
 
 namespace Old
