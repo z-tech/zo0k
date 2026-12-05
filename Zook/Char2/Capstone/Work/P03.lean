@@ -154,8 +154,7 @@ theorem fch_ρ0 {m : ℕ} (hm : m ≤ roundsOf 0 0 shE) (pf : Seq (ProofString (
     (n : ℕ) (hn0 : 0 < n) (hn : n ≤ m) :
     (R00.viewOf pf ((ρ0 (F := F)).take m hm)).fch n = fieldVal (roundKind (ell 0 0) shE n) := by
   obtain ⟨r, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.pos_iff_ne_zero.mp hn0)
-  rw [R00.fch_viewOf pf _ r (by omega)]
-  exact asField_chalOf _
+  exact (R00.fch_viewOf pf _ r (by omega)).trans (asField_chalOf _)
 
 /-- a cell of the prover's round-`(r+1)` string, given the round kind -/
 theorem cellD_prover (x : Fin 0 → F) (w : Fin 0 → F) (c : Coins F 0 0 shE) {r : ℕ}
@@ -351,10 +350,9 @@ theorem FEnd_last (hne : sh.levels ≠ []) (y : Fin sh.last.n) :
     R00.FEnd (P02.HV b cs verifier x w c ρ)
         (R00.stageIn (P02.HV b cs verifier x w c ρ) cs b x (sh.S - 1)) sh.last (sh.S - 1) y =
       enc b sh.last.n sh.last.K (fun i => vH b cs verifier x w c ρ i.val) y := by
-  have hS := S_pos hne
   revert y
   rw [← R00.levelAt_last sh]
-  exact P02.FEnd_H b cs verifier x w c ρ hne (sh.S - 1) (by omega)
+  exact P02.FEnd_H b cs verifier x w c ρ hne (sh.S - 1) (Nat.sub_lt (S_pos hne) one_pos)
 
 /-- the last stage's end identity `⟨v^{(S)}, k'⟩ + ⟨f2, σ2^{(S)}⟩ = run` (P02 `stage_all`, `end_eq`) -/
 theorem run_last (hadm : Adm p q sh) (hsat : cs.Sat x w) :
@@ -366,12 +364,10 @@ theorem run_last (hadm : Adm p q sh) (hsat : cs.Sat x w) :
           (R00.stageIn (P02.HV b cs verifier x w c ρ) cs b x (sh.S - 1)) (sh.S - 1) i) =
       R00.runEnd (P02.HV b cs verifier x w c ρ)
         (R00.stageIn (P02.HV b cs verifier x w c ρ) cs b x (sh.S - 1)) (sh.S - 1) := by
-  have hS := S_pos hadm.2.1
   have hrun := P02.stage_all b cs verifier x w c ρ hadm hsat (P02.one_le_ell hadm.1) (sh.S - 1)
-    (by omega) (sh.levelAt (sh.S - 1)).μ 0 (by omega)
+    (Nat.sub_lt (S_pos hadm.2.1) one_pos) (sh.levelAt (sh.S - 1)).μ 0 (by omega)
   rw [P02.end_eq] at hrun
-  rw [← R00.levelAt_last sh]
-  exact hrun
+  rwa [← R00.levelAt_last sh]
 
 theorem Ga_H (hne : sh.levels ≠ []) (y : Fin sh.last.n) :
     (P02.HV b cs verifier x w c ρ).cell (blindIdx (ell p q) sh) y.val =

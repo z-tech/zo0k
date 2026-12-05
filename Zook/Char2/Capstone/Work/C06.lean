@@ -129,7 +129,7 @@ theorem card_zero_eq_agree (b : CodeFam F) (n : ℕ+) (K : ℕ) (mv : Fin K → 
     (Finset.univ.filter fun x => enc b n K mv x - Fs x = 0).card =
       (agreeRows b n K 1 (fun _ => mv) (fun x _ => Fs x)).card :=
   congrArg Finset.card
-    (Finset.filter_congr fun x _ => sub_eq_zero.trans ⟨fun h _ => h, fun h => h 0⟩)
+    (Finset.filter_congr fun _ _ => sub_eq_zero.trans ⟨fun h _ => h, fun h => h 0⟩)
 
 omit [DecidableEq F] in
 /-- the switch bound is nonnegative -/

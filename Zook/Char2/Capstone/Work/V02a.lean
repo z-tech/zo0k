@@ -41,9 +41,6 @@ abbrev CACounts : Type := LevelShape → ℕ → ℕ
 (Same type as the frozen slot `G06R2.Ledger F p`.) -/
 abbrev Ledger (F : Type) (p : ℕ) : Type := ℕ → (Fin p → F) → ℚ
 
-/-- agreement bound `A = n − rad − 1` -/
-def agreeA (n rad : ℕ) : ℕ := n - rad - 1
-
 /-- SPEC v3.3 §8.3 PROFILE column (the declared one), per round kind. -/
 def kappaProfile (ca : CACounts) (ca2 : ℕ) (sh : Shape) (ℓ cardF : ℕ) : RoundKind → ℚ
   | .commitW1 _ _ => (ℓ : ℚ) / cardF

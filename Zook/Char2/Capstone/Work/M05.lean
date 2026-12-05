@@ -85,10 +85,9 @@ theorem readBudget_of_adm (hadm : Adm p q sh) (ρ : Chals F p q sh) :
 theorem unif_of (b : CodeFam F) (obs : G06R2.M02.ObsFn F p q sh)
     (hfr : G06R2.M04.front obs) (hga : G06R2.M04.gadget obs) (hfo : ∀ s, G06R2.M04.fold obs s)
     (hrows : ∀ s, G06R2.M05.rows b obs M02.qOf s) (hw2 : G06R2.M05.w2 b obs M02.s2Of)
-    (hresp : G06R2.M05.responses obs) : G06R2.M05.unif b obs M02.canon := by
-  intro hadm hPAD x w ρ ev
-  obtain ⟨hQ, hS⟩ := readBudget_of_adm hadm ρ
-  exact unif_at b obs hfr hga hfo hrows hw2 hresp hPAD x w ρ hQ hS ev
+    (hresp : G06R2.M05.responses obs) : G06R2.M05.unif b obs M02.canon :=
+  fun hadm hPAD x w ρ ev => (readBudget_of_adm hadm ρ).elim fun hQ hS =>
+    unif_at b obs hfr hga hfo hrows hw2 hresp hPAD x w ρ hQ hS ev
 
 end Unif
 
@@ -109,10 +108,9 @@ theorem enc_sub_pad (L : LevelCode F) (fits : L.padStart + L.padLen ≤ L.K) (ro
   have gen (j : Fin L.padLen) : L.genAt row (L.padStart+j.val) = L.gen row (e j) :=
     dite_eq_left (e j).isLt
   simp only [LevelCode.enc, gen]
-  refine LinearCodes.CoordinateSplit.cancel_image e _ _ _ _ _ (fun j => inside j _ rfl)
-    fun i absent => outside i fun h => absent ⟨i.val - L.padStart, by omega⟩ (Fin.ext ?_)
-  change L.padStart + (i.val - L.padStart) = i.val
-  omega
+  exact LinearCodes.CoordinateSplit.cancel_image e _ _ _ _ _ (fun j => inside j _ rfl)
+    fun i absent => outside i fun h => absent ⟨i.val - L.padStart, by omega⟩
+      (Fin.ext (show L.padStart + (i.val - L.padStart) = i.val by omega))
 
 theorem natOf2_apply {m K : ℕ} (k : Fin m → Fin K → F) {C i : ℕ} (hC : C < m) (hi : i < K) :
     R00.natOf2 k C i = k ⟨C, hC⟩ ⟨i, hi⟩ := by
@@ -230,13 +228,11 @@ theorem w2_holds (b : CodeFam F) (cs : Zook.Char2.Capstone.Generic.ConstraintSys
   · intro j k eq
     have val : k.val = j.val := by change k.val = 0+j.val at eq; omega
     have pair := And.intro (f2H_pad w c V cs x j) (f2H_pad w c' V cs x j)
-    simp only [← val, vecD, show k.val < sh.K2 from k.isLt, ↓reduceDIte] at pair
-    exact pair
+    simpa only [← val, vecD, show k.val < sh.K2 from k.isLt, ↓reduceDIte, Fin.eta] using pair
   · intro k outside
     have same := f2H_nonpad w V cs x h2 hM k.val (by
       change ¬ (0 ≤ k.val ∧ k.val < 0+sh.aux.κ2) at outside; omega)
-    simp only [vecD, show k.val < sh.K2 from k.isLt, ↓reduceDIte] at same
-    exact same
+    simpa only [vecD, show k.val < sh.K2 from k.isLt, ↓reduceDIte, Fin.eta] using same
 
 /-- the terminal cells of the honest transcript: `u_a = g_a + γ v^{(S)}`, `u2 = g2 + γ f2` -/
 theorem term_cells (b : CodeFam F) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
@@ -340,8 +336,7 @@ theorem extra_row_leaks (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q
           ev (M02.canon ρ (M02.obsOf (P00.prover (constCode F) cs) x w c ρ))) = 1 ∧
         prob (fun y : SimCoins F (ell p q) sh => ev (M02.canon ρ y)) ≠ 1 := by
   classical
-  have hm : 0 < (sh.levels.get s).m := by unfold LevelShape.m; exact Nat.two_pow_pos _
-  let col0 : Fin (sh.levels.get s).m := ⟨0, hm⟩
+  let col0 : Fin (sh.levels.get s).m := ⟨0, Nat.two_pow_pos _⟩
   refine ⟨fun y => decide (y.2.2.1 s i col0 = y.2.2.1 s i' col0), ?_, ?_⟩
   · refine (I00.prob_eq_one_iff _).2 fun c => ?_
     simp only [M02.obsOf, M02.canon_coreOf, decide_eq_true_eq]
@@ -378,11 +373,10 @@ theorem exists_chal_last (s : Fin sh.levels.length) (hs : s.val + 1 = sh.levels.
     ⟨Function.update (fun _ => Classical.arbitrary _) ⟨roundsOf p q sh - 1, by omega⟩
       (cast (congrArg (fun k : RoundKind => k.Chal F) hK.symm) (Q0, S0)),
       Function.update_self _ _ _⟩
-  refine ⟨ρ, ?_⟩
   have h := ((M02.qSpec_holds (F := F) p q sh) ρ s ⟨roundsOf p q sh - 1, by omega⟩).2 hs hj
   rw [hρ, asTerminal_cast hK (Q0, S0)] at h
   simp only [Option.some.injEq, Sigma.mk.inj_iff, heq_eq_eq, true_and, Prod.mk.injEq] at h
-  exact h.1.symm
+  exact ⟨ρ, h.1.symm⟩
 
 /-- **The budget premise cannot be dropped from `unif`**: at every shape whose pad budgets are
 `≤ 1` and whose last level reads `t ≥ 2` slots of a code of length `n ≥ 2` (so `t > κ`, `Adm`
@@ -402,8 +396,7 @@ theorem unif_needs_budget (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p
   let Q0 : QueryTuple (sh.levels.get s).t (sh.levels.get s).n := fun u =>
     if u.val = 0 then ⟨0, by omega⟩ else ⟨1, by omega⟩
   obtain ⟨ρ, hρ⟩ := exists_chal_last (F := F) (p := p) (q := q) s hs Q0
-  have hii : M02.qOf ρ s ⟨0, by omega⟩ ≠ M02.qOf ρ s ⟨1, by omega⟩ := by simp [hρ, Q0]
-  obtain ⟨ev, h1, h2⟩ := extra_row_leaks cs 0 0 ρ s _ _ hii
+  obtain ⟨ev, h1, h2⟩ := extra_row_leaks cs 0 0 ρ s ⟨0, by omega⟩ ⟨1, by omega⟩ (by simp [hρ, Q0])
   exact h2 ((hall 0 0 ρ ev).symm.trans h1)
 
 end Control

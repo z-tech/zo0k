@@ -10,26 +10,14 @@ Task M03 ("Define finite witness-free simulator"), against the FROZEN
 Delivered (namespace `Zook.Char2.Capstone.M03`).
 
 1. **Simulator coins** `SimRand F p q sh := Chals F p q sh × SimCoins F (ell p q) sh`: finite and
-   nonempty (instances), cardinality `|Chals| · |F|^simDim` (`card_simRand`). They are drawn
-   uniformly by the contract's `prob`; the challenge half has exactly the verifier's challenge law
-   (`prob_chals`). No rejection sampling: every coin value is used.
-2. **The SPEC v3.3 §7.4 algorithm, step by step** (`simSteps`): canonicalize repeated query slots
-   (`M02.canon`), build the witness-free virtual proof `Ψ` (`M02.psi b cs`: uniform core cells, the
-   verifier's own recomputation `run, k', σ2, z_q`, derived cells `G_a, G2, µ'`), run the verifier's
-   own read program on it and return `(x, ρ, answers)`.
-3. **The simulator** `sim b cs verifier : (Fin p → F) → SimRand F p q sh → View …` (statement
-   only; no witness argument, by type), and **`target`**: the frozen `G06R2.M03.Target` at the M02
-   slots `Psi := M02.psi b cs`, `canon := M02.canon` (by `rfl`). `sim_eq_steps`: `sim` IS the §7.4
-   algorithm.
-4. **Structural facts**: statement/challenge components (`sim_stmt`, `sim_chals`), totality on every
-   statement (satisfiable or not; `sim_total`), canonicalization invisible to the output
-   (`sim_canon`, `sim_answers`), the virtual proof carries exactly the canonical uniform core vector
-   in its core cells (`coreOf_virtual`), unread cells are not simulated (`virtual_hidden`), the
-   output is the M02 history projection of the virtual proof (`sim_eq_projectView`, premise P01.reads).
-5. **Reachable-prefix support**: `support x`, `chalPrefix`, `reachablePrefix x i`; every challenge
-   prefix (indeed every full challenge sequence) is reachable for every statement
-   (`reachablePrefix_eq_univ`, `sim_chals_surjective`): the simulator never conditions on, or
-   rejects, a challenge value.
+   nonempty (instances). They are drawn uniformly by the contract's `prob`. No rejection sampling:
+   every coin value is used.
+2. **The simulator** `sim b cs verifier : (Fin p → F) → SimRand F p q sh → View …` (statement
+   only; no witness argument, by type): the frozen form `M03.simOf` at the M02 slots
+   `Psi := M02.psi b cs`, `canon := M02.canon`. It is the SPEC v3.3 §7.4 algorithm: canonicalize
+   repeated query slots (`M02.canon`), build the witness-free virtual proof `Ψ` (`M02.psi b cs`:
+   uniform core cells, the verifier's own recomputation `run, k', σ2, z_q`, derived cells
+   `G_a, G2, µ'`), run the verifier's own read program on it and return `(x, ρ, answers)`.
 
 **Witness-freeness, precisely.** By type, `sim` receives only the public statement `x`, the public
 code family `b`, the public constraint system `cs` and the verifier slot. That is ALL the type

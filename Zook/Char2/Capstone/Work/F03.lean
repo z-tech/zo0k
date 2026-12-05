@@ -126,9 +126,7 @@ theorem z_pad_colIndex (hx : p ≤ sz.n_x) (hw : q ≤ sz.n_w) (v : Fin p → F)
     have hj : (Fin.castLE hx j).val < (squareSize p q).n_x := by simp [squareSize_n_x]
     simp only [padStatement, R1CS.embedStatement, Fin.rightpad_apply_lt _ _ _ _ hj]
     simp [toArkStatement]
-  · simp only [colIndex, Sum.elim_inr]
-    rw [z_natAdd]
-    rfl
+  · exact z_natAdd _ _ _ _
 
 /-- Entry law: the padded matrix at (`rowIndex s`, `colIndex t`) is the original entry. -/
 theorem padMatrices_rowIndex_colIndex (hm : p + q ≤ sz.m) (hx : p ≤ sz.n_x) (hw : q ≤ sz.n_w)
@@ -155,8 +153,7 @@ the values a prover puts in padded witness coordinates never enter a product. -/
 theorem padMatrices_col_eq_zero (hx : p ≤ sz.n_x) (hw : q ≤ sz.n_w)
     (cs : Zook.R1CS F (Fin p) (Fin q)) (idx : R1CS.MatrixIdx) (i : Fin sz.m) (c : Fin sz.n)
     (hc : ∀ t, colIndex sz hx hw t ≠ c) : padMatrices sz cs idx i c = 0 := by
-  have hc' : ¬ (c.val < p ∨ (sz.n_x ≤ c.val ∧ c.val < sz.n_x + q)) :=
-    fun h => (let ⟨t, ht⟩ := (exists_colIndex_iff hx hw c).2 h; hc t ht)
+  have hc' := mt (exists_colIndex_iff hx hw c).2 (not_exists.mpr hc)
   by_cases hi : i.val < (squareSize p q).m
   · simp only [padMatrices, R1CS.embedMatrices, R1CS.embedMatrix, hi, ↓reduceDIte,
       Function.comp_apply]
@@ -165,13 +162,11 @@ theorem padMatrices_col_eq_zero (hx : p ≤ sz.n_x) (hw : q ≤ sz.n_w)
     rw [Fin.cast_cast, Fin.cast_eq_self]
     induction c' using Fin.addCases with
     | left a =>
-      have ha : ¬ a.val < (squareSize p q).n_x := by
-        rw [squareSize_n_x]; intro h; exact hc' (Or.inl (by simpa using h))
-      rw [Fin.append_left, Fin.rightpad_apply_ge _ _ _ _ (not_lt.1 ha)]
+      have ha : (squareSize p q).n_x ≤ a.val := by simp [squareSize_n_x] at hc' ⊢; omega
+      rw [Fin.append_left, Fin.rightpad_apply_ge _ _ _ _ ha]
     | right b =>
-      have hb : ¬ b.val < (squareSize p q).n_w := by
-        intro h; exact hc' (Or.inr ⟨by simp, by simpa using h⟩)
-      rw [Fin.append_right, Fin.rightpad_apply_ge _ _ _ _ (not_lt.1 hb)]
+      have hb : (squareSize p q).n_w ≤ b.val := by simp at hc' ⊢; omega
+      rw [Fin.append_right, Fin.rightpad_apply_ge _ _ _ _ hb]
   · simp only [padMatrices, R1CS.embedMatrices, R1CS.embedMatrix, hi, ↓reduceDIte]
     rfl
 
@@ -423,8 +418,7 @@ def affineEncoding (S : AffineR1CS F (Fin (p + 1) ⊕ Fin q) p q) :
 theorem sat_of_pinned_iff (cs : Zook.R1CS F (Fin (p + 1)) (Fin q)) (u : Fin (p + 1) → F)
     (hu : u 0 = 1) (w : Fin q → F) :
     cs.Sat u w ↔ (AffineR1CS.ofR1CS cs).Sat (Fin.tail u) w := by
-  conv_lhs => rw [(eq_withOne_tail_iff u).2 hu]
-  exact sat_withOne_iff cs _ w
+  rw [← sat_withOne_iff, ← (eq_withOne_tail_iff u).2 hu]
 
 /-- **The pin is necessary.** The affine system `0 * 0 = 1` is unsatisfiable, yet its
 homogenization is satisfied by every witness once the constant slot holds `0`. A verifier must
@@ -450,10 +444,9 @@ theorem z_pad_const (sz : R1CS.Size) (hx : p + 1 ≤ sz.n_x) (hw : q ≤ sz.n_w)
 theorem pow2_const_cube :
     (cubeIndex (ℓ := (pow2Params (p + 1) q).ℓ_n)).symm
         (colIndex (pow2Size (p + 1) q) (pow2_hx _ _) (pow2_hw _ _) (Sum.inl 0)) = fun _ => 0 := by
-  have h : colIndex (pow2Size (p + 1) q) (pow2_hx _ _) (pow2_hw _ _) (Sum.inl 0) =
-      (⟨0, Nat.two_pow_pos _⟩ : Fin (2 ^ (pow2Params (p + 1) q).ℓ_n)) :=
-    Fin.ext (colIndex_const_val _ _ _)
-  rw [h, cubeIndex_symm_zero]
+  rw [show colIndex (pow2Size (p + 1) q) (pow2_hx _ _) (pow2_hw _ _) (Sum.inl 0) =
+      (⟨0, Nat.two_pow_pos _⟩ : Fin (2 ^ (pow2Params (p + 1) q).ℓ_n)) from
+    Fin.ext (colIndex_const_val _ _ _), cubeIndex_symm_zero]
 
 /-- Affine system through the full pipeline (pin, concatenate, pad to powers of two), for EVERY
 padded witness. -/

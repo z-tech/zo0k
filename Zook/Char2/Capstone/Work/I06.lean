@@ -391,8 +391,7 @@ theorem chalAt_reidx_last {n : ℕ} (hn : n + 2 = roundsOf p q sh) (ρ : Seq (Ra
     (c : Rand F p q sh (n + 2)) :
     M02.chalAt (reidx hn (ρ.snoc c)) (termIdx (ell p q) sh - 1) =
       some ⟨roundKind (ell p q) sh (n + 2), c⟩ := by
-  have hi : termIdx (ell p q) sh - 1 = n + 1 := show roundsOf p q sh - 1 = n + 1 by omega
-  rw [hi]
+  rw [show termIdx (ell p q) sh - 1 = n + 1 from show roundsOf p q sh - 1 = n + 1 by omega]
   simp [M02.chalAt, show n + 1 < roundsOf p q sh by omega, reidx, S02.snoc_last]
 
 variable (b : CodeFam F) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
@@ -616,9 +615,7 @@ theorem step_gamma (hst : G06R2.M01.stageStart (F := F)) (hdec : G06R2.C02.decSp
       (R00.runEnd v st (sh.S - 1)) := by
     intro hg
     obtain ⟨f2, hD2, hse⟩ := R00.stageEnd_of_gammaPre hdec b hU2 _ _ _ _ _ _ hg
-    have hns := not_stageEnd hmc f2 hD2 hprev
-    rw [R00.levelAt_last] at hns
-    exact hns hse
+    exact not_stageEnd hmc f2 hD2 hprev (by rwa [R00.levelAt_last])
   have hk : roundKind (ell p q) sh (n + 2) = .blinders (sh.last.n + sh.n2 + 1) := by
     rw [hn]; exact I02.roundKind_blind _ _
   obtain ⟨E, hE⟩ := field_equiv (F := F) (Or.inr (Or.inr (Or.inr ⟨_, hk⟩)))
@@ -698,9 +695,9 @@ theorem target_of_dom (P : Params F p q) (cs : Zook.Char2.Capstone.Generic.Const
     G06R2.I06.Target cs b decCol (R00.chain cs b verifier) κ ca ca2 := by
   intro hC hDC
   have hU0 : (levelCode b P.shape.level0).U := (hC.1 _ (Zook.Char2.Capstone.F04.level0_mem P)).2.1
-  refine ⟨S02.round1 cs b decCol hDC hU0 verifier κ fun x => ?_, ?_⟩
-  · exact (roundKind_one (ell p q) P.shape ▸ hdom x 1 le_rfl (R00.one_lt_roundsOf p q P.shape).le :)
-  intro n hlt
+  refine ⟨S02.round1 cs b decCol hDC hU0 verifier κ fun x =>
+    (roundKind_one (ell p q) P.shape ▸ hdom x 1 le_rfl (R00.one_lt_roundsOf p q P.shape).le :),
+    fun n hlt => ?_⟩
   suffices step : G06R2.I06.RoundStep (R00.chain cs b verifier) κ n from step hlt
   have hne := Zook.Char2.Capstone.F04.levels_ne_nil P
   have hst := Zook.Char2.Capstone.M01.stageStart_holds (F := F)
@@ -892,10 +889,9 @@ theorem not_roundStep_lam_zero (cs : Zook.Char2.Capstone.Generic.ConstraintSyste
         funext fun _ => cell_ce _ (by omega) _
       rw [R00.D2, hw, decSpec_zero b _ _ _ ((C06.codeAt_U_iff b sh).mpr hU2) 1]
       rfl
-    · refine PhiLam_zero cs _ ?_ ?_ _ _ _
-      · exact (S02.fch_field pf ρ hE _).trans (E.apply_symm_apply 0)
-      · exact (eps_eq (agree_full pf ρ (E.symm 0)) (by omega)).trans
-          ((eps_eq (agree_prev pf ρ) (by omega)).symm.trans hεW)
+    · exact PhiLam_zero cs _ ((S02.fch_field pf ρ hE _).trans (E.apply_symm_apply 0))
+        ((eps_eq (agree_full pf ρ (E.symm 0)) (by omega)).trans
+          ((eps_eq (agree_prev pf ρ) (by omega)).symm.trans hεW)) _ _ _
   exact not_lt.mpr (hstep hlt x pf ρ hfalse) (prob_pos_of _ hev)
 
 /-- **the frozen I06 target is FALSE at the zero ledger** whenever its premises `CodeHyps` and
@@ -1000,7 +996,6 @@ theorem not_target_declared_nonadm (cs : Zook.Char2.Capstone.Generic.ConstraintS
       (declaredLedger (caAll (ZMod 2)) (Fintype.card (ZMod 2)) 0 shBad) (caAll (ZMod 2))
       (Fintype.card (ZMod 2)) := by
   intro h
-  have hstep := (h codeHyps_shBad dc_shBad).2 3
   have hrounds : roundsOf 0 0 shBad = 7 := by simp only [roundsOf]; rw [ell_zero]; rfl
   have hlen3 : len 0 0 shBad 3 = 5 := by simp only [len]; rw [ell_zero]; rfl
   let pf : Seq (ProofString (fun _ => ZMod 2) (len 0 0 shBad)) (3 + 2) :=
@@ -1022,16 +1017,14 @@ theorem not_target_declared_nonadm (cs : Zook.Char2.Capstone.Generic.ConstraintS
       rw [ite_eq_right (by have := i.isLt; omega), mul_zero]
     have hW : R00.W2w W ⟨4, by decide⟩ = 1 := by
       simp [R00.W2w, ell_zero, W, R00.viewOf, Upstreaming.Folding.cellD, hlen3, pf, Seq.take]
-    simp only [henc, hW]
-    decide
+    simp [henc, hW]
   have hfalse : R00.chain cs (bId (ZMod 2)) verifier (3 + 1) 0 (pf.take (3 + 1) (Nat.le_succ _)) ρ = false := by
     refine Bool.eq_false_iff.mpr fun hc => ?_
     rw [R00.chain_of_ne cs _ verifier (by rw [hrounds]; omega)] at hc
     have hk : roundKind (ell 0 0) shBad (3 + 1) = .gadget := by rw [ell_zero]; rfl
-    obtain ⟨V1, f2, _, h2, _⟩ := (R00.claimAt_of_kind W cs _ 0 hk).mp hc
-    cases hD2.symm.trans h2
-  exact absurd (lt_of_le_of_lt (hstep (by rw [hrounds]; omega) 0 pf ρ hfalse)
-    (declared_switch_neg 0)) (not_lt.mpr (by unfold prob; positivity))
+    simpa [hD2, R00.claimOfKind] using (R00.claimAt_of_kind W cs _ 0 hk).mp hc
+  exact absurd (lt_of_le_of_lt ((h codeHyps_shBad dc_shBad).2 3 (by rw [hrounds]; omega) 0 pf ρ
+    hfalse) (declared_switch_neg 0)) (not_lt.mpr (by unfold prob; positivity))
 
 end NonAdmissibleGF2
 

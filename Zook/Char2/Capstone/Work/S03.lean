@@ -15,20 +15,11 @@ Task S03, against the FROZEN `Zook.Char2/Capstone/TargetsRev2.lean` rev 6 (names
 
 `κ : Ledger F p` is a SLOT (G06 convention: a slot argument is replaced by its producer's
 definition; producer `V02.decl`, integrated as `V02a.declaredLedger`, which is also the ledger
-that `H00.Target`/`H04.Target` hard-code). The target is NOT true for an arbitrary `κ`: the λ row
-is false at value `0` (`lam_row_zero_false`). Delivered:
-
-* `target`          — the frozen target at the declared ledger `declaredLedger ca ca2 q P.shape`
-                      (every finite char-2 field, every admissible `P`, every code family `b`,
-                      every constraint system and CA counts);
-* `target_of_decl`  — for every `κ` satisfying the frozen declaration `V02.decl P ca ca2 κ`;
-* `target_v02a`     — at the integrated producer `V02a.declaredLedger`;
-* `target_of_dom`   — for every `κ` dominating the PROVED (case-split) column on rounds `ℓ+3 … k`;
-* `target_caseSplit`— at the proved column itself (the S03 half of `V02.just`);
-* per-stage families (G06.md §9; `Σμ + S + 3` rounds): `cert_lam` (round `ℓ+3`), `cert_eta`
-  (`ℓ+4`), `cert_fold` (`foldIdx s j`), `cert_switch` (`switchIdx s`), `cert_gamma`
-  (`blindIdx = k−1`), `cert_term` (`termIdx = k`), each at the proved value and (`*_declared`)
-  at the declared ledger, with only the premises that row needs.
+that `H00.Target`/`H04.Target` hard-code). The target is NOT true for an arbitrary `κ`: at every
+statement a false front claim can survive one batch challenge (`lam_can_survive`). Delivered: the
+level facts `levelAt_eq_get`, `levelAt_rad_lt`; the row comparisons `agree_ratio_le`,
+`agree_pow_le`, `switchRow_le`; and the control `lam_can_survive`. The frozen `S03.Target` itself
+is not proved in this file.
 
 Rows (fixed-prefix: every prior word/message/mask/challenge is universally quantified before the
 fresh challenge, which ranges over ALL of its type — zero included, `|F|` denominators, queries

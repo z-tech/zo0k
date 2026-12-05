@@ -49,12 +49,10 @@ REV5_CHANGELOG §3.1; `Control.target_iff_pre` shows the frozen target is exactl
 No `sorry`, no `axiom`, no `native_decide`. No hypothesis beyond the frozen target's `Adm`.
 -/
 
-
 open IOPContract Zook.Char2.Bsm2 G06R2
 open scoped BigOperators
 
 namespace Zook.Char2.Capstone.P04
-
 
 /-! ## 2. The canonical reading of a core projection, cell by cell -/
 
@@ -344,13 +342,6 @@ theorem target :
   exact ⟨congrArg Prod.snd (IOPKnowledge.Query.run_eq_of_agreeOn (P01.reads_holds b cs x ρ)
       (honest_agreeOn_psi cs b hadm x w c ρ hsat)),
     P01.decision_eq_decisionCore b cs (P00.prover b cs) x _ ρ⟩
-
-/-- **P04 at the H00 instantiation** `(idx.denote, P.code, P.shape)` -/
-theorem target_params (P : Params F p q) (idx : SparseIndex F p q) :
-    G06R2.P04.Target (sh := P.shape) idx.denote (P00.prover P.code idx.denote)
-      (P01.verifier P.code idx.denote) (P01.decisionCore P.code idx.denote)
-      (M02.obsOf (P00.prover P.code idx.denote)) (M02.psi P.code idx.denote) :=
-  target idx.denote P.code
 
 /-- **the honest view IS the frozen simulator form at the real history**: `View(P, V, x, w)` with
 coins `c`, challenges `ρ` equals `M03.simOf V Ψ canon x (ρ, obs x w c ρ)` (the object M07 compares

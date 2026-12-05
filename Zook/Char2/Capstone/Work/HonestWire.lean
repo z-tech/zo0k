@@ -29,7 +29,7 @@ theorem cell (b : CodeFam F) (cs : Generic.ConstraintSystem F p q) (x : Fin p �
   obtain ⟨hr, hmax⟩ := bounds hk hi
   obtain ⟨r, rfl⟩ : ∃ j, r = j+1 := ⟨r-1, by omega⟩
   have hl : i < len p q sh (r+1) := by simpa only [len, hk] using hi
-  rw [M02.cellAt_succ _ (by omega), M02.cellD, dif_pos hl, ← hk]
+  rw [M02.cellAt_succ _ (by omega), M02.cellD, dite_eq_left hl, ← hk]
   exact congrArg (fun V => P00.proverKind b cs x w c V _ i) (P00.chv_take ρ r (by omega))
 
 /-- The row-major projection used by the stage machine is the oracle cell of the
@@ -67,7 +67,7 @@ theorem oracle (b : CodeFam F) (cs : Generic.ConstraintSystem F p q) (x : Fin p 
     refine (flatten (n := l.n) (m := l.m) _ y col).trans ?_
     unfold encInter enc P00.oracleCols P00.colsAt
     refine Finset.sum_congr rfl fun i _ => ?_
-    simp [R00.natOf2, Shape.level0, (show col.val < l.m from col.isLt), i.isLt] <;> rfl
+    simp [R00.natOf2, Shape.level0, (show col.val < l.m from col.isLt), i.isLt]; rfl
   | succ s =>
     simp only [M02.oracleRound, Nat.add_one_ne_zero, ↓reduceIte, Nat.add_sub_cancel]
     rw [cell b cs x w ρ c (I02.roundKind_switch _ _ hs) _ (M02.mul_add_lt y.isLt col.isLt)]

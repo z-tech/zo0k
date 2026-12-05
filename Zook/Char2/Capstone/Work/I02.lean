@@ -50,8 +50,7 @@ theorem stageBase_eq (ℓ : ℕ) (sh : Shape) (s : ℕ) : stageBase ℓ sh s = �
 theorem pre_succ : ∀ (ls : List LevelShape) (s : ℕ), s < ls.length →
     pre ls (s + 1) = pre ls s + (ls.getD s default).μ + 1 := by
   intro ls i hi
-  simpa [pre, IOPKnowledge.BlockLayout.offset, List.getD, hi, Nat.add_assoc] using
-    IOPKnowledge.BlockLayout.offset_succ (fun l : LevelShape => l.μ+1) ls ⟨i,hi⟩
+  simp [pre, List.getD, hi, Nat.add_assoc]
 
 theorem stageBase_succ (ℓ : ℕ) (sh : Shape) (s : ℕ) (h : s < sh.S) :
     stageBase ℓ sh (s + 1) = stageBase ℓ sh s + (sh.levelAt s).μ + 1 := by
@@ -82,7 +81,7 @@ theorem back_fold : ∀ (ls : List LevelShape) (s0 i j : ℕ), i < ls.length →
   intro ls s i j hi hj
   have h := IOPKnowledge.BlockLayout.get LevelShape.μ foldBody switchAt foldWidth ls s i j hi
     (by split <;> omega)
-  rw [emitted, if_pos hj] at h
+  rw [emitted, ite_eq_left hj] at h
   change (backRounds s ls)[pre ls i + j]? = (foldsOf (s+i) (ls.getD i default).μ)[j]? at h
   rw [h]
   simp only [foldsOf, List.getElem?_map, List.getElem?_range hj, Option.map_some]
@@ -260,7 +259,7 @@ theorem site {r : ℕ} (h1 : 1 ≤ r) (h2 : r ≤ (schedule ℓ sh).length) :
     · exact .mask b (by rw [b]; exact roundKind_two ℓ sh)
     by_cases c : r ≤ ℓ+2
     · exact .front (r-2) (by omega) (by omega) (by omega)
-        (by convert roundKind_front ℓ sh (j := r-2) (by omega) (by omega) using 2 <;> omega)
+        (by convert roundKind_front ℓ sh (j := r-2) (by omega) (by omega) using 2; omega)
     rcases (show r = ℓ+3 ∨ r = ℓ+4 by omega) with rfl | rfl
     · exact .aux rfl (roundKind_commitW2 ℓ sh)
     · exact .gadget rfl (roundKind_gadget ℓ sh)

@@ -13,9 +13,6 @@ def AgrC (m : ℕ) (V V' : R00.TView F p q sh) : Prop :=
   (∀ r, 0 < r → r ≤ m → V.fch r = V'.fch r) ∧ (∀ r, 0 < r → r ≤ m → V.sw r = V'.sw r) ∧
     (0 < m → V.tau = V'.tau)
 
-theorem AgrC.symm {m : ℕ} {V V' : R00.TView F p q sh} (h : AgrC m V V') : AgrC m V' V :=
-  ⟨fun r h0 hr => (h.1 r h0 hr).symm, fun r h0 hr => (h.2.1 r h0 hr).symm, fun h0 => (h.2.2 h0).symm⟩
-
 theorem agrC_trunc (V : R00.TView F p q sh) (m : ℕ) : AgrC m (V.trunc m) V := by
   aesop (add simp [Zook.Char2.Capstone.TranscriptPrefix.AgrC, Zook.Char2.Capstone.R00.TView.trunc])
 

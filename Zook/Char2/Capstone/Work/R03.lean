@@ -19,7 +19,7 @@ Delivered.
 
 * `frontSumAfter_add`, `frontSumAfter_zero`: `frontSumAfter` is additive in the polynomial and at
   `j = 0` is the full Boolean-cube sum.
-* `eqPoly_bits`, `mleEval_bits`: `eq` is the cube indicator; `mleEval T` interpolates `T` on the cube.
+* `mleEval_bits`: `mleEval T` interpolates `T` on the cube.
 * `sum_eq_mleEval_comm`: `Σ_b eq(τ,b)·T(b) = T̃(τ)` (`eq` symmetric).
 * `sum_frontMask`: `Σ_b frontMask(b) = s_1(1) = M_0+M_1+M_2 = frontObsMu` for `ℓ ≥ 1` in
   characteristic two (M01's `cube_sufMask` at prefix length 0; the constant tail contributes
@@ -28,16 +28,14 @@ Delivered.
 * `Deg n f`   : `f : F → F` is evaluation of a Mathlib `Polynomial F` of `natDegree ≤ n`; closure
   lemmas (`add`, `sub`, `mul`, `pow`, `sum`, `prod`, `ite`, `const_mul`, `mono`, `coeffs`) now live in
   z-lean `IOPKnowledge.RoundDegree` (S08) and are exported here.
-* `qfront_deg3`: along any line that moves ONLY coordinate `j` (degree pattern `[i = j]`),
-  `Qfront` has degree `≤ 3` (eq: 1, `ÃzB̃z`: 2, mask: own cubic `s_j`, earlier summands linear).
+* `lineDeg`, `update_deg`, `frontMask_deg3`: along any line that moves ONLY coordinate `j`
+  (degree pattern `lineDeg j`), each coordinate is affine and `frontMask` has degree `≤ 3`.
 * `round_poly`: every round function `Y ↦ frontSumAfter Q (α[j ↦ Y]) (j+1)` is a polynomial of
   `natDegree ≤ 3` — stated with an explicit `Polynomial F` (Schwartz–Zippel ready for R06).
-* `degree3`   : frozen `G06R2.R03.degree3` (every field, no characteristic premise).
 * `frontSumAfter_eq_prefixSum`, `frontSumAfter_update`: `frontSumAfter` is z-lean's `prefixSum`,
   and the front round polynomial is `RoundDegree.roundFn`.
 * `partialSum`: frozen `G06R2.R03.partialSum` (every field, every `G`), from
   `RoundDegree.roundFn_add_endpoints`.
-* `target`    : the frozen closure `G06R2.R03.Target` (with its `[CharP F 2]`).
 
 Reuse: z-lean `IOPKnowledge.RoundDegree` (`Deg`, `roundFn_deg`, `roundFn_add_endpoints`), integrated M01
 (`Generic.cube_sufMask`, `sum_bitFin2`, `frontS`, `frontS_zero`). z-lean's sumcheck degree
@@ -197,10 +195,6 @@ theorem round_poly (ℓ : ℕ) (ε : F) (τ : Fin ℓ → F) (az bz cz : (Fin �
       (frontMask_deg3 _ i (update_deg x i) M)
   obtain ⟨p, hp, he⟩ := roundFn_deg _ degree j.isLt α
   exact ⟨p, hp, fun Y => by rw [frontSumAfter_update, he]⟩
-
-/-- **R03.2** every front round polynomial has degree `≤ 3` (every field) -/
-theorem degree3 : G06R2.R03.degree3 (F := F) :=
-  fun ℓ ε τ az bz cz M α j => Deg.coeffs (round_poly ℓ ε τ az bz cz M α j)
 
 end RoundPoly
 

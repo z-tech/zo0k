@@ -54,7 +54,6 @@ No `sorry`, no `axiom`, no `native_decide`. No witness argument anywhere (by the
 witness search, no security conclusion. Efficiency (verifier work) is NOT claimed (B01).
 -/
 
-
 open IOPContract Zook.Char2.Bsm2 G06R2
 open scoped BigOperators
 
@@ -114,9 +113,6 @@ def decisionCore : (Fin p → F) → Proofs F p q sh → Chals F p q sh → Bool
 `M02.readList ρ` (a function of `ρ` only), then decide. -/
 def verifier : QueryFn F p q sh :=
   fun x ρ => readThenDecide (M02.readList ρ) (fun A => decisionCore b cs x A ρ)
-
-/-- **SLOT `readList`** (P01): the SPEC §7.2 read list (M02) -/
-abbrev readList : ReadList F p q sh := M02.readList
 
 theorem decisionCore_iff (pf : Proofs F p q sh) (ρ : Chals F p q sh) :
     decisionCore b cs x pf ρ = true ↔ termOK b cs x (R00.viewOf pf ρ) (termQ ρ) (M02.s2Of ρ) := by

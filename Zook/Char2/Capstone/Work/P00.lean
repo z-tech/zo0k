@@ -12,8 +12,8 @@ Task P00 ("Construct finite coins and causal honest prover"), against the FROZEN
 
 Contents.
 
-1. **Coins** (§1, SPEC v3.3 §6): the frozen coin space `Coins F p q sh`, with `coinsFinite` and
-   `coinsNonempty`. Derived cells (the copies of
+1. **Coins** (SPEC v3.3 §6): the frozen coin space `Coins F p q sh` (finite and nonempty by
+   instance inference). Derived cells (the copies of
    `M_s` in `W2`, `ρ1ρ2`, `σ`, every oracle cell) are functions of these coins, never extra coins.
 2. **Total cell helpers** (§2): `wordCell` (row-major `x·m+c` reader of an `n × m` word, `0` off
    range) and its inverse lemma on the `finProdFinEquiv` flattening.
@@ -50,21 +50,6 @@ open IOPContract Zook.Char2.Bsm2 G06R2
 open scoped BigOperators
 
 namespace Zook.Char2.Capstone.P00
-
-/-! ## 1. Coins (SPEC v3.3 §6) -/
-
-section Coins
-variable {F : Type} {p q : ℕ} {sh : Shape}
-
-variable (F p q sh) [Field F] [Fintype F] [DecidableEq F]
-
-/-- the coin space is finite (the instance `mkModel.coinsFinite` uses) -/
-abbrev coinsFinite : Fintype (Coins F p q sh) := inferInstance
-
-/-- the coin space is nonempty (the instance `mkModel.coinsNonempty` uses) -/
-theorem coinsNonempty : Nonempty (Coins F p q sh) := inferInstance
-
-end Coins
 
 /-! ## 2. Total cell helpers -/
 
@@ -247,7 +232,8 @@ theorem stageMaskOf_f2Of (sh : Shape) (p2 : Fin sh.aux.κ2 → F) (aux : F × F 
     rw [maskOffset_eq]; unfold Shape.K2; omega
   have hmo := maskOffset_eq sh s
   simp only [stageMaskOf, vecD, hlt, ↓reduceDIte, f2Of]
-  rw [dif_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega),
+  rw [dite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega),
+    ite_eq_right (by omega), ite_eq_right (by omega),
     show sh.aux.κ2 + sh.maskOffset s + i.val - (sh.aux.κ2 + 4) = 2 * muPre sh s + i.val by omega]
   exact maskCell_at sh Ms s i
 

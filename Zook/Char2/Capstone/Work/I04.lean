@@ -1,7 +1,7 @@
 import Zook.Char2.Capstone.Work.C07
 
 /-!
-# I04 — the permitted named extractor `E_B` and its access factorization
+# I04 — the permitted named extractor `E_B` and its decoder agreement
 
 Frozen targets (read-only, `Zook.Char2/Capstone/TargetsRev2.lean`, I04 section unchanged rev 4 → rev 5):
 
@@ -27,7 +27,7 @@ it reads ONLY the first proof string `Π₁`, reshapes it row-major into the lev
 the decoded columns `V` only if their common agreement with `W1` has at least `need = n0 − rad0`
 rows, and outputs `wpart V` (the ONE frozen LAY-DP index map); otherwise the total default `0`.
 Its coin type is `Unit`; its type contains no challenge, no auxiliary/intermediate witness and no
-prover/verifier dependence (`eb_indep`); the relation `cs.Sat` occurs nowhere in its definition.
+prover/verifier dependence; the relation `cs.Sat` occurs nowhere in its definition.
 
 Delivered (namespace `Zook.Char2.Capstone.I04`):
 * §1 generic (ANY code family, ANY decoder satisfying `C07.DC`; reusable, protocol-neutral):
@@ -35,15 +35,10 @@ Delivered (namespace `Zook.Char2.Capstone.I04`):
   the F04.radDC relation `n ≤ (n − rad) + rad`, which holds in `ℕ` for every `n, rad`),
   `extractCore_of_decSpec_some` (AGR: DC alone), `extractCore_of_decSpec_none` (U alone),
   `extractCore_eq_decSpec` (exact agreement, DC + U of the `codeAt` record).
-* §2 the frozen assembly: `eb_apply` / `eb_eq_db` / `db_apply` (rfl unfoldings), `eb_indep`,
-  `firstWord_eq_firstWordOf` (rfl), `db_agree` (`D_B` agreement on a single first string, the form
-  consumed by `nativeState` users I05/S05/S06), `codeAt_U_of_levelCode` (bridge, rfl).
-* §3 frozen targets: `agree`, `access`, `target : I04.Target P decCol prover verifier` — NO
-  hypotheses beyond the frozen binders (DC and U are the target's own premises).
-* §4 contract legality: `eb_contractType` (`E_B` has exactly the Review extractor type of
-  `IOP.KnowledgeSound` for `mkModel`, coins `Unit` with `Fintype`/`Nonempty`).
-* §5 RS instance with BOTH premises discharged: `agree_rs` (DC from `C07.c07_target`, level-0 U
-  from `C02.level_u` + `F04.rs_normalizers`), `target_rs`.
+* §2 the frozen assembly: `codeAt_U_of_levelCode` (bridge, rfl) and `db_agree` (`D_B` agreement on
+  a single first string, the form consumed by `nativeState` users I05/S05/S06).
+
+The frozen `I04.Target` itself is not proved here: the capstone uses `db_agree` directly.
 -/
 
 open Zook.Char2.Bsm2 IOPContract
@@ -128,37 +123,5 @@ theorem db_agree [Fintype F] {sh : Shape} (b : CodeFam F) (decCol : G06R2.ColDec
   extractCore_eq_decSpec hDC (codeAt_U_of_levelCode hU) _ _ _
 
 end Assembly
-
-/-! ## 3. The frozen I04 targets -/
-
-section Targets
-variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q : ℕ}
-
-/-- **I04.agree (frozen)**: under the target's own premises DC (C07) and level-0 U (C02), `E_B`
-equals the analysis decoder's `(decSpec W1).elim 0 wpart` on every statement and EVERY (malformed)
-proof-string sequence. -/
-theorem agree (P : Params F p q) (decCol : G06R2.ColDecoder F P.shape.level0.n P.shape.level0.K)
-    (prover : G06R2.ProverFn F p q P.shape) (verifier : G06R2.QueryFn F p q P.shape) :
-    G06R2.I04.agree P decCol prover verifier := fun hDC hU _ pf _ =>
-  extractCore_eq_decSpec hDC (codeAt_U_of_levelCode hU) _ _ (firstWord p q P.shape pf)
-
-/-- **I04.access (frozen)**: `E_B`'s value is determined by `Π₁` alone (statement, later strings
-and coins are ignored). Reuses the interface lemma `extractVia_reads_only_first`. -/
-theorem access (P : Params F p q) (decCol : G06R2.ColDecoder F P.shape.level0.n P.shape.level0.K)
-    (prover : G06R2.ProverFn F p q P.shape) (verifier : G06R2.QueryFn F p q P.shape) :
-    G06R2.I04.access P decCol prover verifier := fun x x' pf pf' c c' h =>
-  extractVia_reads_only_first p q P.shape _ x x' pf pf' h c c'
-
-/-- **I04.Target (frozen)** — no hypotheses beyond the frozen binders. -/
-theorem target (P : Params F p q) (decCol : G06R2.ColDecoder F P.shape.level0.n P.shape.level0.K)
-    (prover : G06R2.ProverFn F p q P.shape) (verifier : G06R2.QueryFn F p q P.shape) :
-    G06R2.I04.Target P decCol prover verifier :=
-  ⟨agree P decCol prover verifier, access P decCol prover verifier⟩
-
-/-! ## 4. Contract legality of `E_B` -/
-
-end Targets
-
-/-! ## 5. RS instance: both premises discharged -/
 
 end Zook.Char2.Capstone.I04

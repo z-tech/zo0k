@@ -17,43 +17,34 @@ def S02.Target (P : Params F p q) (cs) (b : CodeFam F) (κ : Ledger F p) : Prop 
 ```
 
 `κ` is the SLOT produced by V02a (`V02.decl P ca ca2 κ := κ = declaredLedger ca ca2 q P.shape`).
-The target is NOT true for an arbitrary `κ` (`not_target_zero`: the zero ledger fails round 2
+The target is NOT true for an arbitrary `κ` (`I06.not_target_zero`: the zero ledger fails round 2
 because R06's ε bound is attained), so it is proved for the producer's ledger and, more generally,
 for every ledger whose S02 rows dominate the proved values.
 
 Contents (namespace `Zook.Char2.Capstone.S02`).
 
-1. **Per-kind leaf certificates** (§1), each an existing integrated theorem at the exact frozen
-   `LeafCert` row, every (malicious) prefix object universally quantified, challenges over the full
-   coin type (zero counted, denominator `|F|`):
-   * `leafCert_commitW1` (τ, `ℓ/|F|`): R09 (R01 `satIff` + R02 Schwartz–Zippel);
-   * `leafCert_maskSum`  (ε, `1/|F|`): R06.1 (`prob_eps_eq`; R03 affine identity);
-   * `leafCert_front`    (α_j, `j ≥ 1`, `3/|F|`): R06.2 (`alpha_holds`; R03 degree 3, R05 char-2
-     compressed reconstruction, R04 partial sums).
-2. **Round indices and the frozen target** (§2): `s02_rounds` (I02 `roundKind_one/two/front`: the
-   rounds `1 .. ℓ+2` are exactly τ, ε, α_1..α_ℓ), `target_of_rows` (any dominating ledger),
-   **`target`** (FROZEN target at `declaredLedger ca ca2 q P.shape`), `target_of_decl` (any `κ`
-   with `V02.decl`), `target_caseSplit` (the proved case-split column: the S02 part of `V02.just`).
-3. **Adapters** (§3–§4): `prob_mono`, `prob_comp_equiv`, the challenge-type equivalences
-   (`asField_equiv`, `asTau_equiv`; I02 `chalLaws` content), and the R00 view facts: truncation
-   (`D1_trunc`, `Qp_trunc`, …), `alpha_update` (the fresh `α_{i+1}` is the only new coordinate),
-   `claimAt_front`, and the deterministic **bad-event inclusion** `alpha_incl`.
-4. **Chain-level stage certificates** (§5) for the R00 claim family `R00.chain cs b verifier`
+1. **Adapters** (§3–§4): the generic `prob` adapters re-exported from z-lean
+   `IOPKnowledge.Conditioning` (`prob_mono`, `prob_comp_equiv`, …), `prob_le_from_acceptance`,
+   `prob_le_of_decoded`, the challenge-type equivalences (`asField_equiv`, `asTau_equiv`), and the
+   R00 view facts: truncation (`D1_trunc`, `Qp_trunc`, …), `alpha_update` (the fresh `α_{i+1}` is
+   the only new coordinate), `claimAt_front`, and the deterministic **bad-event inclusion**
+   `alpha_incl`.
+2. **Chain-level stage certificates** (§5) for the R00 claim family `R00.chain cs b verifier`
    (the `ClaimFamily` slot producer) in the exact I06 shapes:
-   * `round1` / `round1_declared`: `I06.Round1` (τ). Premises `hDC` (C07 decoder completeness) and
-     level-0 `hU` (C02), used only to identify the named extractor's `D_B` with the analysis
-     decoding `D1` (I04 `db_agree`);
-   * `roundStep_eps` (`I06.RoundStep C κ 0`, round 2), `roundStep_alpha` (`n = i+1`, round
-     `i+3`), `roundSteps` / `roundSteps_declared` (`∀ n ≤ ℓ`), `chain_s02` (both).
+   * `round1`: `I06.Round1` (τ). Premises `hDC` (C07 decoder completeness) and level-0 `hU`
+     (C02), used only to identify the named extractor's `D_B` with the analysis decoding `D1`
+     (I04 `db_agree`);
+   * `roundStep_eps` (`I06.RoundStep C κ 0`, round 2) and `roundStep_alpha` (`n = i+1`, round
+     `i+3`).
    Each proof: `¬C_{r−1}(prefix) ∧ C_r(prefix, ρ_r)` ⇒ the component event at the fresh challenge
    with every other object read from the prefix view (fixed before the challenge); the fresh
    challenge is transported to `F` / `F^ℓ` along the frozen `RoundKind.Chal` equivalence.
-6. **Indexed family** (§7): `cert_tau`, `cert_eps`, `cert_alpha j` (the `ℓ + 2` members of G06.md
-   §9's S02 family), and `not_target_zero`.
+3. **Control** (§6): `eps_tight`, the mask-sum bound is attained by a constant nonzero residual
+   at every width.
 
-No `sorry`, no `axiom`, no `native_decide`. No hypothesis is a security conclusion: the frozen
-target needs NO premise; the chain-level round-1 step needs `C07.DC` and level-0 `U` (producers
-C07, C02), the ledger rows are definitional for V02a's ledger.
+No `sorry`, no `axiom`, no `native_decide`. No hypothesis is a security conclusion: the
+chain-level round-1 step needs `C07.DC` and level-0 `U` (producers C07, C02), the ledger rows are
+definitional for V02a's ledger.
 -/
 
 open IOPContract Zook.Char2.Bsm2 G06R2
@@ -151,9 +142,6 @@ theorem trunc_cell (V : R00.TView F p q sh) (m r i : ℕ) (h1 : 0 < r) (h2 : r �
 theorem trunc_fch (V : R00.TView F p q sh) (m r : ℕ) (h1 : 0 < r) (h2 : r ≤ m) :
     (V.trunc m).fch r = V.fch r := by
   simp [R00.TView.trunc, h1, h2]
-
-theorem trunc_fch_gt (V : R00.TView F p q sh) (m r : ℕ) (h : m < r) : (V.trunc m).fch r = 0 := by
-  simp [R00.TView.trunc, show ¬ (0 < r ∧ r ≤ m) by omega]
 
 theorem trunc_tau (V : R00.TView F p q sh) (m : ℕ) (h : 0 < m) : (V.trunc m).tau = V.tau := by
   simp [R00.TView.trunc, h]

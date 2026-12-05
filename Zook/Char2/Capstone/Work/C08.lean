@@ -107,7 +107,7 @@ theorem rs_level_pad (β : ℕ → F) (e : ℕ) (hN : G06R2.Normalizers β e) (l
       (fun j hj => hN j (by dsimp [d] at hj; omega)) u
   · intro x j
     have hj : l.body+j.val < l.K := by have := j.isLt; change j.val < l.κ at this; unfold LevelShape.K; omega
-    simp [LevelCode.genAt, levelCode, C00.levelDomEmb, C00.levelDom, rsFam, hj, hbody, d]
+    simp [LevelCode.genAt, levelCode, C00.levelDomEmb, rsFam, hj, hbody, d]
     rfl
 
 /-- **RS PAD at `W2`**: the pad-first prefix block `[0, κ2)` has full row rank at any
@@ -125,7 +125,7 @@ theorem rs_aux_pad (β : ℕ → F) (e : ℕ) (hN : G06R2.Normalizers β e) (sh 
   · simp [basis]
   · intro x j
     have hj : j.val < sh.K2 := by have := j.isLt; change j.val < sh.aux.κ2 at this; unfold Shape.K2; omega
-    simp [LevelCode.genAt, auxCode, C00.auxDomEmb, C00.auxDom, rsFam, hj, d]
+    simp [LevelCode.genAt, auxCode, C00.auxDomEmb, rsFam, hj, d]
     rfl
 
 /-- For EVERY RS bundle the privacy premises `PADHyps` hold outright (O1 discharged by

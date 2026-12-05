@@ -11,13 +11,11 @@ import Zook.Char2.Capstone.Work.C02
 Task P02 ("Honest algebraic-stage completeness"), against the FROZEN
 `Zook.Char2/Capstone/TargetsRev2.lean` (rev 5: `G06R2.P02.Target`, premises `Adm p q sh`, `UHyps b sh`).
 
-**Result.** `target cs b verifier : G06R2.P02.Target cs b (P00.prover b cs) verifier
-(R00.chain cs b verifier)` for EVERY verifier slot (the verifier enters `R00.chain` only at the
-terminal round `k`, never at a P02 round), every characteristic-two field, constraint system,
-code family and shape; `target_params` is the H00 instantiation `(idx.denote, P.code, P.shape)`.
-For a satisfying `(x, w)`, all prover coins and ALL challenge sequences (zero challenges
-included), the claim chain holds on the honest prefix at rounds `1 .. ℓ+4` (τ, ε, α_j, λ, η) and
-at every fold round `(s, j)`, `1 ≤ j ≤ μ_s`.
+**Result.** The honest algebraic-stage facts consumed by P03 (and through it S01): for a
+satisfying `(x, w)`, all prover coins and ALL challenge sequences (zero challenges included), the
+honest front quantities at rounds `1 .. ℓ+4` (τ, ε, α_j, λ, η; §4–5) and the stage invariant at
+every fold round `(s, j)`, `1 ≤ j ≤ μ_s`, across every switch (`stage_all`, §7). The frozen
+`P02.Target` itself is not proved in this file.
 
 Proof structure.
 1. **Prefix agreement** (§1): `AgrC m V V'` / `AgrP m V V'` (challenges / cells of rounds `≤ m`)
@@ -34,9 +32,7 @@ Proof structure.
 5. **Back end** (§6–7): the honest stage words are interleaved codewords of the folded honest
    columns (`foldsN_lin`), so `Close` holds at radius 0; the stage invariant
    `PS_{s,j}(v^{(s,j)}) = run_{s,j}` by induction on `j` (M01.stageStart, R04.fold) and on `s`
-   (stage end via M01.maskCoeffEq, switch via the LAY-DP pairing `pair_placeNext`/
-   `msgCell_placeNext` proved here from R07 under `StepAdm`).
-6. **Transfer** (§8) of each claim from `HV` to the truncated view, and the target (§9).
+   (stage end via M01.maskCoeffEq and `end_eq`, switch via the pairing identity `switch_alg`).
 
 No `sorry`, no `axiom`, no `native_decide`.
 -/
@@ -91,11 +87,10 @@ theorem foldMsgAt_congr {m : ℕ} {V V' : R00.TView F p q sh} (h : AgrC m V V') 
     P00.foldMsgAt w c V b cs x s j = P00.foldMsgAt w c V' b cs x s j := by
   have hb : stageBase (ell p q) sh s ≤ m := by unfold foldIdx at hm; omega
   unfold P00.foldMsgAt
-  have hk := (stageIn_kerσ_congr h cs b x s hs.le hb).1
   have hθ : ∀ i, 1 ≤ i → i ≤ j - 1 → R00.theta V s i = R00.theta V' s i :=
     thetas_congr h s (j - 1) (by unfold foldIdx at hm ⊢; omega)
-  simp only [R00.kerAt, hk, colsAt_congr_m w c h s (by omega) (by omega),
-    foldsN_congr _ _ _ _ _ hθ]
+  simp only [R00.kerAt, (stageIn_kerσ_congr h cs b x s hs.le hb).1,
+    colsAt_congr_m w c h s (by omega) (by omega), foldsN_congr _ _ _ _ _ hθ]
 
 end ProverCongr
 
@@ -248,15 +243,14 @@ theorem eta_eq_H (hL0 : Level0Adm (N1 p q) sh.level0) (hsat : cs.Sat x w) (hℓ 
     (∑ c₀, ∑ i, P00.w1Cols w c c₀ i * sigma1 cs (R00.pub (HV b cs verifier x w c ρ) x) sh.level0 c₀ i) +
       (∑ i, P00.f2H w c (GV ρ) cs x i * sigma2Init (R00.pub (HV b cs verifier x w c ρ) x) sh i) =
       muBatch cs (R00.pub (HV b cs verifier x w c ρ) x) := by
-  have hne := levels_ne hL0
   have hT : (R00.pub (HV b cs verifier x w c ρ) x).T =
       (auxOf sh (P00.f2H w c (GV ρ) cs x)).1 +
         (R00.pub (HV b cs verifier x w c ρ) x).lam * zA cs (R00.pub (HV b cs verifier x w c ρ) x) w :=
-    (gadget_cell b cs verifier x w c ρ hne 0 (by norm_num)).trans (by rw [auxOf_f2H]; rfl)
+    (gadget_cell b cs verifier x w c ρ (levels_ne hL0) 0 (by norm_num)).trans (by rw [auxOf_f2H]; rfl)
   have hU' : (R00.pub (HV b cs verifier x w c ρ) x).U =
       (auxOf sh (P00.f2H w c (GV ρ) cs x)).2.1 +
         (R00.pub (HV b cs verifier x w c ρ) x).lam * zB cs (R00.pub (HV b cs verifier x w c ρ) x) w :=
-    (gadget_cell b cs verifier x w c ρ hne 1 (by norm_num)).trans (by rw [auxOf_f2H]; rfl)
+    (gadget_cell b cs verifier x w c ρ (levels_ne hL0) 1 (by norm_num)).trans (by rw [auxOf_f2H]; rfl)
   exact R07.comp_holds cs sh hL0 (R00.pub (HV b cs verifier x w c ρ) x) w c.1 (P00.padsL0 c)
     (P00.f2H w c (GV ρ) cs x) (by rw [auxOf_f2H]) (by rw [auxOf_f2H]; rfl) hT hU'
     (R_H b cs verifier x w c ρ hL0 hsat hℓ)
@@ -309,9 +303,8 @@ theorem word_H (hne : sh.levels ≠ []) (s : ℕ) (hs : s < sh.S) (y col : ℕ) 
       ∑ i : Fin (sh.levelAt s).K, P00.colsAt w c (HV b cs verifier x w c ρ) s col i *
         b (sh.levelAt s).n (sh.levelAt s).K ⟨y, hy⟩ i := by
   rw [R00.Trace.oracle_eq, HonestWire.oracle_address]
-  have e := HonestWire.oracle b cs x w ρ c s hs ⟨y, hy⟩ ⟨col, hc⟩
   change M02.cellAt (M02.honestOf (P00.prover b cs) x w c ρ) _ _ = _
-  rw [e]
+  rw [HonestWire.oracle b cs x w ρ c s hs ⟨y, hy⟩ ⟨col, hc⟩]
   change (∑ i : Fin (sh.levelAt s).K, P00.colsAt w c (HonestWire.prior ρ s) s col i * _) = _
   have agree : P00.colsAt w c (HonestWire.prior ρ s) s = P00.colsAt w c (HV b cs verifier x w c ρ) s := by
     cases s with
@@ -335,9 +328,8 @@ theorem fold_cell (hne : sh.levels ≠ []) (s j : ℕ) (hs : s < sh.S) (hj1 : 1 
 
 theorem foldMsg_H (hne : sh.levels ≠ []) (s j : ℕ) (hs : s < sh.S) (hj : j + 1 ≤ (sh.levelAt s).μ) :
     R00.foldMsg (HV b cs verifier x w c ρ) s (j + 1) = P00.foldMsgAt w c (GV ρ) b cs x s (j + 1) := by
-  simp only [R00.foldMsg, fold_cell b cs verifier x w c ρ hne s (j + 1) hs (by omega) hj 0 (by norm_num),
+  simp [R00.foldMsg, fold_cell b cs verifier x w c ρ hne s (j + 1) hs (by omega) hj 0 (by norm_num),
     fold_cell b cs verifier x w c ρ hne s (j + 1) hs (by omega) hj 1 (by norm_num), P00.proverKind]
-  simp
 
 theorem foldObs_eq (V : R00.TView F p q sh) (s : ℕ) (hs : s < sh.S) (j : ℕ) :
     P00.foldObs c s j =
@@ -405,8 +397,7 @@ theorem runInv_of_start (hne : sh.levels ≠ []) (s : ℕ) (hs : s < sh.S)
 
 theorem startAt_zero (hL0 : Level0Adm (N1 p q) sh.level0) (hsat : cs.Sat x w) (hℓ : 1 ≤ ell p q) :
     StartAt b cs verifier x w c ρ 0 := by
-  unfold StartAt
-  simp only [R00.stageIn, R00.start0, P00.colsAt]
+  simp only [StartAt, R00.stageIn, R00.start0, P00.colsAt]
   rw [R00.levelAt_zero, sum_natOf2]
   exact eta_eq_H b cs verifier x w c ρ hL0 hsat hℓ
 
@@ -444,8 +435,7 @@ theorem startAt_succ (hadm : Adm p q sh) (s : ℕ) (hs : s + 1 < sh.S)
   have hstep := F04.stepAdm_of_shape hadm.2 s hs
   have hEnd := hrun (sh.levelAt s).μ 0 (by omega)
   rw [end_eq] at hEnd
-  unfold StartAt
-  simp only [R00.stageIn, R00.switchStep, P00.colsAt]
+  simp only [StartAt, R00.stageIn, R00.switchStep, P00.colsAt]
   rw [sum_natOf2, switchKernel, Zook.Char2.Capstone.C09.pairNext_holds _ _ hstep]
   simp only [Zook.Char2.Capstone.C09.placeNextInv_holds _ _ hstep, R00.runEnd, ← hEnd, R00.swChal,
     FEnd_H b cs verifier x w c ρ hne s (by omega), R00.kEnd, R00.kerAt, Bas]
@@ -463,13 +453,8 @@ theorem stage_all (hadm : Adm p q sh) (hsat : cs.Sat x w) (hℓ : 1 ≤ ell p q)
 
 end HonestBack
 
-/-! ## 9. The frozen target -/
+/-! ## 8. `ℓ ≥ 1` once `p + q ≥ 2` -/
 
-section Main
-variable {F : Type} [Field F] [Fintype F] [DecidableEq F] {p q : ℕ} {sh : Shape}
-
-theorem one_le_ell (h : 2 ≤ p + q) : 1 ≤ ell p q := Nat.clog_pos (by norm_num) (by omega)
-
-end Main
+theorem one_le_ell {p q : ℕ} (h : 2 ≤ p + q) : 1 ≤ ell p q := Nat.clog_pos (by norm_num) (by omega)
 
 end Zook.Char2.Capstone.P02

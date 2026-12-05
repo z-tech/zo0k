@@ -71,9 +71,6 @@ end Span
 section RSFam
 variable {F : Type} [Field F]
 
-theorem log_pow2 (d : ℕ) : Nat.log 2 ((G06R2.RS.pow2 d : ℕ+) : ℕ) = d :=
-  Nat.log_pow (by norm_num) d
-
 /-- **RS.C00spec (frozen target).** -/
 theorem c00spec (β : ℕ → F) : G06R2.RS.C00spec β := by
   intro d K x i

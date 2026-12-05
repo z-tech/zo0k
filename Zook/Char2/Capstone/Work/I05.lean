@@ -22,27 +22,17 @@ The state is the FROZEN `G06R2.nativeState` (nothing is redefined here):
 `afterProver x i` the same expression on the `(i+1)`-string prefix.
 
 Delivered (namespace `Zook.Char2.Capstone.I05`):
-* §1 generic, ANY Review IOP and ANY `StateFunction`: `seq_one_eq_snoc`,
-  `afterProver_zero_eq_false` (the first-message law of G04_prep, re-proved: it follows from the
-  `empty` and `proverMoves` fields alone).
-* §2 generic laws of the frozen `nativeState` (ANY `π`, `R`, `D`, `bad`, `hterm`): exact
-  unfoldings, `true`-characterizations, `native_afterProver_snoc` (a prover move NEVER changes the
-  state, for every index `i`, with no `i < rounds` premise: strictly stronger than `proverMoves`),
-  `native_afterVerifier_snoc` (the challenge transition law: new state = valid first message OR old
-  state OR the fresh bad event), monotonicity, and the conditional-event reduction.
-* §3 the ACTUAL Zook.Char2 state (`π = mkIOP prover verifier`, `R = cs.Sat`, `D = D_B`,
-  `bad = chainBad C`) for ANY claim family `C`, ANY code `b`, decoder, prover, verifier slot:
-  `empty`, `proverMoves`, `afterProver_zero` (definitional), `afterProver_snoc`,
-  `afterVerifier_snoc`, `full` (from the given `hterm`), and the KnowledgeSound integrand with the
-  named extractor `E_B` on every glued continuation (`eb_glue`, `event_eq`).
-* §4 the decoded first-word witness (I04 `db_agree`, R00 `W1w_viewOf`): under `C07.DC` and the
-  level-0 `U`, `D_B Π₁ = (D1 (viewOf Π ρ)).elim 0 wpart` for EVERY prefix, so the state is stated in
-  R00's vocabulary (`afterVerifier_eq_true_iff_D1`); unconditional at every RS bundle (`db_rs`).
-* §5 R00's claim family `chain cs b verifier`: the generic `terminalLaw_of_chain` (G04_final,
-  re-proved) and `terminalLaw_chain` give a CLOSED, hypothesis-free actual state `chainState`;
-  `chainState_full` is its final rejection law.
-* §6 the frozen target: `target : G06R2.I05.Target cs b decCol prover verifier C` (no hypotheses
-  beyond the frozen binders, every `C`), `target_chain`.
+* §1–2 generic laws of the frozen `nativeState` (ANY Review IOP and ANY `π`, `R`, `D`, `bad`,
+  `hterm`), now in z-lean `IOPKnowledge.ClaimChain` and re-exported under the original names:
+  `seq_one_eq_snoc`, `afterProver_zero_eq_false` (the first-message law), exact unfoldings and
+  `true`-characterizations, `native_afterProver_snoc` (a prover move NEVER changes the state, for
+  every index `i`, with no `i < rounds` premise), `native_afterVerifier_snoc` (the challenge
+  transition law: new state = valid first message OR old state OR the fresh bad event), and the
+  generic `terminalLaw_of_chain` (G04_final).
+* §5 R00's claim family `chain cs b verifier`: `terminalLaw_chain`, its terminal law for EVERY
+  prover/verifier slot, code and decoder, so the actual state needs no further hypothesis.
+
+The frozen `I05.Target` itself is not proved in this file.
 
 No `sorry`, no `axiom`, no `native_decide`.
 -/

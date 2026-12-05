@@ -16,8 +16,8 @@ model's coin/challenge instances: for every statement `x` and witness `w` with `
 **Delivered.** `target P idx κ : S01.Target P idx (P00.prover P.code idx.denote)
 (P01.verifier P.code idx.denote) κ` for every characteristic-two finite field, `Params` (any code
 family `P.code`, its admissibility `P.adm`), sparse index and ledger `κ`; hence completeness of
-the named models `P05.zookModelCA P idx ca ca2`, `P05.zookModel P idx mode` (via the
-`P05.s01_iff` slot tie) and `P05.zookModel128`.
+the named models `P05.zookModelCA P idx ca ca2`, `P05.zookModel P idx mode` and
+`P05.zookModel128` (each unfolds to `mkModel` at these slots).
 
 **No code hypothesis.** The frozen target has no `UHyps`/`CodeHyps` premise and none is used: the
 decision bit is the linear terminal check `P01.termOK` (sum check + spot checks), which the honest
@@ -36,9 +36,9 @@ code hypothesis".
   positions included;
 * `Adm` from `P.adm`; hence the decision is `true` for every coin `c` and every challenge sequence
   `ρ`, so the acceptance event is the whole (finite, nonempty) space and its probability is `1`.
-Cross-checks proved below: the claim chain's last link (R00 `chain_last` via P01
-`chain_last_eq_decisionCore`) is `true` on the honest transcript, the P04 conformance decision
-conjunct agrees, and P03's `UHyps`-conditional `decision_honest` is recovered as a special case.
+Proved below: `completeness_of_forall` (acceptance at every coin and challenge sequence gives
+perfect completeness of a model) and `decision_honest` (honest acceptance with no code hypothesis,
+which recovers P03's `UHyps`-conditional statement as a special case).
 
 No `sorry`, no `axiom`, no `native_decide`. No hypothesis is introduced; no security conclusion
 is assumed.

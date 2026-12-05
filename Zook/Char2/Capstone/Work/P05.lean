@@ -23,19 +23,10 @@ H00/V03 quantify over); `zookModel P idx mode = zookModelCA P idx (caOf mode) n2
 
 **Data only.** `zookModel` is a `def` whose body is literally `mkModel …`; it has no `Prop`
 field beyond those of the frozen record, and no security conclusion is assumed or stated here.
-Facts proved below are STRUCTURAL (all `rfl`, except the two re-exported proved results that are
-not security conclusions: P00's coin count and P01's query bound V01, and the P04 conformance
-re-export):
-* `target` / `zookModel_eq` : the frozen `P05.Target` (model equation) by `rfl`;
-* the protocol IS `mkIOP prover verifier`, `rounds = roundsOf p q P.shape`, coins/challenges are
-  the interface types, `coinsFinite` IS P00's instance, coins nonempty, `|Coins| = |F|^coinDim`;
-* bounds: `knowledgeError = declaredLedger`, `privacyError = 0`, `queries = Interfaces.queries`
-  (= V02a's `declaredBounds`); budgets `P.knowledgeBudget` and `0`;
-* dependence: the protocol depends on `(P, idx)` only (not on `mode`); the ledger and budgets do
-  not depend on `idx`; the ledger rows do not depend on the statement;
-* slot ties: `S01/V01/V03/S06/M08/H00.Target` at the named slots unfold (`Iff.rfl`) to statements
-  about the ONE object `zookModel(CA)`, with the named simulator `M03.sim` (= `simOf verifier
-  (M02.psi) M02.canon`) and the named claim chain `R00.chain`.
+Facts re-exported below (proved results, not security conclusions): `queriesFor` (P01's query
+bound V01 at the named model) and `verifier_nonconst` (P01 non-vacuity). `zookSim` and
+`zookChain` name the simulator `M03.sim` (= `simOf verifier (M02.psi) M02.canon`) and the claim
+chain `R00.chain` of the ONE object `zookModel(CA)`.
 
 No `sorry`, no `axiom`, no `native_decide`. No hypothesis is introduced.
 -/
@@ -82,10 +73,6 @@ def zookModel (P : Params F p q) (idx : SparseIndex F p q) (mode : G4Mode) :
     Zook.Char2.Capstone.Generic.Candidate F idx.denote :=
   zookModelCA P idx (caOf mode) P.shape.aux.n2
 
-/-! ## 2. Model equations (the frozen P05 target, by `rfl`) -/
-
-
-/-! ## 5. What the model depends on -/
 
 /-! ## 6. Proved structural facts re-exported at the named model (no security conclusion) -/
 

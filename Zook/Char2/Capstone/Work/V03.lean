@@ -19,38 +19,26 @@ def V03.Target P idx prover verifier ca ca2 :=
 
 Delivered (namespace `Zook.Char2.Capstone.V03`):
 
-* **§1 frozen target.** `target` (every finite char-2 field, every admissible `P`, every index,
-  EVERY prover/verifier slot and EVERY CA-count parameter `ca, ca2`): first conjunct = integrated
-  V02 `sumEq_params`; second conjunct `budgets` = all eight `BoundsValid` clauses of the model with
-  the DECLARED ledger (row nonnegativity V02, `Σ_r κ_r = closedForm` V02 `sumEq` over the model's
-  `rounds = roundsOf`, privacy `0 ≤ 0 < 1`, budget `0 ≤ closedForm ≤ budget < 1`).
-  `budgetHyp_iff_budgetsFor`: the frozen premise is EXACTLY the budget clause of the declared
-  model (so it is the weakest possible premise, and its numeric content is V04's).
-  Named-model forms (P05 `zookModelCA`/`zookModel`/`zookModel128`).
+* **§1 the budget conjunct.** `sum_declared_eq` (the model's knowledge-error sum over its actual
+  rounds IS the frozen closed form, integrated V02 `sumEq`), `closedForm_nonneg_params`, and
+  `budgets`: under `budgetHyp`, every `BoundsValid` clause of the model with the DECLARED ledger
+  (row nonnegativity V02, `Σ_r κ_r = closedForm`, privacy `0 ≤ 0 < 1`, budget
+  `0 ≤ closedForm ≤ budget < 1`). `budgetHyp_iff_budgetsFor`: the frozen premise is EXACTLY the
+  budget clause of the declared model (so it is the weakest possible premise, and its numeric
+  content is V04's).
 * **§2 symbolic closed form.** `closedForm_eq`: `closedForm = fieldNum/|F| + queryPart` with the
   NATURAL-number field numerator `fieldNum` (all `·/|F|` rows) and the `|F|`-free query part
-  `queryPart` (switch rows `(1-δ_s)^{t_s}`, terminal `max`). Exact RS-count forms
-  `fieldNum_factor1` (`Σ_s μ_s(n_s+2)`) and `fieldNum_columnUnion` (`Σ_s ((2^{μ_s}-1)n_s + 2μ_s)`).
-* **§3 admissible-family inequalities.** `closedForm_le` (per-level sufficient conditions:
-  `fieldNum/|F| ≤ ε_F`, `(1-δ_s)^{t_s} ≤ ε_s`, both terminal terms `≤ ε_T`), the uniform form
-  `closedForm_le_uniform`, the parameter-bound forms `closedForm_factor1_le` /
-  `closedForm_columnUnion_le` (`μ_s ≤ μ̄`, `n_s ≤ n̄`) and on `P : Params`
-  `budgetHyp_factor1_of_bounds` / `budgetHyp_columnUnion_of_bounds` (explicit field-size,
-  level-size and query-term conditions ⇒ the frozen premise), the exact `|F|`-threshold
-  characterisation `budgetHyp_iff_card` (`fieldNum ≤ (budget − queryPart)·|F|`), monotonicity in
-  `|F|` (`closedForm_anti_card`, `budgetHyp_of_card_ge`), in `t` (`pow_anti_t`) and in `rad`
-  (`pow_anti_rad`), and the ℕ-arithmetic criterion `pow_le_of_nat` /
-  `level_pow_le_of_nat` / `aux_pow_le_of_nat` (`(n−rad)^t·b ≤ a·n^t ⇒ (1−δ)^t ≤ a/b`) that turns
-  every query-term check into a kernel `Nat` comparison.
+  `queryPart` (switch rows `(1-δ_s)^{t_s}`, terminal `max`).
+* **§3 admissible-family inequalities.** `one_sub_div_eq`, monotonicity in `|F|`
+  (`closedForm_anti_card`, `budgetHyp_of_card_ge`), and the necessary consequence
+  `budgetHyp_queryPart_le` (the `|F|`-free query part is at most the budget).
 * **§4 RS / V04 bridges.** `budgetHyp_of_V04shape`, `budgetHyp_of_V04profile` (H04's numeric
-  premise from V04's frozen statements, every field with `|F| ≥ 2^128`), and the
-  V04 helper `ell_two_pow` (`ell 64 (2^k − 64) = k`, `k ≥ 6`).
-* **§5 necessity / non-vacuity.** `not_budgetHyp_shapeN12`: the frozen generic admissible shape
-  `shapeN12` has `closedForm > 1` (query part `79/48`), so `budgetHyp` FAILS for every budget and
-  the declared model's `budgetsFor` fails (`not_budgetsFor_paramsGeneric`): admissibility alone
-  does not give the budget, and the numeric premise cannot be dropped. `budgetHyp_rsParams20`:
-  the premise holds at the GF(2^128) SM-R 2^20 bundle `Profiles.rsParams20` in both G-4 modes, so
-  the implication is not vacuous.
+  premise from V04's frozen statements, every field with `|F| ≥ 2^128`), and the V04 helper
+  `ell_two_pow` (`ell 64 (2^k − 64) = k`, `k ≥ 6`).
+* **§5 necessity.** `queryPart_shapeN12`, `not_budgetHyp_shapeN12`: the frozen generic admissible
+  shape `shapeN12` has `closedForm > 1` (query part `79/48`), so `budgetHyp` FAILS for every
+  budget and the declared model's `budgetsFor` fails (`not_budgetsFor_paramsGeneric`):
+  admissibility alone does not give the budget, and the numeric premise cannot be dropped.
 
 No `sorry`, no `axiom`, no `native_decide`; no new hypothesis beyond the frozen ones.
 -/

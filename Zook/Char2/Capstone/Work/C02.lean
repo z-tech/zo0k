@@ -19,12 +19,12 @@ Contents
 * §1 Bridges to ArkLib's Hamming notions: `disagreeRows` IS `hammingDist` over the row alphabet
   `Fin m → F`; the frozen `Close` is `Δ₀(encI v, y) ≤ rad`; triangle inequality.
 * §2 `U` ⇔ the row code's pairwise distance exceeds `2·rad` (one differing column suffices):
-  `u_iff_row`; with ArkLib's code distance: `u_of_inj_dist`, `dist_of_u`.
-* §3 The generic target `c02` (`closeBridge` is definitional; uniqueness by the row triangle
-  inequality; `decSpec` returns the close message; `injOfU` is the width-1 case).
+  `u_iff_row`; with ArkLib's code distance: `u_of_inj_dist`.
+* §3 Two conjuncts of the generic target: `unique` (row triangle inequality) and `decSpecOfU`
+  (`decSpec` returns the close message).
 * §4 RS: the encoder image is ArkLib's `ReedSolomon.code` (C01 `range_levelCode/range_auxCode`),
   whose distance is `n − K + 1` (`ReedSolomon.dist_eq_of_le`); with `2·rad + K ≤ n` this gives U at
-  every RS level and at `W2`. `rs_c02` is the frozen target.
+  every RS level and at `W2` (`unique_of_evaluation`, `uHyps_rsParams`).
 -/
 
 open Zook.Char2.Bsm2
@@ -85,9 +85,6 @@ end LevelCodeFacts
 section Generic
 variable {F : Type} [Field F] [DecidableEq F]
 
-/-- C02.g1 -/
-theorem closeBridge : G06R2.C02.closeBridge (F := F) := fun _ _ _ _ _ => Iff.rfl
-
 /-- C02.g2 U ⇒ uniqueness of the close message (row triangle inequality) -/
 theorem unique : G06R2.C02.unique (F := F) := by
   intro L hU w v v' y hv hv'
@@ -101,12 +98,6 @@ theorem decSpecOfU : G06R2.C02.decSpecOfU (F := F) := fun cf n K rad hU m y =>
   LinearCodes.RowAgreement.decode_of_unique
     (unique (G06R2.codeAt cf n K rad) hU m · · y)
 
-/-- C02.g4 U ⇒ INJ (width-1 case) -/
-theorem injOfU : G06R2.C02.injOfU (F := F) := by
-  intro L hU a b hab
-  by_contra hne
-  simpa [hab] using (LevelCodeFacts.u_iff_row L).mp hU a b hne
-
 end Generic
 
 /-! ## 4. RS instance: MDS distance `n − K + 1` gives U at every level and at `W2` -/
@@ -117,7 +108,7 @@ variable {F : Type} [Field F] [DecidableEq F] [CharP F 2]
 theorem distance {L : LevelCode F} (ev : C01.Evaluation L) :
     ‖(Set.range L.enc)‖₀ = (L.n : ℕ) - L.K + 1 := by
   have := ev.capacity
-  haveI : NeZero L.K := ⟨ev.dimension_pos.ne'⟩
+  have : NeZero L.K := ⟨ev.dimension_pos.ne'⟩
   rw [ev.image, ReedSolomon.dist_eq_of_le (by rw [Fintype.card_fin]; omega), Fintype.card_fin]
 
 theorem unique_of_evaluation {L : LevelCode F} (ev : C01.Evaluation L) : L.U :=

@@ -12,7 +12,7 @@ Task V01 ("Per-round actual verifier query bounds"), against the FROZEN
   i.e. the contract's `QueryComplexity (queries p q P.shape)` for the model's protocol.
 
 Both are PROVED upstream (P01 `perRound_holds` / `queriesFor_verifier`, via V00
-`queryComplexity_of_readsWithin`; P05 `v01` at the named model). This module restates them with the
+`queryComplexity_of_readsWithin`; P05 `queriesFor` at the named model). This module restates them with the
 exact frozen types and adds:
 
 1. **Every path, per round** (§2). For every statement, challenge sequence and ARBITRARY proof

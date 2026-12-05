@@ -437,10 +437,6 @@ theorem roundsOf_eq (p q : ℕ) (sh : Shape) :
 
 theorem termIdx_eq_rounds (p q : ℕ) (sh : Shape) : termIdx (ell p q) sh = roundsOf p q sh := rfl
 
-theorem foldIdx_pos {p q : ℕ} {sh : Shape} {s j : ℕ} (h1 : 1 ≤ j) :
-    0 < foldIdx (ell p q) sh s j := by
-  unfold foldIdx; omega
-
 theorem switchIdx_lt {p q : ℕ} {sh : Shape} {s : ℕ} (hs : s + 1 < sh.S) :
     switchIdx (ell p q) sh s < roundsOf p q sh := by
   have := I02.pre_le_back sh (s := s) (by omega)
@@ -474,7 +470,7 @@ variable (y : SimCoins F (ell p q) sh)
 theorem readY_row (s : Fin sh.levels.length) (i : Fin (sh.levels.get s).t)
     (c : Fin (sh.levels.get s).m) :
     (readY ρ y).row s.val (qv ρ s i) c.val = y.2.2.1 s (firstOcc (qv ρ s) i) c := by
-  simp only [readY, show s.val < sh.S from s.isLt, ↓reduceDIte, Fin.eta, firstSlot_at, cellD_fin]
+  simp only [readY, show s.val < sh.S from s.isLt, ↓reduceDIte, firstSlot_at, cellD_fin]
 
 end CoreLemmas
 
