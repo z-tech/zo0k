@@ -1,9 +1,0 @@
- 17:39:43 up  4:02,  0 users,  load average: 2.17, 1.85, 1.98
-2026-11-30T17:39:44Z
-1 A zx7-small []
-2 B zx8-commit []
-3 PROF zx8-commit [ZC_P2_PROF=1]
-4 PROF zx8-commit [ZC_P2_PROF=1]
-5 B zx8-commit []
-6 A zx7-small []
- 17:40:13 up  4:02,  0 users,  load average: 7.68, 3.22, 2.44

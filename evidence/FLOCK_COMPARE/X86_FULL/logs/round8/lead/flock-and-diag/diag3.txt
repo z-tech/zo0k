@@ -1,4 +1,0 @@
-lead-octa 111.1ms 111.5ms 110.3ms
-lead-canon 274.6ms 307.5ms 280.3ms
-ctl 118.8ms 122.4ms 122.0ms
-lead-octa2 111.2ms 116.1ms 112.8ms

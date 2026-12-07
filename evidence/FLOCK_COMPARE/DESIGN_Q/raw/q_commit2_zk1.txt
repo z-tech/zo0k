@@ -1,8 +1,0 @@
-MEDIAN lanes 32 r34 zk=1 fill 0.009 ntt 0.240 merkle 0.224 salts 0.018 total 0.492
-MEDIAN lanes 32 r23 zk=1 fill 0.044 ntt 0.261 merkle 0.253 salts 0.021 total 0.578
-MEDIAN lanes 32 r06 zk=1 fill 0.041 ntt 0.292 merkle 0.280 salts 0.023 total 0.637
-MEDIAN lanes 32 r12 zk=1 fill 0.033 ntt 0.352 merkle 0.337 salts 0.028 total 0.748
-MEDIAN lanes 64 r34 zk=1 fill 0.009 ntt 0.214 merkle 0.186 salts 0.039 total 0.448
-MEDIAN lanes 64 r23 zk=1 fill 0.044 ntt 0.234 merkle 0.208 salts 0.043 total 0.531
-MEDIAN lanes 64 r06 zk=1 fill 0.043 ntt 0.266 merkle 0.235 salts 0.048 total 0.592
-MEDIAN lanes 64 r12 zk=1 fill 0.033 ntt 0.312 merkle 0.277 salts 0.057 total 0.683

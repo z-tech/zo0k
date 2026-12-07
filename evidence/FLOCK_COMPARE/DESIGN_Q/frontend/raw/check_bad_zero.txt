@@ -1,8 +1,0 @@
-corruption: triple 12345 set to zero in z, a, b (only the pin is violated)
-front end ran in 1.376 s (first run of the process, untimed conditions); lockstep request mismatches 0
-prover self-checks: zero-check end relation (*) true, R1 true, R2 false, chain identity true, statistics identities (V^C, s^AB) true, claim by statistics false
-verifier recomputation (run_zc, run_lc, comb by transpose_triple, w^AB, w^C, points, lam, sigma1 on coins, sigma2, mu) equals the prover's claim data, transcripts in step: true
-hidden linear claim <msg1, sigma1> + <msg2, sigma2> = mu evaluated on all 3 * 2^23 body cells, 163 coins, 129 aux cells with the VERIFIER's data: FAILS (0.5 s)
-RESULT check (corrupted witness): PASS: the claim fails
-RESULT check: PASS
-exit 0

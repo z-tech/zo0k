@@ -1,3 +1,0 @@
-CK3 level-0 commit, n0=2^20 (44 lanes, 1048576 leaves of 768 B), zk=true, threads=1: gather 0.0375 | NTT(32+8+4) 0.6182 | leaf assembly 0.0361 | salts 0.0234 | Merkle tree 0.4425 | TOTAL 1.1614 s (median of 7)
-CK3 level-0 commit, n0=2^20 (44 lanes, 1048576 leaves of 768 B), zk=true, threads=1: gather 0.0396 | NTT(32+8+4) 0.6404 | leaf assembly 0.0364 | salts 0.0236 | Merkle tree 0.4480 | TOTAL 1.1891 s (median of 7)
-CK3 level-0 commit, n0=2^20 (44 lanes, 1048576 leaves of 704 B), zk=false, threads=1: gather 0.0461 | NTT(32+8+4) 0.5957 | leaf assembly 0.0346 | salts 0.0000 | Merkle tree 0.4100 | TOTAL 1.0907 s (median of 7)

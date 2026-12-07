@@ -1,6 +1,0 @@
-m=30 threads=1 mode=check
-lockstep: 38 shared challenges, 0 request mismatches, messages per instance [74, 74, 74]
-instance 0: alone 74 messages, lockstep 74 messages, requests used 38/38, identical: true (first difference at None)
-instance 1: alone 74 messages, lockstep 74 messages, requests used 38/38, identical: true (first difference at None)
-instance 2: alone 74 messages, lockstep 74 messages, requests used 38/38, identical: true (first difference at None)
-CHECK PASS: lockstep messages equal the single-instance messages under the same challenges

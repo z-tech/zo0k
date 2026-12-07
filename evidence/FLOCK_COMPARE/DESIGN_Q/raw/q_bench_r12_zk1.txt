@@ -1,7 +1,0 @@
-m=30 threads=1 mode=r12 zk=1
-run 1: witness 0.095 commit 0.862 front(ab+zc+lc x3) 0.897 total 1.854 s  cpu 1.794 ratio 0.97
-run 2: witness 0.096 commit 0.852 front(ab+zc+lc x3) 0.864 total 1.811 s  cpu 1.791 ratio 0.99
-run 3: witness 0.096 commit 0.860 front(ab+zc+lc x3) 0.861 total 1.817 s  cpu 1.792 ratio 0.99
-run 4: witness 0.095 commit 0.854 front(ab+zc+lc x3) 0.851 total 1.800 s  cpu 1.781 ratio 0.99
-run 5: witness 0.141 commit 0.883 front(ab+zc+lc x3) 0.854 total 1.878 s  cpu 1.813 ratio 0.97
-MEDIAN witness 0.096 commit 0.860 front 0.861 TOTAL 1.817 s (cpu 1.792)   MIN total 1.800

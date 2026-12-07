@@ -1,1 +1,0 @@
-mode=compact run=0 warmup=false n=262144 seconds=12.178137 cpu_seconds=10.818992 minor_faults=1208100 proof_bytes=436488 verify_seconds=0.006211

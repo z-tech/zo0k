@@ -1,5 +1,0 @@
-PID                 COMMAND             COMMAND
-34287               sleep               sleep infinity
-a007fca45d8a99d070c043b80e6fd736d8a2cbb54e80fb7a05833c79b2146e24  /home/ec2-user/zx/qe2e_x86.rs
-d888ec544d8a99f9562152f4bfe2badb46a7f7d70f531aeefe441a4bf39c39f4  /home/ec2-user/zx/zc.rs
-ea8d33c5554c78e425c493f1cd4501837e03c634e7ec6fdda700ca9601f39c9a  /home/ec2-user/zx/zfront.rs

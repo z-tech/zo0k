@@ -1,8 +1,0 @@
-matrix 158x64: ones 5022 (density 0.497); naive 2-input XORs 4864; naive 3-input (ternlog) ops 2511
-Paar greedy: 519 shared 2-input gates + 1286 remaining row XORs = 1805 two-input XORs; signals 583; depth <= 7
-  ternlog estimate (shared gates as 2-input, row sums 3-input): 1200 ops
-  per 512-word zmm block per arm: 1805 XOR = 3.53 per word (bit-sliced)
-  incumbent GFNI per arm per word: 2.50 affine + 2.19 xor (160 affine + 140 xor per 64 words)
-Paar greedy: 150 shared 2-input gates + 2262 remaining row XORs = 2412 two-input XORs; signals 214; depth <= 6
-Paar greedy: 300 shared 2-input gates + 1724 remaining row XORs = 2024 two-input XORs; signals 364; depth <= 6
-Paar greedy: 519 shared 2-input gates + 1286 remaining row XORs = 1805 two-input XORs; signals 583; depth <= 7

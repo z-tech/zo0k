@@ -1,5 +1,0 @@
-PASS: 320 compressions, all 5242880 original witness bits and Az/Bz rows equal stock
-PASS: changed constant and carry rejected by replay checks
-PASS: original Flock verifier accepts replay-fed proof (256 compressions)
-PASS: commitment, parameters, claims and serialized proof identical to stock prove_fast
-Diagnostic only: both proof paths and verification took 0.513s; not a benchmark

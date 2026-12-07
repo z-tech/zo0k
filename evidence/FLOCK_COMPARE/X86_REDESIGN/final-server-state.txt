@@ -1,6 +1,0 @@
-46e9e35db63f0297f441373096adf920d56e97938025f836ffa2b01dd7ba0fb8  /home/ec2-user/zx4/final-bin
-be7d5df76ac49ab318ba5cc86ae672d789ac089e5b79506c7f0ad2e8a12510a9  /home/ec2-user/zx4/final.proof
-e8ccdf211a73e751fc8cd0b407b46e46f361e170913f6134bb7b73f36059cda2  /home/ec2-user/zx3/final-bin
-running=true cpuQuota=0 cpuset=
-Filesystem      Size  Used Avail Use% Mounted on
-/dev/nvme0n1p1   20G  7.0G   13G  36% /

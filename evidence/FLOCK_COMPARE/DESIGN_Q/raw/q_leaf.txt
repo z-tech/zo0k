@@ -1,5 +1,0 @@
-correctness: kernel == scalar reference (salted and unsalted) and == stock tree, leaf sizes 64..768: OK
-512 MiB, leaf 1024 B x 524288: stock 0.187 s
-512 MiB, leaf 512 B x 1048576: stock 0.295 s | kernel 0.203 s | kernel salted 0.232 s
-512 MiB, leaf 256 B x 2097152: stock 0.321 s | kernel 0.219 s | kernel salted 0.282 s
-512 MiB, leaf 128 B x 4194304: stock 0.305 s | kernel 0.290 s | kernel salted 0.428 s

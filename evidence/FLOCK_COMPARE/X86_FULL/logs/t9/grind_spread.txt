@@ -1,8 +1,0 @@
-A Q_0 19 bits: logs 16  median of log medians 0.40 ms  log-median range [0.30, 0.50]  per-proof min 0.00 max 6.30 ms
-A Q_1 19 bits: logs 16  median of log medians 0.40 ms  log-median range [0.20, 0.50]  per-proof min 0.00 max 3.10 ms
-A Q_2 19 bits: logs 16  median of log medians 0.35 ms  log-median range [0.20, 0.60]  per-proof min 0.00 max 2.40 ms
-A Q_3 19 bits: logs 16  median of log medians 0.40 ms  log-median range [0.20, 0.70]  per-proof min 0.00 max 2.40 ms
-G Q_0 17 bits: logs 16  median of log medians 0.10 ms  log-median range [0.10, 0.20]  per-proof min 0.00 max 1.20 ms
-G Q_1 18 bits: logs 16  median of log medians 0.20 ms  log-median range [0.20, 0.30]  per-proof min 0.00 max 1.80 ms
-G Q_2 18 bits: logs 16  median of log medians 0.20 ms  log-median range [0.10, 0.30]  per-proof min 0.00 max 1.50 ms
-G Q_3 18 bits: logs 16  median of log medians 0.20 ms  log-median range [0.20, 0.40]  per-proof min 0.00 max 1.60 ms

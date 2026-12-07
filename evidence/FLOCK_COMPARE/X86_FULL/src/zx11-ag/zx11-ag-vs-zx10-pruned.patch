@@ -1,4 +1,0 @@
-# zx11-ag vs zx10-pruned: NO prover source change (2026-12-07, Round 8 worker F).
-# ~/zx11-ag/src differs from ~/zx10-pruned/src only by the /work/zx10-pruned -> /work/zx11-ag path rewrite
-# (checked: `diff` of ag_kernel.rs after undoing the rewrite is empty). No kernel variant met the adoption rule
-# (counted gain of at least 2 ms end to end); see ../../AG_KERNEL2.md. The variants live in bench/ only.

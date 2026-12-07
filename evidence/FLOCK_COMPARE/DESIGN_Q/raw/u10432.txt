@@ -1,7 +1,0 @@
-STEP1_USEFUL override: useful_bits=10432
-setup_s=0.660 m=32 profile=Secure log_inv_rate=1 merkle=blake3 fs=blake3 threads=1
-prove_fast run 0: wall 4.0094 s  process-cpu 3.6295 s  ratio 0.91
-prove_fast run 1: wall 3.2880 s  process-cpu 3.1245 s  ratio 0.95
-prove_fast run 2: wall 3.1052 s  process-cpu 3.0784 s  ratio 0.99
-prove_fast run 3: wall 2.9858 s  process-cpu 2.9513 s  ratio 0.99
-MEDIAN prove_fast_s=3.1966 cpu_s=3.1015

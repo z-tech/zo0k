@@ -1,2 +1,0 @@
-mode=stock run=0 warmup=true n=262144 seconds=14.468014 cpu_seconds=7.849026 minor_faults=1003137 proof_bytes=436488 verify_seconds=0.020553
-mode=stock run=1 warmup=true n=262144 seconds=22.636531 cpu_seconds=8.530743 minor_faults=872919 proof_bytes=436488 verify_seconds=0.005300

@@ -1,4 +1,0 @@
-1-A.log                n=21  r1 AB  27.08  r1 wall  27.11  r2  16.52  r3+  15.71  zc(lockstep+adapter) 60.0 ms
-2-X.log                n=21  r1 AB  26.20  r1 wall  26.23  r2  16.61  r3+  15.61  zc(lockstep+adapter) 58.8 ms
-3-X.log                n=21  r1 AB  26.23  r1 wall  26.27  r2  16.74  r3+  15.71  zc(lockstep+adapter) 59.1 ms
-4-A.log                n=21  r1 AB  27.13  r1 wall  27.15  r2  16.10  r3+  15.88  zc(lockstep+adapter) 59.8 ms

@@ -1,3 +1,0 @@
-uptime: 16:08  up 2 days,  1:58, 4 users, load averages: 15.39 9.46 9.13
-reduced_a: 5 honest proofs accepted, tampered rejected; proof 5944 bytes; prove 2.42 ms, verify 0.95 ms (mean)
-reduced_b: 5 honest proofs accepted, tampered rejected; proof 4272 bytes; prove 1.26 ms, verify 0.86 ms (mean)

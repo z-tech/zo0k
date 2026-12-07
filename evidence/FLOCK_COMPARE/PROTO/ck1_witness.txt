@@ -1,2 +1,0 @@
-CK1 tight witness generation, 262144 blocks, threads=1: median 0.2337 s (min 0.2321), 352 MiB z, a/b/c live 326 MiB each
-CK1 tight witness generation, 262144 blocks, threads=1: median 0.2340 s (min 0.2329), 352 MiB z, a/b/c live 326 MiB each

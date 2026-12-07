@@ -1,4 +1,0 @@
-m=30 threads=1 witness=q0 bad=true FLOCK_WIDE_M=Some("30")
-  flipped a at block 12345 slot 5000
-run 0: prove_fast_core 0.7383 s  zc digest 7b0e7773449a09b2  transcript digest b55fbfadc80d12f7  messages 112  verifier: REJECT SumcheckFinalFailed; transcript mismatches 0
-RESULT zc: PASS

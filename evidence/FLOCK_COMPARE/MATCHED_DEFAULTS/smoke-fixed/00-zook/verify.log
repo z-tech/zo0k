@@ -1,2 +1,0 @@
-RESULT verify: PASS bytes=428736 compressions=262144 circuit_id=f0b51f26f75c913c0c657c92c58a4beae9bd543afd7c5b480b6b0a9d15ae8fdf profile_id=80d7a47feefa2d62213c417e2a6fc623a847a34a102bf53a6c797252e130e6a1
-statement_scope=current Zook circuit/profile; no challenge seed-binding check
