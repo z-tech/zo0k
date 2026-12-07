@@ -103,7 +103,7 @@ end Generic
 /-! ## 4. RS instance: MDS distance `n − K + 1` gives U at every level and at `W2` -/
 
 section RS
-variable {F : Type} [Field F] [DecidableEq F] [CharP F 2]
+variable {F : Type} [Field F] [DecidableEq F]
 
 theorem distance {L : LevelCode F} (ev : C01.Evaluation L) :
     ‖(Set.range L.enc)‖₀ = (L.n : ℕ) - L.K + 1 := by

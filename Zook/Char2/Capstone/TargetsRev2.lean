@@ -5,8 +5,8 @@ import Zook.Char2.Capstone.Field
 import Zook.Char2.Capstone.Work.I01
 import Zook.Char2.Capstone.Work.M00
 import Zook.Char2.Capstone.Work.F07
-import Upstreaming.NovelBasisFFT
-import Upstreaming.NovelBasisRank
+import LinearCodes.NovelBasisFFT
+import LinearCodes.NovelBasisRank
 import ArkLib.Data.CodingTheory.ReedSolomon
 
 /-!
@@ -26,9 +26,9 @@ Statements only. Every target is a `def … : Prop` (or a typed slot `abbrev`). 
 (b) sanity `example`s at the end (type-correctness, non-vacuity), and
 (c) rev 3: the one-line transport lemma `P00.get_zero_eq_level0` used by the definition `P00.pads0`.
 
-Imports: the rev-2 interface draft (Review + Mathlib + Upstreaming.NovelBasis), integrated
+Imports: the rev-2 interface draft (Review + Mathlib + z-lean LinearCodes.NovelBasis), integrated
 I01/M00/F07 (I00 brings z-lean `LinearCodes.MCA.Definitions` and VCVio — NOT the z-lean
-sumcheck/InteractiveProtocol layer), `Upstreaming.NovelBasis*` (Mathlib only) and ArkLib's
+sumcheck/InteractiveProtocol layer), z-lean `LinearCodes.NovelBasis*` (Mathlib only) and ArkLib's
 DATA-layer `ReedSolomon` (no `OracleReduction`). So this file imports NEITHER protocol layer,
 and in particular not both.
 
@@ -38,18 +38,19 @@ Conventions.
   A slot argument is NOT a hypothesis: it is replaced by the producer's definition.
 * Every `Prop` argument of a target is either an interface clause (producer G05: `Params`)
   or another G06 target whose producer card is named.
-* Characteristic two (rev 3, REVIEW D5): a section `variable [CharP F 2]` is DROPPED by Lean from
-  every `def` whose body does not use it. Every char-2 target therefore carries an EXPLICIT
-  `[CharP F 2]` binder (or takes `P : Params`, whose type carries it). Regression check: re-run
-  `the design notes`.
+* Characteristic (rev 3, REVIEW D5): rev 3 gave every characteristic-two target an EXPLICIT
+  `[CharP F 2]` binder, because Lean drops a section `variable` from every `def` whose body does
+  not use it. That binder was removed when the protocol was generalised to every field: the
+  protocol targets here carry no characteristic premise.
 
 Revision 3 (2026-11-20; change log `the design notes`) applies
 `the design notes` §4: D1 (H04 over RSParams slot families), D2 (I04 premises),
 D3 (S06/I06 `C07.DC`), D4 (V04 = exhibited profiles + explicit admissible-N), D5 (explicit
-`[CharP F 2]`), and the P00 pins (non-blocking). The non-blocking restatement of
+`[CharP F 2]`, since removed), and the P00 pins (non-blocking). The non-blocking restatement of
 I05/I06/S05/P02/P03/P04/M07 over `P : Params` is NOT applied: integrated frozen checks
 (`the design notes`, `the design notes`) instantiate them with free
-`cs`/`b`/`sh`; they carry an explicit `[CharP F 2]` instead.
+`cs`/`b`/`sh`; they carried an explicit `[CharP F 2]` instead (removed with the generalisation to
+every field).
 
 Revision 5 (2026-11-20; change log `the design notes`): shape admissibility
 `Adm p q sh` (the clause `P.adm` gives H00/S01) is an explicit premise of `P02.Target`,
@@ -69,7 +70,7 @@ export IOPKnowledge (snoc_apply_lt take_snoc_of_le badBefore firstValid Terminal
   chainBad KnowledgeSoundWith firstMessageExtractor)
 
 /-- G04_final `TargetForm.knowledgeWithFor` on the real capstone candidate. -/
-def knowledgeWithFor {F : Type} [Field F] [CharP F 2] {p q : ℕ}
+def knowledgeWithFor {F : Type} [Field F] {p q : ℕ}
     {cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q}
     (model : Zook.Char2.Capstone.Generic.Candidate F cs) (C : Type) [Fintype C]
     (E : (Fin p → F) → Seq (ProofString (fun _ => F) model.len) model.protocol.rounds → C →
@@ -153,7 +154,7 @@ instance satDecidable (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) 
 
 /-- FROZEN assembly of the named model (P05's stable name must unfold to this). Data only:
 `bounds.privacyError = 0`, `bounds.queries = Interfaces.queries`, budgets from `Params`. -/
-def mkModel [CharP F 2] (P : Params F p q) (idx : SparseIndex F p q)
+def mkModel (P : Params F p q) (idx : SparseIndex F p q)
     (prover : ProverFn F p q P.shape) (verifier : QueryFn F p q P.shape) (κ : Ledger F p) :
     Zook.Char2.Capstone.Generic.Candidate F idx.denote where
   len := len p q P.shape
@@ -193,15 +194,19 @@ end Assembly
 
 section Indices
 
-/-- first Review round of stage `s`'s folds, minus one: `F_s = ℓ+4+Σ_{s'<s}(μ_{s'}+1)` (G04 §4.1) -/
+/-- the round before level `s` starts: `F_s = ℓ+4+Σ_{s'<s}(μ_{s'}+2)` (each level: the mask-sum
+round, `μ` folds and a switch) -/
 def stageBase (ℓ : ℕ) (sh : Shape) (s : ℕ) : ℕ :=
-  ℓ + 4 + ((sh.levels.take s).map (fun l => l.μ + 1)).sum
+  ℓ + 4 + ((sh.levels.take s).map (fun l => l.μ + 2)).sum
 
-/-- Review round of fold `(s, j)`, `1 ≤ j ≤ μ_s` -/
-def foldIdx (ℓ : ℕ) (sh : Shape) (s j : ℕ) : ℕ := stageBase ℓ sh s + j
+/-- Review round of level `s`'s mask-sum round (`µ̃_s`, then `ε_s`) -/
+def sumIdx (ℓ : ℕ) (sh : Shape) (s : ℕ) : ℕ := stageBase ℓ sh s + 1
+
+/-- Review round of fold `(s, j)`, `1 ≤ j ≤ μ_s`; `j = 0` names the mask-sum round -/
+def foldIdx (ℓ : ℕ) (sh : Shape) (s j : ℕ) : ℕ := stageBase ℓ sh s + 1 + j
 
 /-- Review round of switch `s → s+1`, `s + 1 < S` -/
-def switchIdx (ℓ : ℕ) (sh : Shape) (s : ℕ) : ℕ := stageBase ℓ sh s + (sh.levelAt s).μ + 1
+def switchIdx (ℓ : ℕ) (sh : Shape) (s : ℕ) : ℕ := stageBase ℓ sh s + (sh.levelAt s).μ + 2
 
 /-- blinder round `k − 1` -/
 def blindIdx (ℓ : ℕ) (sh : Shape) : ℕ := (schedule ℓ sh).length - 1
@@ -221,6 +226,7 @@ def asField : (k : RoundKind) → k.Chal F → Option F
   | .front _, c => some c
   | .commitW2 _, c => some c
   | .gadget, c => some c
+  | .stageSum _, c => some c
   | .fold _ _, c => some c
   | .blinders _, c => some c
   | _, _ => none
@@ -324,10 +330,10 @@ def rW (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (M : R1CS.Matri
   ∑ b : Fin (ell p q) → Fin 2, eqPoly (bitsF b) α *
     pow2Matrices cs M (cubeIndex b) (colIndex (pow2Size p q) (pow2_hx p q) (pow2_hw p q) (Sum.inr i))
 
-/-- masked zero-check polynomial `Q = ε·eq(τ,·)(ÃzB̃z + C̃z) + M` (char 2), as a function -/
+/-- masked zero-check polynomial `Q = ε·eq(τ,·)(ÃzB̃z - C̃z) + M` (every field), as a function -/
 def Qfront (ℓ : ℕ) (ε : F) (τ : Fin ℓ → F) (az bz cz : (Fin ℓ → Fin 2) → F)
     (M : Fin (3 * ℓ + 1) → F) (X : Fin ℓ → F) : F :=
-  ε * (eqPoly τ X * (mleEval az X * mleEval bz X + mleEval cz X)) + frontMask ℓ M X
+  ε * (eqPoly τ X * (mleEval az X * mleEval bz X - mleEval cz X)) + frontMask ℓ M X
 
 /-- `Σ_{b ∈ {0,1}^{ℓ−j}} G(α_{<j}, b)`: round `j` binds `X_{j−1}` (LSB first) -/
 def frontSumAfter {ℓ : ℕ} (G : (Fin ℓ → F) → F) (α : Fin ℓ → F) (j : ℕ) : F :=
@@ -362,7 +368,7 @@ def frontMaskOf (l0 : LevelShape) (q ℓ : ℕ) (f1 : Fin l0.m → Fin l0.K → 
   fun i => msgCell l0 f1 (q + i)
 
 /-- decoded stage-`s` mask coins `M'_s` of `W2` (at `κ2 + maskOffset s`) -/
-def stageMaskOf (sh : Shape) (f2 : Fin sh.K2 → F) (s μ : ℕ) : Fin (2 * μ) → F :=
+def stageMaskOf (sh : Shape) (f2 : Fin sh.K2 → F) (s μ : ℕ) : Fin (2 * μ + 1) → F :=
   fun i => vecD f2 (sh.aux.κ2 + sh.maskOffset s + i)
 
 variable (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (pub : FrontPub F p (ell p q))
@@ -378,9 +384,10 @@ def sigma1Msg : ℕ → F := fun i =>
     pub.lam * rW cs .A pub.α ⟨i, h⟩ + pub.η * pub.lam * rW cs .B pub.α ⟨i, h⟩ +
       pub.η ^ 2 * pub.lam ^ 2 * pub.ε * eqPoly pub.τ pub.α * rW cs .C pub.α ⟨i, h⟩
   else if i < q + 3 * ell p q then
-    pub.η ^ 2 * pub.lam ^ 2 * thetaAt pub.α ((i - q) / 3) ^ ((i - q) % 3 + 1) *
-      suffixProd pub.α ((i - q) / 3)
-  else if i = q + 3 * ell p q then pub.η ^ 2 * pub.lam ^ 2 else 0
+    -(pub.η ^ 2 * pub.lam ^ 2 * maskBasis ((i - q) % 3) (thetaAt pub.α ((i - q) / 3)) *
+      suffixProd pub.α ((i - q) / 3))
+  else if i = q + 3 * ell p q then -(pub.η ^ 2 * pub.lam ^ 2 * (thetaAt pub.α 0 * suffixProd pub.α 0))
+  else 0
 
 /-- `σ1` as an `m0 × K0` matrix: placed by THE SAME `placeLevel0` that places `msg1` in `W1`,
 zero pads (O11: one frozen LAY-DP index map for `wpart` and `σ1`). -/
@@ -395,28 +402,28 @@ def sigma2Init (sh : Shape) : Fin sh.K2 → F := fun i =>
   else if i.val = sh.aux.κ2 + 3 then pub.η ^ 2 * pub.ε * eqPoly pub.τ pub.α * pub.lam
   else 0
 
-/-- `µ := T + λa_pub + η(U+λb_pub) + η²(λ²R + εETU + λ²εEc_pub)` -/
+/-- `µ := T - λa_pub + η(U-λb_pub) + η²(εETU - λ²R - λ²εEc_pub)` -/
 def muBatch : F :=
   let E := eqPoly pub.τ pub.α
-  pub.T + pub.lam * zA cs pub 0 + pub.η * (pub.U + pub.lam * zB cs pub 0) +
-    pub.η ^ 2 * (pub.lam ^ 2 * pub.R + pub.ε * E * pub.T * pub.U + pub.lam ^ 2 * pub.ε * E * zC cs pub 0)
+  pub.T - pub.lam * zA cs pub 0 + pub.η * (pub.U - pub.lam * zB cs pub 0) +
+    pub.η ^ 2 * (pub.ε * E * pub.T * pub.U - pub.lam ^ 2 * pub.R - pub.lam ^ 2 * pub.ε * E * zC cs pub 0)
 
-/-- L1/L2/L3 residuals for decoded `(w', M', aux)` (char 2; SPEC v2 §4) -/
-def eL1 (w : Fin q → F) (aux : F × F × F × F) : F := aux.1 + pub.lam * zA cs pub w + pub.T
-def eL2 (w : Fin q → F) (aux : F × F × F × F) : F := aux.2.1 + pub.lam * zB cs pub w + pub.U
+/-- L1/L2/L3 residuals for decoded `(w', M', aux)` (SPEC v2 §4, every characteristic) -/
+def eL1 (w : Fin q → F) (aux : F × F × F × F) : F := aux.1 + pub.lam * zA cs pub w - pub.T
+def eL2 (w : Fin q → F) (aux : F × F × F × F) : F := aux.2.1 + pub.lam * zB cs pub w - pub.U
 def eL3 (w : Fin q → F) (M : Fin (3 * ell p q + 1) → F) (aux : F × F × F × F) : F :=
   let E := eqPoly pub.τ pub.α
   pub.ε * E * aux.2.2.1 + pub.ε * E * pub.lam * aux.2.2.2 +
-    pub.lam ^ 2 * pub.ε * E * (zC cs pub w + zC cs pub 0) + pub.lam ^ 2 * frontMask (ell p q) M pub.α +
-    pub.lam ^ 2 * pub.R + pub.ε * E * pub.T * pub.U + pub.lam ^ 2 * pub.ε * E * zC cs pub 0
+    pub.lam ^ 2 * pub.ε * E * (zC cs pub w - zC cs pub 0) - pub.lam ^ 2 * frontMask (ell p q) M pub.α -
+    (pub.ε * E * pub.T * pub.U - pub.lam ^ 2 * pub.R - pub.lam ^ 2 * pub.ε * E * zC cs pub 0)
 
-/-- `Φ'(λ) = λ²Δ + εEλ(σ'+σ*) + εE(π'+π*)`, `Δ = εE(a'b'+c') + M'(α) + R` (I5) -/
+/-- `Φ'(λ) = -λ²Δ + εEλ(σ'-σ*) + εE(π'-π*)`, `Δ = εE(a'b'-c') + M'(α) - R` (I5) -/
 def PhiLam (w : Fin q → F) (M : Fin (3 * ell p q + 1) → F) (aux : F × F × F × F) : F :=
   let E := eqPoly pub.τ pub.α
   let a := zA cs pub w
   let b := zB cs pub w
-  pub.lam ^ 2 * (pub.ε * E * (a * b + zC cs pub w) + frontMask (ell p q) M pub.α + pub.R) +
-    pub.ε * E * pub.lam * (aux.2.2.2 + (aux.1 * b + aux.2.1 * a)) + pub.ε * E * (aux.2.2.1 + aux.1 * aux.2.1)
+  pub.ε * E * pub.lam * (aux.2.2.2 - (aux.1 * b + aux.2.1 * a)) + pub.ε * E * (aux.2.2.1 - aux.1 * aux.2.1) -
+    pub.lam ^ 2 * (pub.ε * E * (a * b - zC cs pub w) + frontMask (ell p q) M pub.α - pub.R)
 
 /-- round-1 leaf claim `res̃_{x,w'}(τ) = 0` (F03 `residualMLE`) -/
 def C1leaf (x : Fin p → F) (w : Fin q → F) (τ : Fin (ell p q) → F) : Prop :=
@@ -435,24 +442,24 @@ def stageX (μ j r : ℕ) (θs : List F) (b : Fin (2 ^ r)) : Fin μ → F :=
   fun i => if i.val < j then θs.getD i.val 0 else if b.val.testBit (j + r - 1 - i.val) then 1 else 0
 
 /-- `PS_{s,j}(v) = Σ_b [⟨v_b,k_b⟩ + M'_s(θ_{≤j}, b) + c'·θ_1⋯θ_j·b_1⋯b_r]` (SPEC §8.2) -/
-def PS (μ j r K : ℕ) (v k : Fin (2 ^ r) → Fin K → F) (M : Fin (2 * μ) → F) (θs : List F) (c' : F) : F :=
+def PS (μ j r K : ℕ) (v k : Fin (2 ^ r) → Fin K → F) (M : Fin (2 * μ + 1) → F) (θs : List F) (c' : F) : F :=
   ∑ b : Fin (2 ^ r), ((∑ i, v b i * k b i) + Mstage μ M (stageX μ j r θs b) +
     c' * θs.prod * (if b.val + 1 = 2 ^ r then 1 else 0))
 
 /-- fold claim `D_{s,j}` on the `j`-folded word `O` (`2^r` columns), decoded `W2` data given -/
 def DClaim (b : CodeFam F) (l : LevelShape) (j r : ℕ) (O : Fin l.n → Fin (2 ^ r) → F)
-    (k : Fin (2 ^ r) → Fin l.K → F) (M : Fin (2 * l.μ) → F) (θs : List F) (c' run : F) : Prop :=
+    (k : Fin (2 ^ r) → Fin l.K → F) (M : Fin (2 * l.μ + 1) → F) (θs : List F) (c' run : F) : Prop :=
   ∃ v, Close b l.n l.K (2 ^ r) l.rad v O ∧ PS l.μ j r l.K v k M θs c' = run
 
 /-- one fold of `2^(r+1)` columns to `2^r` (top bit), via the frozen `foldOnce` -/
-def foldCols {V : Type} [Add V] [SMul F V] (θ : F) {r : ℕ} (cols : Fin (2 ^ (r + 1)) → V) :
+def foldCols {V : Type} [Add V] [Sub V] [SMul F V] (θ : F) {r : ℕ} (cols : Fin (2 ^ (r + 1)) → V) :
     Fin (2 ^ r) → V :=
   foldOnce θ (fun i => cols (Fin.cast (pow_succ' 2 r).symm i))
 
 /-- `σ2^{(s+1)} = (∏θ)·σ2^{(s)} + coeff(M_s(θ))` on the `M_s` cells at offset `off = κ2 + maskOffset s` -/
 def sigma2Next {K2 : ℕ} (off μ : ℕ) (σ2 : Fin K2 → F) (θ : Fin μ → F) : Fin K2 → F :=
   fun i => (∏ j, θ j) * σ2 i +
-    if h : off ≤ i.val ∧ i.val < off + 2 * μ then maskCoeff μ θ ⟨i.val - off, by omega⟩ else 0
+    if h : off ≤ i.val ∧ i.val < off + (2 * μ + 1) then maskCoeff μ θ ⟨i.val - off, by omega⟩ else 0
 
 /-- switch kernel: LAY-DP image of `k' + Σ_u ζ_u·Bas_s(Q_u)`, ZERO fresh pads (INV-4) -/
 def switchKernel (b : CodeFam F) (l l' : LevelShape) (k' : Fin l.K → F) {t : ℕ}
@@ -465,7 +472,8 @@ def StageEnd (b : CodeFam F) (l : LevelShape) (Fs : Fin l.n → F) (k' : Fin l.K
   ∃ v : Fin l.K → F, Close b l.n l.K 1 l.rad (fun _ => v) (fun x _ => Fs x) ∧
     (∑ i, v i * k' i) + c = run
 
-/-- padded switch claim `D_{s+1,0}` in its SM1-simplified form (SPEC §8.2) -/
+/-- padded switch claim `D_{s+1,0}` before level `s+1`'s mask sum is batched in (SPEC §8.2,
+§3.3 step 2): it carries no mask term -/
 def SwitchAfter (b : CodeFam F) (l l' : LevelShape) (Onext : Fin l'.n → Fin l'.m → F)
     (k' : Fin l.K → F) (c run : F) (Fs : Fin l.n → F) {t : ℕ} (Q : QueryTuple t l.n)
     (ζ : Fin t → F) : Prop :=
@@ -497,18 +505,22 @@ def TermChecks (b : CodeFam F) (la : LevelShape) (n2 : ℕ+) (K2 : ℕ) (Ga Fw :
     (∀ i, enc b n2 K2 u2 (S2 i) = G2 (S2 i) + γ * W2 (S2 i))
 
 /-- SM3: transmitted mask coefficients `(c0, c2)` of fold round `j+1` (challenge-free) -/
-def stageObserve (μ : ℕ) (M : Fin (2 * μ) → F) : Fin μ → F × F := fun j =>
-  (if j.val + 1 < μ then stageUni μ M (j.val + 2) 1 else stageTail μ M,
-   if j.val = 0 then coin M 0 else coin M (2 * (j.val + 1) - 2))
+def stageObserve (μ : ℕ) (M : Fin (2 * μ + 1) → F) : Fin μ → F × F := fun j =>
+  (coin M (2 * j.val), coin M (2 * j.val + 1))
+
+/-- `µ̃_s = Σ_b M_s(b)`, the free sum coin of the stage mask, sent in the level's mask-sum round -/
+def stageObsMu (μ : ℕ) (M : Fin (2 * μ + 1) → F) : F := coin M (2 * μ)
+
+/-- everything the stage mask transmits: its sum `µ̃` and the `(c0, c2)` of each fold round -/
+def stageObsVec (μ : ℕ) (M : Fin (2 * μ + 1) → F) : F × (Fin μ → F × F) :=
+  (stageObsMu μ M, stageObserve μ M)
 
 /-- A1: transmitted front-mask coefficients `(c0,c2,c3)` of round `j+1` (challenge-free) -/
 def frontObserve (ℓ : ℕ) (M : Fin (3 * ℓ + 1) → F) : Fin ℓ → F × F × F := fun j =>
-  (if j.val + 1 < ℓ then coin M (3 * (j.val + 1)) + coin M (3 * (j.val + 1) + 1) + coin M (3 * (j.val + 1) + 2)
-     else coin M (3 * ℓ),
-   coin M (3 * j.val + 1), coin M (3 * j.val + 2))
+  (coin M (3 * j.val), coin M (3 * j.val + 1), coin M (3 * j.val + 2))
 
-/-- `µ̃ = Σ_b M(b) = s_1(1)` -/
-def frontObsMu (ℓ : ℕ) (M : Fin (3 * ℓ + 1) → F) : F := coin M 0 + coin M 1 + coin M 2
+/-- `µ̃ = Σ_b M(b)`, the free sum coin of the round-0 mask polynomial -/
+def frontObsMu (ℓ : ℕ) (M : Fin (3 * ℓ + 1) → F) : F := coin M (3 * ℓ)
 
 end BackLeaf
 
@@ -523,6 +535,7 @@ def kappaProfile (ca : CACounts) (ca2 : ℕ) (sh : Shape) (ℓ cardF : ℕ) : Ro
   | .front _ => 3 / cardF
   | .commitW2 _ => 2 / cardF
   | .gadget => 2 / cardF
+  | .stageSum _ => 1 / cardF
   | .fold s j => ((ca (sh.levelAt s) (2 ^ ((sh.levelAt s).μ - j)) : ℚ) + 2) / cardF
   | .switch s _ _ _ => (1 - (sh.levelAt s).δ) ^ (sh.levelAt s).t + 1 / cardF
   | .blinders _ => ((ca sh.last 1 + ca2 + 1 : ℕ) : ℚ) / cardF
@@ -539,6 +552,7 @@ def kappaCaseSplit (ca : CACounts) (ca2 : ℕ) (sh : Shape) (ℓ cardF : ℕ) : 
   | .front _ => 3 / cardF
   | .commitW2 _ => 2 / cardF
   | .gadget => 2 / cardF
+  | .stageSum _ => 1 / cardF
   | .fold s j => (max (ca (sh.levelAt s) (2 ^ ((sh.levelAt s).μ - j))) 2 : ℕ) / (cardF : ℚ)
   | .switch s _ _ _ =>
       ((agreeA (sh.levelAt s).n (sh.levelAt s).rad : ℚ) / ((sh.levelAt s).n : ℕ)) ^ (sh.levelAt s).t *
@@ -561,7 +575,7 @@ Each `namespace <ID>` holds that card's exact targets. `Target` is the card's cl
 other defs are its indexed children. Hypotheses name their producer in the docstring. -/
 
 section CardTargets
-variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q : ℕ}
+variable {F : Type} [Field F] [Fintype F] [DecidableEq F] {p q : ℕ}
 
 
 /-! ## C02 (generic part) — consequences of U for ANY code (z-lean-able) -/
@@ -612,7 +626,7 @@ def hi {r n : ℕ} (O : Fin n → Fin (2 ^ (r + 1)) → F) : Fin n → Fin (2 ^ 
 def foldFar (b : CodeFam F) : Prop :=
   ∀ (l : LevelShape) (r : ℕ) (O : Fin l.n → Fin (2 ^ (r + 1)) → F),
     (¬ ∃ V, Close b l.n l.K (2 ^ (r + 1)) l.rad V O) →
-      ¬ (levelCode b l).JointlyClose (2 ^ r) (lo O) (fun x c => lo O x c + hi O x c)
+      ¬ (levelCode b l).JointlyClose (2 ^ r) (lo O) (fun x c => hi O x c - lo O x c)
 
 /-- C05.2 (F1) fold close case (no hypothesis) -/
 def foldClose (b : CodeFam F) : Prop :=
@@ -620,9 +634,10 @@ def foldClose (b : CodeFam F) : Prop :=
     (θ : F), Close b l.n l.K (2 ^ (r + 1)) l.rad V O →
       Close b l.n l.K (2 ^ r) l.rad (foldCols θ V) (fun x => foldCols θ (O x))
 
-omit [CharP F 2] in
-/-- C05.3 SW reduction (hyps: StepAdm (F04), U of the NEXT level code (CodeHyps), C09.pairNext;
-characteristic two: the RHS is the char-2 rewrite of `SwitchAfter`, rev 3 D5) -/
+/-- C05.3 SW reduction (hyps: StepAdm (F04), U of the NEXT level code (CodeHyps), C09.pairNext).
+The RHS is the characteristic-two rewrite of `SwitchAfter` (rev 3 D5), so it keeps `[CharP F 2]`;
+it is unused and not proved here. `Work/C05.lean` proves the field-generic
+`switchAfter_iff_pair` instead. -/
 def switchIff [CharP F 2] (b : CodeFam F) : Prop :=
   ∀ (l l' : LevelShape), StepAdm l l' → (levelCode b l').U →
     ∀ (Onext : Fin l'.n → Fin l'.m → F) (V : Fin l'.m → Fin l'.K → F),
@@ -662,14 +677,13 @@ end C05
 /-! ## C06 — per-phase leaf bounds for ANY code; every code premise explicit -/
 namespace C06
 
-omit [CharP F 2] in
 open Classical in
 /-- C06.fold(l, j, r): Theorem F^sm. Hyps: `(levelCode b l).U` and `.CA (2^r) e` (CodeHyps),
-C05.1/2, R06.foldRoot, R05.fold. Characteristic two (char-2 compression of `foldStep`; rev 3 D5). -/
-def fold [CharP F 2] (b : CodeFam F) (l : LevelShape) (j r e : ℕ) : Prop :=
+C05.1/2, R06.foldRoot, R05.fold. Every field (field-generic compression of `foldStep`). -/
+def fold (b : CodeFam F) (l : LevelShape) (j r e : ℕ) : Prop :=
   j + 1 + r = l.μ → (levelCode b l).U → (levelCode b l).CA (2 ^ r) e →
   ∀ (O : Fin l.n → Fin (2 ^ (r + 1)) → F) (k : Fin (2 ^ (r + 1)) → Fin l.K → F)
-    (M : Fin (2 * l.μ) → F) (θs : List F) (c' run : F) (msg : FoldMsg F), θs.length = j →
+    (M : Fin (2 * l.μ + 1) → F) (θs : List F) (c' run : F) (msg : FoldMsg F), θs.length = j →
     ¬ DClaim b l j (r + 1) O k M θs c' run →
       (Finset.univ.filter fun θ : F =>
         DClaim b l (j + 1) r (fun x => foldCols θ (O x)) (foldCols θ k) M (θs ++ [θ]) c'
@@ -794,14 +808,13 @@ def rowComb : Prop :=
     (M : R1CS.MatrixIdx) (α : Fin (ell p q) → F),
     mleEval (rowTable cs x w M) α = mleEval (rowTable cs x 0 M) α + ∑ i, rW cs M α i * w i
 
-/-- R01.4 residual table `= Az∘Bz + Cz` (characteristic two; false otherwise). NOTE (rev 3): no
-explicit `[CharP F 2]` here because the integrated `Work/R00.lean` (`C1leaf_iff_mle`, no CharP in
-context) consumes it; `R01.Target` carries `[CharP F 2]`. -/
+/-- R01.4 residual table `= Az∘Bz - Cz` (every field; holds by `rfl` in `Work/R01.lean`). It is
+consumed by the integrated `Work/R00.lean` (`C1leaf_iff_mle`). -/
 def resTable : Prop :=
   ∀ (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (x : Fin p → F) (w : Fin q → F)
     (b : Fin (ell p q) → Fin 2),
     cubeResidual cs x (pow2Witness w) b =
-      rowTable cs x w .A b * rowTable cs x w .B b + rowTable cs x w .C b
+      rowTable cs x w .A b * rowTable cs x w .B b - rowTable cs x w .C b
 
 end R01
 
@@ -820,12 +833,12 @@ end R02
 /-! ## R03 — the chosen sumcheck polynomial: sum, degree, partial sums -/
 namespace R03
 
-omit [CharP F 2] in
-/-- R03.1 `Σ_b Q(b) = ε·res̃(τ) + s_1(1)` (`ℓ ≥ 1`, characteristic two) -/
-def sumQ [CharP F 2] : Prop :=
+/-- R03.1 `Σ_b Q(b) = ε·res̃(τ) + µ̃` (`ℓ ≥ 1`, every field; `µ̃ = frontObsMu` is the front
+mask's free sum coin) -/
+def sumQ : Prop :=
   ∀ ℓ, 1 ≤ ℓ → ∀ (ε : F) (τ α : Fin ℓ → F) (az bz cz : (Fin ℓ → Fin 2) → F) (M : Fin (3 * ℓ + 1) → F),
     frontSumAfter (Qfront ℓ ε τ az bz cz M) α 0 =
-      ε * mleEval (fun b => az b * bz b + cz b) τ + frontObsMu ℓ M
+      ε * mleEval (fun b => az b * bz b - cz b) τ + frontObsMu ℓ M
 
 /-- R03.2 every round polynomial has degree `≤ 3` -/
 def degree3 : Prop :=
@@ -845,16 +858,14 @@ end R03
 /-! ## R04 — all-round honest prover / sumcheck bridge (slots: P00's message functions) -/
 namespace R04
 
-omit [CharP F 2] in
 /-- R04.1 front: causal honest messages reconstruct the TRUE round polynomial, every round/prefix -/
-def front [CharP F 2] (ℓ : ℕ) (Q : (Fin ℓ → F) → F) (msgs : (Fin ℓ → F) → Fin ℓ → FrontMsg F) : Prop :=
+def front (ℓ : ℕ) (Q : (Fin ℓ → F) → F) (msgs : (Fin ℓ → F) → Fin ℓ → FrontMsg F) : Prop :=
   (∀ (α α' : Fin ℓ → F) (j : Fin ℓ), (∀ i : Fin ℓ, i < j → α i = α' i) → msgs α j = msgs α' j) ∧
   ∀ (α : Fin ℓ → F) (j : Fin ℓ) (Y : F),
     frontStep (frontSumAfter Q α j.val) (msgs α j) Y = frontSumAfter Q (Function.update α j Y) (j.val + 1)
 
-omit [CharP F 2] in
 /-- R04.2 fold: the honest stage message (a function of the current state) reconstructs `PS` -/
-def fold [CharP F 2] (μ K : ℕ) (M : Fin (2 * μ) → F) (c' : F)
+def fold (μ K : ℕ) (M : Fin (2 * μ + 1) → F) (c' : F)
     (msgFn : (j r : ℕ) → (Fin (2 ^ (r + 1)) → Fin K → F) → (Fin (2 ^ (r + 1)) → Fin K → F) →
       List F → FoldMsg F) : Prop :=
   ∀ j r, j + 1 + r = μ → ∀ (v k : Fin (2 ^ (r + 1)) → Fin K → F) (θs : List F), θs.length = j →
@@ -863,34 +874,31 @@ def fold [CharP F 2] (μ K : ℕ) (M : Fin (2 * μ) → F) (c' : F)
 
 end R04
 
-/-! ## R05 — compressed rounds in characteristic two (arbitrary messages, zero challenges) -/
+/-! ## R05 — compressed rounds in every field (arbitrary messages, zero challenges; linear
+coefficient `run - 2 c0 - Σ c_hi`) -/
 namespace R05
 
 def frontHat (run : F) (msg : FrontMsg F) (Y : F) : F :=
-  msg.1 + (run + msg.2.1 + msg.2.2) * Y + msg.2.1 * Y ^ 2 + msg.2.2 * Y ^ 3
-def foldHat (run : F) (msg : FoldMsg F) (Y : F) : F := msg.1 + (run + msg.2) * Y + msg.2 * Y ^ 2
+  msg.1 + (run - 2 * msg.1 - msg.2.1 - msg.2.2) * Y + msg.2.1 * Y ^ 2 + msg.2.2 * Y ^ 3
+def foldHat (run : F) (msg : FoldMsg F) (Y : F) : F :=
+  msg.1 + (run - 2 * msg.1 - msg.2) * Y + msg.2 * Y ^ 2
 
-omit [CharP F 2] in
 /-- R05.1 every message defines a polynomial with the right endpoint sum; the verifier evaluates it -/
-def front [CharP F 2] : Prop := ∀ (run : F) (msg : FrontMsg F) (Y : F),
+def front : Prop := ∀ (run : F) (msg : FrontMsg F) (Y : F),
   frontHat run msg 0 + frontHat run msg 1 = run ∧ frontStep run msg Y = frontHat run msg Y
-omit [CharP F 2] in
-def fold [CharP F 2] : Prop := ∀ (run : F) (msg : FoldMsg F) (Y : F),
+def fold : Prop := ∀ (run : F) (msg : FoldMsg F) (Y : F),
   foldHat run msg 0 + foldHat run msg 1 = run ∧ foldStep run msg Y = foldHat run msg Y
 
-omit [CharP F 2] in
 /-- R05.2 every admissible cubic / quadratic has exactly one compressed message -/
-def frontBij [CharP F 2] : Prop := ∀ (run : F) (c : Fin 4 → F), c 0 + (c 0 + c 1 + c 2 + c 3) = run →
+def frontBij : Prop := ∀ (run : F) (c : Fin 4 → F), c 0 + (c 0 + c 1 + c 2 + c 3) = run →
   ∃! msg : FrontMsg F, ∀ Y, frontHat run msg Y = ∑ e : Fin 4, c e * Y ^ (e : ℕ)
-omit [CharP F 2] in
-def foldBij [CharP F 2] : Prop := ∀ (run : F) (c : Fin 3 → F), c 0 + (c 0 + c 1 + c 2) = run →
+def foldBij : Prop := ∀ (run : F) (c : Fin 3 → F), c 0 + (c 0 + c 1 + c 2) = run →
   ∃! msg : FoldMsg F, ∀ Y, foldHat run msg Y = ∑ e : Fin 3, c e * Y ^ (e : ℕ)
 
-omit [CharP F 2] in
 /-- rev 4: the uniqueness parts `frontBij`/`foldBij` compare FUNCTIONS `F → F`, so they hold exactly when `F` has an
 element other than `0` and `1` (they FAIL over GF(2), proved by the R05 worker: `(0,1,0)` and `(0,0,0)` both rebuild the zero
 function); hence `Target` states them under that field-size premise. `front`/`fold` (what the verifier and R06 use) need none. -/
-def Target [CharP F 2] : Prop := front (F := F) ∧ fold (F := F) ∧
+def Target : Prop := front (F := F) ∧ fold (F := F) ∧
   ((∃ a : F, a ≠ 0 ∧ a ≠ 1) → frontBij (F := F) ∧ foldBij (F := F))
 
 end R05
@@ -901,24 +909,22 @@ namespace R06
 /-- R06.1 ε round: `res̃(τ) ≠ 0` ⇒ `≤ 1/|F|` -/
 def eps : Prop :=
   ∀ ℓ, 1 ≤ ℓ → ∀ (τ α : Fin ℓ → F) (az bz cz : (Fin ℓ → Fin 2) → F) (M : Fin (3 * ℓ + 1) → F) (μt : F),
-    mleEval (fun b => az b * bz b + cz b) τ ≠ 0 →
+    mleEval (fun b => az b * bz b - cz b) τ ≠ 0 →
       prob (fun ε : F => decide (frontSumAfter (Qfront ℓ ε τ az bz cz M) α 0 = μt)) ≤
         1 / (Fintype.card F : ℚ)
 
-omit [CharP F 2] in
 /-- R06.2 α round `j+1` (indexed by `j : Fin ℓ`): degree 3 ⇒ `≤ 3/|F|` -/
-def alpha [CharP F 2] (ℓ : ℕ) (j : Fin ℓ) : Prop :=
+def alpha (ℓ : ℕ) (j : Fin ℓ) : Prop :=
   ∀ (ε : F) (τ : Fin ℓ → F) (az bz cz : (Fin ℓ → Fin 2) → F) (M : Fin (3 * ℓ + 1) → F)
     (α : Fin ℓ → F) (run : F) (msg : FrontMsg F),
     frontSumAfter (Qfront ℓ ε τ az bz cz M) α j.val ≠ run →
       prob (fun Y : F => decide (frontSumAfter (Qfront ℓ ε τ az bz cz M) (Function.update α j Y) (j.val + 1)
         = frontStep run msg Y)) ≤ 3 / (Fintype.card F : ℚ)
 
-omit [CharP F 2] in
 open Classical in
 /-- R06.3 F^sm close case (degree 2, hidden constant, decoded mask coins): `≤ 2` roots -/
-def foldRoot [CharP F 2] (μ j r K : ℕ) : Prop :=
-  j + 1 + r = μ → ∀ (v k : Fin (2 ^ (r + 1)) → Fin K → F) (M : Fin (2 * μ) → F) (θs : List F)
+def foldRoot (μ j r K : ℕ) : Prop :=
+  j + 1 + r = μ → ∀ (v k : Fin (2 ^ (r + 1)) → Fin K → F) (M : Fin (2 * μ + 1) → F) (θs : List F)
     (c' run : F) (msg : FoldMsg F), θs.length = j → PS μ j (r + 1) K v k M θs c' ≠ run →
       (Finset.univ.filter fun θ : F =>
         PS μ (j + 1) r K (foldCols θ v) (foldCols θ k) M (θs ++ [θ]) c' = foldStep run msg θ).card ≤ 2
@@ -932,28 +938,25 @@ namespace R07
 def msg1Of (w : Fin q → F) {ℓ : ℕ} (M : Fin (3 * ℓ + 1) → F) : ℕ → F :=
   fun i => if h : i < q then w ⟨i, h⟩ else coin M (i - q)
 
-omit [CharP F 2] in
 /-- R07.1 (I4) batched identity for ARBITRARY decoded `f1, f2` (hyp: `Level0Adm`, F04.level0) -/
-def I4 [CharP F 2] (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (sh : Shape) : Prop :=
+def I4 (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (sh : Shape) : Prop :=
   Level0Adm (N1 p q) sh.level0 → ∀ (pub : FrontPub F p (ell p q))
     (f1 : Fin sh.level0.m → Fin sh.level0.K → F) (f2 : Fin sh.K2 → F),
-    (∑ c, ∑ i, f1 c i * sigma1 cs pub sh.level0 c i) + (∑ i, f2 i * sigma2Init pub sh i) + muBatch cs pub =
+    (∑ c, ∑ i, f1 c i * sigma1 cs pub sh.level0 c i) + (∑ i, f2 i * sigma2Init pub sh i) - muBatch cs pub =
       eL1 cs pub (wpart sh.level0 q f1) (auxOf sh f2) +
         pub.η * eL2 cs pub (wpart sh.level0 q f1) (auxOf sh f2) +
         pub.η ^ 2 * eL3 cs pub (wpart sh.level0 q f1) (frontMaskOf sh.level0 q (ell p q) f1) (auxOf sh f2)
 
-omit [CharP F 2] in
 /-- R07.2 (I5) `e3(T*, U*) = Φ'(λ)` -/
-def I5 [CharP F 2] (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) : Prop :=
+def I5 (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) : Prop :=
   ∀ (pub : FrontPub F p (ell p q)) (w : Fin q → F) (M : Fin (3 * ell p q + 1) → F) (aux : F × F × F × F),
     eL3 cs { pub with T := aux.1 + pub.lam * zA cs pub w, U := aux.2.1 + pub.lam * zB cs pub w } w M aux =
       PhiLam cs pub w M aux
 
-omit [CharP F 2] in
 /-- R07.3 (L-COMP) honest batched claim: with the honest `W1` message (placed by `placeLevel0`),
 honest `W2` aux cells `(ρ1, ρ2, ρ1ρ2, ρ1b+ρ2a)`, honest `(T,U)` and `R = Q(α)`, the claim
 `⟨f1,σ1⟩ + ⟨f2,σ2⟩ = µ` holds (Sat enters only through `R = Q(α)`, i.e. the front sumcheck). -/
-def comp [CharP F 2] (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (sh : Shape) : Prop :=
+def comp (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (sh : Shape) : Prop :=
   Level0Adm (N1 p q) sh.level0 → ∀ (pub : FrontPub F p (ell p q)) (w : Fin q → F)
     (M : Fin (3 * ell p q + 1) → F) (pads : Fin sh.level0.m → Fin sh.level0.κ → F) (f2 : Fin sh.K2 → F),
     (auxOf sh f2).2.2.1 = (auxOf sh f2).1 * (auxOf sh f2).2.1 →
@@ -967,7 +970,7 @@ def comp [CharP F 2] (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (
 /-- R07.4 stage end: `⟨f2, σ2^{(s+1)}⟩ = (∏θ)⟨f2, σ2^{(s)}⟩ + M'_s(θ)` (uses M01.maskCoeffEq) -/
 def stageEnd : Prop :=
   ∀ (sh : Shape) (s μ : ℕ) (f2 σ2 : Fin sh.K2 → F) (θ : Fin μ → F),
-    sh.aux.κ2 + sh.maskOffset s + 2 * μ ≤ sh.K2 →
+    sh.aux.κ2 + sh.maskOffset s + (2 * μ + 1) ≤ sh.K2 →
       ∑ i, f2 i * sigma2Next (sh.aux.κ2 + sh.maskOffset s) μ σ2 θ i =
         (∏ j, θ j) * (∑ i, f2 i * σ2 i) + Mstage μ (stageMaskOf sh f2 s μ) θ
 
@@ -984,17 +987,15 @@ end R07
 /-! ## R08 — random aggregation (λ, η rounds; degree 2 each) -/
 namespace R08
 
-omit [CharP F 2] in
 /-- R08.1 λ round: `Q'(α) ≠ R` (claim before λ false) ⇒ `Φ'` nonzero of degree 2 in `λ` -/
-def lam [CharP F 2] (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) : Prop :=
+def lam (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) : Prop :=
   ∀ (pub : FrontPub F p (ell p q)) (w : Fin q → F) (M : Fin (3 * ell p q + 1) → F) (aux : F × F × F × F),
     Qfront (ell p q) pub.ε pub.τ (rowTable cs pub.x w .A) (rowTable cs pub.x w .B) (rowTable cs pub.x w .C)
       M pub.α ≠ pub.R →
       prob (fun L : F => decide (PhiLam cs { pub with lam := L } w M aux = 0)) ≤ 2 / (Fintype.card F : ℚ)
 
-omit [CharP F 2] in
 /-- R08.2 η round: `Φ'(λ) ≠ 0` (claim before η false) ⇒ the batched claim holds for `≤ 2` η -/
-def eta [CharP F 2] (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (sh : Shape) : Prop :=
+def eta (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (sh : Shape) : Prop :=
   Level0Adm (N1 p q) sh.level0 → ∀ (pub : FrontPub F p (ell p q))
     (f1 : Fin sh.level0.m → Fin sh.level0.K → F) (f2 : Fin sh.K2 → F),
     PhiLam cs pub (wpart sh.level0 q f1) (frontMaskOf sh.level0 q (ell p q) f1) (auxOf sh f2) ≠ 0 →
@@ -1023,7 +1024,7 @@ def ZeroKnowledgeWith (π : IOP Stmt Wit Sym len Rand Coins) [Fintype Coins] [�
 
 end NamedSim
 
-def privacyWithFor {F : Type} [Field F] [CharP F 2] {p q : ℕ}
+def privacyWithFor {F : Type} [Field F] {p q : ℕ}
     {cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q}
     (model : Zook.Char2.Capstone.Generic.Candidate F cs) (C : Type) [Fintype C]
     (S : (Fin p → F) → C → View (Fin p → F) (fun _ => F) model.len model.Rand model.protocol.rounds) :
@@ -1033,39 +1034,36 @@ def privacyWithFor {F : Type} [Field F] [CharP F 2] {p q : ℕ}
   ZeroKnowledgeWith model.protocol cs.Sat model.bounds.privacyError C S
 
 section CardTargets2
-variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q : ℕ}
+variable {F : Type} [Field F] [Fintype F] [DecidableEq F] {p q : ℕ}
 
 /-! ## M01 — mask algebra: SM1–SM3, σ2 coefficients, front A1 -/
 namespace M01
 
-omit [CharP F 2] in
-/-- M01.1 (SM1) the stage mask sums to zero over the cube for EVERY coin value -/
-def sm1 [CharP F 2] : Prop := ∀ μ (M : Fin (2 * μ) → F), ∑ b : Fin (2 ^ μ), Mstage μ M (stageX μ 0 μ [] b) = 0
+/-- M01.1 (SM1) the stage mask sums over the cube to its sum coin `µ̃` for EVERY coin value
+(spec §3.3 step 1: the sum is sent, never forced to zero) -/
+def sm1 : Prop := ∀ μ (M : Fin (2 * μ + 1) → F),
+  ∑ b : Fin (2 ^ μ), Mstage μ M (stageX μ 0 μ [] b) = stageObsMu μ M
 
-/-- M01.2 stage-start identity: `PS_{s,0}(v) = ⟨v,k⟩ + c'` for every (malicious) mask.
-Characteristic two is needed (SM1). NOTE (rev 3): this child keeps NO `[CharP F 2]` binder because
-the integrated `Work/R00.lean` (`switchClaim_iff_start`, `eta_of_start0`, section `Bridges`, no
-CharP) takes it as a premise; `M01.Target` carries `[CharP F 2]`. See REV3_CHANGELOG. -/
+/-- M01.2 stage-start identity: `PS_{s,0}(v) = ⟨v,k⟩ + c' + µ̃` for every (malicious) mask -/
 def stageStart : Prop :=
-  ∀ μ K (v k : Fin (2 ^ μ) → Fin K → F) (M : Fin (2 * μ) → F) (c' : F),
-    PS μ 0 μ K v k M [] c' = (∑ b, ∑ i, v b i * k b i) + c'
+  ∀ μ K (v k : Fin (2 ^ μ) → Fin K → F) (M : Fin (2 * μ + 1) → F) (c' : F),
+    PS μ 0 μ K v k M [] c' = (∑ b, ∑ i, v b i * k b i) + c' + stageObsMu μ M
 
 /-- M01.3 `M_s(θ) = ⟨M, maskCoeff θ⟩` (the verifier's σ2 update, INV-2) -/
-def maskCoeffEq : Prop := ∀ μ (M : Fin (2 * μ) → F) (θ : Fin μ → F), Mstage μ M θ = ∑ i, M i * maskCoeff μ θ i
+def maskCoeffEq : Prop := ∀ μ (M : Fin (2 * μ + 1) → F) (θ : Fin μ → F),
+  Mstage μ M θ = ∑ i, M i * maskCoeff μ θ i
 
-omit [CharP F 2] in
 /-- M01.4 (SM2/SM3) transmitted `(c0, c2)` of the mask partial sums are challenge-free -/
-def sm23 [CharP F 2] : Prop :=
-  ∀ μ j r (h : j + 1 + r = μ) (M : Fin (2 * μ) → F) (θs : List F), θs.length = j → ∃ c1 : F, ∀ Y,
+def sm23 : Prop :=
+  ∀ μ j r (h : j + 1 + r = μ) (M : Fin (2 * μ + 1) → F) (θs : List F), θs.length = j → ∃ c1 : F, ∀ Y,
     (∑ b : Fin (2 ^ r), Mstage μ M (stageX μ (j + 1) r (θs ++ [Y]) b)) =
       (stageObserve μ M ⟨j, by omega⟩).1 + c1 * Y + (stageObserve μ M ⟨j, by omega⟩).2 * Y ^ 2
 
-/-- M01.5 (SM3) the observation map is a bijection `F^{2μ} → (F×F)^μ` -/
-def sm3Bij : Prop := ∀ μ, Function.Bijective (stageObserve (F := F) μ)
+/-- M01.5 (SM3) the observation map `(µ̃, (c0, c2)_j)` is a bijection `F^{2μ+1} → F × (F×F)^μ` -/
+def sm3Bij : Prop := ∀ μ, Function.Bijective (stageObsVec (F := F) μ)
 
-omit [CharP F 2] in
 /-- M01.6 (A1) front-mask partial sums transmit `frontObserve` for every `α` (incl. zeros) -/
-def frontA1 [CharP F 2] : Prop :=
+def frontA1 : Prop :=
   ∀ ℓ (M : Fin (3 * ℓ + 1) → F) (α : Fin ℓ → F) (j : Fin ℓ), ∃ c1 : F, ∀ Y,
     frontSumAfter (frontMask ℓ M) (Function.update α j Y) (j.val + 1) =
       (frontObserve ℓ M j).1 + c1 * Y + (frontObserve ℓ M j).2.1 * Y ^ 2 + (frontObserve ℓ M j).2.2 * Y ^ 3
@@ -1146,7 +1144,7 @@ def AgreeBeforeMask {sh : Shape} (s : ℕ) (c c' : Coins F p q sh) : Prop :=
 /-- M04.3 fold-message block of stage `s`: `(c0,c2)_{s,·} = SM3(M_s) + shift(blocks before M_s)` -/
 def fold {sh : Shape} (obs : M02.ObsFn F p q sh) (s : Fin sh.levels.length) : Prop :=
   ∀ x w ρ (c c' : Coins F p q sh), AgreeBeforeMask s.val c c' →
-    (obs x w c ρ).2.2.2.1 s - stageObserve _ (c.2.2.2.1 s) = (obs x w c' ρ).2.2.2.1 s - stageObserve _ (c'.2.2.2.1 s)
+    (obs x w c ρ).2.2.2.1 s - stageObsVec _ (c.2.2.2.1 s) = (obs x w c' ρ).2.2.2.1 s - stageObsVec _ (c'.2.2.2.1 s)
 
 end M04
 
@@ -1195,11 +1193,10 @@ end M05
 /-! ## M07 — projection to the exact Query view (exact equality, `ζ = 0`) -/
 namespace M07
 
-omit [CharP F 2] in
-/-- M07 (rev 6: premise `Adm p q sh` added — without admissibility the target is false for the same reasons as P02/P03/M05.unif; rev 3: explicit `[CharP F 2]`). The free `cs`/`b`/`{sh}` are KEPT in rev 3 (REVIEW §4
+/-- M07 (rev 6: premise `Adm p q sh` added — without admissibility the target is false for the same reasons as P02/P03/M05.unif; rev 3: explicit `[CharP F 2]`, since removed). The free `cs`/`b`/`{sh}` are KEPT in rev 3 (REVIEW §4
 non-blocking item NOT applied): `the design notes` instantiates this target with
 `(cs, b, sh)` arguments; H00/M08 instantiate at `cs := idx.denote`, `b := P.code`, `sh := P.shape`. -/
-def Target [CharP F 2] (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) {sh : Shape} (b : CodeFam F)
+def Target (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) {sh : Shape} (b : CodeFam F)
     (prover : ProverFn F p q sh) (verifier : QueryFn F p q sh)
     (Psi : M02.PsiFn F p q sh) (canon : M02.CanonFn F p q sh) : Prop :=
   Adm p q sh → PADHyps b sh → ∀ x w, cs.Sat x w →
@@ -1229,7 +1226,8 @@ namespace I02
 /-- I02.5 every actual round is exactly one of the phases -/
 def partition (ℓ : ℕ) (sh : Shape) : Prop :=
   sh.levels ≠ [] → ∀ r, 1 ≤ r → r ≤ (schedule ℓ sh).length →
-    r ≤ ℓ + 4 ∨ (∃ s j, s < sh.S ∧ 1 ≤ j ∧ j ≤ (sh.levelAt s).μ ∧ r = foldIdx ℓ sh s j) ∨
+    r ≤ ℓ + 4 ∨ (∃ s, s < sh.S ∧ r = sumIdx ℓ sh s) ∨
+      (∃ s j, s < sh.S ∧ 1 ≤ j ∧ j ≤ (sh.levelAt s).μ ∧ r = foldIdx ℓ sh s j) ∨
       (∃ s, s + 1 < sh.S ∧ r = switchIdx ℓ sh s) ∨ r = blindIdx ℓ sh ∨ r = termIdx ℓ sh
 
 /-- I02.6 INV-3 as index facts (`W2` before every fold; `O_{s+1}` before stage `s+1`; blinders
@@ -1289,15 +1287,14 @@ def IsFoldRound (ℓ : ℕ) (sh : Shape) (r : ℕ) : Prop :=
 /-! ## P02 / P03 — honest stage completeness (claims hold on honest prefixes, every coin/challenge) -/
 namespace P02
 
-omit [CharP F 2] in
-/-- P02 (rev 3: explicit `[CharP F 2]`, REVIEW D5. The free `cs`/`b`/`{sh}` are KEPT — REVIEW §4
+/-- P02 (rev 3: explicit `[CharP F 2]`, REVIEW D5, since removed. The free `cs`/`b`/`{sh}` are KEPT — REVIEW §4
 non-blocking restatement over `P : Params` NOT applied: `the design notes` instantiates
 this target with `(idx.denote, paramsGeneric.code, …)`; H00-level users pass `idx.denote`, `P.code`, `P.shape`.)
 Rev 5: premise `Adm p q sh` (= what H00/S01 get from `P.adm`) added FIRST. Without it the target is
 FALSE: `Work/P03.lean` `p02_target_false` (no-level shape `⟨[], ⟨0,4,0,1⟩⟩`, `p = q = 0`, identity
 code, `UHyps` holds) fails the η round `r = ℓ+4`, since with `K0 = 0` the word `W1` cannot carry the
 front-mask term of `µ`. -/
-def Target [CharP F 2] (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) {sh : Shape}
+def Target (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) {sh : Shape}
     (b : CodeFam F) (prover : ProverFn F p q sh) (verifier : QueryFn F p q sh) (C : ClaimFamily F p q sh) :
     Prop :=
   Adm p q sh → UHyps b sh → ∀ x w (c : Coins F p q sh) (ρ : Chals F p q sh), cs.Sat x w →
@@ -1308,16 +1305,15 @@ end P02
 
 namespace P03
 
-omit [CharP F 2] in
 /-- includes `r = k`, where `C k = decision` (R00.Last): this is where completeness lands
-(rev 3: explicit `[CharP F 2]`, REVIEW D5. The free `cs`/`b`/`{sh}` are KEPT — REVIEW §4
+(rev 3: explicit `[CharP F 2]`, REVIEW D5, since removed. The free `cs`/`b`/`{sh}` are KEPT — REVIEW §4
 non-blocking restatement over `P : Params` NOT applied: `the design notes` instantiates
 this target with `(idx.denote, paramsGeneric.code, …)`; H00-level users pass `idx.denote`, `P.code`, `P.shape`.)
 Rev 5: premise `Adm p q sh` (= what H00/S01 get from `P.adm`) added FIRST. Without it the target is
 FALSE: `Work/P03.lean` `p03_target_false` (no-level shape `⟨[], ⟨0,4,0,1⟩⟩`, `p = q = 0`, identity
 code, `UHyps` holds) fails the blinder round `r = 5`. The honest argument uses `sh.levels ≠ []`,
 `Level0Adm` (R07.comp) and `StepAdm` (C09.pairNext/placeNextInv), all parts of `Adm`. -/
-def Target [CharP F 2] (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) {sh : Shape}
+def Target (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) {sh : Shape}
     (b : CodeFam F) (prover : ProverFn F p q sh) (verifier : QueryFn F p q sh) (C : ClaimFamily F p q sh) :
     Prop :=
   Adm p q sh → UHyps b sh → ∀ x w (c : Coins F p q sh) (ρ : Chals F p q sh), cs.Sat x w →
@@ -1329,15 +1325,14 @@ end P03
 /-! ## P04 — execution and observation conformance (the shared object of completeness and ZK) -/
 namespace P04
 
-omit [CharP F 2] in
-/-- P04 (rev 3: explicit `[CharP F 2]`; free `cs`/`{sh}` KEPT because
+/-- P04 (rev 3: explicit `[CharP F 2]`, since removed; free `cs`/`{sh}` KEPT because
 `the design notes` instantiates it with `(cs, sh)`; H00 uses `idx.denote`, `P.shape`).
 Rev 5: premise `Adm p q sh` added FIRST. Without it the first conjunct is FALSE at the P03
 no-level instance: the verifier reads the blinder cell `µ'`; the honest one is
 `⟨g_a,k'⟩ + ⟨g2,σ2⟩` (P00 `muPrimeH`, = 0 there), while `Ψ` derives
 `⟨u_a,k'⟩ + ⟨u2,σ2⟩ − γ·run` (M02 `muPrime`, = 1 there). The two agree exactly when the honest
 running claim holds at the blinder round, i.e. P03's (false without admissibility) claim. -/
-def Target [CharP F 2] (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) {sh : Shape}
+def Target (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) {sh : Shape}
     (prover : ProverFn F p q sh) (verifier : QueryFn F p q sh)
     (decisionCore : (Fin p → F) → Proofs F p q sh → Chals F p q sh → Bool)
     (obs : M02.ObsFn F p q sh) (Psi : M02.PsiFn F p q sh) : Prop :=
@@ -1395,12 +1390,11 @@ def RoundStep {sh : Shape} (C : ClaimFamily F p q sh) (κ : Ledger F p) (n : ℕ
       C (n + 1) x (pf.take (n + 1) (Nat.le_succ _)) ρ = false →
         prob (fun r : Rand F p q sh (n + 2) => C (n + 2) x pf (ρ.snoc r)) ≤ κ (n + 2) x
 
-omit [CharP F 2] in
 /-- I06 closure. Rev 3 (REVIEW D3, §4 item 3): premise `C07.DC b sh.level0.n sh.level0.K
-sh.level0.rad decCol` added after `CodeHyps b sh ca ca2`; explicit `[CharP F 2]` (D5). The
+sh.level0.rad decCol` added after `CodeHyps b sh ca ca2`; explicit `[CharP F 2]` (D5, since removed). The
 "preferably over `P : Params`" restatement is NOT applied: `the design notes`
 instantiates this target with `(idx.denote, paramsGeneric.code, …)`. -/
-def Target [CharP F 2] (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) {sh : Shape} (b : CodeFam F)
+def Target (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) {sh : Shape} (b : CodeFam F)
     (decCol : ColDecoder F sh.level0.n sh.level0.K) (C : ClaimFamily F p q sh) (κ : Ledger F p)
     (ca : CACounts) (ca2 : ℕ) : Prop :=
   CodeHyps b sh ca ca2 → C07.DC b sh.level0.n sh.level0.K sh.level0.rad decCol →
@@ -1420,12 +1414,11 @@ end S01
 
 
 namespace S05
-omit [CharP F 2] in
 /-- `full`: acceptance forces a valid extraction or a chain bad event
-(rev 3: explicit `[CharP F 2]`, REVIEW D5. The free `cs`/`b`/`{sh}` are KEPT — REVIEW §4
+(rev 3: explicit `[CharP F 2]`, REVIEW D5, since removed. The free `cs`/`b`/`{sh}` are KEPT — REVIEW §4
 non-blocking restatement over `P : Params` NOT applied: `the design notes` instantiates
 this target with `(idx.denote, paramsGeneric.code, …)`; H00-level users pass `idx.denote`, `P.code`, `P.shape`.) -/
-def Target [CharP F 2] (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) {sh : Shape} (b : CodeFam F)
+def Target (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) {sh : Shape} (b : CodeFam F)
     (decCol : ColDecoder F sh.level0.n sh.level0.K) (prover : ProverFn F p q sh)
     (verifier : QueryFn F p q sh) (C : ClaimFamily F p q sh) : Prop :=
   TerminalLaw (mkIOP prover verifier) cs.Sat (DB b decCol) (chainBad C) (roundsOf_pos p q sh)
@@ -1471,7 +1464,7 @@ end V02
 namespace V03
 /-- closed form of `Σ_r κ_r` (front `(4ℓ+5)/|F|`; folds; switches; γ; terminal) -/
 def closedForm (ca : CACounts) (ca2 : ℕ) (sh : Shape) (ℓ cardF : ℕ) : ℚ :=
-  ((4 * ℓ + 5 : ℕ) : ℚ) / cardF +
+  ((4 * ℓ + 5 + sh.S : ℕ) : ℚ) / cardF +
     (∑ s ∈ Finset.range sh.S, ∑ j ∈ Finset.range (sh.levelAt s).μ,
       ((ca (sh.levelAt s) (2 ^ ((sh.levelAt s).μ - (j + 1))) : ℚ) + 2) / cardF) +
     (∑ s ∈ Finset.range (sh.S - 1), ((1 - (sh.levelAt s).δ) ^ (sh.levelAt s).t + 1 / (cardF : ℚ))) +
@@ -1512,7 +1505,7 @@ end CardTargets2
 plus the RS-only efficiency/profile targets -/
 namespace RS
 open Zook.Char2.Bsm2
-variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q : ℕ}
+variable {F : Type} [Field F] [Fintype F] [DecidableEq F] {p q : ℕ}
 
 /-- `ℕ+` length `2^d` -/
 def pow2 (d : ℕ) : ℕ+ := ⟨2 ^ d, Nat.two_pow_pos d⟩
@@ -1521,11 +1514,11 @@ def pow2 (d : ℕ) : ℕ+ := ⟨2 ^ d, Nat.two_pow_pos d⟩
 def C00spec (β : ℕ → F) : Prop :=
   ∀ (d K : ℕ) (x : Fin (2 ^ d)) (i : Fin K),
     rsFam β (pow2 d) K x i = (LinearCodes.NovelBasis.basis β d i).eval (domN β d x)
-/-- RS.C00.2 `domN` = the `Upstreaming` FFT affine point -/
+/-- RS.C00.2 `domN` = the z-lean `LinearCodes.NovelBasisFFT` affine point -/
 def C00dom (β : ℕ → F) : Prop :=
   ∀ d (x : Fin (2 ^ d)), domN β d x =
     β d + LinearCodes.NovelBasis.FFT.span β ((LinearCodes.NovelBasis.FFT.addressEquiv d).symm x)
-/-- RS.C00.3 `enc` = `Upstreaming.encode` on the affine domain -/
+/-- RS.C00.3 `enc` = z-lean `encode` on the affine domain -/
 def C00enc (β : ℕ → F) : Prop :=
   ∀ (d K : ℕ) (c : Fin K → F),
     enc (rsFam β) (pow2 d) K c = LinearCodes.NovelBasis.encode β d K (2 ^ d) (fun x => domN β d x) c
@@ -1534,7 +1527,7 @@ def C00enc (β : ℕ → F) : Prop :=
 def F04normalizers (P : RSParams F p q) : Prop := Normalizers P.field.β P.field.e
 
 /-- RS.C01 INJ at every RS level / `W2`; and range = ArkLib `ReedSolomon.code` (feeds C03 T2) -/
-def C01 [CharP F 2] (β : ℕ → F) (e : ℕ) : Prop :=
+def C01 (β : ℕ → F) (e : ℕ) : Prop :=
   Normalizers β e →
     (∀ l, RSLevel e l → (levelCode (rsFam β) l).Inj) ∧
     (∀ d K (hinj : Function.Injective (fun x : Fin (2 ^ d) => domN β d x)), d + 1 ≤ e → K ≤ 2 ^ d →
@@ -1544,7 +1537,7 @@ def C01 [CharP F 2] (β : ℕ → F) (e : ℕ) : Prop :=
 
 /-- RS.C03 CA at every width with count `caCount mode n` (factor 1: ArkLib
 `rs_mcaError_le_of_le_relUDR` + `mcaError_interleaved_eq` + T2 bridges + RS.C01; fallback: union) -/
-def C03 [CharP F 2] (β : ℕ → F) (e : ℕ) (mode : G4Mode) : Prop :=
+def C03 (β : ℕ → F) (e : ℕ) (mode : G4Mode) : Prop :=
   Normalizers β e →
     (∀ l, RSLevel e l → ∀ w, 1 ≤ w → (levelCode (rsFam β) l).CA w (caCount mode l.n w)) ∧
     (∀ sh : Shape, RSAux e sh → (auxCode (rsFam β) sh).CA 1 sh.aux.n2)
@@ -1668,44 +1661,42 @@ namespace G06R2.Sanity
 open G06R2
 
 /-! (a) index formulas vs the rev-2 `schedule` -/
+example : roundKind 1 shapeS2 (sumIdx 1 shapeS2 0) = .stageSum 0 := by decide
 example : roundKind 1 shapeS2 (foldIdx 1 shapeS2 0 1) = .fold 0 1 := by decide
+example : roundKind 1 shapeS2 (sumIdx 1 shapeS2 1) = .stageSum 1 := by decide
 example : roundKind 1 shapeS2 (switchIdx 1 shapeS2 0) = .switch 0 16 1 8 := by decide
 example : roundKind 1 shapeS2 (foldIdx 1 shapeS2 1 1) = .fold 1 1 := by decide
 example : roundKind 1 shapeS2 (blindIdx 1 shapeS2) = .blinders 25 := by decide
-example : roundKind 1 shapeS2 (termIdx 1 shapeS2) = .terminal 12 1 8 1 16 := by decide
+example : roundKind 1 shapeS2 (termIdx 1 shapeS2) = .terminal 14 1 8 1 16 := by decide
 example : roundKind 1 shapeB0 (blindIdx 1 shapeB0) = .blinders 17 := by decide
-example : roundKind 1 shapeB0 (termIdx 1 shapeB0) = .terminal 11 1 8 1 8 := by decide
+example : roundKind 1 shapeB0 (termIdx 1 shapeB0) = .terminal 12 1 8 1 8 := by decide
 /-- a generic (non-RS) length: the switch challenge is `QueryTuple 1 12` -/
 example : roundKind 1 shapeN12 (switchIdx 1 shapeN12 0) = .switch 0 16 1 12 := by decide
-example : stageBase 1 shapeB0 0 + 1 = blindIdx 1 shapeB0 := by decide
+example : stageBase 1 shapeB0 0 + 2 = blindIdx 1 shapeB0 := by decide
+example : roundKind 1 shapeB0 (sumIdx 1 shapeB0 0) = .stageSum 0 := by decide
 
-/-! (b) small-field truth checks (GF(2) = `ZMod 2`) and negative controls -/
+/-! (b) small-field truth checks, in characteristic 3 (`ZMod 3`) and 2 (`ZMod 2`) -/
+example : R05.front (F := ZMod 3) := by unfold R05.front R05.frontHat frontStep; decide
+example : R05.fold (F := ZMod 3) := by unfold R05.fold R05.foldHat foldStep; decide
 example : R05.front (F := ZMod 2) := by unfold R05.front R05.frontHat frontStep; decide
-example : R05.fold (F := ZMod 2) := by unfold R05.fold R05.foldHat foldStep; decide
-/-- NEGATIVE control: the char-2 compression `c1 := run + c2 + c3` is FALSE in characteristic 3 -/
-example : ¬ (∀ (run : ZMod 3) (msg : FrontMsg (ZMod 3)) (Y : ZMod 3),
-    R05.frontHat run msg 0 + R05.frontHat run msg 1 = run ∧
-      frontStep run msg Y = R05.frontHat run msg Y) := by
-  unfold R05.frontHat frontStep; decide
-/-- rev 3 (D5): `R05.front` now REQUIRES `[CharP F 2]`, so it no longer elaborates at `ZMod 3` -/
-example : R05.front (F := ZMod 2) → True := fun _ => trivial
-/-- M01.3 at `μ = 2`: the frozen `maskCoeff` IS the coefficient vector of the frozen `Mstage` -/
-example : ∀ (M : Fin (2 * 2) → ZMod 2) (θ : Fin 2 → ZMod 2), Mstage 2 M θ = ∑ i, M i * maskCoeff 2 θ i := by
-  unfold Mstage maskCoeff stageTail stageUni coin thetaAt suffixProd; decide
-/-- M01.1 (SM1) at `μ = 2` with the G06 bit convention `stageX` -/
-example : ∀ M : Fin (2 * 2) → ZMod 2, ∑ b : Fin (2 ^ 2), Mstage 2 M (stageX 2 0 2 [] b) = 0 := by
-  unfold Mstage stageX stageTail stageUni coin suffixProd; decide
-/-- NEGATIVE control for SM1: the FRONT mask (unconstrained `s_1`) does NOT sum to zero -/
-example : ¬ ∀ M : Fin (3 * 1 + 1) → ZMod 2,
-    ∑ b : Fin 1 → Fin 2, frontMask 1 M (bitsF b) = 0 := by
-  unfold frontMask bitsF coin suffixProd; decide
+/-- M01.3 at `μ = 1`: `maskCoeff` IS the coefficient vector of `Mstage` (characteristic 3) -/
+example : ∀ (M : Fin (2 * 1 + 1) → ZMod 3) (θ : Fin 1 → ZMod 3), Mstage 1 M θ = ∑ i, M i * maskCoeff 1 θ i := by
+  unfold Mstage maskCoeff stageUni maskBasis coin thetaAt suffixProd; decide
+/-- M01.1 (SM1) at `μ = 1` with the G06 bit convention `stageX` (characteristic 3) -/
+example : ∀ M : Fin (2 * 1 + 1) → ZMod 3,
+    ∑ b : Fin (2 ^ 1), Mstage 1 M (stageX 1 0 1 [] b) = stageObsMu 1 M := by
+  unfold Mstage stageX stageUni stageObsMu maskBasis coin suffixProd; decide
+/-- the FRONT mask sums to its free coin `µ̃` (not to zero) -/
+example : ∀ M : Fin (3 * 1 + 1) → ZMod 3,
+    ∑ b : Fin 1 → Fin 2, frontMask 1 M (bitsF b) = frontObsMu 1 M := by
+  unfold frontMask frontUni frontObsMu maskBasis bitsF coin suffixProd; decide
 /-- M01.2 stage-start identity at `μ = 1`, `K = 1` (every mask, every hidden constant) -/
-example : ∀ (v k : Fin (2 ^ 1) → Fin 1 → ZMod 2) (M : Fin (2 * 1) → ZMod 2) (c' : ZMod 2),
-    PS 1 0 1 1 v k M [] c' = (∑ b, ∑ i, v b i * k b i) + c' := by
-  unfold PS Mstage stageX stageTail stageUni coin suffixProd; decide
+example : ∀ (v k : Fin (2 ^ 1) → Fin 1 → ZMod 2) (M : Fin (2 * 1 + 1) → ZMod 2) (c' : ZMod 2),
+    PS 1 0 1 1 v k M [] c' = (∑ b, ∑ i, v b i * k b i) + c' + stageObsMu 1 M := by
+  unfold PS Mstage stageX stageUni stageObsMu maskBasis coin suffixProd; decide
 /-- M01.5 (SM3) at `μ = 2` -/
-example : Function.Bijective (stageObserve (F := ZMod 2) 2) := by
-  unfold stageObserve stageUni stageTail coin; decide
+example : Function.Bijective (stageObsVec (F := ZMod 2) 2) := by
+  unfold stageObsVec stageObsMu stageObserve coin; decide
 /-- M01.7 front observation bijective at `ℓ = 1` -/
 example : Function.Bijective (fun M : Fin (3 * 1 + 1) → ZMod 2 => (frontObsMu 1 M, frontObserve 1 M)) := by
   unfold frontObsMu frontObserve coin; decide
@@ -1726,7 +1717,7 @@ example : ¬ (levelCode (fun _ _ _ _ => (0 : GF8)) (shapeN12.levelAt 0)).U := by
 
 /-! (d) named targets imply contract targets; frozen forms agree -/
 section Implications
-variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q : ℕ}
+variable {F : Type} [Field F] [Fintype F] [DecidableEq F] {p q : ℕ}
 
 example (P : Params F p q) (idx : SparseIndex F p q)
     (decCol : ColDecoder F P.shape.level0.n P.shape.level0.K) (prover : ProverFn F p q P.shape)

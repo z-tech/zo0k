@@ -10,7 +10,7 @@ import Zook.Char2.Capstone.Work.C04
 Task M04 ("Prove joint sumcheck/response prefix simulation"), against the FROZEN
 `Zook.Char2/Capstone/TargetsRev2.lean` rev 4, namespace `G06R2.M04`:
 
-  `G06R2.M04.Target obs := ltri ∧ front obs ∧ gadget obs ∧ ∀ s, fold obs s`   (`[CharP F 2]`)
+  `G06R2.M04.Target obs := ltri ∧ front obs ∧ gadget obs ∧ ∀ s, fold obs s`   (any field)
 
 instantiated at the integrated slot `obs := M02.obsOf (P00.prover b cs)` (the core vector of the
 honest transcript of the P00 prover; the coordinator's instantiation, `the design notes`).
@@ -20,7 +20,8 @@ Contents.
 1. **`front_holds`** (M04.1, A2): `T_sc − frontObsVec(m) = ε·Δ_P(w,ρ)` is coin-free
    (`frontObsVec_cell`, `frontObsVec_injective`, `tsc_sub_eq`).
 2. **`gadget_holds`** (M04.2): `(T,U) − (ρ1,ρ2) = λ(a,b)` is coin-free.
-3. **`fold_holds`** (M04.3): the fold messages of stage `s` minus `SM3(M_s)` depend only on the
+3. **`fold_holds`** (M04.3): `µ̃_s` minus the sum coin is `0` (`mu_sub_eq`); the fold messages
+   of stage `s` minus `SM3(M_s)` depend only on the
    front masks and the pads `p_{≤ s}` (`colsAt_congr`: the stage columns are a function of those;
    `fold_sub_eq`), hence only on blocks before `M_s`. No mask `M_{s'}` and no later coin enters.
 4. **Control** `not_front_zeroObs`: the front conjunct fails for the zero observation slot.
@@ -133,8 +134,8 @@ theorem fold_sub_eq (x : Fin p → F) (w : Fin q → F) (ρ : Chals F p q sh)
     (s : Fin sh.levels.length) (c c' : Coins F p q sh)
     (hcols : ∀ V : R00.TView F p q sh, P00.colsAt w c V s.val = P00.colsAt w c' V s.val)
     (j : Fin (sh.levels.get s).μ) :
-    (M02.obsOf (P00.prover b cs) x w c ρ).2.2.2.1 s j - stageObserve _ (c.2.2.2.1 s) j =
-      (M02.obsOf (P00.prover b cs) x w c' ρ).2.2.2.1 s j - stageObserve _ (c'.2.2.2.1 s) j := by
+    ((M02.obsOf (P00.prover b cs) x w c ρ).2.2.2.1 s).2 j - stageObserve _ (c.2.2.2.1 s) j =
+      ((M02.obsOf (P00.prover b cs) x w c' ρ).2.2.2.1 s).2 j - stageObserve _ (c'.2.2.2.1 s) j := by
   have hl : sh.levelAt s.val = sh.levels.get s := M02.levelAt_get sh s
   have hs : s.val < sh.S := s.isLt
   have hj2 : j.val + 1 ≤ (sh.levelAt s.val).μ := by rw [hl]; exact j.isLt
@@ -148,14 +149,23 @@ theorem fold_sub_eq (x : Fin p → F) (w : Fin q → F) (ρ : Chals F p q sh)
   simp only [P00.foldObs, P00.stageObsAt, hs0, ↓reduceDIte, Nat.add_sub_cancel, hj]
   ext <;> simp
 
-/-- **M04.3 (frozen `G06R2.M04.fold`)**: stage `s`'s fold messages are `SM3(M_s)` plus a shift of
-the blocks before `M_s` (in fact of the front masks and `p_{≤ s}` only) -/
+/-- the mask sum `µ̃_s` sent in level `s`'s mask-sum round is exactly the stage mask's sum coin -/
+theorem mu_sub_eq (x : Fin p → F) (w : Fin q → F) (ρ : Chals F p q sh) (s : Fin sh.levels.length)
+    (c : Coins F p q sh) :
+    ((M02.obsOf (P00.prover b cs) x w c ρ).2.2.2.1 s).1 - stageObsMu _ (c.2.2.2.1 s) = 0 := by
+  simp only [M02.obsOf, M02.coreOf, P00.proverKind, P00.stageMu, dif_pos s.isLt, sub_self,
+    HonestWire.cell b cs x w ρ c (I02.roundKind_stageSum (ell p q) sh s.isLt) 0 (by change 0 < 1; decide)]
+
+/-- **M04.3 (frozen `G06R2.M04.fold`)**: stage `s`'s mask sum and fold messages are
+`(µ̃, SM3)(M_s)` plus a shift of the blocks before `M_s` (in fact of the front masks and `p_{≤ s}`
+only; the `µ̃` shift is zero) -/
 theorem fold_holds (s : Fin sh.levels.length) :
     G06R2.M04.fold (M02.obsOf (P00.prover b cs)) s := by
   rintro x w ρ c c' ⟨⟨h1, -, hpre, -⟩, hat⟩
   have hp : ∀ s' : Fin sh.levels.length, s'.val ≤ s.val → c.2.2.1 s' = c'.2.2.1 s' :=
     fun s' hs' => (Nat.lt_or_eq_of_le hs').elim (hpre s') (hat s')
-  exact funext fun j => fold_sub_eq b cs x w ρ s c c' (fun V => colsAt_congr w V h1 s.val hp) j
+  exact Prod.ext ((mu_sub_eq b cs x w ρ s c).trans (mu_sub_eq b cs x w ρ s c').symm)
+    (funext fun j => fold_sub_eq b cs x w ρ s c c' (fun V => colsAt_congr w V h1 s.val hp) j)
 
 end HonestBlocks
 
@@ -168,8 +178,8 @@ theorem not_front_zeroObs {F : Type} [Field F] [Fintype F] [DecidableEq F] {p q 
     ¬ G06R2.M04.front (sh := sh) (fun _ _ _ _ => (0 : SimCoins F (ell p q) sh)) := by
   intro h
   obtain ⟨ρ⟩ : Nonempty (Chals F p q sh) := inferInstance
-  have e := congrFun (h 0 0 ρ (Pi.single (0 : Fin (3 * ell p q + 1)) (1 : F), 0) 0) ⟨0, by omega⟩
-  simp [G06R2.M04.frontObsVec, frontObsMu, coin] at e
+  have e := congrFun (h 0 0 ρ (Pi.single (Fin.last (3 * ell p q)) (1 : F), 0) 0) ⟨0, by omega⟩
+  simp [G06R2.M04.frontObsVec, frontObsMu, coin, Pi.single_apply, Fin.ext_iff] at e
 
 /-! ## 5. The exact JOINT law of the sumcheck/front/gadget/fold-response prefix -/
 

@@ -47,7 +47,7 @@ open IOPContract Zook.Char2.Bsm2 G06R2
 namespace Zook.Char2.Capstone.S06
 
 section Generic
-variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q : ℕ}
+variable {F : Type} [Field F] [Fintype F] [DecidableEq F] {p q : ℕ}
 
 /-- the `∃ hterm` witness at R00's chain: S05's frozen target (I05 `terminalLaw_chain`), for every
 prover slot -/

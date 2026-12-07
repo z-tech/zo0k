@@ -46,6 +46,7 @@ def kappaProfile (ca : CACounts) (ca2 : ℕ) (sh : Shape) (ℓ cardF : ℕ) : Ro
   | .front _ => 3 / cardF
   | .commitW2 _ => 2 / cardF
   | .gadget => 2 / cardF
+  | .stageSum _ => 1 / cardF
   | .fold s j => ((ca (sh.levelAt s) (2 ^ ((sh.levelAt s).μ - j)) : ℚ) + 2) / cardF
   | .switch s _ _ _ => (1 - (sh.levelAt s).δ) ^ (sh.levelAt s).t + 1 / cardF
   | .blinders _ => ((ca sh.last 1 + ca2 + 1 : ℕ) : ℚ) / cardF

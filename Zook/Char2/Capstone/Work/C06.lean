@@ -1,4 +1,4 @@
-import Upstreaming.EncodedFold
+import IOPKnowledge.EncodedFold
 import Zook.Char2.Capstone.Work.C05
 import Zook.Char2.Capstone.Work.C04
 import Zook.Char2.Capstone.Work.R06
@@ -26,8 +26,8 @@ the counted/sampled event:
             replacement (`Fin t → Fin n`), `ζ ∈ F^t` (zeros counted). From `C05.switchNone`
             (undecodable next oracle: probability 0) or `C05.switchAfter_iff_pair` +
             `C05.pair_kernel_split` (the claim is the affine event `a + Σ ζ_u r(Q_u) = 0`) and
-            C04 `prob_zeta_eq` / `prob_zeta_le`. Holds in EVERY characteristic (the frozen def
-            carries no `CharP`).
+            C04 `prob_zeta_eq` / `prob_zeta_le`. Holds in EVERY characteristic (no frozen C06 def
+            carries a `CharP` binder).
 * `gamma` — `#{γ : F | C_γ} ≤ max (max ea eb) 1` given `¬ D`: CA(width 1) of either γ code when
             that pair is not jointly close, else `C05.gammaRoot` (`≤ 1`).
 * `term`  — `Pr_{(Q,S2)}[TermChecks] ≤ max ((A/n)^t) ((A2/n2)^t2)` given `¬ C_γ`: `C05.termIncl`
@@ -63,19 +63,19 @@ private def foldCode (b : CodeFam F) (l : LevelShape) (r e : ℕ)
   unique O t u u' := C02.unique (levelCode b l) hu _ u u' _
   far O h := by
     classical
-    have bound := hca (C05.lo O) (fun x c => C05.lo O x c + C05.hi O x c) (C05.foldFar_holds b l r O h)
+    have bound := hca (C05.lo O) (fun x c => C05.hi O x c - C05.lo O x c) (C05.foldFar_holds b l r O h)
     apply le_trans (Finset.card_le_card _) bound
     intro t ht
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ht ⊢
     exact ht
 
 open Classical in
-/-- **C06.fold** (frozen `G06R2.C06.fold b l j r e`, characteristic two). For every (malformed)
+/-- **C06.fold** (frozen `G06R2.C06.fold b l j r e`, every field). For every (malformed)
 `2^(r+1)`-column oracle `O`, kernel `k`, decoded mask coins `M`, earlier challenges `θs`
 (`|θs| = j`), hidden constant `c'`, running value `run` and claimed message `msg`, if the fold
 claim `D_{s,j}` is false, at most `max e 2` fresh challenges `θ ∈ F` make `D_{s,j+1}` true.
 Premises: U (fold close case) and CA at width `2^r` with count `e` (fold far case). -/
-theorem fold_holds [CharP F 2] (b : CodeFam F) (l : LevelShape) (j r e : ℕ) :
+theorem fold_holds (b : CodeFam F) (l : LevelShape) (j r e : ℕ) :
     G06R2.C06.fold b l j r e := by
   intro hμ hu hca O k M prior c run msg hlen invalid
   exact IOPKnowledge.EncodedFold.count (foldCode b l r e hu hca) O (fun v => PS l.μ j (r+1) l.K v k M prior c)
@@ -86,10 +86,10 @@ theorem fold_holds [CharP F 2] (b : CodeFam F) (l : LevelShape) (j r e : ℕ) :
 
 open Classical in
 /-- probability form of `fold`: `θ` uniform on ALL of `F` (zero included), bound `max e 2 / |F|` -/
-theorem prob_fold_le [CharP F 2] (b : CodeFam F) (l : LevelShape) (j r e : ℕ)
+theorem prob_fold_le (b : CodeFam F) (l : LevelShape) (j r e : ℕ)
     (hμ : j + 1 + r = l.μ) (hU : (levelCode b l).U) (hCA : (levelCode b l).CA (2 ^ r) e)
     (O : Fin l.n → Fin (2 ^ (r + 1)) → F) (k : Fin (2 ^ (r + 1)) → Fin l.K → F)
-    (M : Fin (2 * l.μ) → F) (θs : List F) (c' run : F) (msg : FoldMsg F) (hlen : θs.length = j)
+    (M : Fin (2 * l.μ + 1) → F) (θs : List F) (c' run : F) (msg : FoldMsg F) (hlen : θs.length = j)
     (hnot : ¬ DClaim b l j (r + 1) O k M θs c' run) :
     prob (fun θ : F => decide (DClaim b l (j + 1) r (fun x => foldCols θ (O x)) (foldCols θ k) M
       (θs ++ [θ]) c' (foldStep run msg θ))) ≤ ((max e 2 : ℕ) : ℚ) / (Fintype.card F : ℚ) := by

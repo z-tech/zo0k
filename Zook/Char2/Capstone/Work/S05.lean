@@ -8,7 +8,7 @@ import Zook.Char2.Capstone.Work.R09
 Frozen target (read-only, `Zook.Char2/Capstone/TargetsRev2.lean`, rev 6):
 
 ```
-def S05.Target [CharP F 2] (cs : ConstraintSystem F p q) {sh : Shape} (b : CodeFam F)
+def S05.Target (cs : ConstraintSystem F p q) {sh : Shape} (b : CodeFam F)
     (decCol : ColDecoder F sh.level0.n sh.level0.K) (prover : ProverFn F p q sh)
     (verifier : QueryFn F p q sh) (C : ClaimFamily F p q sh) : Prop :=
   TerminalLaw (mkIOP prover verifier) cs.Sat (DB b decCol) (chainBad C) (roundsOf_pos p q sh)
@@ -46,7 +46,7 @@ variable {F : Type} [Field F] [Fintype F] [DecidableEq F] {p q : ℕ} {sh : Shap
 
 /-- **S05 at `C := R00.chain cs b verifier`** — every prover/verifier slot, code, decoder and shape;
 no hypothesis (I05 `terminalLaw_chain`, from `R00.chain_last`). -/
-theorem target [CharP F 2] (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (b : CodeFam F)
+theorem target (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (b : CodeFam F)
     (decCol : ColDecoder F sh.level0.n sh.level0.K) (prover : ProverFn F p q sh)
     (verifier : QueryFn F p q sh) :
     G06R2.S05.Target cs b decCol prover verifier (Zook.Char2.Capstone.R00.chain cs b verifier) :=
@@ -75,7 +75,7 @@ theorem chainBad_constFalse (j : ℕ) (x : Fin p → F)
 
 /-- **counterexample schema**: whenever some statement `x` is unsatisfiable, `S05.Target` FAILS
 for the always-accepting verifier and `C ≡ false` (every shape, code, decoder, prover). -/
-theorem target_false_of_unsat [CharP F 2] (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
+theorem target_false_of_unsat (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
     (b : CodeFam F) (decCol : ColDecoder F sh.level0.n sh.level0.K) (prover : ProverFn F p q sh)
     (x : Fin p → F) (hx : ∀ w, ¬ cs.Sat x w) :
     ¬ G06R2.S05.Target cs b decCol prover acceptAll constFalse := by

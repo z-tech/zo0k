@@ -75,8 +75,9 @@ variable {F : Type} [Field F]
 theorem foldEnc_holds (b : CodeFam F) : C09.foldEnc b := by
   intro n K r V θ
   funext x c
-  simp only [encInter, enc, foldCols, foldOnce, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
-    add_mul, mul_add, Finset.sum_add_distrib, Finset.mul_sum, mul_assoc]
+  simp only [encInter, enc, foldCols, foldOnce, Pi.add_apply, Pi.sub_apply, Pi.smul_apply,
+    smul_eq_mul, add_mul, mul_add, sub_mul, mul_sub, Finset.sum_add_distrib, Finset.sum_sub_distrib,
+    Finset.mul_sum, mul_assoc]
 
 /-- the switch pairing (C05 convenience): pairing ANY next-level matrix with the frozen
 `switchKernel` is the `msgCell` pairing with `k' + Σ_u ζ_u Bas(Q_u)` -/

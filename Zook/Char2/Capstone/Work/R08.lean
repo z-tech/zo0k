@@ -20,18 +20,18 @@ section Lam
 variable {F : Type} [Field F] {p q : ℕ}
 variable (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (pub : FrontPub F p (ell p q))
 
-/-- constant coefficient of `Φ'` in `λ`: `εE(π' + ρ1'ρ2')` -/
+/-- constant coefficient of `Φ'` in `λ`: `εE(π' - ρ1'ρ2')` -/
 def lamC0 (aux : F × F × F × F) : F :=
-  pub.ε * eqPoly pub.τ pub.α * (aux.2.2.1 + aux.1 * aux.2.1)
+  pub.ε * eqPoly pub.τ pub.α * (aux.2.2.1 - aux.1 * aux.2.1)
 
-/-- linear coefficient of `Φ'` in `λ`: `εE(σ' + ρ1'b + ρ2'a)` -/
+/-- linear coefficient of `Φ'` in `λ`: `εE(σ' - (ρ1'b + ρ2'a))` -/
 def lamC1 (w : Fin q → F) (aux : F × F × F × F) : F :=
-  pub.ε * eqPoly pub.τ pub.α * (aux.2.2.2 + (aux.1 * zB cs pub w + aux.2.1 * zA cs pub w))
+  pub.ε * eqPoly pub.τ pub.α * (aux.2.2.2 - (aux.1 * zB cs pub w + aux.2.1 * zA cs pub w))
 
-/-- quadratic coefficient of `Φ'` in `λ`: `Δ = εE(ab + c) + M'(α) + R` -/
+/-- quadratic coefficient of `Φ'` in `λ`: `-Δ = R - (εE(ab - c) + M'(α))` -/
 def lamC2 (w : Fin q → F) (M : Fin (3 * ell p q + 1) → F) : F :=
-  pub.ε * eqPoly pub.τ pub.α * (zA cs pub w * zB cs pub w + zC cs pub w) +
-    frontMask (ell p q) M pub.α + pub.R
+  pub.R - (pub.ε * eqPoly pub.τ pub.α * (zA cs pub w * zB cs pub w - zC cs pub w) +
+    frontMask (ell p q) M pub.α)
 
 /-- **The prefix-fixed λ polynomial** `c0 + c1 X + c2 X²`: a function of `x, τ, ε, α, R` and the
 decoded `w', M', aux'` only (all fixed before `λ`); it does not read `pub.lam`, `η`, `T`, `U`. -/
@@ -45,23 +45,23 @@ theorem lamPoly_eval (w : Fin q → F) (M : Fin (3 * ell p q + 1) → F) (aux : 
   simp only [lamC0, lamC1, lamC2, PhiLam, zA, zB, zC]
   ring
 
-/-- `Δ = Qfront(α) + R` -/
+/-- `-Δ = R - Qfront(α)` -/
 theorem lamC2_eq (w : Fin q → F) (M : Fin (3 * ell p q + 1) → F) :
-    lamC2 cs pub w M = Qfront (ell p q) pub.ε pub.τ (rowTable cs pub.x w .A)
-      (rowTable cs pub.x w .B) (rowTable cs pub.x w .C) M pub.α + pub.R := by
+    lamC2 cs pub w M = pub.R - Qfront (ell p q) pub.ε pub.τ (rowTable cs pub.x w .A)
+      (rowTable cs pub.x w .B) (rowTable cs pub.x w .C) M pub.α := by
   simp only [lamC2, Qfront, zA, zB, zC]
   ring
 
-/-- characteristic two: a false claim `Qfront(α) ≠ R` gives a nonzero leading coefficient
-`Δ ≠ 0`, whatever `ε·E` is (the λ² coefficient is nonzero even when `εE = 0`). -/
-theorem lamC2_ne_zero [CharP F 2] (w : Fin q → F) (M : Fin (3 * ell p q + 1) → F)
+/-- a false claim `Qfront(α) ≠ R` gives a nonzero leading coefficient `-Δ ≠ 0`, whatever `ε·E`
+is (the λ² coefficient is nonzero even when `εE = 0`). -/
+theorem lamC2_ne_zero (w : Fin q → F) (M : Fin (3 * ell p q + 1) → F)
     (hne : Qfront (ell p q) pub.ε pub.τ (rowTable cs pub.x w .A) (rowTable cs pub.x w .B)
       (rowTable cs pub.x w .C) M pub.α ≠ pub.R) :
     lamC2 cs pub w M ≠ 0 :=
-  fun h => hne (CharTwo.add_eq_zero.mp ((lamC2_eq cs pub w M).symm.trans h))
+  fun h => hne (sub_eq_zero.mp ((lamC2_eq cs pub w M).symm.trans h)).symm
 
 /-- **R08.1 (frozen `G06R2.R08.lam cs`)**: `Q'(α) ≠ R` ⇒ `Pr_λ[Φ'(λ) = 0] ≤ 2/|F|`. -/
-theorem lam_holds [Fintype F] [DecidableEq F] [CharP F 2] : G06R2.R08.lam cs := by
+theorem lam_holds [Fintype F] [DecidableEq F] : G06R2.R08.lam cs := by
   intro pub w M aux hne
   apply prob_quad _ _ _ (Or.inr (Or.inr (lamC2_ne_zero cs pub w M hne)))
   intro L ok
@@ -82,8 +82,6 @@ noncomputable def etaPoly (w : Fin q → F) (M : Fin (3 * ell p q + 1) → F) (a
     F[X] :=
   quadPoly (eL1 cs pub w aux) (eL2 cs pub w aux) (eL3 cs pub w M aux)
 
-variable [CharP F 2]
-
 /-- **T, U elimination.** If the L1/L2 residuals vanish, the responses `(T, U)` sent after `λ` are
 pinned to `(ρ1' + λa, ρ2' + λb)` and `e3 = Φ'(λ)` (R07 `eL3_eq_PhiLam`); hence a false claim
 `Φ'(λ) ≠ 0` makes the coefficient vector `(e1, e2, e3)` nonzero for EVERY choice of `(T, U)`. -/
@@ -92,10 +90,10 @@ theorem eL_ne_zero (w : Fin q → F) (M : Fin (3 * ell p q + 1) → F) (aux : F 
     eL1 cs pub w aux ≠ 0 ∨ eL2 cs pub w aux ≠ 0 ∨ eL3 cs pub w M aux ≠ 0 := by
   by_contra h
   simp only [not_or, not_not] at h
-  exact hne ((R07.eL3_eq_PhiLam cs pub w M aux (CharTwo.add_eq_zero.mp h.1).symm
-    (CharTwo.add_eq_zero.mp h.2.1).symm).symm.trans h.2.2)
+  exact hne ((R07.eL3_eq_PhiLam cs pub w M aux (sub_eq_zero.mp h.1).symm
+    (sub_eq_zero.mp h.2.1).symm).symm.trans h.2.2)
 
-/-- **The batched claim at η is a root of `etaPoly`** (R07 `I4_holds`, char 2: `S = µ ⇔ S + µ = 0`),
+/-- **The batched claim at η is a root of `etaPoly`** (R07 `I4_holds`: `S = µ ⇔ S - µ = 0`),
 for ARBITRARY decoded `f1, f2`. -/
 theorem batched_iff (sh : Shape) (hadm : Level0Adm (N1 p q) sh.level0)
     (f1 : Fin sh.level0.m → Fin sh.level0.K → F) (f2 : Fin sh.K2 → F) (E : F) :
@@ -106,7 +104,7 @@ theorem batched_iff (sh : Shape) (hadm : Level0Adm (N1 p q) sh.level0)
   have h4 := Zook.Char2.Capstone.R07.I4_holds cs sh hadm { pub with η := E } f1 f2
   rw [etaPoly, quadPoly_eval]
   change _ = eL1 cs pub _ _ + E * eL2 cs pub _ _ + E ^ 2 * eL3 cs pub _ _ _ at h4
-  rw [← CharTwo.add_eq_zero, h4]
+  rw [← sub_eq_zero, h4]
   constructor <;> intro h <;> linear_combination h
 
 /-- **R08.2 (frozen `G06R2.R08.eta cs sh`)**: `Φ'(λ) ≠ 0` ⇒ the batched claim holds for at most

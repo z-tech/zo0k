@@ -1,10 +1,10 @@
 import Zook.Char2.Capstone.Work.I00
-import Upstreaming.UniformMask
+import LinearCodes.Uniform
 import IOPKnowledge.ProbBridge
 
 /-! # Uniform-mask laws in the IOP contract
 
-The probability and masking arguments live in `Upstreaming.UniformMask`.
+The probability and masking arguments live in `LinearCodes.Uniform`.
 This module only transfers them from `seedProb` to the contract's Boolean events.
 -/
 

@@ -9,7 +9,7 @@ import IOPKnowledge.CubicConstraint
 
 Task R04 ("All-round prover/sumcheck representation bridge"), against the FROZEN
 `Zook.Char2/Capstone/TargetsRev2.lean` rev 3 (namespace `G06R2.R04`; targets `R04.front`, `R04.fold`,
-both with an explicit `[CharP F 2]` binder; there is NO `R04.Target` declaration in rev 3).
+rev 3 gave both an explicit `[CharP F 2]` binder, since removed; there is NO `R04.Target` declaration in rev 3).
 
 The slots of `R04.front` / `R04.fold` are P00's message functions (`Work/P00.lean`:
 `frontMsgsFn`, `foldMsgFn`). This file proves, for EVERY round `j` and EVERY challenge prefix
@@ -21,13 +21,13 @@ polynomial `PS` at the challenge prefix.
 
 Delivered.
 
-1. **Generic bridge** (§1, any `Q` / any `msgFn`, characteristic two):
+1. **Generic bridge** (§1, any `Q` / any `msgFn`, every field):
    `frontStep_of_rep`, `foldStep_of_rep` (compressed reconstruction from a coefficient
    representation and the endpoint sum), `front_of_rep`, `fold_of_rep` (frozen targets from
    causality + per-round coefficient representation).
-2. **Fold partial-sum identity** (§2, characteristic two): `fold_partial`
+2. **Fold partial-sum identity** (§2, every field): `fold_partial`
    `PS_{j}(v) = h(0) + h(1)` with `h(Y) = PS_{j+1}(foldCols Y v, foldCols Y k, θs ++ [Y])`.
-3. **Front representation** (§3, characteristic two; mask part via M01 A1): `front_rep` —
+3. **Front representation** (§3, every field; mask part via M01 A1): `front_rep` —
    `h_j(Y)` has coefficients `(c0, ·, c2, c3)` = P00's `frontMsgOf`; via affinity of `eq`/MLE factors in one coordinate
    (`Aff`, `aff_eqPoly`, `aff_mleEval`) and M01's A1 (`frontA1_holds`) for the mask part.
 4. **Fold representation** (§4): `fold_rep` — P00's `foldMsgOf` gives `(c0, c2)` of the stage
@@ -38,12 +38,12 @@ Delivered.
    running value on the honest messages equals the true partial sum after EVERY round (after
    `ℓ` rounds the partial sum is `Q(α)`: `R00.frontSumAfter_full`).
 
-Reuse: Mathlib (`Finset` sums/products, `Nat.testBit`, `CharTwo`); integrated R03
+Reuse: Mathlib (`Finset` sums/products, `Nat.testBit`); integrated R03
 (`partialSum`, `frontSumAfter_add`, `sumQ`), integrated M01 (`frontA1_holds`, `sm23_holds`,
 `getD_append_single`, `sum_last_indicator`), P00 (slot producer; message definitions only).
 z-lean's sumcheck prover lives over CompPoly `CMvPolynomial`, and its eval-table (VSBW) prover
 bridge is proved at round 0 only (`multi_round_correctness` open, `doc/stability.md`); the frozen
-targets here are function-level and char-2-compressed, so no z-lean import is used.
+targets here are function-level and use the compressed round codec, so no z-lean sumcheck import is used.
 No `sorry`, no `axiom`, no `native_decide`.
 -/
 
@@ -52,27 +52,23 @@ open scoped BigOperators
 
 namespace Zook.Char2.Capstone.R04
 
-/-! ## 1. Generic all-round bridge (characteristic two) -/
+/-! ## 1. Generic all-round bridge (every field) -/
 
 section Generic
-variable {F : Type} [Field F] [CharP F 2]
+variable {F : Type} [Field F]
 
-/-- the frozen compressed cubic step is the generic codec on `(c0; c2, c3)` (characteristic two:
-`run - 2 c0 - (c2 + c3) = run + c2 + c3`) -/
+/-- the compressed cubic step is the generic codec on `(c0; c2, c3)`, in every characteristic -/
 theorem frontStep_eq_decode (run : F) (msg : FrontMsg F) (Y : F) :
     frontStep run msg Y = IOPKnowledge.RoundCodec.decode run ⟨msg.1, ![msg.2.1, msg.2.2]⟩ Y := by
-  have h2 : (2 : F) = 0 := CharTwo.two_eq_zero
   simp only [frontStep, IOPKnowledge.RoundCodec.decode, Fin.sum_univ_two, Matrix.cons_val_zero,
     Matrix.cons_val_one, Fin.val_zero, Fin.val_one]
-  linear_combination ((msg.1 + msg.2.1 + msg.2.2) * Y) * h2
+  ring
 
-/-- the frozen compressed quadratic step is the generic codec on `(c0; c2)` -/
+/-- the compressed quadratic step is the generic codec on `(c0; c2)`, in every characteristic -/
 theorem foldStep_eq_decode (run : F) (msg : FoldMsg F) (Y : F) :
     foldStep run msg Y = IOPKnowledge.RoundCodec.decode run ⟨msg.1, ![msg.2]⟩ Y := by
-  have h2 : (2 : F) = 0 := CharTwo.two_eq_zero
   simp only [foldStep, IOPKnowledge.RoundCodec.decode, Fin.sum_univ_one, Matrix.cons_val_zero,
     Fin.val_zero]
-  linear_combination ((msg.1 + msg.2) * Y) * h2
 
 /-- compressed cubic step: from a coefficient representation of `h` and `run = h(0) + h(1)` -/
 theorem frontStep_of_rep (run : F) (msg : FrontMsg F) (h : F → F) (c1 : F)
@@ -106,7 +102,7 @@ theorem front_of_rep {ℓ : ℕ} (Q : (Fin ℓ → F) → F) (msgs : (Fin ℓ �
 
 end Generic
 
-/-! ## 2. The fold partial-sum identity (characteristic two) -/
+/-! ## 2. The fold partial-sum identity (every field) -/
 
 section FoldPartial
 variable {F : Type} [Field F]
@@ -124,19 +120,19 @@ theorem sum_pow_succ {N : Type*} [AddCommMonoid N] (r : ℕ) (f : Fin (2 ^ (r + 
   rw [← (finCongr h).sum_comp f, Fin.sum_univ_add]
   simp only [hlo, hhi]
 
-/-- column `b` of a top-bit fold: `v_lo + θ·(v_lo + v_hi)` -/
-theorem foldCols_apply {V : Type} [Add V] [SMul F V] (θ : F) {r : ℕ} (v : Fin (2 ^ (r + 1)) → V)
-    (b : Fin (2 ^ r)) : foldCols θ v b = v (loIdx b) + θ • (v (loIdx b) + v (hiIdx b)) :=
+/-- column `b` of a top-bit fold: `v_lo + θ·(v_hi - v_lo)` -/
+theorem foldCols_apply {V : Type} [Add V] [Sub V] [SMul F V] (θ : F) {r : ℕ}
+    (v : Fin (2 ^ (r + 1)) → V) (b : Fin (2 ^ r)) :
+    foldCols θ v b = v (loIdx b) + θ • (v (hiIdx b) - v (loIdx b)) :=
   rfl
 
 theorem foldCols_zero {K r : ℕ} (v : Fin (2 ^ (r + 1)) → Fin K → F) (b : Fin (2 ^ r)) :
     foldCols (0 : F) v b = v (loIdx b) := by
   rw [foldCols_apply, zero_smul, add_zero]
 
-theorem foldCols_one [CharP F 2] {K r : ℕ} (v : Fin (2 ^ (r + 1)) → Fin K → F) (b : Fin (2 ^ r)) :
+theorem foldCols_one {K r : ℕ} (v : Fin (2 ^ (r + 1)) → Fin K → F) (b : Fin (2 ^ r)) :
     foldCols (1 : F) v b = v (hiIdx b) := by
-  rw [foldCols_apply, one_smul]
-  exact funext fun i => CharTwo.add_cancel_left _ _
+  rw [foldCols_apply, one_smul, add_sub_cancel]
 
 /-- the `j`-th prefix coordinate after appending the fresh challenge -/
 theorem getD_append_at (θs : List F) (Y : F) (j : ℕ) (hlen : θs.length = j) (i : ℕ) (hi : i < j + 1) :
@@ -163,10 +159,10 @@ theorem stageX_split {μ j r : ℕ} (hμ : j + 1 + r = μ) (θs : List F) (hlen 
       show j + (r + 1) - 1 - i.val = j + 1 + r - 1 - i.val by omega]
     cases t <;> simp [Nat.testBit_two_pow_add_gt (show j + r - i.val < r by omega)]
 
-/-- **fold partial-sum identity** (characteristic two; every malicious `v k M c'`, every `θs`,
+/-- **fold partial-sum identity** (every field; every malicious `v k M c'`, every `θs`,
 zeros included): `PS_{j}(v) = h(0) + h(1)` for the next-fold round function `h` -/
-theorem fold_partial [CharP F 2] (μ j r K : ℕ) (hμ : j + 1 + r = μ)
-    (v k : Fin (2 ^ (r + 1)) → Fin K → F) (M : Fin (2 * μ) → F) (θs : List F)
+theorem fold_partial (μ j r K : ℕ) (hμ : j + 1 + r = μ)
+    (v k : Fin (2 ^ (r + 1)) → Fin K → F) (M : Fin (2 * μ + 1) → F) (θs : List F)
     (hlen : θs.length = j) (c' : F) :
     PS μ j (r + 1) K v k M θs c' =
       PS μ (j + 1) r K (foldCols (0 : F) v) (foldCols (0 : F) k) M (θs ++ [0]) c' +
@@ -186,7 +182,7 @@ theorem fold_partial [CharP F 2] (μ j r K : ℕ) (hμ : j + 1 + r = μ)
 
 /-- **generic fold bridge**: stage messages whose `(c0, c2)` are coefficients of the true
 next-fold round polynomial satisfy the frozen `R04.fold` -/
-theorem fold_of_rep [CharP F 2] (μ K : ℕ) (M : Fin (2 * μ) → F) (c' : F)
+theorem fold_of_rep (μ K : ℕ) (M : Fin (2 * μ + 1) → F) (c' : F)
     (msgFn : (j r : ℕ) → (Fin (2 ^ (r + 1)) → Fin K → F) → (Fin (2 ^ (r + 1)) → Fin K → F) →
       List F → FoldMsg F)
     (hrep : ∀ j r, j + 1 + r = μ → ∀ (v k : Fin (2 ^ (r + 1)) → Fin K → F) (θs : List F),
@@ -199,7 +195,7 @@ theorem fold_of_rep [CharP F 2] (μ K : ℕ) (M : Fin (2 * μ) → F) (c' : F)
 
 end FoldPartial
 
-/-! ## 3. Front representation: P00's `frontMsgOf` are the true coefficients (characteristic two) -/
+/-! ## 3. Front representation: P00's `frontMsgOf` are the true coefficients (every field) -/
 
 section FrontRep
 variable {F : Type} [Field F]
@@ -214,10 +210,10 @@ theorem frontSumAfter_pt {ℓ : ℕ} (G : (Fin ℓ → F) → F) (α : Fin ℓ �
   rw [R03.frontSumAfter_update]
   exact Finset.sum_filter _ _
 
-/-- **front representation** (characteristic two; every `α` incl. zeros, every table/mask): the true
+/-- **front representation** (every field; every `α` incl. zeros, every table/mask): the true
 round polynomial `h_j(Y) = Σ_b Qfront(α_{<j}, Y, b)` has coefficients `(c0, c1, c2, c3)` with
 `(c0, c2, c3)` = P00's transmitted `frontMsgOf` -/
-theorem front_rep [CharP F 2] (ℓ : ℕ) (ε : F) (τ : Fin ℓ → F) (az bz cz : (Fin ℓ → Fin 2) → F)
+theorem front_rep (ℓ : ℕ) (ε : F) (τ : Fin ℓ → F) (az bz cz : (Fin ℓ → Fin 2) → F)
     (M : Fin (3 * ℓ + 1) → F) (α : Fin ℓ → F) (j : Fin ℓ) :
     ∃ c1 : F, ∀ Y,
       frontSumAfter (Qfront ℓ ε τ az bz cz M) (Function.update α j Y) (j.val + 1) =
@@ -231,16 +227,20 @@ theorem front_rep [CharP F 2] (ℓ : ℕ) (ε : F) (τ : Fin ℓ → F) (az bz c
     ∀ i : Fin ℓ, i.val < j.val + 1 → b i = 0)
   have ht (t) : IOPKnowledge.CubicConstraint.Affine (T t) :=
     fun y b => (IOPKnowledge.TableExtension.aff_mleEval t j).round α y b
+  let NC := fun y b => -(T cz y b)
+  have hnc : IOPKnowledge.CubicConstraint.Affine NC := fun y b => by
+    simp only [NC]; rw [ht cz y b]; ring
   obtain ⟨l, hl⟩ := IOPKnowledge.CubicConstraint.representation S (E := E)
-    (fun y b => (IOPKnowledge.TableExtension.aff_eqPoly τ j).round α y b) (ht az) (ht bz) (ht cz)
+    (fun y b => (IOPKnowledge.TableExtension.aff_eqPoly τ j).round α y b) (ht az) (ht bz) hnc
   refine ⟨ε*l + cm, fun Y => ?_⟩
   have hsplit : Qfront ℓ ε τ az bz cz M = fun X =>
-      ε * (eqPoly τ X * (mleEval az X * mleEval bz X + mleEval cz X)) + frontMask ℓ M X := rfl
+      ε * (eqPoly τ X * (mleEval az X * mleEval bz X - mleEval cz X)) + frontMask ℓ M X := rfl
+  simp only [sub_eq_add_neg] at hsplit
   rw [hsplit, R03.frontSumAfter_add, hm, frontSumAfter_pt]
-  let k := IOPKnowledge.CubicConstraint.coefficients S E (T az) (T bz) (T cz)
+  let k := IOPKnowledge.CubicConstraint.coefficients S E (T az) (T bz) NC
   have hc := hl Y
-  change S (E Y * (T az Y * T bz Y + T cz Y)) = k.1 + l*Y + k.2.1*Y^2 + k.2.2*Y^3 at hc
-  change S (ε • (E Y * (T az Y * T bz Y + T cz Y))) + _ = _
+  change S (E Y * (T az Y * T bz Y + NC Y)) = k.1 + l*Y + k.2.1*Y^2 + k.2.2*Y^3 at hc
+  change S (ε • (E Y * (T az Y * T bz Y + NC Y))) + _ = _
   rw [map_smul, smul_eq_mul, hc]
   have obs : frontObsAt ℓ M j.val = frontObserve ℓ M j := by simp [frontObsAt, j.isLt]
   simp only [frontMsgsFn, frontMsgOf, obs]
@@ -260,27 +260,27 @@ open Zook.Char2.Capstone.P00 (loIdx hiIdx stageObsAt foldMsgOf foldMsgFn)
 theorem ip_fold {K r : ℕ} (v k : Fin (2 ^ (r + 1)) → Fin K → F) (Y : F) :
     ∑ b : Fin (2 ^ r), ∑ i, foldCols Y v b i * foldCols Y k b i =
       (∑ b : Fin (2 ^ r), ∑ i, v (loIdx b) i * k (loIdx b) i) +
-        Y * (∑ b : Fin (2 ^ r), ∑ i, (v (loIdx b) i * (k (loIdx b) i + k (hiIdx b) i) +
-          (v (loIdx b) i + v (hiIdx b) i) * k (loIdx b) i)) +
+        Y * (∑ b : Fin (2 ^ r), ∑ i, (v (loIdx b) i * (k (hiIdx b) i - k (loIdx b) i) +
+          (v (hiIdx b) i - v (loIdx b) i) * k (loIdx b) i)) +
         Y ^ 2 * (∑ b : Fin (2 ^ r), ∑ i,
-          (v (loIdx b) i + v (hiIdx b) i) * (k (loIdx b) i + k (hiIdx b) i)) := by
+          (v (hiIdx b) i - v (loIdx b) i) * (k (hiIdx b) i - k (loIdx b) i)) := by
   simp only [Finset.mul_sum, ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun b _ => Finset.sum_congr rfl fun i _ => ?_
-  simp only [foldCols_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+  simp only [foldCols_apply, Pi.add_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
   ring
 
-/-- **fold representation** (characteristic two; every malicious `v k M c'`, every `θs` incl.
+/-- **fold representation** (every field; every malicious `v k M c'`, every `θs` incl.
 zeros): the true next-fold round polynomial has coefficients `(c0, c1, c2)` with `(c0, c2)` =
 P00's transmitted `foldMsgOf` (the hidden constant only touches `c1`) -/
-theorem fold_rep [CharP F 2] (μ K : ℕ) (M : Fin (2 * μ) → F) (c' : F) (j r : ℕ)
+theorem fold_rep (μ K : ℕ) (M : Fin (2 * μ + 1) → F) (c' : F) (j r : ℕ)
     (hμ : j + 1 + r = μ) (v k : Fin (2 ^ (r + 1)) → Fin K → F) (θs : List F)
     (hlen : θs.length = j) :
     ∃ c1 : F, ∀ Y,
       PS μ (j + 1) r K (foldCols Y v) (foldCols Y k) M (θs ++ [Y]) c' =
         (foldMsgFn μ K M j r v k θs).1 + c1 * Y + (foldMsgFn μ K M j r v k θs).2 * Y ^ 2 := by
   obtain ⟨cm, hm⟩ := Zook.Char2.Capstone.M01.sm23_holds μ j r hμ M θs hlen
-  refine ⟨(∑ b : Fin (2 ^ r), ∑ i, (v (loIdx b) i * (k (loIdx b) i + k (hiIdx b) i) +
-      (v (loIdx b) i + v (hiIdx b) i) * k (loIdx b) i)) + cm + c' * θs.prod, fun Y => ?_⟩
+  refine ⟨(∑ b : Fin (2 ^ r), ∑ i, (v (loIdx b) i * (k (hiIdx b) i - k (loIdx b) i) +
+      (v (hiIdx b) i - v (loIdx b) i) * k (loIdx b) i)) + cm + c' * θs.prod, fun Y => ?_⟩
   have hobs : stageObsAt μ M j = stageObserve μ M ⟨j, by omega⟩ := by
     simp [stageObsAt, show j < μ by omega]
   unfold PS
@@ -295,7 +295,7 @@ end FoldRep
 /-! ## 5. The frozen targets for P00's honest message functions -/
 
 section Targets
-variable {F : Type} [Field F] [CharP F 2]
+variable {F : Type} [Field F]
 
 /-- **R04.front** (frozen `G06R2.R04.front`, rev 3) for the honest front messages of the chosen
 `Qfront`, every table/mask/`ε`/`τ` -/
@@ -307,7 +307,7 @@ theorem front (ℓ : ℕ) (ε : F) (τ : Fin ℓ → F) (az bz cz : (Fin ℓ →
 
 /-- **R04.fold** (frozen `G06R2.R04.fold`, rev 3) for the honest stage messages, every
 `μ K M c'` -/
-theorem fold (μ K : ℕ) (M : Fin (2 * μ) → F) (c' : F) :
+theorem fold (μ K : ℕ) (M : Fin (2 * μ + 1) → F) (c' : F) :
     G06R2.R04.fold μ K M c' (Zook.Char2.Capstone.P00.foldMsgFn μ K M) :=
   fold_of_rep μ K M c' _ fun j r hμ v k θs hlen => fold_rep μ K M c' j r hμ v k θs hlen
 
@@ -320,7 +320,7 @@ variable {F : Type} [Field F]
 
 /-- **all-round invariant**: on messages satisfying `R04.front`, the verifier's running value
 after every round `j ≤ ℓ` is the TRUE partial sum at the challenge prefix -/
-theorem frontRun_eq [CharP F 2] {ℓ : ℕ} {Q : (Fin ℓ → F) → F}
+theorem frontRun_eq {ℓ : ℕ} {Q : (Fin ℓ → F) → F}
     {msgs : (Fin ℓ → F) → Fin ℓ → FrontMsg F} (h : G06R2.R04.front ℓ Q msgs) (α : Fin ℓ → F) :
     ∀ j, j ≤ ℓ → frontRun (frontSumAfter Q α 0) (msgs α) α j = frontSumAfter Q α j :=
   fun j hj => IOPKnowledge.HonestRounds.tracks (n := ℓ) (frontRun (frontSumAfter Q α 0) (msgs α) α)

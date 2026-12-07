@@ -153,6 +153,10 @@ theorem rev_fold (ρ : Chals F p q sh) {s j e : ℕ} (hs : s < sh.S) (h1 : 1 ≤
     (h2 : j ≤ (sh.levelAt s).μ) (he : e < 2) : e ∈ M02.revealed ρ (foldIdx (ell p q) sh s j) := by
   simp [M02.revealed, I02.roundKind_fold _ _ hs h1 h2, M02.readsOfKind, he]
 
+theorem rev_stageSum (ρ : Chals F p q sh) {s : ℕ} (hs : s < sh.S) :
+    0 ∈ M02.revealed ρ (sumIdx (ell p q) sh s) := by
+  simp [M02.revealed, I02.roundKind_stageSum _ _ hs, M02.readsOfKind]
+
 theorem rev_switch (ρ : Chals F p q sh) {s y c : ℕ} (hs : s + 1 < sh.S)
     (hy : y ∈ M02.qSet ρ (s + 1)) (hc : c < (sh.levelAt (s + 1)).m) :
     y * (sh.levelAt (s + 1)).m + c ∈ M02.revealed ρ (switchIdx (ell p q) sh s) := by
@@ -292,6 +296,11 @@ theorem viewOf_agree {pf pf' : Proofs F p q sh} (h : AgreeOn (M02.readList ρ) p
     Agree ρ (R00.viewOf pf ρ) (R00.viewOf pf' ρ) :=
   ⟨rfl, rfl, rfl, fun _ _ hi _ => viewOf_cell_congr h hi⟩
 
+omit [Fintype F] [DecidableEq F] in
+theorem sumIdx_lt_blind {s : ℕ} (hs : s < sh.S) : sumIdx (ell p q) sh s < blindIdx (ell p q) sh := by
+  have := I02.pre_le_back sh hs
+  rw [sumIdx, I02.stageBase_eq, I02.blindIdx_eq]; omega
+
 theorem lt_S_of_mu_pos {s : ℕ} (h : 0 < (sh.levelAt s).μ) : s < sh.S := by
   by_contra hs
   rw [Shape.levelAt, List.getD_eq_default _ _ (by unfold Shape.S at hs; omega)] at h
@@ -316,6 +325,11 @@ theorem Agree.obs (h : Agree ρ V V') : R00.ObsAgree V V' where
     have hl := foldIdx_lt_blind (p := p) (q := q) hs h1 h2
     simp only [R00.foldMsg, h.cell (rev_fold ρ hs h1 h2 (by norm_num : 0 < 2)) hl,
       h.cell (rev_fold ρ hs h1 h2 (by norm_num : 1 < 2)) hl]
+  muS := fun s => by
+    unfold R00.muS
+    split_ifs with hs
+    · exact h.cell (rev_stageSum ρ hs) (sumIdx_lt_blind hs)
+    · rfl
 
 /-- ... and the oracle rows of the read set `set Q_s` (revealed in the commit/switch rounds) agree -/
 theorem Agree.rows (h : Agree ρ V V') : R00.RowsAgree V V' fun s y => y ∈ M02.qSet ρ s := by
@@ -440,7 +454,7 @@ theorem queryComplexity_verifier (prover : ProverFn F p q sh) :
     (fun x ρ => reads_holds b cs x ρ) _ (fun _ ρ j => perRound_holds ρ j)
 
 /-- **frozen `G06R2.V01.Target`** for the delivered verifier (any prover, any ledger) -/
-theorem queriesFor_verifier [CharP F 2] (P : Params F p q) (idx : SparseIndex F p q)
+theorem queriesFor_verifier (P : Params F p q) (idx : SparseIndex F p q)
     (prover : ProverFn F p q P.shape) (κ : Ledger F p) :
     G06R2.V01.Target P idx prover (verifier P.code idx.denote) κ :=
   queryComplexity_verifier P.code idx.denote prover
@@ -506,16 +520,16 @@ theorem muOnly_agree (v v' : F) (ρ : Chals F p q sh) :
 theorem foldsN_zero (μ : ℕ) (θ : ℕ → F) :
     ∀ j c, R00.foldsN μ θ j (fun _ => (0 : F)) c = 0
   | 0, _ => rfl
-  | j + 1, c => by simp only [R00.foldsN, R00.foldN, foldsN_zero μ θ j, add_zero, smul_zero]
+  | j + 1, c => by simp only [R00.foldsN, R00.foldN, foldsN_zero μ θ j, sub_zero, smul_zero, add_zero]
 
 /-- every oracle word the stage machine sees in `muOnly v` is zero -/
 theorem word_muOnly (v : F) (ρ : Chals F p q sh) {s : ℕ} (hs : s = 0 ∨ s < sh.S) (y c : ℕ) :
     (R00.stageIn (R00.viewOf (muOnly v) ρ) cs b x s).word y c = 0 := by
   rcases s with _ | s
-  · simp only [R00.stageIn, R00.start0]
+  · simp only [R00.stageIn, R00.batchStep, R00.start0]
     exact cell_muOnly_ne v ρ (fun h => by
       have := lt_blind_of_le (p := p) (q := q) (sh := sh) (r := 1) (by omega); omega)
-  · simp only [R00.stageIn, R00.switchStep]
+  · simp only [R00.stageIn, R00.batchStep, R00.switchStep]
     exact cell_muOnly_ne v ρ (fun h => by
       have := R00.switchIdx_lt_blindIdx (ell p q) sh s (by omega); omega)
 

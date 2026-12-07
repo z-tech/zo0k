@@ -5,7 +5,8 @@ import Zook.Char2.Capstone.Work.M02
 
 Task M03 ("Define finite witness-free simulator"), against the FROZEN
 `Zook.Char2/Capstone/TargetsRev2.lean` (namespace `G06R2.M03`: simulator form `simOf`, slot target
-`Target`, rev 3 with explicit `[CharP F 2]`).
+`Target`; rev 3's explicit `[CharP F 2]` was removed when the protocol was generalised to every
+field).
 
 Delivered (namespace `Zook.Char2.Capstone.M03`).
 
@@ -56,7 +57,7 @@ instance instFintypeSimRand : Fintype (SimRand F p q sh) := inferInstance
 
 /-- the explicit all-zero core vector witnesses nonemptiness of `SimCoins` -/
 instance instNonemptySimCoins : Nonempty (SimCoins F (ell p q) sh) :=
-  ⟨(fun _ => 0, (0, 0), fun _ _ _ => 0, fun _ _ => (0, 0), fun _ => 0, fun _ => 0, fun _ => 0)⟩
+  ⟨(fun _ => 0, (0, 0), fun _ _ _ => 0, fun _ => (0, fun _ => (0, 0)), fun _ => 0, fun _ => 0, fun _ => 0)⟩
 
 /-- every round's challenge set is nonempty (`RoundKind.instNonemptyChal`) -/
 instance instNonemptyChals : Nonempty (Chals F p q sh) :=

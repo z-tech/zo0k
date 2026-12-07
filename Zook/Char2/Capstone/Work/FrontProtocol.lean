@@ -5,11 +5,11 @@ open StageProgram IOPContract Zook.Char2.Bsm2 G06R2
 namespace ZookStageProgram
 
 section
-variable {F : Type} [Field F] [DecidableEq F] [Fintype F] [CharP F 2]
+variable {F : Type} [Field F] [DecidableEq F] [Fintype F]
     {ℓ : ℕ} (τ : Fin ℓ → F) (az bz cz : (Fin ℓ → Fin 2) → F) (M : Fin (3 * ℓ + 1) → F)
 
 noncomputable def residual : Claim :=
-  ⟨Unit, fun _ => decide (mleEval (fun b => az b * bz b + cz b) τ = 0)⟩
+  ⟨Unit, fun _ => decide (mleEval (fun b => az b * bz b - cz b) τ = 0)⟩
 
 structure FrontState (F : Type) (ℓ : ℕ) where
   eps : F
@@ -28,7 +28,7 @@ noncomputable def epsRow :
   error := 1 / (Fintype.card F : ℚ)
   nonneg := by positivity
   sound _ μ h := by
-    have bad : mleEval (fun b => az b * bz b + cz b) τ ≠ 0 := by
+    have bad : mleEval (fun b => az b * bz b - cz b) τ ≠ 0 := by
       simpa [residual] using h
     have bound := Zook.Char2.Capstone.R06.prob_le_of_card
       (fun ε : F => decide (frontSumAfter (Qfront ℓ ε τ az bz cz M) (fun _ => 0) 0 = μ)) 1

@@ -9,12 +9,12 @@ import ArkLib.Data.CodingTheory.ProximityGenerator.Interleaving
 Frozen target (read-only, `Zook.Char2/Capstone/TargetsRev2.lean` rev 3, namespace `G06R2.RS`):
 
 ```
-def C03 [CharP F 2] (β : ℕ → F) (e : ℕ) (mode : G4Mode) : Prop :=
+def C03 (β : ℕ → F) (e : ℕ) (mode : G4Mode) : Prop :=
   Normalizers β e →
     (∀ l, RSLevel e l → ∀ w, 1 ≤ w → (levelCode (rsFam β) l).CA w (caCount mode l.n w)) ∧
     (∀ sh : Shape, RSAux e sh → (auxCode (rsFam β) sh).CA 1 sh.aux.n2)
 ```
-(`@G06R2.RS.C03 : {F} → [Field F] → [Fintype F] → [DecidableEq F] → [CharP F 2] →
+(`@G06R2.RS.C03 : {F} → [Field F] → [Fintype F] → [DecidableEq F] → →
 (ℕ → F) → ℕ → G4Mode → Prop`.)
 
 The frozen `CA w e` (InterfacesRev2 §4) is ROW-counted with ONE common agreement set: if the pair

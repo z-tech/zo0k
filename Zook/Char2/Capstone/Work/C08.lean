@@ -1,8 +1,8 @@
 import LinearCodes.NovelEvaluation
-import Upstreaming.CodeSampling
+import LinearCodes.CodeSampling
 import Zook.Char2.Capstone.Work.C00
-import Upstreaming.NovelBasisPad
-import Upstreaming.NovelBasisRank
+import LinearCodes.NovelBasisPad
+import LinearCodes.NovelBasisRank
 
 /-!
 # C08 — rank and privacy of padded encodings (against G06 rev 3)
@@ -20,7 +20,7 @@ Delivered (namespace `Zook.Char2.Capstone.C08`):
   `auxRow_surjective`);
 * `rs_level_pad`, `rs_aux_pad` — the RS instance: the aligned high pad block has full row rank at
   any `r ≤ κ` distinct points of the affine domain (`levelDom_affine`, `pad_of_block`;
-  `Upstreaming.NovelBasisPad.pad_eval_factor`); domain injectivity is C00 `levelDom_injective` /
+  `LinearCodes.NovelBasisPad.pad_eval_factor`); domain injectivity is C00 `levelDom_injective` /
   `auxDom_injective`;
 * `rsParams_padHyps` — the privacy premises `PADHyps` for every RS bundle (consumer M05 / H04).
 

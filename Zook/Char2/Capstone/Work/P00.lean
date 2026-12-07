@@ -18,23 +18,25 @@ Contents.
 2. **Total cell helpers** (§2): `wordCell` (row-major `x·m+c` reader of an `n × m` word, `0` off
    range) and its inverse lemma on the `finProdFinEquiv` flattening.
 3. **Front messages** (§3, SPEC §4): `frontMsgOf` = the compressed `(c0, c2, c3)` of
-   `h_j(Y) = Σ_b Q(α_{<j}, Y, b)`, `Q = ε·eq(τ,·)(ÃB̃ + C̃) + M`, computed explicitly from the
+   `h_j(Y) = Σ_b Q(α_{<j}, Y, b)`, `Q = ε·eq(τ,·)(ÃB̃ − C̃) + M`, computed explicitly from the
    values of the multilinear factors at `Y = 0, 1` (affine-product expansion, no interpolation:
    valid over every field, `GF(2)` included) plus the challenge-free mask part `frontObserve`
    (A1). `frontMsgsFn` is in the exact shape of R04.front's `msgs` slot; `frontMsgsFn_causal` is
    R04.front's causality conjunct.
 4. **Fold messages** (§4, SPEC §5/§7.1): `foldMsgOf` = `(c0, c2)` of the stage polynomial along one
    top-bit fold (inner products of the low halves / of the fold differences) plus the
-   challenge-free mask part `stageObserve` (SM3); the hidden constant only touches `c1` and is not
-   sent. `foldMsgFn` is in the exact shape of R04.fold's `msgFn` slot.
+   challenge-free mask part `stageObserve` (SM3); the hidden constant and the `µ̃·∏X` term only
+   touch `c1` and are not sent. `foldMsgFn` is in the exact shape of R04.fold's `msgFn` slot.
 5. **`W2` message** (§5, SPEC §3.2): pad-first `f2Of` `(p2 ‖ aux ‖ M_0 ‖ … ‖ M_{S−1})`, the mask
-   block placed at `κ2 + maskOffset s` (`maskCell`, `muPre`).
+   block of `2μ_s+1` coins placed at `κ2 + maskOffset s` (`maskCell`, `muPre`).
 6. **Honest state** (§6): the challenge view `chv ρ` of a challenge PREFIX (R00's `viewOf` with
    empty proof cells, so its `fch`/`tau`/`sw` are R00's definitionally), stage coefficient columns
    `colsAt` (stage 0 = LAY-DP of `(msg1, p_0)`, stage `s+1` = LAY-DP of the folded `v^{(s+1)}` with
    fresh pads `p_{s+1}`), kernels and `σ2` from R00's verifier recomputation `stageIn` (SPEC §7.1
    `k := σ1`, `k := LAY-DP(k' + Σ ζ Bas(Q), zero pads)`, `σ2 := (∏θ)σ2 + coeff(M_s(θ))`).
-7. **The prover** (§7): `proverKind` (cells of each round kind) and
+7. **The prover** (§7): `proverKind` (cells of each round kind; the mask-sum round of level `s`
+   sends `stageMu s = µ̃_s`, the sum coin of `M_s`; the fold messages read R00's batched
+   `stageIn`, so their data part is the `ε_s`-scaled one) and
    `prover b cs : ProverFn F p q sh` — CAUSAL BY TYPE (round `i+1` sees only `ρ_{≤i}`), total
    (out-of-range rounds are `barrier` strings of length 0; `levels = []` uses zero pads), lengths
    by type (`len p q sh (i+1)`).
@@ -88,8 +90,8 @@ def frontObsAt (ℓ : ℕ) (M : Fin (3 * ℓ + 1) → F) (j : ℕ) : F × F × F
   if h : j < ℓ then frontObserve ℓ M ⟨j, h⟩ else (0, 0, 0)
 
 /-- **Honest front message** of round `j` (0-based coordinate): the coefficients `(c0, c2, c3)`
-of `h_j(Y) = Σ_b Q(α_{<j}, Y, b)`, `Q = ε·eq(τ,·)·(ÃB̃ + C̃) + M`. Each multilinear factor
-`f ∈ {eq, Ã, B̃, C̃}` is affine in `Y`: `f(Y) = f(0) + Y·(f(1) − f(0))`; the product expansion
+of `h_j(Y) = Σ_b Q(α_{<j}, Y, b)`, `Q = ε·eq(τ,·)·(ÃB̃ − C̃) + M` (the local `C` below is `−C̃`).
+Each multilinear factor `f ∈ {eq, Ã, B̃, C̃}` is affine in `Y`: `f(Y) = f(0) + Y·(f(1) − f(0))`; the product expansion
 gives the coefficients (no interpolation; valid over every field). The mask part is A1's
 `frontObserve`. Only `α_i` with `i < j` is read (`frontMsgOf_congr`). -/
 def frontMsgOf (ℓ : ℕ) (ε : F) (τ : Fin ℓ → F) (az bz cz : (Fin ℓ → Fin 2) → F)
@@ -97,7 +99,7 @@ def frontMsgOf (ℓ : ℕ) (ε : F) (τ : Fin ℓ → F) (az bz cz : (Fin ℓ �
   let E : F → (Fin ℓ → Fin 2) → F := fun y b => eqPoly τ (frontPt α j y b)
   let A : F → (Fin ℓ → Fin 2) → F := fun y b => mleEval az (frontPt α j y b)
   let B : F → (Fin ℓ → Fin 2) → F := fun y b => mleEval bz (frontPt α j y b)
-  let C : F → (Fin ℓ → Fin 2) → F := fun y b => mleEval cz (frontPt α j y b)
+  let C : F → (Fin ℓ → Fin 2) → F := fun y b => -mleEval cz (frontPt α j y b)
   (ε * frontCubeSum j (fun b => E 0 b * (A 0 b * B 0 b + C 0 b)) + (frontObsAt ℓ M j).1,
    ε * frontCubeSum j (fun b =>
       (E 1 b - E 0 b) * (A 1 b - A 0 b) * B 0 b + (E 1 b - E 0 b) * A 0 b * (B 1 b - B 0 b) +
@@ -144,20 +146,20 @@ def hiIdx {r : ℕ} (b : Fin (2 ^ r)) : Fin (2 ^ (r + 1)) :=
   ⟨b.val + 2 ^ r, by have := b.isLt; rw [pow_succ]; omega⟩
 
 /-- transmitted stage-mask coefficients `(c0, c2)` of the fold after `j` earlier folds (SM3) -/
-def stageObsAt (μ : ℕ) (M : Fin (2 * μ) → F) (j : ℕ) : F × F :=
+def stageObsAt (μ : ℕ) (M : Fin (2 * μ + 1) → F) (j : ℕ) : F × F :=
   if h : j < μ then stageObserve μ M ⟨j, h⟩ else (0, 0)
 
 /-- **Honest fold message** `(c0, c2)` of `h(Y) = PS μ (j+1) r K (foldCols Y v) (foldCols Y k) …`:
-column `b` of `foldCols Y v` is `v_lo + Y·(v_lo + v_hi)`, so `⟨·,·⟩` has `Y^0`-coefficient
-`Σ ⟨v_lo, k_lo⟩` and `Y^2`-coefficient `Σ ⟨v_lo + v_hi, k_lo + k_hi⟩`; the mask adds `obs`
+column `b` of `foldCols Y v` is `v_lo + Y·(v_hi − v_lo)`, so `⟨·,·⟩` has `Y^0`-coefficient
+`Σ ⟨v_lo, k_lo⟩` and `Y^2`-coefficient `Σ ⟨v_hi − v_lo, k_hi − k_lo⟩`; the mask adds `obs`
 (SM3); the hidden constant `c'·∏θ·Y` touches only the unsent `c1`. -/
 def foldMsgOf {K r : ℕ} (v k : Fin (2 ^ (r + 1)) → Fin K → F) (obs : F × F) : FoldMsg F :=
   ((∑ b : Fin (2 ^ r), ∑ i, v (loIdx b) i * k (loIdx b) i) + obs.1,
-   (∑ b : Fin (2 ^ r), ∑ i, (v (loIdx b) i + v (hiIdx b) i) * (k (loIdx b) i + k (hiIdx b) i)) +
+   (∑ b : Fin (2 ^ r), ∑ i, (v (hiIdx b) i - v (loIdx b) i) * (k (hiIdx b) i - k (loIdx b) i)) +
      obs.2)
 
 /-- the fold message family in the exact shape of R04.fold's `msgFn` slot (no `θ` is read) -/
-def foldMsgFn (μ K : ℕ) (M : Fin (2 * μ) → F) :
+def foldMsgFn (μ K : ℕ) (M : Fin (2 * μ + 1) → F) :
     (j r : ℕ) → (Fin (2 ^ (r + 1)) → Fin K → F) → (Fin (2 ^ (r + 1)) → Fin K → F) → List F →
       FoldMsg F :=
   fun j _ v k _ => foldMsgOf v k (stageObsAt μ M j)
@@ -169,39 +171,42 @@ end Fold
 section W2
 variable {F : Type} [Field F]
 
-/-- `Σ_{s' < s} μ_{s'}` (so `maskOffset s = 4 + 2·muPre sh s`) -/
-def muPre (sh : Shape) (s : ℕ) : ℕ := ((sh.levels.take s).map LevelShape.μ).sum
+/-- `Σ_{s' < s} (2μ_{s'} + 1)` (so `maskOffset s = 4 + muPre sh s`) -/
+def muPre (sh : Shape) (s : ℕ) : ℕ := ((sh.levels.take s).map (fun l => 2 * l.μ + 1)).sum
 
-theorem maskOffset_eq (sh : Shape) (s : ℕ) : sh.maskOffset s = 4 + 2 * muPre sh s := rfl
+theorem maskOffset_eq (sh : Shape) (s : ℕ) : sh.maskOffset s = 4 + muPre sh s := rfl
 
 theorem muPre_succ (sh : Shape) (s : ℕ) (h : s < sh.levels.length) :
-    muPre sh (s + 1) = muPre sh s + (sh.levels.get ⟨s, h⟩).μ :=
+    muPre sh (s + 1) = muPre sh s + (2 * (sh.levels.get ⟨s, h⟩).μ + 1) :=
   IOPKnowledge.BlockLayout.offset_succ _ _ ⟨s,h⟩
 
 theorem muPre_mono (sh : Shape) {a b : ℕ} (h : a ≤ b) : muPre sh a ≤ muPre sh b :=
   IOPKnowledge.BlockLayout.monotone _ _ h
 
-theorem muPre_length (sh : Shape) : muPre sh sh.levels.length = sh.sumMu := by
-  simp [muPre, Shape.sumMu]
+theorem muPre_length (sh : Shape) : muPre sh sh.levels.length = 2 * sh.sumMu + sh.S := by
+  simp only [muPre, List.take_length, Shape.sumMu, Shape.S]
+  induction sh.levels with
+  | nil => rfl
+  | cons a l ih => simp only [List.map_cons, List.sum_cons, List.length_cons, ih]; ring
 
-/-- the fold-mask region of `f2` (offset relative to `κ2 + 4`): `M_s` at `[2·muPre s, 2·muPre (s+1))` -/
-def maskCell (sh : Shape) (Ms : (s : Fin sh.levels.length) → Fin (2 * (sh.levels.get s).μ) → F)
+/-- the stage-mask region of `f2` (offset relative to `κ2 + 4`): `M_s` at `[muPre s, muPre (s+1))` -/
+def maskCell (sh : Shape) (Ms : (s : Fin sh.levels.length) → Fin (2 * (sh.levels.get s).μ + 1) → F)
     (t : ℕ) : F :=
   ∑ s : Fin sh.levels.length,
-    if h : 2 * muPre sh s ≤ t ∧ t < 2 * muPre sh s + 2 * (sh.levels.get s).μ then
-      Ms s ⟨t - 2 * muPre sh s, by omega⟩
+    if h : muPre sh s ≤ t ∧ t < muPre sh s + (2 * (sh.levels.get s).μ + 1) then
+      Ms s ⟨t - muPre sh s, by omega⟩
     else 0
 
-theorem maskCell_at (sh : Shape) (Ms : (s : Fin sh.levels.length) → Fin (2 * (sh.levels.get s).μ) → F)
-    (s : Fin sh.levels.length) (i : Fin (2 * (sh.levels.get s).μ)) :
-    maskCell sh Ms (2 * muPre sh s + i.val) = Ms s i :=
-  IOPKnowledge.BlockLayout.lookup (fun n => 2 * muPre sh n) (fun t => 2 * (sh.levels.get t).μ)
-    (fun _ _ h => Nat.mul_le_mul_left _ (muPre_mono sh h))
-    (fun t => by cases t with | mk t ht => rw [muPre_succ sh t ht, Nat.mul_add]) Ms s i
+theorem maskCell_at (sh : Shape) (Ms : (s : Fin sh.levels.length) → Fin (2 * (sh.levels.get s).μ + 1) → F)
+    (s : Fin sh.levels.length) (i : Fin (2 * (sh.levels.get s).μ + 1)) :
+    maskCell sh Ms (muPre sh s + i.val) = Ms s i :=
+  IOPKnowledge.BlockLayout.lookup (fun n => muPre sh n) (fun t => 2 * (sh.levels.get t).μ + 1)
+    (fun _ _ h => muPre_mono sh h)
+    (fun t => by cases t with | mk t ht => rw [muPre_succ sh t ht]) Ms s i
 
 /-- **`f2 = (p2 ‖ ρ1, ρ2, π, σ ‖ M_0 ‖ … ‖ M_{S−1})`** (pad-first, SPEC §3.2/§3.3) -/
 def f2Of (sh : Shape) (p2 : Fin sh.aux.κ2 → F) (aux : F × F × F × F)
-    (Ms : (s : Fin sh.levels.length) → Fin (2 * (sh.levels.get s).μ) → F) : Fin sh.K2 → F :=
+    (Ms : (s : Fin sh.levels.length) → Fin (2 * (sh.levels.get s).μ + 1) → F) : Fin sh.K2 → F :=
   fun i =>
     if h : i.val < sh.aux.κ2 then p2 ⟨i.val, h⟩
     else if i.val = sh.aux.κ2 then aux.1
@@ -211,7 +216,7 @@ def f2Of (sh : Shape) (p2 : Fin sh.aux.κ2 → F) (aux : F × F × F × F)
     else maskCell sh Ms (i.val - (sh.aux.κ2 + 4))
 
 theorem auxOf_f2Of (sh : Shape) (p2 : Fin sh.aux.κ2 → F) (aux : F × F × F × F)
-    (Ms : (s : Fin sh.levels.length) → Fin (2 * (sh.levels.get s).μ) → F) :
+    (Ms : (s : Fin sh.levels.length) → Fin (2 * (sh.levels.get s).μ + 1) → F) :
     auxOf sh (f2Of sh p2 aux Ms) = aux := by
   have hK : sh.aux.κ2 + 3 < sh.K2 := by unfold Shape.K2; omega
   obtain ⟨a1, a2, a3, a4⟩ := aux
@@ -220,11 +225,11 @@ theorem auxOf_f2Of (sh : Shape) (p2 : Fin sh.aux.κ2 → F) (aux : F × F × F �
     show sh.aux.κ2 + 2 < sh.K2 by omega, hK]
 
 theorem stageMaskOf_f2Of (sh : Shape) (p2 : Fin sh.aux.κ2 → F) (aux : F × F × F × F)
-    (Ms : (s : Fin sh.levels.length) → Fin (2 * (sh.levels.get s).μ) → F) (s : Fin sh.levels.length) :
+    (Ms : (s : Fin sh.levels.length) → Fin (2 * (sh.levels.get s).μ + 1) → F) (s : Fin sh.levels.length) :
     stageMaskOf sh (f2Of sh p2 aux Ms) s (sh.levels.get s).μ = Ms s := by
   funext i
   have hi := i.isLt
-  have e1 : muPre sh (s + 1) = muPre sh s + (sh.levels.get s).μ := muPre_succ sh s.val s.isLt
+  have e1 : muPre sh (s + 1) = muPre sh s + (2 * (sh.levels.get s).μ + 1) := muPre_succ sh s.val s.isLt
   have e2 := muPre_mono sh (show s.val + 1 ≤ sh.levels.length by have := s.isLt; omega)
   rw [muPre_length] at e2
   have hlt : sh.aux.κ2 + sh.maskOffset s + i.val < sh.K2 := by
@@ -233,7 +238,7 @@ theorem stageMaskOf_f2Of (sh : Shape) (p2 : Fin sh.aux.κ2 → F) (aux : F × F 
   simp only [stageMaskOf, vecD, hlt, ↓reduceDIte, f2Of]
   rw [dite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega),
     ite_eq_right (by omega), ite_eq_right (by omega),
-    show sh.aux.κ2 + sh.maskOffset s + i.val - (sh.aux.κ2 + 4) = 2 * muPre sh s + i.val by omega]
+    show sh.aux.κ2 + sh.maskOffset s + i.val - (sh.aux.κ2 + 4) = muPre sh s + i.val by omega]
   exact maskCell_at sh Ms s i
 
 end W2
@@ -302,6 +307,10 @@ def oracleCols (s : ℕ) : Fin (sh.levelAt s).m → Fin (sh.levelAt s).K → F :
 /-- transmitted stage-mask coefficients of fold `(s, j+1)` (zero off range) -/
 def foldObs (s j : ℕ) : F × F :=
   if h : s < sh.levels.length then stageObsAt _ (c.2.2.2.1 ⟨s, h⟩) j else (0, 0)
+
+/-- the stage-mask sum `µ̃_s` sent in level `s`'s mask-sum round (zero off range) -/
+def stageMu (s : ℕ) : F :=
+  if h : s < sh.levels.length then stageObsMu _ (c.2.2.2.1 ⟨s, h⟩) else 0
 
 variable (b : CodeFam F) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (x : Fin p → F)
 
@@ -374,6 +383,7 @@ def proverKind : RoundKind → ℕ → F
       else (frontMsgAt w c V cs x (j - 1)).2.2
   | .commitW2 _, pos =>
       if h : pos < sh.aux.n2 then enc b sh.aux.n2 sh.K2 (f2H w c V cs x) ⟨pos, h⟩ else 0
+  | .stageSum s, _ => stageMu c s
   | .gadget, pos =>
       if pos = 0 then c.2.1.1 + V.fch (ell p q + 3) * aAt w V cs x
       else c.2.1.2 + V.fch (ell p q + 3) * bAt w V cs x

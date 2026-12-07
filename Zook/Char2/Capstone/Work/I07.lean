@@ -61,7 +61,7 @@ export IOPKnowledge.ClaimChain
 /-! ## 2. The instance at the integrated slots -/
 
 section Instance
-variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q : ℕ}
+variable {F : Type} [Field F] [Fintype F] [DecidableEq F] {p q : ℕ}
 
 /-- **I07 at the integrated slots, every prover slot.** For every admissible parameter bundle
 `P : Params` (so `Adm p q P.shape`), sparse index, decoder slot, prover slot and CA counts, under

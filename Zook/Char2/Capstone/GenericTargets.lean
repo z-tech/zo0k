@@ -2,7 +2,7 @@ import Review.ProofTargets
 import Review.R1CS
 import Mathlib.Algebra.CharP.Defs
 
-/-! General characteristic-two R1CS target. The final named construction is
+/-! General R1CS target over any field. The final named construction is
 parameterized by field, code and admissible protocol parameters. Those data
 must be supplied by the protocol specification; this file assumes no code
 security theorem. GF128 remains a concrete corollary. Finiteness, field-size
@@ -14,14 +14,14 @@ abbrev ConstraintSystem (F : Type) [Field F]
     (publicVariables privateVariables : Nat) :=
   Zook.R1CS F (Fin publicVariables) (Fin privateVariables)
 
-abbrev Candidate (F : Type) [Field F] [CharP F 2]
+abbrev Candidate (F : Type) [Field F]
     {publicVariables privateVariables : Nat}
     (cs : ConstraintSystem F publicVariables privateVariables) :=
   ProofTargets.Model F (Fin publicVariables → F)
     (Fin privateVariables → F) cs.Sat
 
 namespace Targets
-variable {F : Type} [Field F] [CharP F 2]
+variable {F : Type} [Field F]
   {publicVariables privateVariables : Nat}
   {cs : ConstraintSystem F publicVariables privateVariables}
 

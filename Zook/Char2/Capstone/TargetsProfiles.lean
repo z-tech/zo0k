@@ -9,7 +9,9 @@ Profiles are DATA (`Shape` values); the domain-size rule is NOT hard-coded. Incl
   stage tables copied from `the design notes` PART SM (factor-1 rows, and the
   2^24 fallback row, which differs);
 * `v32_20` — the archived v3.2 rule (rate ≤ 1/4 including pads) at 2^20, for comparison.
-Radii are `rad = ⌊(n − K)/2⌋` (relUDR, Q2). `κ2 = K2 − 4 − 2Σμ`.
+Radii are `rad = ⌊(n − K)/2⌋` (relUDR, Q2). `κ2 = K2 − 4 − 2Σμ − S` (one `µ̃` cell per level, spec
+§3.3); the `W2` parameters
+`(κ2, rad2, t2)` are the V04 SM-R rule's output for it.
 
 Checked here by `decide` (kernel): code-free `ShapeAdm`, RS clauses `RSLevel 128`/`RSAux 128`,
 Q4 readings (A) pass and (C) fail (Q4 stays a PARAMETER), round counts and read counts equal to
@@ -32,37 +34,37 @@ def lv (μ B κ C : ℕ) (n : ℕ+) (rad t : ℕ) : LevelShape :=
 /-- SM-R, N = 2^16, factor 1 -/
 def smr16 : Shape where
   levels := [lv 4 4096 152 0 16384 6068 152, lv 4 256 137 10 2048 822 137]
-  aux := { κ2 := 131, n2 := 1024, rad2 := 436, t2 := 127 }
+  aux := { κ2 := 135, n2 := 1024, rad2 := 433, t2 := 128 }
 /-- SM-R, N = 2^20, factor 1 (identical under the fallback) -/
 def smr20 : Shape where
   levels := [lv 4 65536 151 0 262144 98228 151, lv 4 4096 124 10 32768 14269 124,
              lv 4 256 138 9 2048 822 138]
-  aux := { κ2 := 147, n2 := 1024, rad2 := 424, t2 := 133 }
+  aux := { κ2 := 151, n2 := 1024, rad2 := 421, t2 := 134 }
 /-- SM-R, N = 2^24, factor 1 -/
 def smr24 : Shape where
   levels := [lv 4 1048576 151 1 4194304 1572788 151, lv 4 65536 123 10 524288 229309 123,
              lv 4 4096 124 9 32768 14269 124, lv 4 256 138 9 2048 822 138]
-  aux := { κ2 := 131, n2 := 1024, rad2 := 428, t2 := 131 }
+  aux := { κ2 := 132, n2 := 1024, rad2 := 426, t2 := 132 }
 /-- SM-R, N = 2^24, column-factor FALLBACK (different shape: the profile depends on G-4) -/
 def smr24fb : Shape where
   levels := [lv 4 1048576 152 1 4194304 1572787 152, lv 4 65536 125 10 524288 229308 125,
              lv 4 4096 125 9 32768 14269 125, lv 4 256 140 9 2048 821 140]
-  aux := { κ2 := 132, n2 := 1024, rad2 := 428, t2 := 132 }
+  aux := { κ2 := 134, n2 := 1024, rad2 := 425, t2 := 134 }
 /-- SM-R, N = 2^19, factor 1 and fallback (rev 3: `sm_budgeted`, λ_q = 102; D4 exhibited size) -/
 def smr19 : Shape where
   levels := [lv 4 32768 151 0 131072 49076 151, lv 4 2048 125 10 16384 7100 125,
              lv 4 128 125 9 2048 893 124]
-  aux := { κ2 := 147, n2 := 1024, rad2 := 424, t2 := 133 }
+  aux := { κ2 := 151, n2 := 1024, rad2 := 421, t2 := 134 }
 /-- SM-R, N = 2^23, factor 1 and fallback (rev 3: `sm_budgeted`, λ_q = 102; D4 exhibited size) -/
 def smr23 : Shape where
   levels := [lv 4 524288 151 1 2097152 786356 151, lv 4 32768 123 10 262144 114621 123,
              lv 4 2048 125 9 16384 7101 125, lv 4 128 125 9 2048 893 124]
-  aux := { κ2 := 131, n2 := 1024, rad2 := 428, t2 := 131 }
+  aux := { κ2 := 132, n2 := 1024, rad2 := 426, t2 := 132 }
 /-- archived v3.2 rule (rate ≤ 1/4 including pads at level 0), N = 2^20 -/
 def v32_20 : Shape where
   levels := [lv 4 65536 123 0 524288 229314 123, lv 4 4096 124 8 32768 14270 124,
              lv 4 256 138 9 2048 822 138]
-  aux := { κ2 := 147, n2 := 1024, rad2 := 424, t2 := 133 }
+  aux := { κ2 := 147, n2 := 1024, rad2 := 423, t2 := 133 }
 
 /-! ### code-free admissibility (`N1 = q + 3ℓ + 1`, `p = 64`) and RS clauses -/
 theorem smr16_adm : ShapeAdm 65521 smr16 := by decide
@@ -103,19 +105,19 @@ theorem smr20_termA : TerminalOK {} smr20 := by decide
 theorem smr20_termC_fails : ¬ TerminalOK { reading := .uaPlusU2 } smr20 := by decide
 theorem smr24_termA : TerminalOK {} smr24 := by decide
 
-/-! ### rounds `ℓ + 5 + Σμ + S` and distinct reads equal SPEC / g03_params -/
-theorem smr16_rounds : (schedule 16 smr16).length = 31 := by decide
-theorem smr20_rounds : (schedule 20 smr20).length = 40 := by decide
-theorem smr24_rounds : (schedule 24 smr24).length = 49 := by decide
-theorem smr16_reads : readBound 16 smr16 = 5637 := by decide
-theorem smr20_reads : readBound 20 smr20 = 7678 := by decide
-theorem smr24_reads : readBound 24 smr24 = 9654 := by decide
-theorem smr24fb_reads : readBound 24 smr24fb = 9757 := by decide
-theorem v32_20_reads : readBound 20 v32_20 = 7230 := by decide
+/-! ### rounds `ℓ + 5 + Σμ + 2S` and distinct reads equal SPEC / g03_params -/
+theorem smr16_rounds : (schedule 16 smr16).length = 33 := by decide
+theorem smr20_rounds : (schedule 20 smr20).length = 43 := by decide
+theorem smr24_rounds : (schedule 24 smr24).length = 53 := by decide
+theorem smr16_reads : readBound 16 smr16 = 5647 := by decide
+theorem smr20_reads : readBound 20 smr20 = 7690 := by decide
+theorem smr24_reads : readBound 24 smr24 = 9665 := by decide
+theorem smr24fb_reads : readBound 24 smr24fb = 9771 := by decide
+theorem v32_20_reads : readBound 20 v32_20 = 7236 := by decide
 /-- the G06 index formulas land on the frozen kinds at a real profile -/
 example : roundKind 20 smr20 (foldIdx 20 smr20 2 4) = .fold 2 4 := by decide
 example : roundKind 20 smr20 (switchIdx 20 smr20 1) = .switch 1 (2048 * 16) 124 32768 := by decide
-example : roundKind 20 smr20 (termIdx 20 smr20) = .terminal (403 + 175) 138 2048 133 1024 := by decide
+example : roundKind 20 smr20 (termIdx 20 smr20) = .terminal (403 + 182) 138 2048 134 1024 := by decide
 
 /-! ### `ℓ` at the profile sizes -/
 theorem ell_16 : ell 64 (2 ^ 16 - 64) = 16 := by

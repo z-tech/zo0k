@@ -4,16 +4,18 @@ import Lean
 /-!
 # O03 simulator-preservation check (not imported by any library)
 
-`O03Check.Old` is a FROZEN VERBATIM copy of the baseline (pre-O03, commit 23101f5) `M02` stage
+`O03Check.Old` is a copy of the baseline (pre-O03, commit 23101f5) `M02` stage
 recurrence and simulator definitions (`fch` .. `psiKind`, `psiOf`, `psi`), including the
 duplicate stage objects `StageIn`, `runAt`, `kerAt`, `zAt`, `σ2End`, `kEnd`, `runEnd`,
-`switchStep`, `start0`, `stageIn`, `muPrime`, `blindCell`. The shared adapters that O03 did not
+`switchStep`, `start0`, `stageIn`, `muPrime`, `blindCell`, verbatim except for the per-level
+mask-sum round added with spec §3.3 steps 1–2 (`epsS`, `batchStep`, the `.stageSum` cell `µ̃_s`,
+and `stageIn` batching each level's input). The shared adapters that O03 did not
 touch (`chalAt`, `fieldOfChal`, `tauOfChal`, `qOfChal`, `fitV`, `VCore`, `readY`) are M02's own.
 
 Theorems (all inputs, by `funext`):
-* `muPrime_eq`  : `M02.muPrime = Old.muPrime`        (for every observed core `V`);
-* `blindCell_eq`: `M02.blindCell = Old.blindCell`    (for every `V` whose `inQ` is confined to `s < S`);
-* `psiKind_eq`  : `M02.psiKind = Old.psiKind`        (same hypothesis);
+* `muPrime_eq`  : `M02.muPrime = Old.muPrime`        (for every `V` whose `mu` is confined to `s < S`);
+* `blindCell_eq`: `M02.blindCell = Old.blindCell`    (for every `V` whose `inQ`, `mu` are confined to `s < S`);
+* `psiKind_eq`  : `M02.psiKind = Old.psiKind`        (same hypotheses);
 * `psi_eq`      : `M02.psi b cs = Old.psi b cs`      (the simulator `Ψ`: the capstone's slot).
 
 Same coins, same types, same output as functions. Compile: `lake env lean checks/O03SimEq.lean`.
@@ -83,6 +85,17 @@ theorem cell_oracle {s : ℕ} (hs : s < sh.S) (y : ℕ) {c : ℕ} (hc : c < (sh.
     simp only [coreKind]
     rw [mul_add_div hc, mul_add_mod hc]
 
+/-- the mask-sum cell of the core view is `µ̃_s` (`0` off the levels) -/
+theorem muS_coreView (hV : ∀ s, ¬ s < sh.S → V.mu s = 0) (s : ℕ) :
+    R00.muS (coreView ρ V) s = V.mu s := by
+  by_cases hS : s < sh.S
+  · have := ell_add_six_le_roundsOf (p := p) (q := q) (sh := sh)
+    have := I02.pre_le_back sh hS
+    rw [R00.muS, if_pos hS, coreView_cell ρ V (by unfold sumIdx stageBase; omega)
+      (by rw [sumIdx, I02.stageBase_eq, roundsOf_eq]; omega), I02.roundKind_stageSum _ _ hS]
+    rfl
+  · rw [R00.muS, if_neg hS, hV s hS]
+
 theorem foldMsg_coreView {s j : ℕ} (hs : s < sh.S) (h1 : 1 ≤ j) (h2 : j ≤ (sh.levelAt s).μ) :
     R00.foldMsg (coreView ρ V) s j = V.fold s j := by
   have hc := coreView_cell ρ V (r := foldIdx (ell p q) sh s j) (foldIdx_pos h1)
@@ -98,7 +111,7 @@ namespace O03Check
 namespace Old
 
 open Zook.Char2.Capstone.M02 (chalAt fieldOfChal tauOfChal qOfChal fitV VCore readY)
-open Upstreaming.Folding (foldN foldsN natOf2 cellD)
+open IOPKnowledge.Folding (foldN foldsN natOf2 cellD)
 
 section Adapters
 variable {F : Type}
@@ -204,16 +217,25 @@ def switchStep (b : CodeFam F) (s : ℕ) : StageIn F sh.K2 where
 
 variable (b : CodeFam F) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (x : Fin p → F)
 
+/-- `ε_s`, the batching challenge of level `s`'s mask-sum round -/
+def epsS (s : ℕ) : F := fch ρ (sumIdx (ell p q) sh s)
+
+/-- the mask-sum round of level `s`: claim `µ̃_s + ε_s·run` on the kernel `ε_s·k` and `ε_s·σ2` -/
+def batchStep (s : ℕ) (st : StageIn F sh.K2) : StageIn F sh.K2 where
+  ker c i := epsS ρ s * st.ker c i
+  σ2 i := epsS ρ s * st.σ2 i
+  run := V.mu s + epsS ρ s * st.run
+
 /-- stage 0 starts after `η`: kernel `σ1`, `σ2Init`, claim `µ` -/
 def start0 : StageIn F sh.K2 where
   ker := natOf2 (sigma1 cs (pubOf ρ V x) sh.level0)
   σ2 := sigma2Init (pubOf ρ V x) sh
   run := muBatch cs (pubOf ρ V x)
 
-/-- stage inputs, by recursion over the switches -/
+/-- stage inputs (after the level's mask-sum round), by recursion over the switches -/
 def stageIn : ℕ → StageIn F sh.K2
-  | 0 => start0 ρ V cs x
-  | s + 1 => switchStep ρ V (stageIn s) b s
+  | 0 => batchStep ρ V 0 (start0 ρ V cs x)
+  | s + 1 => batchStep ρ V (s + 1) (switchStep ρ V (stageIn s) b s)
 
 /-- `µ' = ⟨u_a, k'⟩ + ⟨u2, σ2⟩ − γ·run` at the last stage (solves `TermStmt.Check` exactly) -/
 def muPrime : F :=
@@ -241,6 +263,7 @@ def psiKind : RoundKind → ℕ → F
   | .front j, pos => V.tsc (1 + 3 * (j - 1) + pos)
   | .commitW2 _, pos => V.w2 pos
   | .gadget, pos => if pos = 0 then V.tu.1 else V.tu.2
+  | .stageSum s, _ => V.mu s
   | .fold s j, pos => if pos = 0 then (V.fold s j).1 else (V.fold s j).2
   | .switch s _ _ _, pos =>
       V.row (s + 1) (pos / (sh.levelAt (s + 1)).m) (pos % (sh.levelAt (s + 1)).m)
@@ -386,25 +409,35 @@ theorem runEnd_coreView {s : ℕ} {stM : Old.StageIn F sh.K2} {stR : R00.StageIn
     (hr : stM.run = stR.run) : Old.runEnd ρ V stM s = R00.runEnd (M02.coreView ρ V) stR s :=
   runAt_coreView ρ V hr _ le_rfl
 
+/-- the mask-sum round preserves agreement of the stage inputs -/
+theorem batch_coreView (hV : ∀ s, ¬ s < sh.S → V.mu s = 0) {s : ℕ}
+    {stM : Old.StageIn F sh.K2} {stR : R00.StageIn F sh.K2}
+    (h : stM.ker = stR.ker ∧ stM.σ2 = stR.σ2 ∧ stM.run = stR.run) :
+    (Old.batchStep ρ V s stM).ker = (R00.batchStep (M02.coreView ρ V) s stR).ker ∧
+      (Old.batchStep ρ V s stM).σ2 = (R00.batchStep (M02.coreView ρ V) s stR).σ2 ∧
+      (Old.batchStep ρ V s stM).run = (R00.batchStep (M02.coreView ρ V) s stR).run := by
+  obtain ⟨hk, hσ, hr⟩ := h
+  simp only [Old.batchStep, R00.batchStep, hk, hσ, hr, M02.muS_coreView ρ V hV s]
+  exact ⟨rfl, rfl, rfl⟩
+
 /-- **the baseline stage inputs are R00's on the core view**, at every stage `s < S` (and at stage
 `0` whatever `S`): kernel, `σ2`, running claim -/
-theorem stageIn_coreView : ∀ s, (s < sh.S ∨ s = 0) →
+theorem stageIn_coreView (hV : ∀ s, ¬ s < sh.S → V.mu s = 0) : ∀ s, (s < sh.S ∨ s = 0) →
     (Old.stageIn ρ V b cs x s).ker = (R00.stageIn (M02.coreView ρ V) cs b x s).ker ∧
       (Old.stageIn ρ V b cs x s).σ2 = (R00.stageIn (M02.coreView ρ V) cs b x s).σ2 ∧
       (Old.stageIn ρ V b cs x s).run = (R00.stageIn (M02.coreView ρ V) cs b x s).run
-  | 0, _ => by
+  | 0, h => by
     have hp := pubOf_coreView ρ V x
-    refine ⟨?_, ?_, ?_⟩ <;> simp only [Old.stageIn, Old.start0, R00.stageIn, R00.start0, hp]
+    refine batch_coreView ρ V hV ⟨?_, ?_, ?_⟩ <;> simp only [Old.start0, R00.start0, hp]
   | s + 1, hs => by
     have hs1 : s + 1 < sh.S := hs.resolve_right (Nat.succ_ne_zero s)
     have hs' : s < sh.S := by omega
-    obtain ⟨hk, hσ, hr⟩ := stageIn_coreView s (Or.inl hs')
+    obtain ⟨hk, hσ, hr⟩ := stageIn_coreView hV s (Or.inl hs')
     have hsw := swAt_coreView ρ V hs1
-    refine ⟨?_, ?_, ?_⟩
-    · simp only [Old.stageIn, Old.switchStep, R00.stageIn, R00.switchStep]
+    refine batch_coreView ρ V hV ⟨?_, σ2End_coreView ρ V hσ, ?_⟩
+    · simp only [Old.switchStep, R00.switchStep]
       rw [kEnd_coreView ρ V hk, hsw]
-    · exact σ2End_coreView ρ V hσ
-    · simp only [Old.stageIn, Old.switchStep, R00.stageIn, R00.switchStep]
+    · simp only [Old.switchStep, R00.switchStep]
       rw [runEnd_coreView ρ V hr, hsw]
       congr 1
       refine Finset.sum_congr rfl fun u _ => ?_
@@ -413,9 +446,10 @@ theorem stageIn_coreView : ∀ s, (s < sh.S ∨ s = 0) →
 /-! ## Simulator equality -/
 
 /-- **`µ'` is unchanged**, for EVERY observed core `V` -/
-theorem muPrime_eq : M02.muPrime ρ V b cs x = Old.muPrime ρ V b cs x := by
+theorem muPrime_eq (hμ : ∀ s, ¬ s < sh.S → V.mu s = 0) :
+    M02.muPrime ρ V b cs x = Old.muPrime ρ V b cs x := by
   have hs : sh.S - 1 < sh.S ∨ sh.S - 1 = 0 := by omega
-  obtain ⟨hk, hσ, hr⟩ := stageIn_coreView ρ V b cs x (sh.S - 1) hs
+  obtain ⟨hk, hσ, hr⟩ := stageIn_coreView ρ V b cs x hμ (sh.S - 1) hs
   unfold M02.muPrime Old.muPrime
   have hker : ∀ i : Fin sh.NS,
       Old.kerAt ρ (Old.stageIn ρ V b cs x (sh.S - 1)) (sh.S - 1) (sh.levelAt (sh.S - 1)).μ 0 i.val =
@@ -428,7 +462,8 @@ theorem muPrime_eq : M02.muPrime ρ V b cs x = Old.muPrime ρ V b cs x := by
 
 /-- the blinder cell is unchanged, for every observed core whose `inQ` is confined to real stages
 (true of `readY ρ y`: `readY_inQ`) -/
-theorem blindCell_eq (hV : ∀ s y, V.inQ s y = true → s < sh.S) (pos : ℕ) :
+theorem blindCell_eq (hV : ∀ s y, V.inQ s y = true → s < sh.S)
+    (hμ : ∀ s, ¬ s < sh.S → V.mu s = 0) (pos : ℕ) :
     M02.blindCell ρ V b cs x pos = Old.blindCell ρ V b cs x pos := by
   unfold M02.blindCell Old.blindCell
   by_cases h : pos < sh.last.n
@@ -444,12 +479,13 @@ theorem blindCell_eq (hV : ∀ s y, V.inQ s y = true → s < sh.S) (pos : ℕ) :
     · simp only [dif_pos h2]
       rfl
     · simp only [dif_neg h2]
-      exact muPrime_eq ρ V b cs x
+      exact muPrime_eq ρ V b cs x hμ
 
-theorem psiKind_eq (hV : ∀ s y, V.inQ s y = true → s < sh.S) (k : RoundKind) (pos : ℕ) :
+theorem psiKind_eq (hV : ∀ s y, V.inQ s y = true → s < sh.S)
+    (hμ : ∀ s, ¬ s < sh.S → V.mu s = 0) (k : RoundKind) (pos : ℕ) :
     M02.psiKind ρ V b cs x k pos = Old.psiKind ρ V b cs x k pos := by
   cases k with
-  | blinders c => exact blindCell_eq ρ V b cs x hV pos
+  | blinders c => exact blindCell_eq ρ V b cs x hV hμ pos
   | _ => rfl
 
 theorem readY_inQ (y : SimCoins F (ell p q) sh) :
@@ -458,13 +494,16 @@ theorem readY_inQ (y : SimCoins F (ell p q) sh) :
   by_contra hs
   simp [M02.readY, hs] at h
 
+theorem readY_mu (y : SimCoins F (ell p q) sh) : ∀ s, ¬ s < sh.S → (M02.readY ρ y).mu s = 0 :=
+  fun s hs => by simp [M02.readY, hs]
+
 /-- **THE SIMULATOR IS UNCHANGED**: for every constraint system, code family, shape, statement,
 challenges and simulator coins, the new `M02.psi` (R00 recurrence on the core view) is the baseline
 `Ψ`. -/
 theorem psi_eq : M02.psi (sh := sh) b cs = Old.psi b cs := by
   funext x ρ y
   funext j pos
-  exact psiKind_eq ρ (M02.readY ρ y) b cs x (readY_inQ ρ y) _ _
+  exact psiKind_eq ρ (M02.readY ρ y) b cs x (readY_inQ ρ y) (readY_mu ρ y) _ _
 
 end Compare
 

@@ -4,11 +4,11 @@ import Mathlib.FieldTheory.Finite.Basic
 /-!
 # F07: generic-parameter lifts of the foundational adapters
 
-The main target (`Zook.Char2.Capstone.Generic`, F06) is parameterized over a field `F` with
-`[CharP F 2]`; GF(2^128) (`Field128`) is a concrete corollary. This module
+The main target (`Zook.Char2.Capstone.Generic`, F06) is parameterized over a field `F`
+(no characteristic premise); GF(2^128) (`Field128`) is a concrete corollary. This module
 
 1. lifts F05's acceptance/binding examples to an arbitrary field, exposing the one genuine
-   field-size hypothesis (`2 < Fintype.card F`, i.e. `F ≠ GF(2)` in characteristic two) and proving
+   field-size hypothesis (`2 < Fintype.card F`, i.e. `F ≠ GF(2)`) and proving
    it is necessary (`zmod_two_rejects_nonboolean`), and routes the square-layout examples through
    the F02 relation-encoding contract (`squareEncoding`, `RelEncoding.of_rel`, `.dec_rel`);
 2. reads a generic candidate for the homogenized system as a model for the affine relation at
@@ -38,7 +38,7 @@ theorem exists_non_bit_iff_two_lt_card (F : Type) [Field F] [Fintype F] :
   have := Finset.card_le_univ ({0, 1, g} : Finset F)
   omega
 
-/-- The size hypothesis cannot be dropped in characteristic two: GF(2) has no non-bit. -/
+/-- The size hypothesis cannot be dropped: GF(2) has no non-bit. -/
 theorem zmod_two_no_non_bit : ¬ ∃ g : ZMod 2, g ≠ 0 ∧ g ≠ 1 := by decide
 
 end NonBit
@@ -102,8 +102,8 @@ theorem generic_target_unpinned_accepts_wrong (x : F) (hx : x ≠ 0) :
 
 end ExampleLift
 
-/-- The size hypothesis of `generic_target_accepts_nonboolean_witness` is necessary for
-characteristic-two fields: over GF(2) = `ZMod 2` the conclusion is false. -/
+/-- The size hypothesis of `generic_target_accepts_nonboolean_witness` is necessary:
+over GF(2) = `ZMod 2` the conclusion is false. -/
 theorem zmod_two_rejects_nonboolean :
     ¬ ∃ g : ZMod 2, g ≠ 0 ∧ g ≠ 1 ∧
       (exSys (ZMod 2)).Sat (withOne (fun _ : Fin 1 => g)) ![0, g] := fun h =>
@@ -115,7 +115,7 @@ theorem zmod_two_rejects_nonboolean :
 
 section CandidateAdapters
 
-variable {F : Type} [Field F] {p q : ℕ} [CharP F 2]
+variable {F : Type} [Field F] {p q : ℕ}
 
 section AffineFromCandidate
 

@@ -1,6 +1,6 @@
 import Zook.Char2.Capstone.Work.M04
 import Zook.Char2.Capstone.Work.C08
-import Upstreaming.TriangularObservation
+import IOPKnowledge.TriangularObservation
 import Mathlib.Tactic.DeriveFintype
 
 open IOPContract Zook.Char2.Bsm2 G06R2
@@ -45,7 +45,7 @@ def Space (pads : Bool) : Coordinate sh.levels.length → Type
   | .gadget => F × F
   | .pad s => if pads then Fin (sh.levels.get s).m → Fin (sh.levels.get s).κ → F
               else Fin (sh.levels.get s).t → Fin (sh.levels.get s).m → F
-  | .mask s => Fin (sh.levels.get s).μ → FoldMsg F
+  | .mask s => F × (Fin (sh.levels.get s).μ → FoldMsg F)
   | .aux => if pads then Fin sh.aux.κ2 → F else Fin sh.aux.t2 → F
   | .ga => Fin sh.NS → F
   | .g2 => Fin sh.K2 → F

@@ -128,7 +128,7 @@ Transcription of SPEC v3.3 §2.2 "Q4 rule for LAY-DP" + §13 ("least `λ_q ≥ 1
 * level 0 (SM-R): `n_0 := 2^⌈log₂ 4B_0⌉`; levels `s ≥ 1` and `W2`: `n := 2^⌈log₂ 4K⌉`;
 * `s ≥ 1`: `B_s := B_{s−1}/16`, `C_s := ⌈(K_{s−1} − B_{s−1})/16⌉`, `K_s = B_s + κ_s + C_s`;
 * relUDR radius `rad = ⌊(n − K)/2⌋`; `t = minT n rad λ`; `κ := t` monotone fixed point from 1;
-* stop at the first level with `K_s ≤ 512`; `W2`: `K2 = κ2 + 4 + 2Σμ`, same fixed point.
+* stop at the first level with `K_s ≤ 512`; `W2`: `K2 = κ2 + 4 + 2Σμ + S`, same fixed point.
 The generator returns `None` (no shape) when `n ≤ K`, `κ_s > B_s` or `16 ∤ B_{s−1}`; this function
 instead returns the shape the recipe computes, which is then NOT RS-admissible (`n ≤ K` gives
 `rad = 0`, `κ_s > B_s` violates `RSLevel`, `16 ∤ B_{s−1}` violates `StepAdm`). Fuel exhaustion
@@ -147,8 +147,8 @@ open LinearCodes.QueryBudget
 def levelBudget (lam msg : ℕ) (nsize : Option ℕ) : Policy :=
   ⟨fun pad => msg + pad, fun dim => dom4 (nsize.getD dim), fun n rad => minT n rad lam⟩
 
-def auxBudget (lam sumMu : ℕ) : Policy :=
-  ⟨fun pad => pad + 4 + 2 * sumMu, dom4, fun n rad => minT n rad lam⟩
+def auxBudget (lam sumMu S : ℕ) : Policy :=
+  ⟨fun pad => pad + 4 + 2 * sumMu + S, dom4, fun n rad => minT n rad lam⟩
 
 def asAux (c : LinearCodes.QueryBudget.Candidate) : AuxShape := ⟨c.pad, c.domain, c.radius, c.queries⟩
 
@@ -169,9 +169,9 @@ def stagesFrom (lam : ℕ) : ℕ → LevelShape → List LevelShape
       let L := mkLevel lam (prev.body / 16) ((prev.K - prev.body + 15) / 16) none
       L :: stagesFrom lam f L
 
-/-- the `W2` fixed point (`K2 = κ2 + 4 + 2Σμ`, rate ≤ 1/4 including pads) -/
-def auxFix (lam sumMu fuel pad : ℕ) : AuxShape :=
-  asAux (search (auxBudget lam sumMu) fuel pad).defaulted
+/-- the `W2` fixed point (`K2 = κ2 + 4 + 2Σμ + S`, rate ≤ 1/4 including pads) -/
+def auxFix (lam sumMu S fuel pad : ℕ) : AuxShape :=
+  asAux (search (auxBudget lam sumMu S) fuel pad).defaulted
 
 /-- `B_0`: the largest power of two `≤ ⌈N1/16⌉` -/
 def smrB0 (p q : ℕ) : ℕ := 2 ^ Nat.log 2 ((N1 p q + 15) / 16)
@@ -185,7 +185,7 @@ def smrLevel0 (lam p q : ℕ) : LevelShape := mkLevel lam (smrB0 p q) (smrC0 p q
 /-- **the SPEC v3.3 Q4/SM-R rule at a fixed query parameter `λ_q`** -/
 def smrAt (lam p q : ℕ) : Shape :=
   let levels := smrLevel0 lam p q :: stagesFrom lam 64 (smrLevel0 lam p q)
-  { levels := levels, aux := auxFix lam (levels.map LevelShape.μ).sum 1024 1 }
+  { levels := levels, aux := auxFix lam (levels.map LevelShape.μ).sum levels.length 1024 1 }
 
 instance (p q : ℕ) (sh : Shape) : Decidable (RS.RSAdmissible p q sh) := by
   unfold RS.RSAdmissible; infer_instance
@@ -265,7 +265,7 @@ theorem smrAt_t_spec (lam p q : ℕ) :
       1 ≤ t ∧ TOK n rad lam t ∧ ∀ t', 1 ≤ t' → t' < t → ¬ TOK n rad lam t' := by
     rintro n rad t (h | rfl) hne
     exacts [absurd h hne, minT_spec hne]
-  refine ⟨fun l hl hne => key _ _ _ ?_ hne, fun hne => key _ _ _ (Result.defaulted_count (search (auxBudget lam _) 1024 1)) hne⟩
+  refine ⟨fun l hl hne => key _ _ _ ?_ hne, fun hne => key _ _ _ (Result.defaulted_count (search (auxBudget lam _ _) 1024 1)) hne⟩
   rcases List.mem_cons.mp hl with rfl | hl
   · exact mkLevel_t _ _ _ _
   · exact stagesFrom_t lam 64 _ l hl
@@ -403,13 +403,13 @@ theorem v04profile_iff_terminal (mode : G4Mode) (acct : TerminalAcct) :
 theorem terminal_factor1 :
     RS.smrExps.map (fun k => (terminalCells .ua (smrProfile k), terminalCells .body (smrProfile k),
       terminalCells .uaPlusU2 (smrProfile k))) =
-    [(403, 256, 554), (262, 128, 437), (403, 256, 578), (262, 128, 429), (403, 256, 570)] := by
+    [(403, 256, 560), (262, 128, 444), (403, 256, 585), (262, 128, 434), (403, 256, 575)] := by
   decide +kernel
 
 theorem terminal_columnUnion :
     RS.smrExps.map (fun k => (terminalCells .ua (smrProfileFb k), terminalCells .body (smrProfileFb k),
       terminalCells .uaPlusU2 (smrProfileFb k))) =
-    [(403, 256, 554), (262, 128, 437), (403, 256, 578), (262, 128, 429), (405, 256, 573)] := by
+    [(403, 256, 560), (262, 128, 444), (403, 256, 585), (262, 128, 434), (405, 256, 579)] := by
   decide +kernel
 
 /-- reading (A) `u_a` incl. pad images, bound 512 (the default `{}`) — explicit form -/
@@ -423,13 +423,13 @@ theorem v04profile_readingB (mode : G4Mode) :
   intro k hk
   rcases mem_smrExps.mp hk with rfl | rfl | rfl | rfl | rfl <;> cases mode <;> decide +kernel
 
-/-- **reading (C)** (`u_a + u2`), bound 512: FAILS (554 at 2^16; also 578 at 2^20, 570/573 at 2^24) -/
+/-- **reading (C)** (`u_a + u2`), bound 512: FAILS (560 at 2^16; also 585 at 2^20, 575/579 at 2^24) -/
 theorem not_v04profile_readingC (mode : G4Mode) :
     ¬ RS.V04profile mode { reading := .uaPlusU2, bound := 512 } (table mode) := by
   rw [v04profile_iff_terminal]
   cases mode <;> exact fun h => absurd (h 16 (by decide)) (by decide +kernel)
 
-/-- reading (C) does pass at the two sizes with a 128-cell terminal body (437 at 2^19, 429 at 2^23) -/
+/-- reading (C) does pass at the two sizes with a 128-cell terminal body (444 at 2^19, 434 at 2^23) -/
 theorem v04shape_readingC_19_23 (mode : G4Mode) :
     RS.V04shape mode { reading := .uaPlusU2, bound := 512 } 64 (2 ^ 19 - 64) (table mode 19) ∧
       RS.V04shape mode { reading := .uaPlusU2, bound := 512 } 64 (2 ^ 23 - 64) (table mode 23) := by
@@ -444,7 +444,7 @@ theorem not_v04shape_readingC (mode : G4Mode) :
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
   rcases hk with rfl | rfl | rfl <;> cases mode <;> revert this <;> decide +kernel
 
-/-- cross-mode: the FALLBACK table also meets the factor-1 ledger (smr24fb: 2^-100.994) -/
+/-- cross-mode: the FALLBACK table also meets the factor-1 ledger (smr24fb: 2^-101.080) -/
 theorem v04profile_factor1_fb : RS.V04profile .factor1 {} Profiles.smrProfileFb := by
   intro k hk
   rcases mem_smrExps.mp hk with rfl | rfl | rfl | rfl | rfl <;> (unfold RS.V04shape; decide +kernel)
@@ -525,30 +525,30 @@ def costRow (k : ℕ) (sh : Shape) : List ℕ :=
 /-- **the cost table** (kernel): SPEC v3.3 §0 table and B01 §0/§4 (`smr16`, `smr19`, `smr20`,
 `smr23`, `smr24`, `smr24fb`) -/
 theorem cost_table :
-    costRow 16 smr16 = [2, 31, 5637, 299008, 299630, 403, 151] ∧
-    costRow 19 smr19 = [3, 39, 7312, 2396160, 2396682, 262, 175] ∧
-    costRow 20 smr20 = [3, 40, 7678, 4755456, 4756122, 403, 175] ∧
-    costRow 23 smr23 = [4, 48, 9288, 38047744, 38048278, 262, 167] ∧
-    costRow 24 smr24 = [4, 49, 9654, 76058624, 76059302, 403, 167] ∧
-    costRow 24 smr24fb = [4, 49, 9757, 76058624, 76059305, 405, 168] := by
+    costRow 16 smr16 = [2, 33, 5647, 299008, 299638, 403, 157] ∧
+    costRow 19 smr19 = [3, 42, 7324, 2396160, 2396692, 262, 182] ∧
+    costRow 20 smr20 = [3, 43, 7690, 4755456, 4756132, 403, 182] ∧
+    costRow 23 smr23 = [4, 52, 9299, 38047744, 38048287, 262, 172] ∧
+    costRow 24 smr24 = [4, 53, 9665, 76058624, 76059311, 403, 172] ∧
+    costRow 24 smr24fb = [4, 53, 9771, 76058624, 76059315, 405, 174] := by
   decide +kernel
 
 /-- **the ledger, bracketed to 10^-3** (kernel, exact ℚ): `Σκ · 2^100 ∈ [lo, hi]`, factor 1 then
 fallback; e.g. 2^16: 0.742.. (2^-100.430) / 0.743.. (2^-100.428); 2^24 fallback shape `smr24fb`:
-0.502.. (2^-100.994) / 0.696.. (2^-100.521); factor-1 `smr24` under the fallback ledger 1.127.. (FAILS) -/
+0.473.. (2^-101.080) / 0.667.. (2^-100.582); factor-1 `smr24` under the fallback ledger 1.127.. (FAILS) -/
 theorem ledger_brackets :
     (742 / 1000 ≤ ledger .factor1 smr16 16 ∧ ledger .factor1 smr16 16 ≤ 743 / 1000) ∧
     (743 / 1000 ≤ ledger .columnUnion smr16 16 ∧ ledger .columnUnion smr16 16 ≤ 744 / 1000) ∧
-    (588 / 1000 ≤ ledger .factor1 smr19 19 ∧ ledger .factor1 smr19 19 ≤ 589 / 1000) ∧
-    (594 / 1000 ≤ ledger .columnUnion smr19 19 ∧ ledger .columnUnion smr19 19 ≤ 595 / 1000) ∧
+    (599 / 1000 ≤ ledger .factor1 smr19 19 ∧ ledger .factor1 smr19 19 ≤ 600 / 1000) ∧
+    (605 / 1000 ≤ ledger .columnUnion smr19 19 ∧ ledger .columnUnion smr19 19 ≤ 606 / 1000) ∧
     (639 / 1000 ≤ ledger .factor1 smr20 20 ∧ ledger .factor1 smr20 20 ≤ 640 / 1000) ∧
     (651 / 1000 ≤ ledger .columnUnion smr20 20 ∧ ledger .columnUnion smr20 20 ≤ 652 / 1000) ∧
-    (862 / 1000 ≤ ledger .factor1 smr23 23 ∧ ledger .factor1 smr23 23 ≤ 863 / 1000) ∧
-    (959 / 1000 ≤ ledger .columnUnion smr23 23 ∧ ledger .columnUnion smr23 23 ≤ 960 / 1000) ∧
+    (842 / 1000 ≤ ledger .factor1 smr23 23 ∧ ledger .factor1 smr23 23 ≤ 843 / 1000) ∧
+    (940 / 1000 ≤ ledger .columnUnion smr23 23 ∧ ledger .columnUnion smr23 23 ≤ 941 / 1000) ∧
     (932 / 1000 ≤ ledger .factor1 smr24 24 ∧ ledger .factor1 smr24 24 ≤ 933 / 1000) ∧
     (1127 / 1000 ≤ ledger .columnUnion smr24 24 ∧ ledger .columnUnion smr24 24 ≤ 1128 / 1000) ∧
-    (502 / 1000 ≤ ledger .factor1 smr24fb 24 ∧ ledger .factor1 smr24fb 24 ≤ 503 / 1000) ∧
-    (696 / 1000 ≤ ledger .columnUnion smr24fb 24 ∧ ledger .columnUnion smr24fb 24 ≤ 697 / 1000) := by
+    (473 / 1000 ≤ ledger .factor1 smr24fb 24 ∧ ledger .factor1 smr24fb 24 ≤ 474 / 1000) ∧
+    (667 / 1000 ≤ ledger .columnUnion smr24fb 24 ∧ ledger .columnUnion smr24fb 24 ≤ 668 / 1000) := by
   unfold ledger; decide +kernel
 
 /-- the table's read bound is the actual named verifier's total distinct reads bound (V01), every
@@ -563,8 +563,8 @@ theorem named_reads {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2]
     _ = readBound k (table mode k) := by rw [hP, V03.ell_two_pow k h6]
 
 theorem readBound_table :
-    RS.smrExps.map (fun k => readBound k (table .factor1 k)) = [5637, 7312, 7678, 9288, 9654] ∧
-    RS.smrExps.map (fun k => readBound k (table .columnUnion k)) = [5637, 7312, 7678, 9288, 9757] := by
+    RS.smrExps.map (fun k => readBound k (table .factor1 k)) = [5647, 7324, 7690, 9299, 9665] ∧
+    RS.smrExps.map (fun k => readBound k (table .columnUnion k)) = [5647, 7324, 7690, 9299, 9771] := by
   decide +kernel
 
 end Costs

@@ -237,7 +237,7 @@ end ViewFacts
 /-! ## 5. Chain-level stage certificates for the R00 claim family (I06 form, rounds `1 .. ℓ+2`) -/
 
 section ChainSteps
-variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q : ℕ} {sh : Shape}
+variable {F : Type} [Field F] [Fintype F] [DecidableEq F] {p q : ℕ} {sh : Shape}
 
 theorem lt_roundsOf (p q : ℕ) (sh : Shape) (r : ℕ) (h : r ≤ ell p q + 4) : r < roundsOf p q sh := by
   have := I02.length_schedule_eq (ell p q) sh
@@ -310,7 +310,7 @@ theorem roundStep_eps (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) 
 
 /-- **α stage at the chain level** (`I06.RoundStep C κ (i+1)`, Review round `i+3`, challenge
 `α_{i+1}`): a false running claim after round `i+2` survives the fresh `α_{i+1}` with probability
-`≤ 3/|F|` (R06.2, characteristic two), for EVERY (malicious) compressed message. -/
+`≤ 3/|F|` (R06.2, every field), for EVERY (malicious) compressed message. -/
 theorem roundStep_alpha (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (b : CodeFam F)
     (verifier : QueryFn F p q sh) (κ : Ledger F p) (i : ℕ) (hi : i < ell p q)
     (hα : ∀ x, 3 / (Fintype.card F : ℚ) ≤ κ (i + 3) x) :
@@ -350,7 +350,7 @@ end ChainSteps
 /-! ## 6. I01 lift: the fixed-prefix step bounds give the conditional (RBR) form -/
 
 /-- The mask-sum bound is attained by a constant nonzero residual at every width. -/
-theorem eps_tight {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] (ℓ : ℕ) :
+theorem eps_tight {F : Type} [Field F] [Fintype F] [DecidableEq F] (ℓ : ℕ) :
     prob (fun ε : F => decide (frontSumAfter (Qfront ℓ ε (bitsF (fun _ => 0))
       (fun _ => 0) (fun _ => 0) (fun _ => 1) (fun _ => 0)) (fun _ => 0) 0 = 0)) =
       1 / (Fintype.card F : ℚ) := by

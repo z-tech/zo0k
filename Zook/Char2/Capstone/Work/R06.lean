@@ -1,6 +1,6 @@
 import Zook.Char2.Capstone.Work.R05
 import Zook.Char2.Capstone.Work.I01
-import Upstreaming.SumcheckAgreement
+import SumcheckProtocol.Properties.Lemmas.AgreementBridge
 import IOPKnowledge.RoundReduction
 
 /-!
@@ -8,7 +8,7 @@ import IOPKnowledge.RoundReduction
 
 Task R06 ("Actual sumcheck RBR certificates"), against the FROZEN `Zook.Char2/Capstone/TargetsRev2.lean`
 rev 4 (namespace `G06R2.R06`): `eps` (characteristic-independent), `alpha ℓ j` and
-`foldRoot μ j r K` (explicit `[CharP F 2]`), `Target := eps ∧ (∀ ℓ j, alpha ℓ j) ∧ (∀ μ j r K, foldRoot μ j r K)`.
+`foldRoot μ j r K` (every field; rev 3's explicit `[CharP F 2]` binder was removed), `Target := eps ∧ (∀ ℓ j, alpha ℓ j) ∧ (∀ μ j r K, foldRoot μ j r K)`.
 
 Coin space and freshness. Every challenge (`ε`, `α_j`, `θ`) ranges over ALL of `F` (zero included):
 the denominator is `|F|`, never `|F| − 1`. In every statement the polynomial is a function of the
@@ -30,11 +30,11 @@ Structure.
    * ε round (every field): R03's `frontSum0_affine` — `Σ_b Q_ε(b) = ε·res̃(τ) + Σ_b frontMask(b)`
      is AFFINE in `ε` with slope `res̃(τ)`; `card_eps_le` (at most one bad `ε`); sharpness
      `prob_eps_eq`.
-   * α_j rounds (characteristic two): the true round function `Y ↦ frontSumAfter Q (α[j ↦ Y]) (j+1)`
+   * α_j rounds (every field): the true round function `Y ↦ frontSumAfter Q (α[j ↦ Y]) (j+1)`
      (R03 `round_poly`, degree ≤ 3) and the reconstruction `frontStep run msg` (R05, the z-lean
      `RoundCodec` instance, degree ≤ 3) have endpoint sums `frontSumAfter Q α j` and `run`;
      `alpha_holds : G06R2.R06.alpha ℓ j` applies `round_reduction_prob` directly (3/|F|).
-   * fold close case (characteristic two): `foldRound_poly` — `θ ↦ PS_{j+1}(…)` is a polynomial
+   * fold close case (every field): `foldRound_poly` — `θ ↦ PS_{j+1}(…)` is a polynomial
      of degree ≤ 2 (via R04 `fold` and R05 `foldStep_poly`); C06 combines it with
      `card_agree_le_of_endpoints`. The full `G06R2.R06.Target` is not assembled here.
 
@@ -74,7 +74,7 @@ variable {F : Type} [Field F]
 
 /-- ε-round fiber count: at most ONE `ε` makes the Boolean sum equal the claimed `μt`. -/
 theorem card_eps_le [Fintype F] (ℓ : ℕ) (τ α : Fin ℓ → F) (az bz cz : (Fin ℓ → Fin 2) → F)
-    (M : Fin (3 * ℓ + 1) → F) (μt : F) (hres : mleEval (fun b => az b * bz b + cz b) τ ≠ 0)
+    (M : Fin (3 * ℓ + 1) → F) (μt : F) (hres : mleEval (fun b => az b * bz b - cz b) τ ≠ 0)
     (event : F → Prop) [DecidablePred event]
     (hroot : ∀ ε, event ε → frontSumAfter (Qfront ℓ ε τ az bz cz M) α 0 = μt) :
     (univ.filter event).card ≤ 1 :=
@@ -85,14 +85,14 @@ theorem card_eps_le [Fintype F] (ℓ : ℕ) (τ α : Fin ℓ → F) (az bz cz : 
 probability is exactly `1/|F|`; the denominator `|F|` (zero challenge counted) cannot be improved. -/
 theorem prob_eps_eq [Fintype F] [DecidableEq F] (ℓ : ℕ) (τ α : Fin ℓ → F)
     (az bz cz : (Fin ℓ → Fin 2) → F) (M : Fin (3 * ℓ + 1) → F) (μt : F)
-    (hres : mleEval (fun b => az b * bz b + cz b) τ ≠ 0) :
+    (hres : mleEval (fun b => az b * bz b - cz b) τ ≠ 0) :
     prob (fun ε : F => decide (frontSumAfter (Qfront ℓ ε τ az bz cz M) α 0 = μt)) =
       1 / (Fintype.card F : ℚ) := by
   rw [prob_fiber_eq]
   have hone : (univ.filter fun ε : F =>
       decide (frontSumAfter (Qfront ℓ ε τ az bz cz M) α 0 = μt) = true).card = 1 := by
     refine Finset.card_eq_one.mpr ⟨(μt - frontSumAfter (frontMask ℓ M) α 0) /
-      mleEval (fun b => az b * bz b + cz b) τ, ?_⟩
+      mleEval (fun b => az b * bz b - cz b) τ, ?_⟩
     ext ε
     simp only [mem_filter, mem_univ, true_and, decide_eq_true_eq, mem_singleton,
       R03.frontSum0_affine, eq_div_iff hres]
@@ -101,13 +101,13 @@ theorem prob_eps_eq [Fintype F] [DecidableEq F] (ℓ : ℕ) (τ α : Fin ℓ →
 
 end Eps
 
-/-! ### α_j rounds (characteristic two) -/
+/-! ### α_j rounds (every field) -/
 
 section Alpha
-variable {F : Type} [Field F] [CharP F 2]
+variable {F : Type} [Field F]
 
 /-- **R06.2 (frozen `G06R2.R06.alpha ℓ j`)**: a false running claim survives the fresh `α_j`
-with probability `≤ 3/|F|`, whatever compressed message was sent (characteristic two). -/
+with probability `≤ 3/|F|`, whatever compressed message was sent (every field). -/
 theorem alpha_holds [Fintype F] [DecidableEq F] (ℓ : ℕ) (j : Fin ℓ) :
     G06R2.R06.alpha (F := F) ℓ j := by
   intro ε τ az bz cz M α run msg hne
@@ -121,15 +121,15 @@ theorem alpha_holds [Fintype F] [DecidableEq F] (ℓ : ℕ) (j : Fin ℓ) :
 
 end Alpha
 
-/-! ### Fold close case (characteristic two) -/
+/-! ### Fold close case (every field) -/
 
 section Fold
-variable {F : Type} [Field F] [CharP F 2]
+variable {F : Type} [Field F]
 
 /-- the next-fold round function `θ ↦ PS_{j+1}(foldCols θ v, foldCols θ k, θs ++ [θ])` is a
 polynomial of `natDegree ≤ 2` (every malicious `v k M c'`, via R04 `fold_rep`) -/
 theorem foldRound_poly (μ j r K : ℕ) (hμ : j + 1 + r = μ) (v k : Fin (2 ^ (r + 1)) → Fin K → F)
-    (M : Fin (2 * μ) → F) (θs : List F) (hlen : θs.length = j) (c' : F) :
+    (M : Fin (2 * μ + 1) → F) (θs : List F) (hlen : θs.length = j) (c' : F) :
     ∃ p : F[X], p.natDegree ≤ 2 ∧ ∀ θ,
       PS μ (j + 1) r K (foldCols θ v) (foldCols θ k) M (θs ++ [θ]) c' = p.eval θ := by
   obtain ⟨poly, degree, eval⟩ :=

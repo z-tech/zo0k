@@ -10,7 +10,7 @@ Task R03 ("Identify chosen sumcheck polynomials and degree"), against the FROZEN
 `Zook.Char2/Capstone/TargetsRev2.lean` rev 3 (namespace `G06R2.R03`).
 
 The polynomial is the ACTUAL chosen masked zero-check polynomial
-`Qfront ℓ ε τ az bz cz M = ε·eq(τ,·)·(Ãz·B̃z + C̃z) + frontMask ℓ M`
+`Qfront ℓ ε τ az bz cz M = ε·eq(τ,·)·(Ãz·B̃z - C̃z) + frontMask ℓ M`
 (frozen `G06R2.Qfront`, `Zook.Char2.Bsm2.frontMask`), for ARBITRARY tables `az bz cz` and ARBITRARY
 mask coins `M` (so for any decoded data, honest or not), and every challenge prefix `α`
 (zero entries included).
@@ -21,10 +21,10 @@ Delivered.
   `j = 0` is the full Boolean-cube sum.
 * `mleEval_bits`: `mleEval T` interpolates `T` on the cube.
 * `sum_eq_mleEval_comm`: `Σ_b eq(τ,b)·T(b) = T̃(τ)` (`eq` symmetric).
-* `sum_frontMask`: `Σ_b frontMask(b) = s_1(1) = M_0+M_1+M_2 = frontObsMu` for `ℓ ≥ 1` in
-  characteristic two (M01's `cube_sufMask` at prefix length 0; the constant tail contributes
-  `2^ℓ·tail = 0`).
-* `sumQ`      : frozen `G06R2.R03.sumQ` (characteristic two).
+* `sum_frontMask`: `Σ_b frontMask(b) = µ̃ = coin M (3ℓ) = frontObsMu` for `ℓ ≥ 1` in every
+  field (`cube_sufMask_gen` at prefix length 0; each `maskBasis` term sums to zero over `{0,1}`,
+  so only the round-0 free sum coin survives).
+* `sumQ`      : frozen `G06R2.R03.sumQ` (every field).
 * `Deg n f`   : `f : F → F` is evaluation of a Mathlib `Polynomial F` of `natDegree ≤ n`; closure
   lemmas (`add`, `sub`, `mul`, `pow`, `sum`, `prod`, `ite`, `const_mul`, `mono`, `coeffs`) now live in
   z-lean `IOPKnowledge.RoundDegree` (S08) and are exported here.
@@ -38,7 +38,8 @@ Delivered.
   `RoundDegree.roundFn_add_endpoints`.
 
 Reuse: z-lean `IOPKnowledge.RoundDegree` (`Deg`, `roundFn_deg`, `roundFn_add_endpoints`), integrated M01
-(`Generic.cube_sufMask`, `sum_bitFin2`, `frontS`, `frontS_zero`). z-lean's sumcheck degree
+(`sum_bitFin2`, `frontUni_sum`, `frontMask_eq`) and `cube_sufMask_gen`
+(z-lean `LinearCodes.SuffixMask`). z-lean's sumcheck degree
 lemmas are stated over CompPoly `CMvPolynomial`; the frozen targets are function-level
 (`(Fin ℓ → F) → F`), so a bridge would cost more than the direct Mathlib proof (not imported).
 No `sorry`, no `axiom`, no `native_decide`.
@@ -97,37 +98,37 @@ theorem frontSumAfter_update {ℓ : ℕ} (G : (Fin ℓ → F) → F) (α : Fin �
 theorem frontSum0_affine (ℓ : ℕ) (ε : F) (τ α : Fin ℓ → F) (az bz cz : (Fin ℓ → Fin 2) → F)
     (M : Fin (3 * ℓ + 1) → F) :
     frontSumAfter (Qfront ℓ ε τ az bz cz M) α 0 =
-      ε * mleEval (fun b => az b * bz b + cz b) τ + frontSumAfter (frontMask ℓ M) α 0 := by
+      ε * mleEval (fun b => az b * bz b - cz b) τ + frontSumAfter (frontMask ℓ M) α 0 := by
   have hsplit : Qfront ℓ ε τ az bz cz M =
-      fun X => ε * (eqPoly τ X * (mleEval az X * mleEval bz X + mleEval cz X)) +
+      fun X => ε * (eqPoly τ X * (mleEval az X * mleEval bz X - mleEval cz X)) +
         frontMask ℓ M X := rfl
   rw [hsplit, frontSumAfter_add,
-    frontSumAfter_zero (fun X => ε * (eqPoly τ X * (mleEval az X * mleEval bz X + mleEval cz X)))]
+    frontSumAfter_zero (fun X => ε * (eqPoly τ X * (mleEval az X * mleEval bz X - mleEval cz X)))]
   congr 1
   simp_rw [mleEval_bits]
   rw [← sum_eq_mleEval_comm, Finset.mul_sum]
 
 end Generic
 
-/-! ## R03.1 — the Boolean sum of the chosen polynomial (characteristic two) -/
+/-! ## R03.1 — the Boolean sum of the chosen polynomial (every characteristic) -/
 
 section SumQ
-variable {F : Type} [Field F] [CharP F 2]
+variable {F : Type} [Field F]
 
-/-- `Σ_b frontMask(b) = s_1(1) = M_0 + M_1 + M_2` (`ℓ ≥ 1`; the tail occurs `2^ℓ` times) -/
+/-- `Σ_b frontMask(b) = µ̃` (`ℓ ≥ 1`): only the round-0 mask polynomial has a nonzero sum -/
 theorem sum_frontMask (ℓ : ℕ) (hℓ : 1 ≤ ℓ) (α : Fin ℓ → F) (M : Fin (3 * ℓ + 1) → F) :
     frontSumAfter (frontMask ℓ M) α 0 = frontObsMu ℓ M := by
-  have hcube := Zook.Char2.Capstone.M01.Generic.cube_sufMask (V := Fin 2) 0 (fun v => ((v : ℕ) : F))
-    Zook.Char2.Capstone.M01.sum_bitFin2 0 α (coin M (3 * ℓ)) (Zook.Char2.Capstone.M01.frontS ℓ M)
-    (Zook.Char2.Capstone.M01.frontS_zero ℓ M)
-  rw [show frontSumAfter (frontMask ℓ M) α 0 = _ from hcube, ite_eq_left (by omega), zero_add]
+  have hcube := LinearCodes.SuffixMask.cube_sufMask_gen (V := Fin 2) 0 (fun v => ((v : ℕ) : F))
+    Zook.Char2.Capstone.M01.sum_bitFin2 0 α (fun j y => frontUni ℓ M j.val y)
+    (fun jj hjj => by rw [Zook.Char2.Capstone.M01.frontUni_sum, ite_eq_right (by omega)])
+  rw [Zook.Char2.Capstone.M01.frontMask_eq, show frontSumAfter _ α 0 = _ from hcube]
   simp only [Nat.not_lt_zero, ite_false, zero_add]
-  rw [Finset.sum_eq_single (⟨0, by omega⟩ : Fin ℓ)]
-  · simp [Zook.Char2.Capstone.M01.frontS, frontObsMu, Fin.sum_univ_three]
-  · exact fun jj _ hjj => ite_eq_right_iff.mpr fun h => absurd (Fin.ext h) hjj
-  · simp
+  rw [LinearCodes.SuffixMask.sum_ite_val_eq 0
+    (fun jj : Fin ℓ => frontUni ℓ M jj.val 0 + frontUni ℓ M jj.val 1), dif_pos (by omega),
+    Zook.Char2.Capstone.M01.frontUni_sum, if_pos rfl]
+  rfl
 
-/-- **R03.1** `Σ_b Q(b) = ε·res̃(τ) + s_1(1)` for the chosen `Q = Qfront` -/
+/-- **R03.1** `Σ_b Q(b) = ε·res̃(τ) + µ̃` for the chosen `Q = Qfront` -/
 theorem sumQ : G06R2.R03.sumQ (F := F) := by
   intro ℓ hℓ ε τ α az bz cz M
   rw [frontSum0_affine, sum_frontMask ℓ hℓ α M]
@@ -153,11 +154,22 @@ include hP
 
 theorem frontMask_deg3 (M : Fin (3 * ℓ + 1) → F) : Deg 3 (fun Y => frontMask ℓ M (P Y)) := by
   unfold frontMask
-  refine Deg.add ((Deg.const _).mono (Nat.zero_le 3)) (Deg.sum Finset.univ fun jj => ?_)
-  have hin : Deg (3 * lineDeg j jj)
-      (fun Y => ∑ e : Fin 3, coin M (3 * jj.val + e.val) * P Y jj ^ (e.val + 1)) :=
-    Deg.sum Finset.univ fun e => Deg.const_mul _ (((hP jj).pow (e.val + 1)).mono
-      (Nat.mul_le_mul_right _ (by omega)))
+  refine Deg.sum Finset.univ fun jj => ?_
+  have hx := hP jj
+  have hin : Deg (3 * lineDeg j jj) (fun Y => frontUni ℓ M jj.val (P Y jj)) := by
+    unfold frontUni maskBasis
+    refine Deg.add (Deg.sum Finset.univ fun e => Deg.const_mul _ ?_) ?_
+    · by_cases he : e.val = 0
+      · simp only [he, ite_true]
+        exact Deg.sub ((Deg.const _).mono (Nat.zero_le _)) ((Deg.const_mul _ hx).mono (by omega))
+      · simp only [he, ite_false]
+        exact Deg.sub ((hx.pow (e.val + 1)).mono (Nat.mul_le_mul_right _ (by omega)))
+          (hx.mono (by omega))
+    · by_cases h0 : jj.val = 0
+      · simp only [h0, ite_true]
+        exact (Deg.const_mul _ hx).mono (by omega)
+      · simp only [h0, ite_false]
+        exact (Deg.const _).mono (Nat.zero_le _)
   have hsuf : Deg (∑ l ∈ Finset.univ.filter (fun l : Fin ℓ => jj.val < l.val), lineDeg j l)
       (fun Y => suffixProd (P Y) jj.val) := Deg.prod _ fun l => hP l
   refine (Deg.mul hin hsuf).mono ?_
@@ -191,7 +203,7 @@ theorem round_poly (ℓ : ℕ) (ε : F) (τ : Fin ℓ → F) (az bz cz : (Fin �
       Deg 3 (fun y => Qfront ℓ ε τ az bz cz M (Function.update x i y)) := by
     let table (T) := (IOPKnowledge.TableExtension.aff_mleEval T i).degree x
     exact Deg.add (Deg.const_mul ε (Deg.mul ((IOPKnowledge.TableExtension.aff_eqPoly τ i).degree x)
-      (Deg.add (Deg.mul (table az) (table bz)) ((table cz).mono (by omega)))))
+      (Deg.sub (Deg.mul (table az) (table bz)) ((table cz).mono (by omega)))))
       (frontMask_deg3 _ i (update_deg x i) M)
   obtain ⟨p, hp, he⟩ := roundFn_deg _ degree j.isLt α
   exact ⟨p, hp, fun Y => by rw [frontSumAfter_update, he]⟩

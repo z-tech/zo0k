@@ -8,7 +8,7 @@ open IOPContract Zook.Char2.Bsm2 G06R2
 namespace Zook.Char2.Capstone.M08
 
 section Target
-variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q : ℕ}
+variable {F : Type} [Field F] [Fintype F] [DecidableEq F] {p q : ℕ}
 
 /-- **M08 (frozen `G06R2.M08.Target`, rev 7)** at the integrated slots `P00.prover`,
 `P01.verifier`, `M02.psi`, `M02.canon`, for EVERY ledger `κ`. Under the frozen premise `PADHyps`

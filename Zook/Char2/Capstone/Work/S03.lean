@@ -55,7 +55,7 @@ theorem levelAt_eq_get (sh : Shape) (s : ℕ) (hs : s < sh.levels.length) :
   simp [Shape.levelAt, hs]
 
 section Levels
-variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q : ℕ}
+variable {F : Type} [Field F] [Fintype F] [DecidableEq F] {p q : ℕ}
 
 /-- every `levelAt s` of an admissible shape has `rad < n` (existing levels by `LevelAdm`; past the
 end it is the default level, `rad = 0 < 1 = n`) -/
@@ -92,7 +92,7 @@ theorem switchRow_le {c : ℚ} (hc : 1 ≤ c) (l : LevelShape) (h : l.rad < (l.n
   linarith [mul_nonneg hX hc']
 
 section Dom
-variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q : ℕ}
+variable {F : Type} [Field F] [Fintype F] [DecidableEq F] {p q : ℕ}
 
 /-- **V02.dom at an admissible shape**: for EVERY round kind the proved (case-split) row is at most
 the declared (profile) row; `|F| ≥ 1`, `rad < n` per level (`P.adm`/default) and `rad2 < n2`. -/
@@ -120,7 +120,7 @@ end Dom
 /-! ## 7. The ledger slot is load-bearing (non-vacuity of the rows) -/
 
 section Slot
-variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q : ℕ}
+variable {F : Type} [Field F] [Fintype F] [DecidableEq F] {p q : ℕ}
 
 /-- At every statement, a false front claim can survive one batch challenge. -/
 theorem lam_can_survive (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (x : Fin p → F) :

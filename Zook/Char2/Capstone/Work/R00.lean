@@ -1,6 +1,6 @@
 import LinearCodes.CoordinateSplit
 import IOPKnowledge.PrefixScan
-import Upstreaming.Folding
+import IOPKnowledge.Folding
 import Zook.Char2.Capstone.Work.I02
 
 /-!
@@ -59,7 +59,7 @@ section Adapters
 variable {F : Type}
 
 /- total cell reader on a string of statically unknown length (`0` outside) -/
-export Upstreaming.Folding (cellD)
+export IOPKnowledge.Folding (cellD)
 
 /-- `τ` fitted to the statically known `ℓ` (zero-extended; identity when the lengths agree) -/
 def fitTau [Zero F] (ℓ : ℕ) : Option (Σ ℓ' : ℕ, Fin ℓ' → F) → Fin ℓ → F
@@ -84,11 +84,11 @@ theorem fitSwitch_self [Zero F] (t : ℕ) (n : ℕ+) (Q : QueryTuple t n) (ζ : 
 
 variable [Field F]
 
-export Upstreaming.Folding (foldN foldsN natOf2)
+export IOPKnowledge.Folding (foldN foldsN natOf2)
 
 omit [Field F] in
 /-- `foldN` restricted to `2^r` columns is the frozen `foldCols` (top-bit fold via `foldOnce`) -/
-theorem foldN_eq_foldCols {W : Type} [Add W] [SMul F W] (θ : F) (r : ℕ) (g : ℕ → W) :
+theorem foldN_eq_foldCols {W : Type} [Add W] [Sub W] [SMul F W] (θ : F) (r : ℕ) (g : ℕ → W) :
     (fun c : Fin (2 ^ r) => foldN θ (2 ^ r) g c.val) =
       foldCols θ (fun c : Fin (2 ^ (r + 1)) => g c.val) := rfl
 
@@ -223,7 +223,7 @@ variable (st : StageIn F sh.K2)
 def kerAt (s j : ℕ) : ℕ → ℕ → F := foldsN (sh.levelAt s).μ (theta V s) j st.ker
 /-- oracle `O_s^{(j)}` (rows unchanged, columns folded) -/
 def wordAt (s j : ℕ) : ℕ → ℕ → F := fun y => foldsN (sh.levelAt s).μ (theta V s) j (st.word y)
-/-- running claim after `j` folds of stage `s` (`c1 := run + c2`) -/
+/-- running claim after `j` folds of stage `s` (`c1 := run - 2 c0 - c2`) -/
 def runAt (s : ℕ) : ℕ → F
   | 0 => st.run
   | j + 1 => foldStep (runAt s j) (foldMsg V s (j + 1)) (theta V s (j + 1))
@@ -260,10 +260,32 @@ def start0 : StageIn F sh.K2 where
   σ2 := sigma2Init (pub V x) sh
   run := muBatch cs (pub V x)
 
-/-- stage inputs, by recursion over the switches -/
+/-- `µ̃_s`, the stage-mask sum sent in level `s`'s mask-sum round (spec §3.3 step 1); `0` past the
+last level, which has no such round -/
+def muS (s : ℕ) : F := if s < sh.S then V.cell (sumIdx (ell p q) sh s) 0 else 0
+/-- `ε_s`, the batching challenge of level `s`'s mask-sum round (spec §3.3 step 2) -/
+def epsS (s : ℕ) : F := V.fch (sumIdx (ell p q) sh s)
+
+/-- the mask-sum round of level `s`: the claim becomes `µ̃_s + ε_s·run` on the kernel `ε_s·k` and
+`ε_s·σ2` (the stage polynomial is `U_s + ε_s·⟨…⟩`); the oracle is unchanged -/
+def batchStep (s : ℕ) (st : StageIn F sh.K2) : StageIn F sh.K2 where
+  ker c i := epsS V s * st.ker c i
+  word := st.word
+  σ2 i := epsS V s * st.σ2 i
+  run := muS V s + epsS V s * st.run
+
+/-- stage inputs (after the level's mask-sum round), by recursion over the switches -/
 def stageIn : ℕ → StageIn F sh.K2
+  | 0 => batchStep V 0 (start0 V cs x)
+  | s + 1 => batchStep V (s + 1) (switchStep V (stageIn s) b s)
+
+/-- the mask-free input of level `s`, before its mask-sum round -/
+def preIn : ℕ → StageIn F sh.K2
   | 0 => start0 V cs x
-  | s + 1 => switchStep V (stageIn s) b s
+  | s + 1 => switchStep V (stageIn V cs b x s) b s
+
+theorem stageIn_eq (s : ℕ) : stageIn V cs b x s = batchStep V s (preIn V cs b x s) := by
+  cases s <;> rfl
 
 end Derived
 
@@ -274,10 +296,11 @@ open IOPKnowledge.PrefixScan
 variable {F : Type} [Field F] [Fintype F] [DecidableEq F] {p q : ℕ} {sh : Shape}
 
 abbrev Kernel (F : Type) (sh : Shape) := (ℕ → ℕ → F) × (Fin sh.K2 → F)
+/-- level `s`'s fold challenges, its switch challenge, and the next level's batching challenge -/
 abbrev Public (F : Type) (sh : Shape) (s : ℕ) :=
-  (Fin (sh.levelAt s).μ → F) × QueryTuple (sh.levelAt s).t (sh.levelAt s).n × (Fin (sh.levelAt s).t → F)
+  (Fin (sh.levelAt s).μ → F) × (QueryTuple (sh.levelAt s).t (sh.levelAt s).n × (Fin (sh.levelAt s).t → F)) × F
 
-def publicInput (V : TView F p q sh) (s : ℕ) : Public F sh s := (thetaVec V s, swChal V s)
+def publicInput (V : TView F p q sh) (s : ℕ) : Public F sh s := (thetaVec V s, swChal V s, epsS V (s + 1))
 
 def extend {n : ℕ} (ts : Fin n → F) (j : ℕ) : F :=
   if h : 0 < j ∧ j ≤ n then ts ⟨j-1, by omega⟩ else 0
@@ -285,21 +308,21 @@ def extend {n : ℕ} (ts : Fin n → F) (j : ℕ) : F :=
 def kernelStep (b : CodeFam F) (s : ℕ) (r : Public F sh s) (state : Kernel F sh) : Kernel F sh :=
   let l := sh.levelAt s
   let k := foldsN l.μ (extend r.1) l.μ state.1 0
-  (natOf2 (switchKernel b l (sh.levelAt (s+1)) (fun i => k i.val) r.2.1 r.2.2),
-    sigma2Next (sh.aux.κ2 + sh.maskOffset s) l.μ state.2 r.1)
+  (fun c i => r.2.2 * natOf2 (switchKernel b l (sh.levelAt (s+1)) (fun i => k i.val) r.2.1.1 r.2.1.2) c i,
+    fun i => r.2.2 * sigma2Next (sh.aux.κ2 + sh.maskOffset s) l.μ state.2 r.1 i)
 
 def kernel (st : StageIn F sh.K2) : Kernel F sh := (st.ker, st.σ2)
 
 theorem kernel_prefix (V : TView F p q sh) (cs : Generic.ConstraintSystem F p q) (b : CodeFam F)
     (x : Fin p → F) (s : ℕ) :
-    kernel (stageIn V cs b x s) = eval (kernel (start0 V cs x)) (kernelStep b)
+    kernel (stageIn V cs b x s) = eval (kernel (stageIn V cs b x 0)) (kernelStep b)
       s (fun i => publicInput V i.val) := by
   refine projects (fun i => stageIn V cs b x i) (fun _ st => kernel st) _ _ (publicInput V) rfl
     (fun i => ?_) s
   have fold := IOPKnowledge.Folding.foldsN_congr (sh.levelAt i).μ (theta V i)
     (extend (thetaVec V i)) (stageIn V cs b x i).ker (sh.levelAt i).μ (fun j hj hμ => by
       simp [extend, thetaVec, hμ, show 0 < j by omega, show j - 1 + 1 = j by omega])
-  simp only [stageIn, kernelStep, kernel, publicInput, switchStep, σ2End]
+  simp only [stageIn, batchStep, kernelStep, kernel, publicInput, switchStep, σ2End]
   unfold kEnd kerAt
   rw [fold]
 
@@ -310,6 +333,9 @@ def oracle (V : TView F p q sh) : ℕ → ℕ → ℕ → F
 theorem oracle_eq (V : TView F p q sh) (cs : Generic.ConstraintSystem F p q) (b : CodeFam F)
     (x : Fin p → F) (s : ℕ) : (stageIn V cs b x s).word = oracle V s := by cases s <;> rfl
 
+theorem preIn_word (V : TView F p q sh) (cs : Generic.ConstraintSystem F p q) (b : CodeFam F)
+    (x : Fin p → F) (s : ℕ) : (preIn V cs b x s).word = oracle V s := by cases s <;> rfl
+
 def message (V : TView F p q sh) (s j : ℕ) : FoldMsg F × F :=
   (foldMsg V s (j+1), theta V s (j+1))
 
@@ -319,22 +345,24 @@ theorem run_prefix (V : TView F p q sh) (st : StageIn F sh.K2) (s j : ℕ) :
     runAt V st s j = eval st.run update j (fun i => message V s i.val) :=
   projects (runAt V st s) (fun _ x => x) _ _ (message V s) rfl (fun _ => rfl) j
 
-abbrev RunInput (F : Type) (sh : Shape) (s : ℕ) := (Fin (sh.levelAt s).μ → FoldMsg F × F) × F
+/-- level `s`'s fold messages, its switch spot-check sum, and the next level's `(µ̃, ε)` -/
+abbrev RunInput (F : Type) (sh : Shape) (s : ℕ) := (Fin (sh.levelAt s).μ → FoldMsg F × F) × F × F × F
 
 def running (V : TView F p q sh) (s : ℕ) : RunInput F sh s :=
   let l := sh.levelAt s
   let r := swChal V s
   (fun i => message V s i.val,
-    ∑ u, r.2 u * foldsN l.μ (theta V s) l.μ (oracle V s ((r.1 u).val)) 0)
+    ∑ u, r.2 u * foldsN l.μ (theta V s) l.μ (oracle V s ((r.1 u).val)) 0, muS V (s + 1), epsS V (s + 1))
 
-def runStep (s : ℕ) (r : RunInput F sh s) (v : F) := eval v update _ r.1 + r.2
+def runStep (s : ℕ) (r : RunInput F sh s) (v : F) :=
+  r.2.2.1 + r.2.2.2 * (eval v update _ r.1 + r.2.1)
 
 theorem value_prefix (V : TView F p q sh) (cs : Generic.ConstraintSystem F p q) (b : CodeFam F)
     (x : Fin p → F) (s : ℕ) :
-    (stageIn V cs b x s).run = eval (start0 V cs x).run (runStep (sh := sh)) s (fun i => running V i.val) := by
+    (stageIn V cs b x s).run = eval (stageIn V cs b x 0).run (runStep (sh := sh)) s (fun i => running V i.val) := by
   refine projects (fun i => stageIn V cs b x i) (fun _ st => st.run) _ _ (running V) rfl
     (fun i => ?_) s
-  simp only [stageIn, switchStep, runStep, running, runEnd, run_prefix, FEnd, wordAt, oracle_eq]
+  simp only [stageIn, batchStep, switchStep, runStep, running, runEnd, run_prefix, FEnd, wordAt, oracle_eq]
 
 end Trace
 
@@ -378,6 +406,7 @@ def claimOfKind : RoundKind → Prop
   | .gadget => ∃ V1 f2, D1 V b = some V1 ∧ D2 V b = some f2 ∧
       (∑ c, ∑ i, V1 c i * sigma1 cs (pub V x) sh.level0 c i) + (∑ i, f2 i * sigma2Init (pub V x) sh i) =
         muBatch cs (pub V x)
+  | .stageSum s => ∃ f2, D2 V b = some f2 ∧ foldClaim V b (sh.levelAt s) s 0 (stageIn V cs b x s) f2
   | .fold s j => ∃ f2, D2 V b = some f2 ∧ foldClaim V b (sh.levelAt s) s j (stageIn V cs b x s) f2
   | .switch s _ _ _ => ∃ f2, D2 V b = some f2 ∧
       switchClaim V b (sh.levelAt s) (sh.levelAt (s + 1)) s (stageIn V cs b x s) f2
@@ -414,7 +443,7 @@ noncomputable def chain (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q
 /-- **R00.Last** (frozen `G06R2.R00.Last`) for EVERY prover and verifier slot: the chain's last
 claim is the decision bit of `mkIOP prover verifier`. -/
 theorem chain_last (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (b : CodeFam F)
-    (prover : ProverFn F p q sh) (verifier : QueryFn F p q sh) [CharP F 2] :
+    (prover : ProverFn F p q sh) (verifier : QueryFn F p q sh) :
     G06R2.R00.Last prover verifier (chain cs b verifier) :=
   fun _ _ _ => dite_eq_left rfl
 
@@ -479,43 +508,94 @@ theorem thetaList_succ (V : TView F p q sh) (s j : ℕ) :
   simp [thetaList, List.ofFn_succ', -List.ofFn_succ]
 
 omit [Fintype F] [DecidableEq F] in
-theorem foldN_eq_foldCols' {W : Type} [Add W] [SMul F W] (θ : F) (μ j r : ℕ) (hr : r = μ - (j + 1))
+theorem foldN_eq_foldCols' {W : Type} [Add W] [Sub W] [SMul F W] (θ : F) (μ j r : ℕ) (hr : r = μ - (j + 1))
     (g : ℕ → W) :
     (fun c : Fin (2 ^ r) => foldN θ (2 ^ (μ - (j + 1))) g c.val) =
       foldCols θ (fun c : Fin (2 ^ (r + 1)) => g c.val) := by
   subst hr; exact foldN_eq_foldCols θ _ g
 
-/-- **switch → next stage start** (SM1 form, premise `M01.stageStart`, producer M01): the padded
-switch claim is the stage-`(s+1)` start claim `D_{s+1,0}` in fold form at `j = 0` -/
-theorem switchClaim_iff_start (hst : M01.stageStart (F := F)) (b : CodeFam F) (V : TView F p q sh)
+/-- level-`s` start claim BEFORE its mask-sum round: the mask-free claim `⟨v, k⟩ + ⟨f2, σ2⟩ = run`
+on the level's oracle (the gadget claim at `s = 0`, the switch claim after `s ≥ 1`) -/
+def startClaim (b : CodeFam F) (l : LevelShape) (st : StageIn F sh.K2) (f2 : Fin sh.K2 → F) : Prop :=
+  ∃ v : Fin (2 ^ l.μ) → Fin l.K → F, Close b l.n l.K (2 ^ l.μ) l.rad v (fun y c => st.word y.val c.val) ∧
+    (∑ c, ∑ i, v c i * st.ker c.val i.val) + ∑ i, f2 i * st.σ2 i = st.run
+
+/-- **switch → next level start**: the padded switch claim is the mask-free start claim of level
+`s+1` -/
+theorem switchClaim_iff_start (b : CodeFam F) (V : TView F p q sh)
     (s : ℕ) (st : StageIn F sh.K2) (f2 : Fin sh.K2 → F) :
-    foldClaim V b (sh.levelAt (s + 1)) (s + 1) 0 (switchStep V st b s) f2 ↔
+    startClaim b (sh.levelAt (s + 1)) (switchStep V st b s) f2 ↔
       switchClaim V b (sh.levelAt s) (sh.levelAt (s + 1)) s st f2 := by
-  simp only [foldClaim, DClaim, switchClaim, SwitchAfter, thetaList_zero, Nat.sub_zero]
+  simp only [startClaim, switchClaim, SwitchAfter]
   refine exists_congr fun v => and_congr_right fun _ => ?_
-  rw [hst]
-  simp [kerAt, foldsN, switchStep, swChal, natOf2, LevelShape.m, runAt]
+  simp [switchStep, swChal, natOf2, LevelShape.m]
   rfl
 
 omit [Fintype F] [DecidableEq F] in
-/-- reindexing of the `M_s` block of `σ2` (the cells `[off, off+2μ)`) -/
-theorem sum_block_reindex {K : ℕ} (f : Fin K → F) (off μ : ℕ) (g : Fin (2 * μ) → F) :
-    (∑ i : Fin K, f i * (if h : off ≤ i.val ∧ i.val < off + 2 * μ then g ⟨i.val - off, by omega⟩ else 0)) =
-      ∑ i' : Fin (2 * μ), vecD f (off + i'.val) * g i' := by
+private theorem sum_scale {m K : ℕ} (ε : F) (v k : Fin m → Fin K → F) :
+    (∑ c, ∑ i, v c i * (ε * k c i)) = ε * ∑ c, ∑ i, v c i * k c i := by
+  rw [Finset.mul_sum]
+  exact Finset.sum_congr rfl fun c _ => by
+    rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun i _ => by ring
+
+/-- **the mask-sum round** (premise `M01.stageStart`): the batched level-start claim `D_{s,0}`
+says `ε·(⟨v, k⟩ + ⟨f2, σ2⟩) + µ̃(f2) = µ̃_s + ε·run`, where `µ̃(f2)` is the decoded stage-mask
+sum and `µ̃_s` the sent one -/
+theorem batch_iff (hst : M01.stageStart (F := F)) (b : CodeFam F) (V : TView F p q sh) (s : ℕ)
+    (l : LevelShape) (st : StageIn F sh.K2) (f2 : Fin sh.K2 → F) :
+    foldClaim V b l s 0 (batchStep V s st) f2 ↔
+      ∃ v : Fin (2 ^ l.μ) → Fin l.K → F, Close b l.n l.K (2 ^ l.μ) l.rad v (fun y c => st.word y.val c.val) ∧
+        epsS V s * ((∑ c, ∑ i, v c i * st.ker c.val i.val) + ∑ i, f2 i * st.σ2 i) +
+          stageObsMu l.μ (stageMaskOf sh f2 s l.μ) = muS V s + epsS V s * st.run := by
+  simp only [foldClaim, DClaim, thetaList_zero, Nat.sub_zero]
+  refine exists_congr fun v => and_congr_right fun _ => ?_
+  rw [hst]
+  simp only [kerAt, wordAt, foldsN, batchStep, runAt, sum_scale]
+  rw [show (∑ i, f2 i * (epsS V s * st.σ2 i)) = epsS V s * ∑ i, f2 i * st.σ2 i by
+    rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun i _ => by ring]
+  constructor <;> intro h <;> linear_combination h
+
+/-- **one batching challenge at most** (premise `C02.decSpecOfU`, U at the level): if the mask-free
+claim is false, two challenges `ε ≠ ε'` cannot both make the batched claim true (the close vector
+is unique, and two batchings fix `⟨v, k⟩ + c = run`) -/
+theorem batch_unique (hdec : C02.decSpecOfU (F := F)) (b : CodeFam F) (l : LevelShape)
+    (hU : (levelCode b l).U) (O : Fin l.n → Fin (2 ^ l.μ) → F) (k : Fin (2 ^ l.μ) → Fin l.K → F)
+    (c run μs μt : F)
+    (hfalse : ¬ ∃ v, Close b l.n l.K (2 ^ l.μ) l.rad v O ∧ (∑ c, ∑ i, v c i * k c i) + c = run)
+    {ε ε' : F}
+    (h : ∃ v, Close b l.n l.K (2 ^ l.μ) l.rad v O ∧ ε * ((∑ c, ∑ i, v c i * k c i) + c) + μs = μt + ε * run)
+    (h' : ∃ v, Close b l.n l.K (2 ^ l.μ) l.rad v O ∧ ε' * ((∑ c, ∑ i, v c i * k c i) + c) + μs = μt + ε' * run) :
+    ε = ε' := by
+  obtain ⟨v, hv, he⟩ := h
+  obtain ⟨v', hv', he'⟩ := h'
+  have hd := hdec b l.n l.K l.rad hU (2 ^ l.μ) O
+  obtain rfl : v' = v := Option.some.inj ((hd.1 v' hv').symm.trans (hd.1 v hv))
+  by_contra hne
+  refine hfalse ⟨v', hv, ?_⟩
+  have hz : (ε - ε') * ((∑ c, ∑ i, v' c i * k c i) + c - run) = 0 := by linear_combination he - he'
+  rcases mul_eq_zero.mp hz with h0 | h0
+  · exact absurd (sub_eq_zero.mp h0) hne
+  · exact sub_eq_zero.mp h0
+
+omit [Fintype F] [DecidableEq F] in
+/-- reindexing of the `M_s` block of `σ2` (the cells `[off, off+2μ+1)`) -/
+theorem sum_block_reindex {K : ℕ} (f : Fin K → F) (off μ : ℕ) (g : Fin (2 * μ + 1) → F) :
+    (∑ i : Fin K, f i * (if h : off ≤ i.val ∧ i.val < off + (2 * μ + 1) then g ⟨i.val - off, by omega⟩ else 0)) =
+      ∑ i' : Fin (2 * μ + 1), vecD f (off + i'.val) * g i' := by
   simpa only [mul_dite, dite_mul, mul_zero, zero_mul, vecD] using
-    LinearCodes.CoordinateSplit.sum_window K (2*μ) off (fun i j => f i * g j)
+    LinearCodes.CoordinateSplit.sum_window K (2*μ+1) off (fun i j => f i * g j)
 
 omit [Fintype F] [DecidableEq F] in
 theorem sigma2Next_inner {K2 : ℕ} (f2 σ2 : Fin K2 → F) (off μ : ℕ) (θ : Fin μ → F) :
     (∑ i, f2 i * sigma2Next off μ σ2 θ i) =
-      (∏ j, θ j) * (∑ i, f2 i * σ2 i) + ∑ i' : Fin (2 * μ), vecD f2 (off + i'.val) * maskCoeff μ θ i' := by
+      (∏ j, θ j) * (∑ i, f2 i * σ2 i) + ∑ i' : Fin (2 * μ + 1), vecD f2 (off + i'.val) * maskCoeff μ θ i' := by
   rw [← sum_block_reindex f2 off μ (maskCoeff μ θ), Finset.mul_sum, ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun i _ => ?_
   simp only [sigma2Next]
   ring
 
 /-- PS at a fully folded stage (`j = μ`, `r = 0`): one column -/
-theorem PS_end (μ K : ℕ) (v k : Fin (2 ^ 0) → Fin K → F) (M : Fin (2 * μ) → F) (θs : List F) (c' : F) :
+theorem PS_end (μ K : ℕ) (v k : Fin (2 ^ 0) → Fin K → F) (M : Fin (2 * μ + 1) → F) (θs : List F) (c' : F) :
     PS μ μ 0 K v k M θs c' = (∑ i, v 0 i * k 0 i) + Mstage μ M (stageX μ μ 0 θs 0) + c' * θs.prod := by
   rw [PS, Fintype.sum_eq_single (0 : Fin (2 ^ 0))]
   · simp
@@ -538,7 +618,7 @@ theorem boundary_value (hmc : M01.maskCoeffEq (F := F)) (V : TView F p q sh) (s 
 omit [Fintype F] in
 /-- a one-column `DClaim` (`r = 0`, any proof of `r = 0`) in single-vector form -/
 theorem DClaim_r0 (b : CodeFam F) (l : LevelShape) (j r : ℕ) (hr : r = 0) (O : ℕ → ℕ → F)
-    (k : ℕ → ℕ → F) (M : Fin (2 * l.μ) → F) (θs : List F) (c' run : F) :
+    (k : ℕ → ℕ → F) (M : Fin (2 * l.μ + 1) → F) (θs : List F) (c' run : F) :
     DClaim b l j r (fun y (c : Fin (2 ^ r)) => O y.val c.val) (fun c i => k c.val i.val) M θs c' run ↔
       ∃ v : Fin l.K → F, Close b l.n l.K 1 l.rad (fun _ => v) (fun y _ => O y.val 0) ∧
         PS l.μ j 0 l.K (fun _ => v) (fun _ i => k 0 i.val) M θs c' = run := by
@@ -579,22 +659,22 @@ theorem stageEnd_of_gammaPre (hdec : C02.decSpecOfU (F := F)) (b : CodeFam F)
   have hd := (hdec b sh.aux.n2 sh.K2 sh.aux.rad2 hU2 1 (fun y _ => W2w V y)).1 (fun _ => v2) hc2
   exact ⟨v2, by simp only [D2, hd, Option.map_some], va, hca, hsum⟩
 
-/-- **stage 0 start → η claim** (premises `M01.stageStart`, `C02.decSpecOfU`, U at level 0): the
-fold-form start claim `D_{0,0}` implies the batched η claim (SPEC §8.2 `C_η ≡ D_{0,0}`). Used for
-`¬C_η → ¬D_{0,0}` (I06, first fold or first switch/γ row). -/
-theorem eta_of_start0 (hst : M01.stageStart (F := F)) (hdec : C02.decSpecOfU (F := F))
+/-- **stage 0 start → η claim** (premise `C02.decSpecOfU`, U at level 0): the mask-free level-0
+start claim implies the batched η claim (SPEC §8.2 `C_η`). Used for `¬C_η → ¬startClaim₀` (I06,
+level-0 mask-sum row). -/
+theorem eta_of_start0 (hdec : C02.decSpecOfU (F := F))
     (b : CodeFam F) (hU0 : (levelCode b sh.level0).U) (V : TView F p q sh)
     (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (x : Fin p → F) (f2 : Fin sh.K2 → F)
-    (h : foldClaim V b sh.level0 0 0 (start0 V cs x) f2) :
+    (h : startClaim b sh.level0 (start0 V cs x) f2) :
     ∃ V1, D1 V b = some V1 ∧
       (∑ c, ∑ i, V1 c i * sigma1 cs (pub V x) sh.level0 c i) + (∑ i, f2 i * sigma2Init (pub V x) sh i) =
         muBatch cs (pub V x) := by
   obtain ⟨v, hc, hps⟩ := h
   refine ⟨v, (hdec b sh.level0.n sh.level0.K sh.level0.rad hU0 sh.level0.m (W1w V)).1 v hc, ?_⟩
-  refine Eq.trans ?_ ((hst _ _ v _ _ _).symm.trans hps)
+  refine Eq.trans ?_ hps
   congr 1
   refine Finset.sum_congr rfl fun c _ => Finset.sum_congr rfl fun i _ => ?_
-  simp [kerAt, foldsN, start0, natOf2, c.isLt, i.isLt]
+  simp [start0, natOf2, c.isLt, i.isLt]
 
 /-! ### Front-end interfaces (code-free; R01 facts as premises where needed) -/
 
@@ -613,19 +693,19 @@ theorem frontSumAfter_full {ℓ : ℕ} (G : (Fin ℓ → F) → F) (α : Fin ℓ
   simp
 
 omit [Fintype F] [DecidableEq F] in
-/-- the front running claim steps by `frontStep` (`c_{j,1} := run + c_{j,2} + c_{j,3}`) -/
+/-- the front running claim steps by `frontStep` (`c_{j,1} := run - 2 c_{j,0} - c_{j,2} - c_{j,3}`) -/
 theorem frontRun_succ {ℓ : ℕ} (μt : F) (msgs : Fin ℓ → FrontMsg F) (α : Fin ℓ → F) (j : ℕ)
     (h : j < ℓ) : frontRun μt msgs α (j + 1) = frontStep (frontRun μt msgs α j) (msgs ⟨j, h⟩) (α ⟨j, h⟩) := by
   simp [frontRun, h]
 
 /-- round 1 → round 2 (premises `R01.mleAgree`, `R01.resTable`, producer R01): `C1leaf` is the
-vanishing of the cube MLE `mleEval (Az∘Bz + Cz)` consumed by the mask-sum leaf certificate -/
+vanishing of the cube MLE `mleEval (Az∘Bz - Cz)` consumed by the mask-sum leaf certificate -/
 theorem C1leaf_iff_mle (hmle : R01.mleAgree (F := F) (p := p) (q := q))
     (hres : R01.resTable (F := F) (p := p) (q := q))
     (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (x : Fin p → F) (w : Fin q → F)
     (τ : Fin (ell p q) → F) :
     C1leaf cs x w τ ↔
-      mleEval (fun b => rowTable cs x w .A b * rowTable cs x w .B b + rowTable cs x w .C b) τ = 0 := by
+      mleEval (fun b => rowTable cs x w .A b * rowTable cs x w .B b - rowTable cs x w .C b) τ = 0 := by
   rw [C1leaf, hmle cs x w τ, funext (hres cs x w)]
   exact Iff.rfl
 
@@ -716,10 +796,10 @@ variable {F : Type} [Field F] [Fintype F] [DecidableEq F] {p q : ℕ} {sh : Shap
     {V V' : TView F p q sh}
 
 theorem kernel_agree (cs : Generic.ConstraintSystem F p q) (b : CodeFam F) (x : Fin p → F) (s : ℕ)
-    (start : kernel (start0 V cs x) = kernel (start0 V' cs x))
+    (start : kernel (stageIn V cs b x 0) = kernel (stageIn V' cs b x 0))
     (inputs : ∀ i : Fin s, publicInput V i = publicInput V' i) :
     kernel (stageIn V cs b x s) = kernel (stageIn V' cs b x s) := by
-  rw [kernel_prefix, kernel_prefix]
+  rw [kernel_prefix V cs b x s, kernel_prefix V' cs b x s]
   exact agree _ start inputs
 
 /-- The transcript consumed by the first `n` folds is a typed prefix of pairs
@@ -735,7 +815,7 @@ include h
 theorem challenges : (fun i : Fin n => theta V s (i.val+1)) = fun i => theta V' s (i.val+1) :=
   funext fun i => congrArg Prod.snd (h i)
 
-theorem folded {A : Type} [Add A] [SMul F A] (cols : ℕ → A) :
+theorem folded {A : Type} [Add A] [Sub A] [SMul F A] (cols : ℕ → A) :
     foldsN (sh.levelAt s).μ (theta V s) n cols = foldsN (sh.levelAt s).μ (theta V' s) n cols := by
   refine IOPKnowledge.Folding.foldsN_congr _ _ _ _ _ fun i lo hi => ?_
   obtain ⟨j,rfl⟩ : ∃ j, i = j+1 := ⟨i-1, by omega⟩
@@ -757,17 +837,19 @@ end SameFolds
 theorem running_agree (s : ℕ) (frames : SameFolds V V' s (sh.levelAt s).μ)
     (sw : swChal V s = swChal V' s)
     (rows : ∀ u, ∀ c < (sh.levelAt s).m, oracle V s ((swChal V s).1 u).val c =
-      oracle V' s ((swChal V s).1 u).val c) : running V s = running V' s := by
-  refine Prod.ext (funext frames) ?_
+      oracle V' s ((swChal V s).1 u).val c)
+    (mu : muS V (s + 1) = muS V' (s + 1)) (eps : epsS V (s + 1) = epsS V' (s + 1)) :
+    running V s = running V' s := by
+  refine Prod.ext (funext frames) (Prod.ext ?_ (Prod.ext mu eps))
   simp only [running, ← sw, frames.folded]
   refine Finset.sum_congr rfl fun u _ => congrArg _ ?_
   exact foldsN_congr_cols _ _ (rows u) _ le_rfl 0 (by simp)
 
 theorem value_agree (cs : Generic.ConstraintSystem F p q) (b : CodeFam F) (x : Fin p → F) (s : ℕ)
-    (start : (start0 V cs x).run = (start0 V' cs x).run)
+    (start : (stageIn V cs b x 0).run = (stageIn V' cs b x 0).run)
     (inputs : ∀ i : Fin s, running V i = running V' i) :
     (stageIn V cs b x s).run = (stageIn V' cs b x s).run := by
-  rw [value_prefix, value_prefix]
+  rw [value_prefix V cs b x s, value_prefix V' cs b x s]
   exact agree _ start inputs
 end Trace
 
@@ -775,8 +857,8 @@ section Congruence
 variable {F : Type} [Field F] [Fintype F] [DecidableEq F] {p q : ℕ} {sh : Shape}
 
 /-- what the front end and the fold recurrence read of two views: challenges, switch challenges,
-`µ̃` and the front message cells, `(T, U)` and the fold messages `(c0, c2)` of every fold `(s, j)`,
-`1 ≤ j ≤ μ_s`. Nothing about any oracle (see `RowsAgree`) and nothing about the blind or terminal
+`µ̃` and the front message cells, `(T, U)`, the stage mask sums `µ̃_s` and the fold messages
+`(c0, c2)` of every fold `(s, j)`, `1 ≤ j ≤ μ_s`. Nothing about any oracle (see `RowsAgree`) and nothing about the blind or terminal
 rounds. -/
 structure ObsAgree (V V' : TView F p q sh) : Prop where
   fch : ∀ r, V.fch r = V'.fch r
@@ -787,6 +869,7 @@ structure ObsAgree (V V' : TView F p q sh) : Prop where
   tu0 : V.cell (ell p q + 4) 0 = V'.cell (ell p q + 4) 0
   tu1 : V.cell (ell p q + 4) 1 = V'.cell (ell p q + 4) 1
   fold : ∀ s j, 1 ≤ j → j ≤ (sh.levelAt s).μ → foldMsg V s j = foldMsg V' s j
+  muS : ∀ s, muS V s = muS V' s
 
 /-- the two views carry the same cells of the oracle `O_s` on the rows `y` with `Y s y`, in every
 column `< m_s`, in the round that holds `O_s` (`W1` in round 1 for `s = 0`; the switch round
@@ -860,11 +943,14 @@ theorem stageIn_congr (h : ObsAgree V V') {Y : ℕ → ℕ → Prop} (hY : RowsA
     (s : ℕ) (queries : ∀ i, i < s → ∀ u, Y i ((swChal V i).1 u).val) :
     StageAgree Y s (stageIn V cs b x s) (stageIn V' cs b x s) := by
   have start := h.pub x
+  have heps : ∀ s, epsS V s = epsS V' s := fun s => h.fch _
   have k := Trace.kernel_agree cs b x s (V := V) (V' := V')
-    (by simp only [Trace.kernel, start0, start]) (fun i => Prod.ext (h.thetaVec i) (h.swChal i))
+    (by simp only [Trace.kernel, stageIn, batchStep, start0, start, heps])
+    (fun i => by simp only [Trace.publicInput, h.thetaVec, h.swChal, heps])
   refine ⟨congrArg Prod.fst k, congrArg Prod.snd k, Trace.value_agree cs b x s
-    (by simp only [start0, start]) fun i => Trace.running_agree i (h.folds i _ le_rfl)
-      (h.swChal i) (fun u => oracle_agree hY i _ (queries i i.isLt u)), ?_⟩
+    (by simp only [stageIn, batchStep, start0, start, heps, h.muS]) fun i => Trace.running_agree i
+      (h.folds i _ le_rfl) (h.swChal i) (fun u => oracle_agree hY i _ (queries i i.isLt u))
+      (h.muS _) (heps _), ?_⟩
   simpa only [Trace.oracle_eq] using oracle_agree hY s
 
 /-- stage-end objects: running claim, `σ2` update and kernel agree at stage `s` -/

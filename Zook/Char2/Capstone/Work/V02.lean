@@ -43,7 +43,7 @@ namespace Zook.Char2.Capstone.V02
 /-! ## 1. Rows: domination and nonnegativity at admissible shapes -/
 
 section Rows
-variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q : ℕ}
+variable {F : Type} [Field F] [Fintype F] [DecidableEq F] {p q : ℕ}
 
 /-- every declared (profile) row is nonnegative, every round kind, admissible shape -/
 theorem profile_nonneg (P : Params F p q) (ca : CACounts) (ca2 : ℕ) (k : RoundKind) :
@@ -71,9 +71,9 @@ theorem sum_range_getD {α : Type} (l : List α) (d : α) (f : α → ℚ) :
 
 variable (ca : CACounts) (ca2 : ℕ) (sh : Shape) (ℓ cardF : ℕ)
 
-/-- the fold rows of level `s` (closed-form summand) -/
+/-- the mask-sum row and fold rows of level `s` (closed-form summand) -/
 private def foldBlock (s : ℕ) : ℚ :=
-  ∑ j ∈ Finset.range (sh.levelAt s).μ,
+  1 / cardF + ∑ j ∈ Finset.range (sh.levelAt s).μ,
     ((ca (sh.levelAt s) (2 ^ ((sh.levelAt s).μ - (j + 1))) : ℚ) + 2) / cardF
 
 /-- the switch row out of level `s` (closed-form summand) -/
@@ -93,7 +93,7 @@ private theorem back_sum (ls : List LevelShape) (s0 : ℕ)
     have hfold : ((foldsOf s0 l.μ).map (kappaProfile ca ca2 sh ℓ cardF)).sum =
         foldBlock ca sh cardF s0 := by
       have h0 : (sh.levelAt s0).μ = l.μ := hls 0 (by simp)
-      rw [foldBlock, ← h0, foldsOf, List.map_map]
+      rw [foldBlock, ← h0, foldsOf, List.map_cons, List.sum_cons, List.map_map]
       rfl
     cases tl with
     | nil =>
@@ -122,12 +122,13 @@ theorem sumEq : V03.sumEq ca ca2 sh ℓ cardF := by
   simp only [schedule, frontRounds, List.map_append, List.sum_append, List.map_cons, List.map_nil,
     List.sum_cons, List.sum_nil, List.map_map, hb, V03.closedForm]
   simp only [Function.comp_def, kappaProfile, List.map_const', List.sum_replicate, List.length_range,
-    nsmul_eq_mul, Nat.zero_add, foldBlock, switchRow, Shape.S]
+    nsmul_eq_mul, Nat.zero_add, foldBlock, switchRow, Shape.S, Finset.sum_add_distrib,
+    Finset.sum_const, Finset.card_range]
   push_cast
   ring
 
 /-- `V03.sumEq` at a model's parameters (the form `V03.Target`'s first conjunct takes) -/
-theorem sumEq_params {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q : ℕ} (P : Params F p q)
+theorem sumEq_params {F : Type} [Field F] [Fintype F] [DecidableEq F] {p q : ℕ} (P : Params F p q)
     (ca : CACounts) (ca2 : ℕ) : V03.sumEq ca ca2 P.shape (ell p q) (Fintype.card F) :=
   sumEq ca ca2 P.shape (ell p q) (Fintype.card F)
 

@@ -19,7 +19,7 @@ Delivered.
   where `col = colIndex (pow2Size p q)` is F03's frozen column map: public columns cancel, padded
   columns of the padded matrices vanish (`padMatrices_col_eq_zero`), witness columns read
   `w_i` (`z_pad_colIndex`, `pow2Unpad_pow2Witness`).
-* `resTable` : `cubeResidual = Az∘Bz + Cz` in characteristic two (F03 `arkResidual` is `AzBz − Cz`).
+* `resTable` : `cubeResidual = Az∘Bz - Cz` in every field, by `rfl` (F03 `arkResidual` is `AzBz − Cz`).
 * `C1leaf_iff_mle_charTwo` : R00's `C1leaf_iff_mle` with both R01 premises discharged.
 
 The conjunction `G06R2.R01.Target` itself is not assembled here.
@@ -96,18 +96,18 @@ theorem rowComb : G06R2.R01.rowComb (F := F) (p := p) (q := q) := by
 end Generic
 
 section CharTwo
-variable {F : Type} [Field F] {p q : ℕ} [CharP F 2]
+variable {F : Type} [Field F] {p q : ℕ}
 
-/-- R01.4 — residual table `= Az∘Bz + Cz` (characteristic two). -/
-theorem resTable : G06R2.R01.resTable (F := F) (p := p) (q := q) := fun _ _ _ _ =>
-  CharTwo.sub_eq_add _ _
+/-- R01.4 — residual table `= Az∘Bz - Cz` (every characteristic). -/
+theorem resTable : G06R2.R01.resTable (F := F) (p := p) (q := q) := fun _ _ _ _ => rfl
 
-/-- R00's `C1leaf_iff_mle` with both R01 premises discharged (characteristic two). -/
+/-- R00's `C1leaf_iff_mle` with both R01 premises discharged (every field; the `charTwo` suffix
+is historical). -/
 theorem C1leaf_iff_mle_charTwo [Fintype F] [DecidableEq F]
     (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (x : Fin p → F) (w : Fin q → F)
     (τ : Fin (ell p q) → F) :
     C1leaf cs x w τ ↔
-      mleEval (fun b => rowTable cs x w .A b * rowTable cs x w .B b + rowTable cs x w .C b) τ = 0 :=
+      mleEval (fun b => rowTable cs x w .A b * rowTable cs x w .B b - rowTable cs x w .C b) τ = 0 :=
   Zook.Char2.Capstone.R00.C1leaf_iff_mle mleAgree resTable cs x w τ
 
 end CharTwo

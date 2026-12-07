@@ -1,6 +1,6 @@
 name = "zook"
 version = "0.1.0"
-defaultTargets = ["Review", "Upstreaming", "Zook.Char2", "Zook.Char2.ScheduleTests"]
+defaultTargets = ["Review", "Zook.Char2", "Zook.Char2.ScheduleTests"]
 
 [leanOptions]
 autoImplicit = false
@@ -24,7 +24,7 @@ rev = "a1ac8925bde72472724e978d7aa9b94bef3149d9"
 [[require]]
 name = "sumcheck"
 git = "https://github.com/z-tech/z-lean"
-rev = "86d6eb21d31866a76d2373e938c39bf1b5a1aafe"
+rev = "8a16375bf4ba4e77d189d797f432b246f3882bcb"
 
 # G01 (proposed): last ArkLib commit on Lean v4.35.0 / Mathlib 56a00585
 # (parent of 608f550b, the v4.36.0 bump). Package name is "Arklib".
@@ -35,9 +35,6 @@ rev = "51a35e417c2ebbace76e4fff746d3f521bf1f812"
 
 [[lean_lib]]
 name = "Review"
-
-[[lean_lib]]
-name = "Upstreaming"
 
 [[lean_lib]]
 name = "Zook"

@@ -8,7 +8,7 @@ import Zook.Char2.Capstone.Work.F04
 Frozen targets (read-only, `Zook.Char2/Capstone/TargetsRev2.lean`, namespace `G06R2.RS`):
 * `RS.C00spec β` — the RS family `rsFam β` at length `2^d` is the novel basis
   `basis(β, d, i)` evaluated at the affine point `domN β d x`;
-* `RS.C00dom β` — `domN β d x` is the `Upstreaming` FFT affine point
+* `RS.C00dom β` — `domN β d x` is the z-lean `LinearCodes.NovelBasisFFT` affine point
   `β_d + span β (addressEquiv⁻¹ x)`;
 * `RS.C00enc β` — the interface encoder `enc (rsFam β)` at length `2^d` is
   `LinearCodes.NovelBasis.encode` on that affine domain.
@@ -21,7 +21,7 @@ Delivered here (namespace `Zook.Char2.Capstone.C00`):
   `layout_pad`);
 * evaluation domains `rsDom`, `levelDom`, `auxDom` with injectivity (from the O1 normalizers,
   producer F04) and size `n`;
-* the explicit additive-FFT algorithm: `enc (rsFam β)` = LCH14 `transform` (Upstreaming).
+* the explicit additive-FFT algorithm: `enc (rsFam β)` = LCH14 `transform` (z-lean).
 
 No code-security conclusion (injectivity of the ENCODER, distance, proximity, pad surjectivity)
 is stated or assumed: those are C01/C02/C03/C08. Domain injectivity takes the frozen O1 predicate

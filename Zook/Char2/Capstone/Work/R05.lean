@@ -3,21 +3,21 @@ import Zook.Char2.Capstone.Work.R04
 import Zook.Char2.Capstone.Field
 
 /-!
-# R05 — compressed round reconstruction in characteristic two
+# R05 — compressed round reconstruction in every field
 
-Task R05 ("Compressed round reconstruction in characteristic two"), against the FROZEN
-`Zook.Char2/Capstone/TargetsRev2.lean` rev 4 (namespace `G06R2.R05`; every declaration carries an
-explicit `[CharP F 2]` binder, and NO `Fintype F`). Rev 4 (coordinator, after this worker's rev-3
+Task R05 ("Compressed round reconstruction", originally in characteristic two), against the FROZEN
+`Zook.Char2/Capstone/TargetsRev2.lean` rev 4 (namespace `G06R2.R05`; NO `Fintype F`; the rev-3
+`[CharP F 2]` binders were removed when the protocol was generalised to every field). Rev 4 (coordinator, after this worker's rev-3
 GF(2) counterexample): `R05.Target := front ∧ fold ∧ ((∃ a : F, a ≠ 0 ∧ a ≠ 1) → frontBij ∧ foldBij)`;
 `frontBij` / `foldBij` unchanged.
 
 The verifier receives a COMPRESSED message — front `(c0, c2, c3)`, fold `(c0, c2)` — and
-reconstructs the linear coefficient from the running claim: `run = h(0) + h(1) = 2c0 + c1 + c2 (+ c3)
-= c1 + c2 (+ c3)` in characteristic two, i.e. `c1 = run + c2 (+ c3)`. This is exactly the frozen
+reconstructs the linear coefficient from the running claim: `run = h(0) + h(1) = 2c0 + c1 + c2 (+ c3)`,
+i.e. `c1 = run - 2c0 - c2 (- c3)` (in characteristic two, `c1 = run + c2 (+ c3)`). This is exactly the frozen
 `frontStep` / `foldStep` (`InterfacesRev2`), and `R05.frontHat` / `R05.foldHat` are the same
 formulas.
 
-Delivered (namespace `Zook.Char2.Capstone.R05`), for every char-2 field, every `run`, every
+Delivered (namespace `Zook.Char2.Capstone.R05`), for every field, every `run`, every
 message and every challenge `Y` (`0` and `1` included): `frontStep_endpoints`,
 `foldStep_endpoints` (`frontStep = frontHat` and `foldStep = foldHat` are definitional) and the
 explicit Mathlib polynomials `frontStep_poly`, `foldStep_poly` (Schwartz–Zippel-ready for R06).
@@ -25,7 +25,7 @@ The frozen `R05.Target` is not proved here: the capstone does not use it.
 
 Reuse: Mathlib `Polynomial`, integrated R04 (`frontStep_eq_decode`, `foldStep_eq_decode`) and
 z-lean's `IOPKnowledge.RoundCodec`. z-lean's sumcheck
-package has no characteristic-two compressed-round lemma (searched `.lake/packages/sumcheck`); not
+package has no compressed-round lemma (searched `.lake/packages/sumcheck`); not
 imported. No `sorry`, no `axiom`, no `native_decide`.
 -/
 
@@ -34,10 +34,10 @@ open scoped BigOperators
 
 namespace Zook.Char2.Capstone.R05
 
-/-! ## 1. Reconstruction for arbitrary messages (characteristic two) -/
+/-! ## 1. Reconstruction for arbitrary messages (every field) -/
 
 section CharTwo
-variable {F : Type} [Field F] [CharP F 2]
+variable {F : Type} [Field F]
 
 /-- every compressed front message reconstructs a cubic with endpoint sum `run`
 (the generic codec's `decode_endpoints`, via `R04.frontStep_eq_decode`) -/

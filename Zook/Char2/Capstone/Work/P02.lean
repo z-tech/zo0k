@@ -27,7 +27,7 @@ Proof structure.
    the challenge view `(chv ρ).trunc i`.
 4. **Front end** (§4–5): `W1` decodes (U at level 0, C02) to the honest LAY-DP columns, whose
    `wpart`/`frontMaskOf` read back `w`/`m` (R07, `Level0Adm`); `C1leaf` from Sat (R01); ε, α_j by
-   R03.sumQ + R04.front/frontRun_eq; λ: `Φ'(λ) = 0` (char 2, `R = Q(α)` by R04.front_terminal);
+   R03.sumQ + R04.front/frontRun_eq; λ: `Φ'(λ) = 0` (every field, `R = Q(α)` by R04.front_terminal);
    η: R07.comp.
 5. **Back end** (§6–7): the honest stage words are interleaved codewords of the folded honest
    columns (`foldsN_lin`), so `Close` holds at radius 0; the stage invariant
@@ -85,7 +85,8 @@ theorem colsAt_congr_m {m : ℕ} {V V' : R00.TView F p q sh} (h : AgrC m V V') (
 theorem foldMsgAt_congr {m : ℕ} {V V' : R00.TView F p q sh} (h : AgrC m V V') (s j : ℕ)
     (hs : s < sh.S) (hj : 1 ≤ j) (hm : foldIdx (ell p q) sh s j ≤ m + 1) :
     P00.foldMsgAt w c V b cs x s j = P00.foldMsgAt w c V' b cs x s j := by
-  have hb : stageBase (ell p q) sh s ≤ m := by unfold foldIdx at hm; omega
+  have hb : sumIdx (ell p q) sh s ≤ m := by unfold foldIdx at hm; unfold sumIdx; omega
+  have hb' : stageBase (ell p q) sh s ≤ m := by unfold sumIdx at hb; omega
   unfold P00.foldMsgAt
   have hθ : ∀ i, 1 ≤ i → i ≤ j - 1 → R00.theta V s i = R00.theta V' s i :=
     thetas_congr h s (j - 1) (by unfold foldIdx at hm ⊢; omega)
@@ -125,7 +126,7 @@ end HonestView
 /-! ## 4. Honest front end: `W1`, `τ`, `ε`, `α_j` -/
 
 section HonestFront
-variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q : ℕ} {sh : Shape}
+variable {F : Type} [Field F] [Fintype F] [DecidableEq F] {p q : ℕ} {sh : Shape}
   (b : CodeFam F) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
   (verifier : QueryFn F p q sh) (x : Fin p → F) (w : Fin q → F) (c : Coins F p q sh)
   (ρ : Chals F p q sh)
@@ -153,7 +154,7 @@ theorem fmask_w1 (hL0 : Level0Adm (N1 p q) sh.level0) :
   simp [R07.msg1Of, coin, hi]
 
 theorem hres_of_sat (hsat : cs.Sat x w) (τ : Fin (ell p q) → F) :
-    mleEval (fun bb => rowTable cs x w .A bb * rowTable cs x w .B bb + rowTable cs x w .C bb) τ = 0 :=
+    mleEval (fun bb => rowTable cs x w .A bb * rowTable cs x w .B bb - rowTable cs x w .C bb) τ = 0 :=
   (R01.C1leaf_iff_mle_charTwo cs x w τ).1 (by
     rw [C1leaf, (R01.satIff cs x w).1 hsat]; exact (MvPolynomial.eval τ).map_zero)
 
@@ -213,7 +214,7 @@ end HonestFront
 /-! ## 5. Honest `W2`, `λ` and `η` rounds -/
 
 section HonestMid
-variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q : ℕ} {sh : Shape}
+variable {F : Type} [Field F] [Fintype F] [DecidableEq F] {p q : ℕ} {sh : Shape}
   (b : CodeFam F) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
   (verifier : QueryFn F p q sh) (x : Fin p → F) (w : Fin q → F) (c : Coins F p q sh)
   (ρ : Chals F p q sh)
@@ -262,14 +263,14 @@ end HonestMid
 section BackFacts
 variable {F : Type} [Field F]
 
-theorem stageBase_S (ℓ : ℕ) (sh : Shape) : stageBase ℓ sh sh.S = ℓ + 4 + sh.sumMu + sh.S := by
+theorem stageBase_S (ℓ : ℕ) (sh : Shape) : stageBase ℓ sh sh.S = ℓ + 4 + sh.sumMu + 2 * sh.S := by
   rw [I02.stageBase_eq]
   unfold Shape.S Shape.sumMu
   rw [I02.pre_length]
   omega
 
 theorem roundsOf_eq {p q : ℕ} {sh : Shape} (hne : sh.levels ≠ []) :
-    roundsOf p q sh = ell p q + 5 + sh.sumMu + sh.S := by
+    roundsOf p q sh = ell p q + 5 + sh.sumMu + 2 * sh.S := by
   unfold roundsOf; rw [length_schedule _ _ hne]
 
 /-- folding commutes with a linear row functional (the honest word stays an interleaved codeword) -/
@@ -280,7 +281,8 @@ theorem foldsN_lin {K : ℕ} (μ : ℕ) (θ : ℕ → F) (gen : Fin K → F) (g 
   refine IOPKnowledge.Folding.foldsN_rel (fun (a : F) (x : ℕ → F) => a = ∑ i : Fin K, x i.val * gen i) ?_ μ θ (g := g) (h := cols) hg
   intro t a b x y ha hb
   rw [ha, hb]
-  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Finset.mul_sum, ← Finset.sum_add_distrib]
+  simp only [Pi.add_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul, Finset.mul_sum,
+    ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
   exact Finset.sum_congr rfl fun i _ => by ring
 
 end BackFacts
@@ -288,7 +290,7 @@ end BackFacts
 /-! ## 7. Honest back end: stage words, fold messages, the stage invariant -/
 
 section HonestBack
-variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q : ℕ} {sh : Shape}
+variable {F : Type} [Field F] [Fintype F] [DecidableEq F] {p q : ℕ} {sh : Shape}
   (b : CodeFam F) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
   (verifier : QueryFn F p q sh) (x : Fin p → F) (w : Fin q → F) (c : Coins F p q sh)
   (ρ : Chals F p q sh)
@@ -338,6 +340,17 @@ theorem foldObs_eq (V : R00.TView F p q sh) (s : ℕ) (hs : s < sh.S) (j : ℕ) 
   unfold P00.foldObs
   rw [dite_eq_left_of_eq_true (eq_true hs'), R00.levelAt_eq_get sh s hs', P00.f2H, P00.stageMaskOf_f2Of sh _ _ _ ⟨s, hs'⟩]
 
+/-- the honest `µ̃_s` is the sum coin of the decoded stage mask -/
+theorem stageMu_eq (V : R00.TView F p q sh) (s : ℕ) (hs : s < sh.S) :
+    P00.stageMu c s = stageObsMu (sh.levelAt s).μ (stageMaskOf sh (P00.f2H w c V cs x) s (sh.levelAt s).μ) := by
+  have hs' : s < sh.levels.length := hs
+  unfold P00.stageMu
+  rw [dite_eq_left_of_eq_true (eq_true hs'), R00.levelAt_eq_get sh s hs', P00.f2H, P00.stageMaskOf_f2Of sh _ _ _ ⟨s, hs'⟩]
+
+theorem muS_H (s : ℕ) (hs : s < sh.S) : R00.muS (HV b cs verifier x w c ρ) s = P00.stageMu c s := by
+  rw [R00.muS, if_pos hs]
+  exact honest_kind b cs verifier x w c ρ (I02.roundKind_stageSum _ _ hs) 0 Nat.one_pos
+
 theorem sum_natOf2 (l : LevelShape) (A B : Fin l.m → Fin l.K → F) :
     (∑ bb : Fin (2 ^ l.μ), ∑ i : Fin l.K, R00.natOf2 A bb.val i.val * R00.natOf2 B bb.val i.val) =
       ∑ c₀, ∑ i, A c₀ i * B c₀ i := by
@@ -345,13 +358,29 @@ theorem sum_natOf2 (l : LevelShape) (A B : Fin l.m → Fin l.K → F) :
   exact Finset.sum_congr rfl fun bb _ => Finset.sum_congr rfl fun i _ => by
     simp [R00.natOf2, bb.isLt, i.isLt]
 
-/-- the stage-start identity of the honest run at stage `s` (`⟨v^{(s)}, k^{(s)}⟩ + ⟨f2, σ2^{(s)}⟩ = run`) -/
+/-- the mask-free stage-start identity of the honest run at stage `s`, before the mask-sum round
+(`⟨v^{(s)}, k^{(s)}⟩ + ⟨f2, σ2^{(s)}⟩ = run` on `R00.preIn`) -/
 def StartAt (s : ℕ) : Prop :=
   (∑ bb : Fin (2 ^ (sh.levelAt s).μ), ∑ i : Fin (sh.levelAt s).K,
       P00.colsAt w c (HV b cs verifier x w c ρ) s bb.val i.val *
+        (R00.preIn (HV b cs verifier x w c ρ) cs b x s).ker bb.val i.val) +
+    (∑ i, P00.f2H w c (GV ρ) cs x i * (R00.preIn (HV b cs verifier x w c ρ) cs b x s).σ2 i) =
+    (R00.preIn (HV b cs verifier x w c ρ) cs b x s).run
+
+/-- the mask-sum round: the honest `µ̃_s` turns the mask-free start into the batched one
+(the `M01.stageStart` form on `R00.stageIn`) -/
+theorem startBatched (s : ℕ) (hs : s < sh.S) (h : StartAt b cs verifier x w c ρ s) :
+    (∑ bb : Fin (2 ^ (sh.levelAt s).μ), ∑ i : Fin (sh.levelAt s).K,
+      P00.colsAt w c (HV b cs verifier x w c ρ) s bb.val i.val *
         (R00.stageIn (HV b cs verifier x w c ρ) cs b x s).ker bb.val i.val) +
-    (∑ i, P00.f2H w c (GV ρ) cs x i * (R00.stageIn (HV b cs verifier x w c ρ) cs b x s).σ2 i) =
-    (R00.stageIn (HV b cs verifier x w c ρ) cs b x s).run
+    (∑ i, P00.f2H w c (GV ρ) cs x i * (R00.stageIn (HV b cs verifier x w c ρ) cs b x s).σ2 i) +
+      stageObsMu (sh.levelAt s).μ (stageMaskOf sh (P00.f2H w c (GV ρ) cs x) s (sh.levelAt s).μ) =
+    (R00.stageIn (HV b cs verifier x w c ρ) cs b x s).run := by
+  unfold StartAt at h
+  rw [R00.stageIn_eq]
+  simp only [R00.batchStep, mul_left_comm _ (R00.epsS _ s), ← Finset.mul_sum,
+    muS_H b cs verifier x w c ρ s hs, stageMu_eq cs x w c (GV ρ) s hs]
+  linear_combination R00.epsS (HV b cs verifier x w c ρ) s * h
 
 /-- the honest stage polynomial equals the verifier's running claim after every fold `j` -/
 def RunInv (s : ℕ) : Prop :=
@@ -382,7 +411,8 @@ theorem runInv_of_start (hne : sh.levels ≠ []) (s : ℕ) (hs : s < sh.S)
   symm
   apply IOPKnowledge.HonestRounds.tracks (n := L.μ) (R00.runAt V st s) residual
     (fun i v => foldStep v (R00.foldMsg V s (i.val+1)) (R00.theta V s (i.val+1)))
-    ((M01.stageStart_holds _ _ _ _ _ _).trans h).symm (fun _ => rfl) _ j r width
+    ((M01.stageStart_holds _ _ _ _ _ _).trans (startBatched b cs verifier x w c ρ s hs h)).symm
+    (fun _ => rfl) _ j r width
   intro i r width
   obtain rfl : r = L.μ - (i.val+1) := by omega
   have agree := colsAt_congr w c (V := GV ρ) (V' := V) s (fun _ _ _ _ _ => rfl)
@@ -397,7 +427,7 @@ theorem runInv_of_start (hne : sh.levels ≠ []) (s : ℕ) (hs : s < sh.S)
 
 theorem startAt_zero (hL0 : Level0Adm (N1 p q) sh.level0) (hsat : cs.Sat x w) (hℓ : 1 ≤ ell p q) :
     StartAt b cs verifier x w c ρ 0 := by
-  simp only [StartAt, R00.stageIn, R00.start0, P00.colsAt]
+  simp only [StartAt, R00.preIn, R00.start0, P00.colsAt]
   rw [R00.levelAt_zero, sum_natOf2]
   exact eta_eq_H b cs verifier x w c ρ hL0 hsat hℓ
 
@@ -420,7 +450,7 @@ theorem FEnd_H (hne : sh.levels ≠ []) (s : ℕ) (hs : s < sh.S) (y : Fin (sh.l
   exact foldsN_lin _ _ _ _ _ (fun col hc => word_H b cs verifier x w c ρ hne s hs y.val col y.isLt hc)
     _ le_rfl 0 (by simp)
 
-omit [Fintype F] [DecidableEq F] [CharP F 2] in
+omit [Fintype F] [DecidableEq F] in
 theorem switch_alg {ι κ : Type} [Fintype ι] [Fintype κ] (v k : ι → F) (z : κ → F) (B : κ → ι → F)
     (e : F) :
     (∑ i, v i * (k i + ∑ u, z u * B u i)) + e = (∑ i, v i * k i) + e + ∑ u, z u * ∑ i, v i * B u i := by
@@ -435,7 +465,7 @@ theorem startAt_succ (hadm : Adm p q sh) (s : ℕ) (hs : s + 1 < sh.S)
   have hstep := F04.stepAdm_of_shape hadm.2 s hs
   have hEnd := hrun (sh.levelAt s).μ 0 (by omega)
   rw [end_eq] at hEnd
-  simp only [StartAt, R00.stageIn, R00.switchStep, P00.colsAt]
+  simp only [StartAt, R00.preIn, R00.switchStep, P00.colsAt]
   rw [sum_natOf2, switchKernel, Zook.Char2.Capstone.C09.pairNext_holds _ _ hstep]
   simp only [Zook.Char2.Capstone.C09.placeNextInv_holds _ _ hstep, R00.runEnd, ← hEnd, R00.swChal,
     FEnd_H b cs verifier x w c ρ hne s (by omega), R00.kEnd, R00.kerAt, Bas]

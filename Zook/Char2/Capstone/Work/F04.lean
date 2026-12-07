@@ -1,5 +1,5 @@
 import Zook.Char2.Capstone.TargetsRev2
-import Upstreaming.NovelBasisDegree
+import LinearCodes.NovelBasisDegree
 
 /-!
 # F04 — concrete admissibility side conditions (against G06 rev 2)
@@ -33,7 +33,7 @@ namespace Zook.Char2.Capstone.F04
 /-! ## 1. Code-free side conditions from `Params.adm` -/
 
 section Generic
-variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q : ℕ}
+variable {F : Type} [Field F] [Fintype F] [DecidableEq F] {p q : ℕ}
 
 /-- the level list is nonempty (`S ≥ 1`) -/
 theorem levels_ne_nil (P : Params F p q) : P.shape.levels ≠ [] := P.adm.2.1

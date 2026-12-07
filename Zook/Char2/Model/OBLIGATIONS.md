@@ -13,7 +13,7 @@ proved components from the protocol that must compose them.
   separate packed Boolean-R1CS frontend. This remains the capstone relation.
 * Their composition needs a randomized protocol reduction. A single randomly
   batched linear equation does not deterministically encode all R1CS rows;
-  `Upstreaming.Lift` is not by itself that reduction.
+  `IOPKnowledge.Encoding` is not by itself that reduction.
 * The ideal IOP uses fixed field-symbol oracles and explicit `Query.read`.
   Merkle and Fiat–Shamir are later compilation layers, not prerequisites for
   constructing the ideal oracle protocol.
@@ -22,23 +22,23 @@ proved components from the protocol that must compose them.
 
 | Module | Checked mathematical result | Explicit boundary |
 |---|---|---|
-| `Upstreaming.NovelBasisDegree` | `deg W_j = 2^j`, normalized tensor `deg b_i = i`, message degree < m; characteristic-two additivity and butterfly shift | Normalizers `W_j(beta_j)` must be nonzero; the concrete GF128 construction is separate |
-| `Upstreaming.NovelBasisFFT` | Recursive additive FFT equals the existing product-basis `encode`, with exact integer-address reindexing and zero extension for m <= 2^n; affine domain injectivity | Mathematical butterfly algorithm, not a proof of Rust machine instructions |
-| `Upstreaming.InterleavedDistance` | Row minimum distance and unique decoding for arbitrary received words, without multiplying by the number of columns | This does not yet prove the protocol's random query test or folding proximity theorem |
+| `LinearCodes.NovelBasisDegree` | `deg W_j = 2^j`, normalized tensor `deg b_i = i`, message degree < m; characteristic-two additivity and butterfly shift | Normalizers `W_j(beta_j)` must be nonzero; the concrete GF128 construction is separate |
+| `LinearCodes.NovelBasisFFT` | Recursive additive FFT equals the existing product-basis `encode`, with exact integer-address reindexing and zero extension for m <= 2^n; affine domain injectivity | Mathematical butterfly algorithm, not a proof of Rust machine instructions |
+| `LinearCodes.InterleavedDistance` | Row minimum distance and unique decoding for arbitrary received words, without multiplying by the number of columns | This does not yet prove the protocol's random query test or folding proximity theorem |
 | `CommitmentBoundary` | Perfect position binding forces injective commitments; GF128 messages of at least three cells cannot have only 256-bit roots under that interface | Computational collision resistance is a different property; no target is weakened |
 | `SumcheckProtocol` | Executable quadratic-sumcheck prover/verifier; whole-loop and terminal completeness; exact top-bit index order and message lengths; two-stage completeness through zero padding and query-form absorption | The two-stage theorem states sampled-evaluation equalities explicitly; it does not assume a security conclusion or prove commitment consistency |
 | `ChallengeSoundness` | Actual `IOPContract.prob` and `condProb` bounds for fresh challenges after arbitrary finite prior coins; handles empty conditioning events | Polynomial coefficients are functions of the prior prefix, never the fresh challenge |
 | `ChallengeSoundness` frontend corollaries | Product/square error <= 2/(card F - 1), power-batch error <= (n-1)/(card F - 1), with arbitrary malicious auxiliaries | These match the separate frontend's nonzero challenge space |
 | `ChallengeSoundness` backend corollaries | Affine product error <= 1/card F, including conditional bad-prefix probability and challenge-dependent responses | Full-field t, including zero, matches `rust/zook3`; aggregation/commitment composition still required |
 | `PadPrivacy` | Uniform image of a surjective additive map; joint-view event-distribution equality, including query maps chosen from the already-masked vector and shifts depending on the same pad coins | Does not yet construct the entire adaptive transcript simulator |
-| `Upstreaming.NovelBasisRank`, `NovelBasisPad` | Prefix evaluation surjectivity; the actual aligned high-pad factorization; nonvanishing on the shifted binary domain | Nonzero normalizers and the explicit dimension bounds remain hypotheses |
+| `LinearCodes.NovelBasisRank`, `NovelBasisPad` | Prefix evaluation surjectivity; the actual aligned high-pad factorization; nonvanishing on the shifted binary domain | Nonzero normalizers and the explicit dimension bounds remain hypotheses |
 | `NovelPadPrivacy` | Exact event-distribution uniformity for actual novel-basis high pads, including the native affine-domain specialization | Normalizers and size bounds remain explicit; the following module handles repeated queries |
 | `NovelPadQueries` | Source-independent joint answer distribution for raw queries with replacement; native affine specialization, without assuming an injective raw tuple | Correctly retains equality/correlation between repeated answers; full transcript composition remains separate |
 
 The original relation, membership, product, fold, mask and budget modules remain
 available. The earlier 41 `Zook.Char2.Proofs` component targets remain proved.
 All model modules are now imported by the default `Zook.Char2` build; the new
-protocol-neutral code modules are imported by `Upstreaming`.
+protocol-neutral code modules are imported from z-lean.
 
 ## Corrected transcript shape
 

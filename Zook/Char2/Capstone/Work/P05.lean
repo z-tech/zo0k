@@ -37,7 +37,7 @@ open IOPContract Zook.Char2.Bsm2 G06R2
 namespace Zook.Char2.Capstone.P05
 
 section Model
-variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q : ℕ}
+variable {F : Type} [Field F] [Fintype F] [DecidableEq F] {p q : ℕ}
 
 /-! ## 1. The named slots and the named model -/
 

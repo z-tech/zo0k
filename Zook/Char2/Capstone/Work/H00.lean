@@ -8,7 +8,7 @@ open IOPContract Zook.Char2.Bsm2 G06R2
 
 namespace Zook.Char2.Capstone.H00
 
-variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q : ℕ}
+variable {F : Type} [Field F] [Fintype F] [DecidableEq F] {p q : ℕ}
 
 /-- The same protocol, extractor and simulator certify arbitrary admissible code parameters. -/
 def Certified (P : Params F p q) (idx : SparseIndex F p q)
@@ -32,7 +32,7 @@ theorem certify (P : Params F p q) (idx : SparseIndex F p q)
     (V01.target P idx _ _) (V03.budgets P idx _ _ ca ca2 budget), ⟨term, knowledge⟩, privacy⟩
   exact ⟨Unit, inferInstance, inferInstance, _, _, knowledge⟩
 
-theorem rs (mode : G4Mode) (P : RSParams F p q) (idx : SparseIndex F p q)
+theorem rs [CharP F 2] (mode : G4Mode) (P : RSParams F p q) (idx : SparseIndex F p q)
     (budget : V03.budgetHyp (caOf mode) P.shape.aux.n2 P.toParams) :
     Certified P.toParams idx (C07.decColRS P) (caOf mode) P.shape.aux.n2 :=
   certify _ idx _ _ _ (S06.codeHyps_rs mode P) (C07.c07_target P) budget

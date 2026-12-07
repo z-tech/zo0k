@@ -1,5 +1,5 @@
 import IOPKnowledge.ObservableHistory
-import Upstreaming.Folding
+import IOPKnowledge.Folding
 import Zook.Char2.Capstone.Work.R00
 import Zook.Char2.Capstone.Work.I03
 import Zook.Char2.Capstone.Work.F04
@@ -19,7 +19,7 @@ Contents.
 2. **The frozen query slots** `qOf`, `s2Of` (§2) and **`qSpec_holds`** (frozen `M02.qSpec`).
 3. **The core history projection** `coreOf ρ pf : SimCoins` (§3): SPEC §9's core vector `Y`
    read off ANY proof sequence in actual field cells (`T_sc`, `(T,U)`, rows of `O_s` at the slots of
-   `Q_s`, fold messages, `W2` at `S2`, `u_a`, `u2`); `honestOf` and **`obsOf prover : ObsFn`**.
+   `Q_s`, mask sums `µ̃_s` and fold messages, `W2` at `S2`, `u_a`, `u2`); `honestOf` and **`obsOf prover : ObsFn`**.
 4. **Canonicalization** `canon : CanonFn` (§4, first occurrence wins).
 5. **The witness-free virtual proof** `psi b cs : PsiFn` (§5): the canonical reading `readY` of `Y`,
    the verifier's own recomputation (`run`, `k'`, `σ2`, `z_q`, SPEC §7.2) and the derived cells
@@ -50,7 +50,7 @@ section Adapters
 variable {F : Type}
 
 /- total cell reader on a string of statically unknown length (`0` outside) -/
-export Upstreaming.Folding (cellD)
+export IOPKnowledge.Folding (cellD)
 
 theorem cellD_fin [Zero F] {L : ℕ} (s : Fin L → F) (i : Fin L) : cellD s i.val = s i := by
   simp [cellD, i.isLt]
@@ -224,14 +224,15 @@ def tscOf (pf : Proofs F p q sh) (i : ℕ) : F :=
   if i = 0 then cellAt pf 2 0 else cellAt pf ((i - 1) / 3 + 3) ((i - 1) % 3)
 
 /-- **The core history projection** `Y = coreOf ρ pf` of an arbitrary proof sequence (SPEC §9):
-`T_sc`, `(T,U)`, for each level the row of `O_s` at every slot of `Q_s`, every fold `(c0,c2)`,
+`T_sc`, `(T,U)`, for each level the row of `O_s` at every slot of `Q_s`, `µ̃_s` and every fold `(c0,c2)`,
 `W2` at every slot of `S2`, `u_a`, `u2` — each one an actual field cell of `pf`. -/
 def coreOf (ρ : Chals F p q sh) (pf : Proofs F p q sh) : SimCoins F (ell p q) sh :=
   (fun i => tscOf pf i.val,
    (cellAt pf (ell p q + 4) 0, cellAt pf (ell p q + 4) 1),
    fun s i c => cellAt pf (oracleRound p q sh s.val) (qv ρ s i * (sh.levels.get s).m + c.val),
-   fun s j => (cellAt pf (foldIdx (ell p q) sh s.val (j.val + 1)) 0,
-     cellAt pf (foldIdx (ell p q) sh s.val (j.val + 1)) 1),
+   fun s => (cellAt pf (sumIdx (ell p q) sh s.val) 0, fun j =>
+     (cellAt pf (foldIdx (ell p q) sh s.val (j.val + 1)) 0,
+      cellAt pf (foldIdx (ell p q) sh s.val (j.val + 1)) 1)),
    fun i => cellAt pf (ell p q + 3) (s2v ρ i),
    fun i => cellAt pf (termIdx (ell p q) sh) i.val,
    fun i => cellAt pf (termIdx (ell p q) sh) (sh.NS + i.val))
@@ -282,6 +283,8 @@ structure VCore (F : Type) where
   row : ℕ → ℕ → ℕ → F
   /-- row `x` of `O_s` is in `set Q_s` -/
   inQ : ℕ → ℕ → Bool
+  /-- `µ̃_s`, the mask sum of level `s` -/
+  mu : ℕ → F
   /-- fold message `(c0, c2)` of fold `(s, j)`, `1 ≤ j ≤ μ_s` -/
   fold : ℕ → ℕ → F × F
   /-- `W2` cell `x` (first slot reading `x`; `0` if none) -/
@@ -307,9 +310,10 @@ def readY (ρ : Chals F p q sh) (y : SimCoins F (ell p q) sh) : VCore F where
       | none => 0
     else 0
   inQ s x := if hs : s < sh.S then (firstSlot (qv ρ ⟨s, hs⟩) x).isSome else false
+  mu s := if hs : s < sh.S then (y.2.2.2.1 ⟨s, hs⟩).1 else 0
   fold s j :=
     if hs : s < sh.S then
-      (if hj : j - 1 < (sh.levels.get ⟨s, hs⟩).μ then y.2.2.2.1 ⟨s, hs⟩ ⟨j - 1, hj⟩ else (0, 0))
+      (if hj : j - 1 < (sh.levels.get ⟨s, hs⟩).μ then (y.2.2.2.1 ⟨s, hs⟩).2 ⟨j - 1, hj⟩ else (0, 0))
     else (0, 0)
   w2 x :=
     match firstSlot (s2v ρ) x with
@@ -348,6 +352,7 @@ def coreKind (sh : Shape) (V : VCore F) : RoundKind → ℕ → F
   | .front j, pos => V.tsc (1 + 3 * (j - 1) + pos)
   | .commitW2 _, pos => V.w2 pos
   | .gadget, pos => if pos = 0 then V.tu.1 else V.tu.2
+  | .stageSum s, _ => V.mu s
   | .fold s j, pos => if pos = 0 then (V.fold s j).1 else (V.fold s j).2
   | .switch s _ _ _, pos =>
       V.row (s + 1) (pos / (sh.levelAt (s + 1)).m) (pos % (sh.levelAt (s + 1)).m)
@@ -517,6 +522,7 @@ def readsOfKind (ρ : Chals F p q sh) : RoundKind → Finset ℕ
   | .front _ => Finset.range 3
   | .commitW2 _ => s2Set ρ
   | .gadget => Finset.range 2
+  | .stageSum _ => Finset.range 1
   | .fold _ _ => Finset.range 2
   | .switch s _ _ _ => rowsCells (sh.levelAt (s + 1)).m (qSet ρ (s + 1))
   | .blinders _ =>
@@ -616,7 +622,7 @@ theorem view_eq_projectView (prover : ProverFn F p q sh) (verifier : QueryFn F p
   rfl
 
 /-- the simulator form `M03.simOf` is the same projection, of the history of `Ψ(canon y)` -/
-theorem simOf_eq_projectView [CharP F 2] (verifier : QueryFn F p q sh)
+theorem simOf_eq_projectView (verifier : QueryFn F p q sh)
     (hreads : ∀ x ρ, ReadsWithin (readList ρ) (verifier x ρ)) (Psi : G06R2.M02.PsiFn F p q sh)
     (x : Fin p → F) (ρ : Chals F p q sh) (y : SimCoins F (ell p q) sh) :
     M03.simOf verifier Psi canon x (ρ, y) =

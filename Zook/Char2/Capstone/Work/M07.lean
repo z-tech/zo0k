@@ -6,10 +6,10 @@ import IOPKnowledge.JointLaw
 # M07 — project simulated histories to the exact Query view (perfect HVZK, `ζ = 0`)
 
 Frozen target: `G06R2.M07.Target cs b prover verifier Psi canon` (`Zook.Char2/Capstone/TargetsRev2.lean`,
-rev 6: premise `Adm p q sh` before `PADHyps b sh`; explicit `[CharP F 2]`; free `cs`/`b`/`{sh}`).
+rev 6: premise `Adm p q sh` before `PADHyps b sh`; rev 3's explicit `[CharP F 2]` since removed; free `cs`/`b`/`{sh}`).
 
 Delivered at the integrated slots `prover := P00.prover b cs`, `verifier := P01.verifier b cs`,
-`Psi := M02.psi b cs`, `canon := M02.canon`, for EVERY finite characteristic-two field, constraint
+`Psi := M02.psi b cs`, `canon := M02.canon`, for EVERY finite field, constraint
 system, code family and shape:
 
 * `target`: the frozen statement. For every satisfying `(x, w)` and EVERY Boolean test of the
@@ -56,10 +56,10 @@ end Generic
 /-! ## 5. The frozen target at the integrated slots, and its instantiations -/
 
 section Target
-variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q : ℕ} {sh : Shape}
+variable {F : Type} [Field F] [Fintype F] [DecidableEq F] {p q : ℕ} {sh : Shape}
 
 /-- **M07 (frozen `G06R2.M07.Target`, rev 6)** at the integrated slots `P00.prover b cs`,
-`P01.verifier b cs`, `M02.psi b cs`, `M02.canon`, for every characteristic-two finite field,
+`P01.verifier b cs`, `M02.psi b cs`, `M02.canon`, for every finite field,
 constraint system, code family and shape. Under `Adm` and `PADHyps`, for every satisfying `(x, w)`
 and EVERY test of the whole `View`, the real law equals the simulator's law exactly (`ζ = 0`).
 Direct route: P04 `view_eq_simOf`, then M05 `unif_holds` fibrewise in `ρ`. -/

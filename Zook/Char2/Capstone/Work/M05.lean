@@ -1,6 +1,6 @@
 import LinearCodes.CoordinateSplit
 import Zook.Char2.Capstone.Work.MaskLayout
-import Upstreaming.CodeSampling
+import LinearCodes.CodeSampling
 import Zook.Char2.Capstone.Work.M04
 import Zook.Char2.Capstone.Work.C08
 

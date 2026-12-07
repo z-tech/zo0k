@@ -14,7 +14,7 @@ model's coin/challenge instances: for every statement `x` and witness `w` with `
 `Pr_{(c, ρ) ← Coins × Chals}[decision x (honest x w c ρ) ρ] = 1` (completeness error exactly 0).
 
 **Delivered.** `target P idx κ : S01.Target P idx (P00.prover P.code idx.denote)
-(P01.verifier P.code idx.denote) κ` for every characteristic-two finite field, `Params` (any code
+(P01.verifier P.code idx.denote) κ` for every finite field, `Params` (any code
 family `P.code`, its admissibility `P.adm`), sparse index and ledger `κ`; hence completeness of
 the named models `P05.zookModelCA P idx ca ca2`, `P05.zookModel P idx mode` and
 `P05.zookModel128` (each unfolds to `mkModel` at these slots).
@@ -65,7 +65,7 @@ theorem completeness_of_forall {F Stmt Wit : Type} {R : Stmt → Wit → Prop}
   exact fun x w hR => (IOPKnowledge.ProbBridge.prob_eq_one_iff _).mpr fun cρ => h x w hR cρ.1 cρ.2
 
 section Honest
-variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q : ℕ} {sh : Shape}
+variable {F : Type} [Field F] [Fintype F] [DecidableEq F] {p q : ℕ} {sh : Shape}
 
 /-! ## 2. The decision bit accepts the honest transcript, for every coin and challenge -/
 
@@ -85,7 +85,7 @@ end Honest
 /-! ## 3. The frozen target -/
 
 section Main
-variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q : ℕ}
+variable {F : Type} [Field F] [Fintype F] [DecidableEq F] {p q : ℕ}
 
 /-- **S01** (frozen `G06R2.S01.Target`, rev 7) at the named prover (P00) and verifier (P01) slots,
 for EVERY ledger `κ`: the model `mkModel P idx (P00.prover …) (P01.verifier …) κ` is perfectly

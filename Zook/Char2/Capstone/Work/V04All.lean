@@ -63,34 +63,34 @@ open G06R2.Profiles
 
 /-- SPEC v3.4 §13.1, `N = 2^17`, `λ_q = 102`, `μ = 4, 4, 1`: levels `(μ, B, κ, C, n, rad, t)`
 `(4,8192,152,0,2^15,12212,152)`, `(4,512,130,10,2^12,1722,130)`, `(1,256,146,70,2^11,788,146)`;
-`W2 (κ2, K2, d2, rad2, t2) = (136,158,10,433,129)` -/
+`W2 (κ2, K2, d2, rad2, t2) = (140,165,10,429,131)` (`K2` counts one `µ̃` cell per level) -/
 def smr17 : Shape where
   levels := [lv 4 8192 152 0 32768 12212 152, lv 4 512 130 10 4096 1722 130,
              lv 1 256 146 70 2048 788 146]
-  aux := { κ2 := 136, n2 := 1024, rad2 := 433, t2 := 129 }
+  aux := { κ2 := 140, n2 := 1024, rad2 := 429, t2 := 131 }
 
 /-- SPEC v3.4 §13.1, `N = 2^18`, `λ_q = 102`, `μ = 4, 4, 3`: `(4,16384,152,0,2^16,24500,152)`,
-`(4,1024,127,10,2^13,3515,127)`, `(3,128,127,18,2^11,887,125)`; `W2 = (143,169,10,427,132)` -/
+`(4,1024,127,10,2^13,3515,127)`, `(3,128,127,18,2^11,887,125)`; `W2 = (147,176,10,424,133)` -/
 def smr18 : Shape where
   levels := [lv 4 16384 152 0 65536 24500 152, lv 4 1024 127 10 8192 3515 127,
              lv 3 128 127 18 2048 887 125]
-  aux := { κ2 := 143, n2 := 1024, rad2 := 427, t2 := 132 }
+  aux := { κ2 := 147, n2 := 1024, rad2 := 424, t2 := 133 }
 
 /-- SPEC v3.4 §13.1, `N = 2^21`, `λ_q = 102`, `μ = 4, 4, 4, 1`: `(4,131072,151,0,2^19,196532,151)`,
 `(4,8192,124,10,2^16,28605,124)`, `(4,512,130,9,2^12,1722,130)`, `(1,256,146,70,2^11,788,146)`;
-`W2 = (151,181,10,421,134)` -/
+`W2 = (130,164,10,430,130)` -/
 def smr21 : Shape where
   levels := [lv 4 131072 151 0 524288 196532 151, lv 4 8192 124 10 65536 28605 124,
              lv 4 512 130 9 4096 1722 130, lv 1 256 146 70 2048 788 146]
-  aux := { κ2 := 151, n2 := 1024, rad2 := 421, t2 := 134 }
+  aux := { κ2 := 130, n2 := 1024, rad2 := 430, t2 := 130 }
 
 /-- SPEC v3.4 §13.1, `N = 2^22`, `λ_q = 102`, `μ = 4, 4, 4, 3`: `(4,262144,151,1,2^20,393140,151)`,
 `(4,16384,124,10,2^17,57277,124)`, `(4,1024,127,9,2^13,3516,127)`, `(3,128,127,17,2^11,888,125)`;
-`W2 = (130,164,10,430,130)` -/
+`W2 = (132,170,10,427,132)` -/
 def smr22 : Shape where
   levels := [lv 4 262144 151 1 1048576 393140 151, lv 4 16384 124 10 131072 57277 124,
              lv 4 1024 127 9 8192 3516 127, lv 3 128 127 17 2048 888 125]
-  aux := { κ2 := 130, n2 := 1024, rad2 := 430, t2 := 130 }
+  aux := { κ2 := 132, n2 := 1024, rad2 := 427, t2 := 132 }
 
 /-- **the unified SPEC v3.4 table** (`N = 2^k`, `16 ≤ k ≤ 24`, `p = 64`): one shape per size meeting
 `2^-100` under BOTH G-4 ledgers; 2^24 is `smr24fb` (`λ_q = 103`); `smr16` elsewhere as filler -/
@@ -146,7 +146,7 @@ Tmax=512, lam, rule="dpmu")` + `_sm_finish` and `sm_budgeted_both` (SPEC v3.4 §
   (SM-R); `None` or `κ_0 > B_0` → no shape;
 * while `K_{s−1} > 512`: for `μ_s = 4, 3, 2, 1`: skip if `2^{μ_s} ∤ B_{s−1}`; `B = B_{s−1}/2^{μ_s}`,
   `C = ⌈(K_{s−1} − B_{s−1})/2^{μ_s}⌉`; take the first with a fixed point and `κ ≤ B`; none → no shape;
-* `W2`: `K2 = κ2 + 4 + 2Σμ`, `n2 = 2^⌈log₂ 4K2⌉`, same fixed point;
+* `W2`: `K2 = κ2 + 4 + 2Σμ + S`, `n2 = 2^⌈log₂ 4K2⌉`, same fixed point;
 * `λ_q`: the least `λ ∈ [101, 129]` with a shape whose ledger is `≤ 2^-100` under factor 1 AND
   column union (`sm_budgeted_both` tests column union, which dominates, and asserts factor 1).
 Every Python loop becomes a fuelled structural recursion (fixed points 1024, stages 64, `min_t` the
@@ -192,9 +192,9 @@ def level0All (lam p q : ℕ) : Out LevelShape :=
   (mkLevelOut lam 4 (smrB0 p q) (smrC0 p q) (some (smrB0 p q))).bind fun L =>
     if L.κ ≤ L.body then .ok L else .no
 
-/-- the `W2` fixed point `K2 = κ2 + 4 + 2Σμ`, rate ≤ 1/4 including pads -/
-def fixAux (lam sumMu fuel pad : ℕ) : Out AuxShape :=
-  let p := auxBudget lam sumMu
+/-- the `W2` fixed point `K2 = κ2 + 4 + 2Σμ + S`, rate ≤ 1/4 including pads -/
+def fixAux (lam sumMu S fuel pad : ℕ) : Out AuxShape :=
+  let p := auxBudget lam sumMu S
   match search p fuel pad with
   | .found k .. => .ok (asAux (p.atPad k))
   | _ => .abort
@@ -203,7 +203,7 @@ def fixAux (lam sumMu fuel pad : ℕ) : Out AuxShape :=
 def genAt (lam p q : ℕ) : Out Shape :=
   (level0All lam p q).bind fun L0 =>
     (stagesAll lam 64 L0).bind fun Ls =>
-      (fixAux lam ((L0 :: Ls).map LevelShape.μ).sum 1024 1).bind fun aux =>
+      (fixAux lam ((L0 :: Ls).map LevelShape.μ).sum (L0 :: Ls).length 1024 1).bind fun aux =>
         .ok { levels := L0 :: Ls, aux := aux }
 
 /-- `λ_q` acceptable: a shape exists and its ledger over GF(2^128) is `≤ 2^-100` under BOTH G-4
@@ -295,8 +295,9 @@ theorem level0All_ok {lam p q : ℕ} {L : LevelShape} (h : level0All lam p q = .
   obtain ⟨a, b, c, d, e⟩ := mkLevelOut_ok hL'
   exact ⟨a, b, c, by rw [d]; rfl, hk, e⟩
 
-theorem fixAux_ok (lam sumMu : ℕ) : ∀ (f kap : ℕ) (a : AuxShape), fixAux lam sumMu f kap = .ok a →
-    a.κ2 + 4 + 2 * sumMu < (a.n2 : ℕ) ∧ a.rad2 = ((a.n2 : ℕ) - (a.κ2 + 4 + 2 * sumMu)) / 2 ∧ 0 < a.rad2 ∧
+theorem fixAux_ok (lam sumMu S : ℕ) : ∀ (f kap : ℕ) (a : AuxShape), fixAux lam sumMu S f kap = .ok a →
+    a.κ2 + 4 + 2 * sumMu + S < (a.n2 : ℕ) ∧ a.rad2 = ((a.n2 : ℕ) - (a.κ2 + 4 + 2 * sumMu + S)) / 2 ∧
+      0 < a.rad2 ∧
       a.t2 = minT a.n2 a.rad2 lam ∧ a.t2 ≠ 0 ∧ a.t2 ≤ a.κ2
   | f, k, a, h => by
     simp only [fixAux] at h
@@ -304,7 +305,7 @@ theorem fixAux_ok (lam sumMu : ℕ) : ∀ (f kap : ℕ) (a : AuxShape), fixAux l
     rename_i pad hr ht fits heq
     cases h
     simp only [auxBudget, Policy.atPad, asAux] at *
-    change 0 < ((dom4 (pad+4+2*sumMu) : ℕ) - (pad+4+2*sumMu))/2 at hr
+    change 0 < ((dom4 (pad+4+2*sumMu+S) : ℕ) - (pad+4+2*sumMu+S))/2 at hr
     exact ⟨by omega, trivial, hr, trivial, ht, fits⟩
 
 /-- **faithfulness of the generator** (every `λ`, `p`, `q`): an output shape has level 0 per SM-R
@@ -320,7 +321,7 @@ theorem genAt_ok {lam p q : ℕ} {sh : Shape} (h : genAt lam p q = .ok sh) :
   cases h3
   obtain ⟨b1, b2, b3, b4, b5, b6⟩ := level0All_ok h0
   exact ⟨b1, b2, b3, b4, List.forall_mem_cons.mpr ⟨⟨by simp [b1], b5, b6⟩,
-    stagesAll_ok lam 64 L0 Ls hs⟩, fixAux_ok lam _ 1024 1 a ha⟩
+    stagesAll_ok lam 64 L0 Ls hs⟩, fixAux_ok lam _ _ 1024 1 a ha⟩
 
 /-- **every query count of the generator is the SPEC's least `t`** (all inputs): at every level and
 at `W2`, `t ≥ 1`, `(1 − rad/n)^t ≤ 2^-λ` (`V04.TOK`, `V04.TOK_iff`), and no smaller `t ≥ 1` works -/
@@ -519,8 +520,8 @@ theorem v04profileAll_iff_terminal (mode : G4Mode) (acct : TerminalAcct) :
 theorem terminal_allTable :
     allExps.map (fun k => (terminalCells .ua (allTable k), terminalCells .body (allTable k),
       terminalCells .uaPlusU2 (allTable k))) =
-    [(403, 256, 554), (472, 256, 630), (273, 128, 442), (262, 128, 437), (403, 256, 578),
-      (472, 256, 653), (272, 128, 436), (262, 128, 429), (405, 256, 573)] := by
+    [(403, 256, 560), (472, 256, 637), (273, 128, 449), (262, 128, 444), (403, 256, 585),
+      (472, 256, 636), (272, 128, 442), (262, 128, 434), (405, 256, 579)] := by
   decide +kernel
 
 /-- reading (A) (`u_a` incl. pad images), bound 512 — the default `{}`, explicit form -/
@@ -534,14 +535,14 @@ theorem v04profileAll_readingB (mode : G4Mode) :
   intro k h16 h24
   interval_cases k <;> decide +kernel
 
-/-- **reading (C)** (`u_a + u2`), bound 512: FAILS (554 at 2^16) -/
+/-- **reading (C)** (`u_a + u2`), bound 512: FAILS (560 at 2^16) -/
 theorem not_v04profileAll_readingC (mode : G4Mode) :
     ¬ V04profileAll mode { reading := .uaPlusU2, bound := 512 } (allProfile mode) := by
   rw [v04profileAll_iff_terminal]
   exact fun h => absurd (h 16 le_rfl (by norm_num)) (by decide +kernel)
 
-/-- reading (C) per size: passes at 2^18, 2^19, 2^22, 2^23 (442/437/436/429), fails at 2^16, 2^17,
-2^20, 2^21, 2^24 (554/630/578/653/573) -/
+/-- reading (C) per size: passes at 2^18, 2^19, 2^22, 2^23 (449/444/442/434), fails at 2^16, 2^17,
+2^20, 2^21, 2^24 (560/637/585/636/579) -/
 theorem readingC_allTable :
     allExps.map (fun k => decide (TerminalOK { reading := .uaPlusU2, bound := 512 } (allTable k))) =
       [false, false, true, true, false, false, true, true, false] := by
@@ -619,15 +620,15 @@ N_S, K2]` at `k = 16 … 24` (`V04.costRow`: `roundsOf`, `readBound`, `oracleCel
 `Σ RoundKind.cells` over the schedule, `Shape.NS`, `Shape.K2`) -/
 theorem cost_tableAll :
     allExps.map (fun k => V04.costRow k (allTable k)) =
-      [[2, 31, 5637, 299008, 299630, 403, 151],
-       [3, 34, 5911, 598016, 598719, 472, 158],
-       [3, 37, 6375, 1200128, 1200650, 273, 169],
-       [3, 39, 7312, 2396160, 2396682, 262, 175],
-       [3, 40, 7678, 4755456, 4756122, 403, 175],
-       [4, 43, 7932, 9510912, 9511658, 472, 181],
-       [4, 46, 8353, 19025920, 19026456, 272, 164],
-       [4, 48, 9288, 38047744, 38048278, 262, 167],
-       [4, 49, 9757, 76058624, 76059305, 405, 168]] := by
+      [[2, 33, 5647, 299008, 299638, 403, 157],
+       [3, 37, 5925, 598016, 598729, 472, 165],
+       [3, 40, 6387, 1200128, 1200660, 273, 176],
+       [3, 42, 7324, 2396160, 2396692, 262, 182],
+       [3, 43, 7690, 4755456, 4756132, 403, 182],
+       [4, 47, 7911, 9510912, 9511645, 472, 164],
+       [4, 50, 8367, 19025920, 19026466, 272, 170],
+       [4, 52, 9299, 38047744, 38048287, 262, 172],
+       [4, 53, 9771, 76058624, 76059315, 405, 174]] := by
   decide +kernel
 
 /-- per-level fold widths `μ_s` (SPEC §0): 4,4 / 4,4,1 / 4,4,3 / 4,4,4 / 4,4,4 / 4,4,4,1 /
@@ -655,9 +656,9 @@ abbrev InBracket6 (x : ℚ) (lo : ℕ) : Prop := (lo : ℚ) / 10 ^ 6 ≤ x ∧ x
 
 /-- the SPEC v3.4 §13.1 exact `10^-6` brackets of `Σκ · 2^100`: `(k, factor-1 lo, column-union lo)` -/
 def bracketTable : List (ℕ × ℕ × ℕ) :=
-  [(16, 742441, 743197), (17, 617423, 618934), (18, 508931, 511982), (19, 588206, 594332),
-   (20, 639555, 651724), (21, 775475, 799813), (22, 736238, 784944), (23, 862099, 959534),
-   (24, 502035, 696822)]
+  [(16, 742441, 743197), (17, 614552, 616063), (18, 508931, 511982), (19, 599864, 605990),
+   (20, 639555, 651724), (21, 801714, 826051), (22, 684514, 733221), (23, 842808, 940243),
+   (24, 473102, 667888)]
 
 /-- **the ledger, bracketed to 10^-6** (kernel, exact ℚ, `V04.ledger mode sh k = Σκ · 2^100` over
 GF(2^128)): at every size and under BOTH ledgers, `Σκ · 2^100 ∈ [lo, lo + 1]/10^6` as in SPEC v3.4

@@ -11,7 +11,7 @@ Task P04 ("Prove complete execution and observation conformance"), against the F
 **Main result** (§6, `target`): for the integrated slots — the honest prover `P00.prover b cs`,
 the verifier `P01.verifier b cs`, its decision core `P01.decisionCore b cs`, the real history
 `M02.obsOf (P00.prover b cs)` and the witness-free virtual proof `Ψ = M02.psi b cs` — for every
-characteristic-two finite field, constraint system, code family and shape, every admissible shape
+finite field, constraint system, code family and shape, every admissible shape
 (`Adm`, the target's only premise; NO `UHyps`), every satisfying `(x, w)`, all coins and all
 challenges (zero challenges and repeated query positions included):
 * the verifier's complete answer table (every round, every read cell) on the honest transcript
@@ -108,6 +108,10 @@ theorem fold_eq {s j : ℕ} (hs : s < sh.S) (h1 : 1 ≤ j) (h2 : j ≤ (sh.level
   rw [Nat.sub_add_cancel h1]
   rfl
 
+theorem mu_eq {s : ℕ} (hs : s < sh.S) :
+    (M02.readY ρ (M02.coreOf ρ pf)).mu s = M02.cellAt pf (sumIdx (ell p q) sh s) 0 := by
+  simp only [M02.readY, dite_eq_left hs, M02.coreOf]
+
 theorem ua_eq {i : ℕ} (hi : i < sh.NS) :
     (M02.readY ρ (M02.coreOf ρ pf)).ua i = M02.cellAt pf (termIdx (ell p q) sh) i := by
   simp only [M02.readY, M02.coreOf, M02.cellD, dite_eq_left hi]
@@ -147,7 +151,7 @@ theorem core_read {r i : ℕ} (hr0 : 0 < r) (hr : r ≤ roundsOf p q sh)
       M02.cellAt pf r i := by
   unfold M02.revealed at hi
   rcases I02.site (ell p q) sh hr0 hr with
-    ⟨rfl,hk⟩ | ⟨rfl,hk⟩ | ⟨j,h1,h2,rfl,hk⟩ | ⟨rfl,hk⟩ | ⟨rfl,hk⟩ |
+    ⟨rfl,hk⟩ | ⟨rfl,hk⟩ | ⟨j,h1,h2,rfl,hk⟩ | ⟨rfl,hk⟩ | ⟨rfl,hk⟩ | ⟨s,hs,rfl,hk⟩ |
     ⟨s,j,hs,h1,h2,rfl,hk⟩ | ⟨s,hs,rfl,hk⟩ | ⟨rfl,hk⟩ | ⟨rfl,hk⟩ <;>
     simp only [hk, M02.readsOfKind, M02.coreKind, Finset.mem_range] at hi ⊢
   · obtain ⟨y,hy,c,hc,rfl⟩ := M02.mem_rowsCells.mp hi
@@ -159,6 +163,8 @@ theorem core_read {r i : ℕ} (hr0 : 0 < r) (hr : r ≤ roundsOf p q sh)
     omega
   · exact w2_eq ρ pf hi
   · rcases (show i = 0 ∨ i = 1 by omega) with rfl | rfl <;> rfl
+  · obtain rfl : i = 0 := by omega
+    exact mu_eq ρ pf hs
   · rw [fold_eq ρ pf hs h1 h2]
     rcases (show i = 0 ∨ i = 1 by omega) with rfl | rfl <;> rfl
   · obtain ⟨y,hy,c,hc,rfl⟩ := M02.mem_rowsCells.mp hi
@@ -305,7 +311,7 @@ end Read
 /-! ## 6. The honest execution: the frozen target and the shared objects of completeness/ZK -/
 
 section Honest
-variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q : ℕ} {sh : Shape}
+variable {F : Type} [Field F] [Fintype F] [DecidableEq F] {p q : ℕ} {sh : Shape}
   (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (b : CodeFam F)
 
 /-- the honest transcript passes the terminal checks (P03 `termOK_H`: needs only `Adm` and `Sat`,
@@ -330,7 +336,7 @@ theorem honest_agreeOn_psi (hadm : Adm p q sh) (x : Fin p → F) (w : Fin q → 
 /-- **P04** (frozen `G06R2.P04.Target`, rev 5+: premise `Adm p q sh`) for the integrated slots —
 the honest prover `P00.prover b cs`, the verifier `P01.verifier b cs`, the decision core
 `P01.decisionCore b cs`, the history `M02.obsOf (P00.prover b cs)` and `Ψ = M02.psi b cs` — for
-every characteristic-two finite field, constraint system, code family and shape: for every
+every finite field, constraint system, code family and shape: for every
 satisfying `(x, w)`, all coins and all challenges (zeros and repeated query positions included),
 the verifier's answer table on the honest transcript equals its answer table on `Ψ(obs)`, and the
 honest decision is the decision core. -/
@@ -372,7 +378,7 @@ variable {F : Type} [Field F] [Fintype F] [DecidableEq F] {p q : ℕ}
 
 /-- the rev-4 body of `G06R2.P04.Target` (no `Adm` premise), verbatim from
 `the design notes` -/
-def preP04 [CharP F 2] (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) {sh : Shape}
+def preP04 (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) {sh : Shape}
     (prover : ProverFn F p q sh) (verifier : QueryFn F p q sh)
     (decisionCore : (Fin p → F) → Proofs F p q sh → Chals F p q sh → Bool)
     (obs : M02.ObsFn F p q sh) (Psi : M02.PsiFn F p q sh) : Prop :=
@@ -383,7 +389,7 @@ def preP04 [CharP F 2] (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
         decisionCore x ((mkIOP prover verifier).honest x w c ρ) ρ
 
 /-- the frozen (rev 5+) P04 target is exactly `Adm → preP04` -/
-theorem target_iff_pre [CharP F 2] (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) {sh : Shape}
+theorem target_iff_pre (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) {sh : Shape}
     (prover : ProverFn F p q sh) (verifier : QueryFn F p q sh)
     (decisionCore : (Fin p → F) → Proofs F p q sh → Chals F p q sh → Bool)
     (obs : M02.ObsFn F p q sh) (Psi : M02.PsiFn F p q sh) :
@@ -420,7 +426,7 @@ end Generic
 open P03.Control
 
 section Field
-variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2]
+variable {F : Type} [Field F] [Fintype F] [DecidableEq F]
   (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F 0 0)
 
 theorem kind6 : roundKind (ell 0 0) shE 6 = .terminal 4 0 1 1 4 := rfl
@@ -438,9 +444,9 @@ theorem honest_u2 (i : ℕ) (hi : i < shE.K2) :
 
 theorem gamma_ρ0 : M02.fch (ρ0 (F := F)) (blindIdx (ell 0 0) shE) = 1 := rfl
 
-/-- `Ψ`'s `µ'` at the control instance is `−1` -/
+/-- `Ψ`'s `µ'` at the control instance is `1` -/
 theorem psi_mu :
-    M02.psi idCode cs 0 ρ0 (M02.obsOf (P00.prover idCode cs) 0 0 c0 ρ0) P01.jB P01.posMu = (-1 : F) := by
+    M02.psi idCode cs 0 ρ0 (M02.obsOf (P00.prover idCode cs) 0 0 c0 ρ0) P01.jB P01.posMu = (1 : F) := by
   show M02.psiKind ρ0 _ idCode cs 0 (.blinders 6) ((shE.last.n : ℕ) + shE.aux.n2) = _
   simp only [M02.psiKind, M02.blindCell, M02.muPrime]
   rw [dite_eq_right (by omega), dite_eq_right (by omega)]
@@ -455,9 +461,15 @@ theorem psi_mu :
     rw [M02.obsOf, u2_eq ρ0 _ k.isLt, honest_u2 cs k.val k.isLt, zero_mul]
   have hrun : R00.runEnd (M02.coreView ρ0 (M02.readY ρ0 (M02.obsOf (P00.prover idCode cs) 0 0 c0 ρ0)))
       (R00.stageIn (M02.coreView ρ0 (M02.readY ρ0 (M02.obsOf (P00.prover idCode cs) 0 0 c0 ρ0)))
-        cs idCode 0 (shE.S - 1)) (shE.S - 1) = 1 := by
+        cs idCode 0 (shE.S - 1)) (shE.S - 1) = -1 := by
+    -- (no level: the batching round reads `µ̃ = 0` from the blinder round and `ε = γ = 1`)
+    have hmu : ∀ Y, R00.muS (M02.coreView (p := 0) (q := 0) (sh := shE) ρ0 Y) 0 = (0 : F) := fun Y => by
+      unfold R00.muS; (try split_ifs) <;> rfl
+    have heps : ∀ Y, R00.epsS (M02.coreView (p := 0) (q := 0) (sh := shE) ρ0 Y) 0 = (1 : F) :=
+      fun _ => rfl
     rw [hS]
-    simp only [R00.runEnd, hμ, R00.runAt, R00.stageIn, R00.start0]
+    simp only [R00.runEnd, hμ, R00.runAt, R00.stageIn, R00.batchStep, R00.start0, hmu, heps, zero_add,
+      one_mul]
     rw [M02.obsOf, ← (coreAgreement ρ0 _).obs.pub 0]
     exact muBatch_honest cs (P01.verifier idCode cs) (m := roundsOf 0 0 shE) le_rfl
       (by rw [rounds_shE]; norm_num)
@@ -466,7 +478,7 @@ theorem psi_mu :
   ring
 
 /-- **CONTROL: the rev-4 P04 body is false** for the integrated slots at P03's control instance,
-for every characteristic-two finite field and every constraint system with `p = q = 0` -/
+for every finite field and every constraint system with `p = q = 0` -/
 theorem p04_preRepair_false :
     ¬ preP04 (sh := shE) cs (P00.prover idCode cs) (P01.verifier idCode cs) (P01.decisionCore idCode cs)
         (M02.obsOf (P00.prover idCode cs)) (M02.psi idCode cs) := by

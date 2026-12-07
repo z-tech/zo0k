@@ -8,7 +8,7 @@ import IOPKnowledge.ClaimChain
 Frozen target (read-only, `Zook.Char2/Capstone/TargetsRev2.lean`, rev 6, unchanged since rev 3):
 
 ```
-def I05.Target [CharP F 2] (cs : ConstraintSystem F p q) {sh : Shape} (b : CodeFam F)
+def I05.Target (cs : ConstraintSystem F p q) {sh : Shape} (b : CodeFam F)
     (decCol : ColDecoder F sh.level0.n sh.level0.K) (prover : ProverFn F p q sh)
     (verifier : QueryFn F p q sh) (C : ClaimFamily F p q sh) : Prop :=
   ∀ hterm : TerminalLaw (mkIOP prover verifier) cs.Sat (DB b decCol) (chainBad C) (roundsOf_pos p q sh),
@@ -65,7 +65,7 @@ variable {F : Type} [Field F] [Fintype F] [DecidableEq F] {p q : ℕ} {sh : Shap
 
 /-- the terminal law for R00's claim family `chain cs b verifier`, for EVERY prover/verifier slot,
 code and decoder (from `R00.chain_last`) -/
-theorem terminalLaw_chain [CharP F 2] (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
+theorem terminalLaw_chain (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
     (b : CodeFam F) (decCol : ColDecoder F sh.level0.n sh.level0.K) (prover : ProverFn F p q sh)
     (verifier : QueryFn F p q sh) :
     TerminalLaw (mkIOP prover verifier) cs.Sat (DB b decCol) (chainBad (R00.chain cs b verifier))

@@ -15,7 +15,7 @@ Delivered (namespace `Zook.Char2.Capstone.R07`).
   map (O11) pairs `σ1`'s placement with the decoded matrix through `msgCell`/`wpart`. No `0 < B0`
   premise (this is the frozen statement of `C09.pair0`).
 * `msgCell_placeLevel0'` : the frozen `msgCell_placeLevel0` without its `0 < body` premise.
-* `sum_sigma1` : with `Level0Adm`, `⟨V, σ1⟩ = λ⟨r_A,w⟩ + ηλ⟨r_B,w⟩ + η²λ²εE⟨r_C,w⟩ + η²λ²·M'(α)`
+* `sum_sigma1` : with `Level0Adm`, `⟨V, σ1⟩ = λ⟨r_A,w⟩ + ηλ⟨r_B,w⟩ + η²λ²εE⟨r_C,w⟩ − η²λ²·M'(α)`
   for `w = wpart l0 q V`, `M' = frontMaskOf l0 q ℓ V` and EVERY (malicious) decoded `V`.
 * `sum_sigma2Init` : `⟨f2, σ2^{(0)}⟩ = ρ1' + ηρ2' + η²εEπ' + η²εEλσ'` on the decoded aux cells.
 * `eL3_eq_PhiLam` : the I5 identity at ANY public record whose `(T,U)` are honest.
@@ -122,7 +122,7 @@ theorem sigma1Msg_wit (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
 theorem sigma1Msg_mask (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
     (pub : FrontPub F p (ell p q)) (j : Fin (ell p q)) (e : ℕ) (he : e < 3) :
     sigma1Msg cs pub (q + (3 * j.val + e)) =
-      pub.η ^ 2 * pub.lam ^ 2 * pub.α j ^ (e + 1) * suffixProd pub.α j.val := by
+      -(pub.η ^ 2 * pub.lam ^ 2 * maskBasis e (pub.α j) * suffixProd pub.α j.val) := by
   unfold sigma1Msg
   rw [dite_eq_right (by omega), ite_eq_left (by omega),
     show (q + (3 * j.val + e) - q) / 3 = j.val by omega,
@@ -131,7 +131,7 @@ theorem sigma1Msg_mask (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
 
 theorem sigma1Msg_tail (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
     (pub : FrontPub F p (ell p q)) :
-    sigma1Msg cs pub (q + 3 * ell p q) = pub.η ^ 2 * pub.lam ^ 2 := by
+    sigma1Msg cs pub (q + 3 * ell p q) = -(pub.η ^ 2 * pub.lam ^ 2 * (thetaAt pub.α 0 * suffixProd pub.α 0)) := by
   unfold sigma1Msg
   rw [dite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left rfl]
 
@@ -147,7 +147,7 @@ theorem sum_sigma1 (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
       pub.lam * (∑ i, rW cs .A pub.α i * wpart l0 q V i) +
         pub.η * pub.lam * (∑ i, rW cs .B pub.α i * wpart l0 q V i) +
         pub.η ^ 2 * pub.lam ^ 2 * pub.ε * eqPoly pub.τ pub.α * (∑ i, rW cs .C pub.α i * wpart l0 q V i) +
-        pub.η ^ 2 * pub.lam ^ 2 * frontMask (ell p q) (frontMaskOf l0 q (ell p q) V) pub.α := by
+        -(pub.η ^ 2 * pub.lam ^ 2 * frontMask (ell p q) (frontMaskOf l0 q (ell p q) V) pub.α) := by
   unfold sigma1
   rw [pair_placeLevel0, ← Finset.sum_subset (Finset.range_subset_range.2 hadm)
     (fun n _ hn => by
@@ -167,21 +167,33 @@ theorem sum_sigma1 (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
       coin (frontMaskOf l0 q (ell p q) V) k = msgCell l0 V (q + k) := by
     simp [coin, frontMaskOf, hk]
   have hM : frontMask (ell p q) (frontMaskOf l0 q (ell p q) V) pub.α =
-      msgCell l0 V (q + 3 * ell p q) +
+      msgCell l0 V (q + 3 * ell p q) * (thetaAt pub.α 0 * suffixProd pub.α 0) +
         ∑ j : Fin (ell p q), ∑ e : Fin 3,
-          msgCell l0 V (q + (3 * j.val + e.val)) * (pub.α j ^ (e.val + 1) * suffixProd pub.α j.val) := by
-    rw [frontMask, hcoin _ (by omega)]
+          msgCell l0 V (q + (3 * j.val + e.val)) * (maskBasis e.val (pub.α j) * suffixProd pub.α j.val) := by
+    rw [frontMask]
+    simp only [frontUni, add_mul, Finset.sum_add_distrib, Finset.sum_mul]
+    rw [add_comm]
     congr 1
-    refine Finset.sum_congr rfl fun j _ => (Finset.sum_mul ..).trans ?_
-    exact Finset.sum_congr rfl fun e _ => by rw [hcoin _ (by omega)]; ring
+    · rcases Nat.eq_zero_or_pos (ell p q) with h0 | h0
+      · have : IsEmpty (Fin (ell p q)) := by rw [h0]; exact Fin.isEmpty'
+        simp [thetaAt, h0]
+      · rw [Finset.sum_eq_single (⟨0, h0⟩ : Fin (ell p q))]
+        · rw [hcoin (3 * ell p q) (by omega)]
+          simp only [ite_true, thetaAt, dif_pos h0]
+          ring
+        · intro b _ hb
+          rw [ite_eq_right (fun h => absurd (Fin.ext h) hb), zero_mul]
+        · simp
+    · refine Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun e _ => ?_
+      rw [hcoin _ (by omega)]; ring
   rw [hM]
   have hT (j : Fin (ell p q)) (e : Fin 3) :
       msgCell l0 V (q + (3 * j.val + e.val)) * sigma1Msg cs pub (q + (3 * j.val + e.val)) =
-        pub.η ^ 2 * pub.lam ^ 2 *
-          (msgCell l0 V (q + (3 * j.val + e.val)) * (pub.α j ^ (e.val + 1) * suffixProd pub.α j.val)) := by
+        -(pub.η ^ 2 * pub.lam ^ 2 *
+          (msgCell l0 V (q + (3 * j.val + e.val)) * (maskBasis e.val (pub.α j) * suffixProd pub.α j.val))) := by
     rw [sigma1Msg_mask cs pub j e.val e.isLt]
     ring
-  simp only [hT, ← Finset.mul_sum]
+  simp only [hT, Finset.sum_neg_distrib, ← Finset.mul_sum]
   ring
 
 /-- `⟨f2, σ2^{(0)}⟩` on the decoded aux cells, for ANY `f2` -/
@@ -201,38 +213,32 @@ theorem sum_sigma2Init (pub : FrontPub F p (ell p q)) (sh : Shape) (f2 : Fin sh.
     Zook.Char2.Capstone.M01.Generic.sum_ite_val_eq, auxOf, vecD]
   ring
 
-variable [CharP F 2]
-
-/-- **I5 at any record with honest `(T, U)`**: `e3 = Φ'(λ)` (char 2). -/
+/-- **I5 at any record with honest `(T, U)`**: `e3 = Φ'(λ)`. -/
 theorem eL3_eq_PhiLam (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
     (pub : FrontPub F p (ell p q)) (w : Fin q → F) (M : Fin (3 * ell p q + 1) → F)
     (aux : F × F × F × F) (hT : pub.T = aux.1 + pub.lam * zA cs pub w)
     (hU : pub.U = aux.2.1 + pub.lam * zB cs pub w) :
     eL3 cs pub w M aux = PhiLam cs pub w M aux := by
-  have h2 : (2 : F) = 0 := CharTwo.two_eq_zero
   simp only [eL3, PhiLam]
   rw [hT, hU]
-  linear_combination (pub.lam ^ 2 * pub.ε * eqPoly pub.τ pub.α * zC cs pub 0) * h2
+  ring
 
 /-- **R07.1 (I4)**: the batched identity for ARBITRARY decoded `f1, f2`. -/
 theorem I4_holds (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (sh : Shape) :
     G06R2.R07.I4 cs sh := by
   intro hadm pub f1 f2
-  have h2 : (2 : F) = 0 := CharTwo.two_eq_zero
   rw [sum_sigma1 cs pub sh.level0 hadm f1, sum_sigma2Init]
   simp only [eL1, eL2, eL3, muBatch, zA, zB, zC]
   -- I6 (R01 `rowComb`): `zM(w) = zM(0) + ⟨r_M, w⟩`
   rw [R01.rowComb cs pub.x (wpart sh.level0 q f1) .A pub.α,
     R01.rowComb cs pub.x (wpart sh.level0 q f1) .B pub.α,
     R01.rowComb cs pub.x (wpart sh.level0 q f1) .C pub.α]
-  linear_combination (-(pub.η ^ 2 * pub.lam ^ 2 * pub.ε * eqPoly pub.τ pub.α *
-    mleEval (rowTable cs pub.x 0 .C) pub.α)) * h2
+  ring
 
 /-- **R07.3 (L-COMP)**: the honest batched claim. -/
 theorem comp_holds (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (sh : Shape) :
     G06R2.R07.comp cs sh := by
   intro hadm pub w M pads f2 hπ hσ hT hU hR
-  have h2 : (2 : F) = 0 := CharTwo.two_eq_zero
   set f1 := placeLevel0 sh.level0 (G06R2.R07.msg1Of w M) pads with hf1
   have hcap : N1 p q ≤ sh.level0.m * (sh.level0.body + sh.level0.carried) := hadm
   have hw : wpart sh.level0 q f1 = w := by
@@ -252,11 +258,7 @@ theorem comp_holds (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (sh
   simp only [eL1, eL2, PhiLam] at h4
   rw [hπ, hσ, hT, hU, hR] at h4
   simp only [Qfront, zA, zB, zC] at h4
-  simp only [CharTwo.add_self_eq_zero, mul_zero, add_zero] at h4
-  linear_combination h4 + (-(muBatch cs pub) + pub.η ^ 2 * pub.lam ^ 2 *
-    (pub.ε * eqPoly pub.τ pub.α * (mleEval (rowTable cs pub.x w .A) pub.α *
-      mleEval (rowTable cs pub.x w .B) pub.α + mleEval (rowTable cs pub.x w .C) pub.α) +
-      frontMask (ell p q) M pub.α)) * h2
+  linear_combination h4
 
 end Front
 

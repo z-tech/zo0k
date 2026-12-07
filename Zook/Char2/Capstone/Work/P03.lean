@@ -38,7 +38,7 @@ section Pre
 variable {F : Type} [Field F] [Fintype F] [DecidableEq F] {p q : ℕ}
 
 /-- the rev-4 body of `G06R2.P03.Target` (no `Adm` premise) -/
-def preP03 [CharP F 2] (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) {sh : Shape}
+def preP03 (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) {sh : Shape}
     (b : CodeFam F) (prover : ProverFn F p q sh) (verifier : QueryFn F p q sh) (C : ClaimFamily F p q sh) :
     Prop :=
   UHyps b sh → ∀ x w (c : Coins F p q sh) (ρ : Chals F p q sh), cs.Sat x w →
@@ -46,7 +46,7 @@ def preP03 [CharP F 2] (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
       C r x (((mkIOP prover verifier).honest x w c ρ).take r h) (ρ.take r h) = true
 
 /-- the rev-4 body of `G06R2.P02.Target` (no `Adm` premise) -/
-def preP02 [CharP F 2] (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) {sh : Shape}
+def preP02 (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) {sh : Shape}
     (b : CodeFam F) (prover : ProverFn F p q sh) (verifier : QueryFn F p q sh) (C : ClaimFamily F p q sh) :
     Prop :=
   UHyps b sh → ∀ x w (c : Coins F p q sh) (ρ : Chals F p q sh), cs.Sat x w →
@@ -54,12 +54,12 @@ def preP02 [CharP F 2] (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
       C r x (((mkIOP prover verifier).honest x w c ρ).take r h) (ρ.take r h) = true
 
 /-- the frozen (rev 5+) P03 target is exactly `Adm → preP03` -/
-theorem target_iff_pre [CharP F 2] (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) {sh : Shape}
+theorem target_iff_pre (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) {sh : Shape}
     (b : CodeFam F) (prover : ProverFn F p q sh) (verifier : QueryFn F p q sh) (C : ClaimFamily F p q sh) :
     G06R2.P03.Target cs b prover verifier C ↔ (Adm p q sh → preP03 cs b prover verifier C) := Iff.rfl
 
 /-- the frozen (rev 5+) P02 target is exactly `Adm → preP02` -/
-theorem p02_target_iff_pre [CharP F 2] (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
+theorem p02_target_iff_pre (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
     {sh : Shape} (b : CodeFam F) (prover : ProverFn F p q sh) (verifier : QueryFn F p q sh)
     (C : ClaimFamily F p q sh) :
     G06R2.P02.Target cs b prover verifier C ↔ (Adm p q sh → preP02 cs b prover verifier C) := Iff.rfl
@@ -107,6 +107,7 @@ def chalOf : (k : RoundKind) → k.Chal F
   | .front _ => (0 : F)
   | .commitW2 _ => (1 : F)
   | .gadget => (1 : F)
+  | .stageSum _ => (0 : F)
   | .fold _ _ => (0 : F)
   | .switch _ _ _ n => (fun _ => ⟨0, n.pos⟩, fun _ => (0 : F))
   | .blinders _ => (1 : F)
@@ -132,7 +133,7 @@ def c0 : Coins F 0 0 shE := (fun _ => 1, 0, 0, 0, 0, 0, 0)
 
 /-! ## 3. Reading the honest transcript through the claim view -/
 
-variable [CharP F 2] (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F 0 0)
+variable (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F 0 0)
   (verifier : QueryFn F 0 0 shE)
 
 /-- challenge reads of any view of a `ρ0`-prefix -/
@@ -187,10 +188,10 @@ theorem W2w_honest {m : ℕ} (hm : m ≤ roundsOf 0 0 shE) (h3 : 3 ≤ m) (y : F
   simp [P00.proverKind, f2H_c0, enc]
 
 /-- the verifier's batched claim value `µ = muBatch` read from the honest transcript (prefix of
-length `m ≥ 4`) is `1`: with `ε = 0`, `λ = η = 1`, `ρ1 = ρ2 = 0`, `R = µ̃ = m_0 = 1`, char 2 -/
+length `m ≥ 4`) is `-1`: with `ε = 0`, `λ = η = 1`, `ρ1 = ρ2 = 0`, `R = µ̃ = m_0 = 1` -/
 theorem muBatch_honest {m : ℕ} (hm : m ≤ roundsOf 0 0 shE) (h4 : 4 ≤ m) :
     muBatch cs (R00.pub (R00.viewOf (((mkIOP (P00.prover idCode cs) verifier).honest 0 0 c0 ρ0).take m hm)
-      ((ρ0 (F := F)).take m hm)) 0) = 1 := by
+      ((ρ0 (F := F)).take m hm)) 0) = -1 := by
   set V := R00.viewOf (((mkIOP (P00.prover idCode cs) verifier).honest 0 0 c0 ρ0).take m hm)
     ((ρ0 (F := F)).take m hm) with hV
   have hfch : ∀ n, 0 < n → n ≤ m → V.fch n = fieldVal (roundKind (ell 0 0) shE n) := fch_ρ0 hm _
@@ -204,13 +205,13 @@ theorem muBatch_honest {m : ℕ} (hm : m ≤ roundsOf 0 0 shE) (h4 : 4 ≤ m) :
   have hα : R00.alpha (P00.chv ((ρ0 (F := F)).take 3 (by omega))) = (R00.pub V 0).α :=
     funext fun i => i.elim0
   -- `(T, U) = λ·(a, b)` with `(a, b) = (Ãz, B̃z)(α)` of the (empty) witness, so both residuals vanish
-  have hTU : (R00.pub V 0).T + (R00.pub V 0).lam * zA cs (R00.pub V 0) 0 = 0 ∧
-      (R00.pub V 0).U + (R00.pub V 0).lam * zB cs (R00.pub V 0) 0 = 0 := by
+  have hTU : (R00.pub V 0).T - (R00.pub V 0).lam * zA cs (R00.pub V 0) 0 = 0 ∧
+      (R00.pub V 0).U - (R00.pub V 0).lam * zB cs (R00.pub V 0) 0 = 0 := by
     rw [show (R00.pub V 0).T = V.cell (3 + 1) 0 from rfl, show (R00.pub V 0).U = V.cell (3 + 1) 1 from rfl,
       cell_honest cs verifier 0 0 c0 ρ0 hm 3 (by omega) kind4 0 (by simp [RoundKind.cells]),
       cell_honest cs verifier 0 0 c0 ρ0 hm 3 (by omega) kind4 1 (by simp [RoundKind.cells]), hlam]
     have hl3 : (P00.chv ((ρ0 (F := F)).take 3 (by omega))).fch (ell 0 0 + 3) = 1 := rfl
-    simp [P00.proverKind, P00.aAt, P00.bAt, zA, zB, c0, hα, hl3, CharTwo.add_self_eq_zero,
+    simp [P00.proverKind, P00.aAt, P00.bAt, zA, zB, c0, hα, hl3, sub_self,
       show ∀ y, (R00.pub V y).x = y from fun _ => rfl]
   simp only [muBatch]
   rw [hTU.1, hTU.2, hlam, heta, heps, hR]
@@ -221,7 +222,7 @@ theorem sat_zero : cs.Sat (0 : Fin 0 → F) (0 : Fin 0 → F) := fun i => i.elim
 /-! ## 5. The refutation of P03 (blinder round `r = 5 = blindIdx`) -/
 
 /-- **CONTROL: the rev-4 P03 body is false** for the integrated slots (P00 prover, R00 chain), for
-every characteristic-two finite field, every constraint system with `p = q = 0` and every verifier
+every finite field, every constraint system with `p = q = 0` and every verifier
 (the no-level shape `shE` is not admissible: rev 5 added `Adm`). -/
 theorem p03_preRepair_false :
     ¬ preP03 cs (idCode (F := F)) (P00.prover idCode cs) verifier
@@ -250,10 +251,15 @@ theorem p03_preRepair_false :
     beta_reduce
     rw [hB0 _ (by change 1 + (i : ℕ) < 6; omega), W2w_honest cs verifier hm (by norm_num)]
     simp
-  -- the running claim at the stage end: `run = µ = 1` (`μ = 0` folds, `start0.run = muBatch`)
-  have hrun : R00.runEnd V (R00.stageIn V cs idCode 0 0) (shE.S - 1) = 1 :=
-    muBatch_honest cs verifier hm (by norm_num)
-  -- `(Σ_{Fin 0} va·k') + ⟨v2, σ2⟩ = µ' + γ·run` becomes `0 = 1`
+  -- the running claim at the stage end: `run = µ = -1` (`μ = 0` folds, `start0.run = muBatch`)
+  -- (no level: the batching round reads `µ̃ = 0` and `ε = γ = 1` from the blinder round)
+  have hmu : R00.muS V 0 = 0 := by
+    unfold R00.muS; (try split_ifs) <;> first | exact hB0 0 (by norm_num) | rfl
+  have hrun : R00.runEnd V (R00.stageIn V cs idCode 0 0) (shE.S - 1) = -1 := by
+    change R00.muS V 0 + R00.epsS V 0 * muBatch cs (R00.pub V 0) = _
+    rw [hmu, show R00.epsS V 0 = 1 from hγ, zero_add, one_mul]
+    exact muBatch_honest cs verifier hm (by norm_num)
+  -- `(Σ_{Fin 0} va·k') + ⟨v2, σ2⟩ = µ' + γ·run` becomes `0 = -1`
   have : IsEmpty (Fin shE.last.K) := Fin.isEmpty'
   rw [hv2, hB0 _ (by decide), hγ, hrun] at hsum
   simp at hsum
@@ -302,7 +308,7 @@ theorem blind_succ : blindIdx (ell p q) sh + 1 = roundsOf p q sh := rfl
 
 /-- the last stage's folds end right before the blinder round -/
 theorem lastStage_end (hne : sh.levels ≠ []) :
-    stageBase (ell p q) sh (sh.S - 1) + (sh.levelAt (sh.S - 1)).μ + 1 = blindIdx (ell p q) sh := by
+    stageBase (ell p q) sh (sh.S - 1) + (sh.levelAt (sh.S - 1)).μ + 2 = blindIdx (ell p q) sh := by
   have hS := S_pos hne
   have h1 := R00.stageBase_succ (ell p q) sh (sh.S - 1) (by omega)
   rw [show sh.S - 1 + 1 = sh.S by omega, P02.stageBase_S] at h1
@@ -321,7 +327,7 @@ end EndFacts
 /-! ## 8. The honest end rounds on the full honest view `P02.HV` -/
 
 section HonestEnd
-variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q : ℕ} {sh : Shape}
+variable {F : Type} [Field F] [Fintype F] [DecidableEq F] {p q : ℕ} {sh : Shape}
   (b : CodeFam F) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
   (verifier : QueryFn F p q sh) (x : Fin p → F) (w : Fin q → F) (c : Coins F p q sh)
   (ρ : Chals F p q sh)
@@ -386,7 +392,7 @@ theorem mu'_H (hne : sh.levels ≠ []) :
   simp only [P00.proverKind, P00.blindCell]
   rw [dif_neg (by omega), dif_neg (by omega)]
   have h := agr_trunc b cs verifier x w c ρ (blindIdx (ell p q) sh - 1)
-  obtain ⟨hk, hσ⟩ := P02.stageIn_kerσ_congr h cs b x (sh.S - 1) (by omega) (by omega)
+  obtain ⟨hk, hσ⟩ := P02.stageIn_kerσ_congr h cs b x (sh.S - 1) (by omega) (by unfold sumIdx; omega)
   have hθ : ∀ i, 1 ≤ i → i ≤ (sh.levelAt (sh.S - 1)).μ →
       R00.theta ((P02.GV ρ).trunc (blindIdx (ell p q) sh - 1)) (sh.S - 1) i =
         R00.theta (P02.HV b cs verifier x w c ρ) (sh.S - 1) i :=

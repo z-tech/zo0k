@@ -43,9 +43,9 @@ theorem theta_congr {m : ℕ} {V V' : R00.TView F p q sh} (h : AgrC m V V') (s j
   h.1 _ (by unfold foldIdx stageBase; omega) hj
 
 omit [Fintype F] [DecidableEq F] in
-theorem foldsN_congr {W : Type} [Add W] [SMul F W] (μ : ℕ) (θ θ' : ℕ → F) (g : ℕ → W) :
+theorem foldsN_congr {W : Type} [Add W] [Sub W] [SMul F W] (μ : ℕ) (θ θ' : ℕ → F) (g : ℕ → W) :
     ∀ j, (∀ i, 1 ≤ i → i ≤ j → θ i = θ' i) → R00.foldsN μ θ j g = R00.foldsN μ θ' j g :=
-  Upstreaming.Folding.foldsN_congr μ θ θ' g
+  IOPKnowledge.Folding.foldsN_congr μ θ θ' g
 
 /-- the thetas of stage `s` up to fold `j` agree -/
 theorem thetas_congr {m : ℕ} {V V' : R00.TView F p q sh} (h : AgrC m V V') (s j : ℕ)
@@ -71,29 +71,33 @@ theorem kEnd_congr {V V' : R00.TView F p q sh} {st st' : R00.StageIn F sh.K2} (l
   simp only [R00.kEnd, R00.kerAt, hk]
   rw [foldsN_congr _ _ _ _ _ hθ]
 
-/-- the stage-`s` kernel and `σ2` read only the challenges of rounds `≤ stageBase s` -/
+/-- the stage-`s` (batched) kernel and `σ2` read only the challenges of rounds `≤ sumIdx s` -/
 theorem stageIn_kerσ_congr {m : ℕ} {V V' : R00.TView F p q sh} (hc : AgrC m V V')
     (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (b : CodeFam F) (x : Fin p → F) :
-    ∀ s, s ≤ sh.S → stageBase (ell p q) sh s ≤ m →
+    ∀ s, s ≤ sh.S → sumIdx (ell p q) sh s ≤ m →
       (R00.stageIn V cs b x s).ker = (R00.stageIn V' cs b x s).ker ∧
         (R00.stageIn V cs b x s).σ2 = (R00.stageIn V' cs b x s).σ2 := by
   intro s hs hm
+  unfold sumIdx at hm
   have base := stageBase_ge (ell p q) sh s
+  have b0 := stageBase_mono (ell p q) sh (Nat.zero_le s)
   have hτ := tau_congr hc (by omega)
   have hε := eps_congr hc (by omega)
   have hα := alpha_eq hc (by omega)
   have hl := hc.1 (ell p q+3) (by omega) (by omega)
   have hη := hc.1 (ell p q+4) (by omega) (by omega)
+  have he0 : R00.epsS V 0 = R00.epsS V' 0 := hc.1 _ (by unfold sumIdx; omega) (by unfold sumIdx; omega)
   refine Prod.ext_iff.mp (R00.Trace.kernel_agree cs b x s (V := V) (V' := V') ?_ ?_)
-  · simp only [R00.Trace.kernel, R00.start0]
+  · simp only [R00.Trace.kernel, R00.stageIn, R00.batchStep, R00.start0, he0]
     rw [sigma1_congr cs (R00.pub V x) (R00.pub V' x) hτ hε hα hl hη,
       sigma2Init_congr (R00.pub V x) (R00.pub V' x) hτ hε hα hl hη]
   · intro i
     have next := R00.stageBase_succ (ell p q) sh i (by omega)
     have past := stageBase_mono (ell p q) sh (show i.val+1 ≤ s from i.isLt)
-    refine Prod.ext (funext fun j => theta_congr hc i _ (by unfold foldIdx; omega)) ?_
-    simp only [R00.Trace.publicInput, R00.swChal, hc.2.1 (switchIdx (ell p q) sh i)
-      (by unfold switchIdx stageBase; omega) (by unfold switchIdx; omega)]
+    refine Prod.ext (funext fun j => theta_congr hc i _ (by unfold foldIdx; omega)) (Prod.ext ?_ ?_)
+    · simp only [R00.Trace.publicInput, R00.swChal, hc.2.1 (switchIdx (ell p q) sh i)
+        (by unfold switchIdx stageBase; omega) (by unfold switchIdx; omega)]
+    · exact hc.1 _ (by unfold sumIdx; omega) (by unfold sumIdx; omega)
 
 end Agree
 end Zook.Char2.Capstone.TranscriptPrefix

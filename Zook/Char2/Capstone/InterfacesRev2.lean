@@ -1,7 +1,7 @@
 import Zook.Char2.Capstone.GenericTargets
 import Mathlib.FieldTheory.Finite.GaloisField
 import Mathlib.Data.PNat.Basic
-import Upstreaming.NovelBasis
+import LinearCodes.NovelBasis
 
 /-!
 # Interfaces REVISION 2 (DRAFT, G06 drafter) — code-generic `B^sm[Σ]`
@@ -112,11 +112,11 @@ def level0 : LevelShape := sh.levels.headD default
 def last : LevelShape := sh.levels.getLastD default
 def levelAt (s : ℕ) : LevelShape := sh.levels.getD s default
 def sumMu : ℕ := (sh.levels.map LevelShape.μ).sum
-def K2 : ℕ := sh.aux.κ2 + 4 + 2 * sh.sumMu
+def K2 : ℕ := sh.aux.κ2 + 4 + 2 * sh.sumMu + sh.S
 def n2 : ℕ+ := sh.aux.n2
 def δ2 : ℚ := (sh.aux.rad2 : ℚ) / (sh.aux.n2 : ℚ)
 def NS : ℕ := sh.last.K
-def maskOffset (s : ℕ) : ℕ := 4 + 2 * ((sh.levels.take s).map LevelShape.μ).sum
+def maskOffset (s : ℕ) : ℕ := 4 + ((sh.levels.take s).map (fun l => 2 * l.μ + 1)).sum
 end Shape
 
 /-- CODE-FREE level admissibility: `K ≤ n`, `rad < n`, `1 ≤ t ≤ κ`, `1 ≤ B` (LAY-DP body; rev 1
@@ -282,7 +282,7 @@ end LevelCode
 /-- The generic parameter bundle: numeric shape + code family (DATA) + Q4 parameter + budget.
 The code hypotheses are NOT fields: H00 takes them as explicit premises with producers
 (RS: C01/C02/C03/C08). -/
-structure Params (F : Type) [Field F] [Fintype F] [DecidableEq F] [CharP F 2] (p q : ℕ) where
+structure Params (F : Type) [Field F] [Fintype F] [DecidableEq F] (p q : ℕ) where
   shape : Shape
   adm : Adm p q shape
   code : CodeFam F
@@ -300,6 +300,7 @@ inductive RoundKind where
   | front (j : ℕ)
   | commitW2 (cells : ℕ)
   | gadget
+  | stageSum (s : ℕ)
   | fold (s j : ℕ)
   | switch (s cells t : ℕ) (n : ℕ+)
   | blinders (cells : ℕ)
@@ -315,6 +316,7 @@ def cells : RoundKind → ℕ
   | front _ => 3
   | commitW2 c => c
   | gadget => 2
+  | stageSum _ => 1
   | fold _ _ => 2
   | switch _ c _ _ => c
   | blinders c => c
@@ -327,6 +329,7 @@ def Chal (F : Type) : RoundKind → Type
   | front _ => FullChal F
   | commitW2 _ => FullChal F
   | gadget => FullChal F
+  | stageSum _ => FullChal F
   | fold _ _ => FullChal F
   | switch _ _ t n => QueryTuple t n × (Fin t → FullChal F)
   | blinders _ => FullChal F
@@ -346,7 +349,8 @@ def frontRounds (cellsW1 ℓ cellsW2 : ℕ) : List RoundKind :=
   [.commitW1 cellsW1 ℓ, .maskSum] ++ (List.range ℓ).map (fun j => .front (j + 1)) ++
     [.commitW2 cellsW2, .gadget]
 
-def foldsOf (s μ : ℕ) : List RoundKind := (List.range μ).map (fun j => .fold s (j + 1))
+/-- level `s`: the mask-sum round (`µ̃_s`, then `ε_s`), then its `μ` folds -/
+def foldsOf (s μ : ℕ) : List RoundKind := .stageSum s :: (List.range μ).map (fun j => .fold s (j + 1))
 
 def backRounds : ℕ → List LevelShape → List RoundKind
   | _, [] => []
@@ -372,7 +376,7 @@ theorem length_frontRounds (a ℓ b : ℕ) : (frontRounds a ℓ b).length = ℓ 
   simp [frontRounds]
 
 theorem length_backRounds : ∀ (s : ℕ) (ls : List LevelShape), ls ≠ [] →
-    (backRounds s ls).length = (ls.map LevelShape.μ).sum + (ls.length - 1)
+    (backRounds s ls).length = (ls.map LevelShape.μ).sum + ls.length + (ls.length - 1)
   | _, [], h => absurd rfl h
   | s, [l], _ => by simp [backRounds, foldsOf]
   | s, l :: l' :: rest, _ => by
@@ -383,9 +387,9 @@ theorem length_backRounds : ∀ (s : ℕ) (ls : List LevelShape), ls ≠ [] →
     simp [foldsOf]
     omega
 
-/-- FC-4: `rounds = ℓ + 5 + Σ_s μ_s + S` (unchanged from rev 1) -/
+/-- FC-4: `rounds = ℓ + 5 + Σ_s μ_s + 2S` (one mask-sum round per level) -/
 theorem length_schedule (ℓ : ℕ) (sh : Shape) (h : sh.levels ≠ []) :
-    (schedule ℓ sh).length = ℓ + 5 + sh.sumMu + sh.S := by
+    (schedule ℓ sh).length = ℓ + 5 + sh.sumMu + 2 * sh.S := by
   have hS : 1 ≤ sh.levels.length := by
     cases hl : sh.levels with
     | nil => exact absurd hl h
@@ -410,7 +414,7 @@ abbrev Coins (F : Type) (p q : ℕ) (sh : Shape) : Type :=
   (Fin (3 * ell p q + 1) → F) ×
   (F × F) ×
   ((s : Fin sh.levels.length) → Fin (sh.levels.get s).m → Fin (sh.levels.get s).κ → F) ×
-  ((s : Fin sh.levels.length) → Fin (2 * (sh.levels.get s).μ) → F) ×
+  ((s : Fin sh.levels.length) → Fin (2 * (sh.levels.get s).μ + 1) → F) ×
   (Fin sh.aux.κ2 → F) × (Fin sh.NS → F) × (Fin sh.K2 → F)
 
 abbrev IOPType (F : Type) (p q : ℕ) (sh : Shape) : Type :=
@@ -510,11 +514,12 @@ theorem msgCell_placeLevel0 (l0 : LevelShape) (msg1 : ℕ → F) (pads : Fin l0.
     simp only [carriedPos]
     omega
 
-def foldOnce {V : Type} [Add V] [SMul F V] (θ : F) {m : ℕ} (cols : Fin (2 * m) → V) : Fin m → V :=
+def foldOnce {V : Type} [Add V] [Sub V] [SMul F V] (θ : F) {m : ℕ} (cols : Fin (2 * m) → V) :
+    Fin m → V :=
   fun i => cols ⟨i, by have := i.isLt; omega⟩ +
-    θ • (cols ⟨i, by have := i.isLt; omega⟩ + cols ⟨i + m, by have := i.isLt; omega⟩)
+    θ • (cols ⟨i + m, by have := i.isLt; omega⟩ - cols ⟨i, by have := i.isLt; omega⟩)
 
-def foldAll {V : Type} [Add V] [SMul F V] : (θs : List F) → (Fin (2 ^ θs.length) → V) → V
+def foldAll {V : Type} [Add V] [Sub V] [SMul F V] : (θs : List F) → (Fin (2 ^ θs.length) → V) → V
   | [], cols => cols ⟨0, by simp⟩
   | θ :: rest, cols =>
       foldAll rest (foldOnce θ (fun i => cols (Fin.cast (by rw [List.length_cons, pow_succ,
@@ -534,25 +539,36 @@ def coin {k : ℕ} (M : Fin k → F) (i : ℕ) : F := if h : i < k then M ⟨i, 
 def thetaAt {μ : ℕ} (θ : Fin μ → F) (k : ℕ) : F := if h : k < μ then θ ⟨k, h⟩ else 0
 def suffixProd {μ : ℕ} (X : Fin μ → F) (j : ℕ) : F :=
   ∏ l ∈ Finset.univ.filter (fun l : Fin μ => j < l.val), X l
+/-- Basis of the zero-sum round-mask polynomials (every characteristic): coefficient `e` of a
+compressed mask message multiplies `1 - 2Y` (`e = 0`, the constant coefficient `c0`) or
+`Y^(e+1) - Y` (`e ≥ 1`, the coefficient `c_{e+1}`). Each basis polynomial sums to zero over
+`{0, 1}`, so a mask round polynomial is the codec decode of its message with running sum `0`. -/
+def maskBasis (e : ℕ) (Y : F) : F := if e = 0 then 1 - 2 * Y else Y ^ (e + 1) - Y
+/-- front-mask round polynomial of round `j` (0-based): coins `(c0, c2, c3)` at `3j..3j+2`;
+round `0` also carries the free mask sum `µ̃ = coin (3ℓ)` as `µ̃·Y` -/
+def frontUni (ℓ : ℕ) (M : Fin (3 * ℓ + 1) → F) (j : ℕ) (Y : F) : F :=
+  (∑ e : Fin 3, coin M (3 * j + e.val) * maskBasis e.val Y) + if j = 0 then coin M (3 * ℓ) * Y else 0
 def frontMask (ℓ : ℕ) (M : Fin (3 * ℓ + 1) → F) (X : Fin ℓ → F) : F :=
-  coin M (3 * ℓ) +
-    ∑ j : Fin ℓ, (∑ e : Fin 3, coin M (3 * j.val + e.val) * X j ^ (e.val + 1)) * suffixProd X j
-def stageUni (μ : ℕ) (M : Fin (2 * μ) → F) (j : ℕ) (Y : F) : F :=
-  if j = 1 then coin M 0 * (Y ^ 2 + Y) else coin M (2 * j - 3) * Y + coin M (2 * j - 2) * Y ^ 2
-def stageTail (μ : ℕ) (M : Fin (2 * μ) → F) : F := if μ = 0 then 0 else coin M (2 * μ - 1)
-def Mstage (μ : ℕ) (M : Fin (2 * μ) → F) (X : Fin μ → F) : F :=
-  stageTail μ M + ∑ j : Fin μ, stageUni μ M (j.val + 1) (X j) * suffixProd X j
-def maskCoeff (μ : ℕ) (θ : Fin μ → F) : Fin (2 * μ) → F := fun i =>
-  if i.val + 1 = 2 * μ then 1
-  else if i.val = 0 then (thetaAt θ 0 ^ 2 + thetaAt θ 0) * suffixProd θ 0
-  else if i.val % 2 = 1 then thetaAt θ ((i.val + 1) / 2) * suffixProd θ ((i.val + 1) / 2)
-  else thetaAt θ (i.val / 2) ^ 2 * suffixProd θ (i.val / 2)
+  ∑ j : Fin ℓ, frontUni ℓ M j.val (X j) * suffixProd X j
+/-- stage-mask round polynomial of fold round `j` (1-based): coins `(c0, c2)` at `2j-2, 2j-1` -/
+def stageUni (μ : ℕ) (M : Fin (2 * μ + 1) → F) (j : ℕ) (Y : F) : F :=
+  coin M (2 * j - 2) * maskBasis 0 Y + coin M (2 * j - 1) * maskBasis 1 Y
+/-- the stage mask of a level with `μ` folds (spec §3.3 step 1, §4.1): the zero-sum round
+polynomials plus `µ̃·X_1⋯X_μ`, so its cube sum is the sent coin `µ̃ = coin M (2μ)` -/
+def Mstage (μ : ℕ) (M : Fin (2 * μ + 1) → F) (X : Fin μ → F) : F :=
+  (∑ j : Fin μ, stageUni μ M (j.val + 1) (X j) * suffixProd X j) + coin M (2 * μ) * ∏ j, X j
+def maskCoeff (μ : ℕ) (θ : Fin μ → F) : Fin (2 * μ + 1) → F := fun i =>
+  if i.val = 2 * μ then ∏ j, θ j
+  else maskBasis (i.val % 2) (thetaAt θ (i.val / 2)) * suffixProd θ (i.val / 2)
 abbrev FrontMsg (F : Type) : Type := F × F × F
 abbrev FoldMsg (F : Type) : Type := F × F
+/-- Compressed cubic round step, field-generic (spec/ZOOK_SPEC.md §3.3): the linear coefficient is
+`run - 2 c0 - c2 - c3`. In characteristic two this is `run + c2 + c3`. -/
 def frontStep (run : F) (msg : FrontMsg F) (α : F) : F :=
-  msg.1 + (run + msg.2.1 + msg.2.2) * α + msg.2.1 * α ^ 2 + msg.2.2 * α ^ 3
+  msg.1 + (run - 2 * msg.1 - msg.2.1 - msg.2.2) * α + msg.2.1 * α ^ 2 + msg.2.2 * α ^ 3
+/-- Compressed quadratic round step, field-generic: linear coefficient `run - 2 c0 - c2`. -/
 def foldStep (run : F) (msg : FoldMsg F) (θ : F) : F :=
-  msg.1 + (run + msg.2) * θ + msg.2 * θ ^ 2
+  msg.1 + (run - 2 * msg.1 - msg.2) * θ + msg.2 * θ ^ 2
 
 structure TerminalMsg (F : Type) (NS K2 : ℕ) where
   ua : Fin NS → F
@@ -597,6 +613,7 @@ def queriesOf (sh : Shape) : RoundKind → ℕ
   | .front _ => 3
   | .commitW2 _ => sh.aux.t2
   | .gadget => 2
+  | .stageSum _ => 1
   | .fold _ _ => 2
   | .switch s _ _ _ => (sh.levelAt (s + 1)).m * (sh.levelAt (s + 1)).t
   | .blinders _ => sh.last.t + sh.aux.t2 + 1
@@ -609,11 +626,11 @@ def queries {F : Type} (p q : ℕ) (sh : Shape) : ℕ → (Fin p → F) → ℕ 
 abbrev SimCoins (F : Type) (ℓ : ℕ) (sh : Shape) : Type :=
   (Fin (3 * ℓ + 1) → F) × (F × F) ×
   ((s : Fin sh.levels.length) → Fin (sh.levels.get s).t → Fin (sh.levels.get s).m → F) ×
-  ((s : Fin sh.levels.length) → Fin (sh.levels.get s).μ → FoldMsg F) ×
+  ((s : Fin sh.levels.length) → F × (Fin (sh.levels.get s).μ → FoldMsg F)) ×
   (Fin sh.aux.t2 → F) × (Fin sh.NS → F) × (Fin sh.K2 → F)
 
 def readBound (ℓ : ℕ) (sh : Shape) : ℕ :=
-  3 * ℓ + 3 + 2 * sh.sumMu + (sh.levels.map fun l => l.m * l.t).sum + 1 + sh.NS + sh.K2 +
+  3 * ℓ + 3 + 2 * sh.sumMu + sh.S + (sh.levels.map fun l => l.m * l.t).sum + 1 + sh.NS + sh.K2 +
     sh.last.t + 2 * sh.aux.t2
 
 def oracleCells (sh : Shape) : ℕ :=
@@ -660,7 +677,7 @@ end RS
 
 /-- **RS instance parameters** (data + RS numeric/algebraic clauses); `toParams` fixes the code
 family to `rsFam β`. -/
-structure RSParams (F : Type) [Field F] [Fintype F] [DecidableEq F] [CharP F 2] (p q : ℕ) where
+structure RSParams (F : Type) [Field F] [Fintype F] [DecidableEq F] (p q : ℕ) where
   field : FieldShape F
   shape : Shape
   adm : Adm p q shape
@@ -671,7 +688,7 @@ structure RSParams (F : Type) [Field F] [Fintype F] [DecidableEq F] [CharP F 2] 
   terminalOK : TerminalOK terminal shape
   knowledgeBudget : ℚ
 
-noncomputable def RSParams.toParams {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2]
+noncomputable def RSParams.toParams {F : Type} [Field F] [Fintype F] [DecidableEq F]
     {p q : ℕ} (P : RSParams F p q) : Params F p q where
   shape := P.shape
   adm := P.adm
@@ -689,14 +706,14 @@ def shapeB0 : Shape where
 def shapeS2 : Shape where
   levels := [{ μ := 1, body := 2, κ := 1, carried := 1, n := 8, rad := 2, t := 1 },
              { μ := 1, body := 1, κ := 1, carried := 1, n := 8, rad := 2, t := 1 }]
-  aux := { κ2 := 1, n2 := 16, rad2 := 3, t2 := 1 }
+  aux := { κ2 := 1, n2 := 16, rad2 := 2, t2 := 1 }
 
 /-- a NON-power-of-two code length is admissible generically (e.g. a length-12 code at level 0),
 but not for the RS instance -/
 def shapeN12 : Shape where
   levels := [{ μ := 1, body := 2, κ := 1, carried := 1, n := 12, rad := 2, t := 1 },
              { μ := 1, body := 1, κ := 1, carried := 1, n := 8, rad := 2, t := 1 }]
-  aux := { κ2 := 1, n2 := 16, rad2 := 3, t2 := 1 }
+  aux := { κ2 := 1, n2 := 16, rad2 := 2, t2 := 1 }
 
 theorem ell_one_one : ell 1 1 = 1 := Nat.clog_pow 2 1 (by norm_num)
 theorem N1_one_one : N1 1 1 = 5 := by simp [N1, ell_one_one]
@@ -708,12 +725,12 @@ theorem shapeS2_rs : ∀ l ∈ shapeS2.levels, RSLevel 8 l := by decide
 theorem shapeS2_rsAux : RSAux 8 shapeS2 := by decide
 theorem shapeN12_not_rs : ¬ ∀ l ∈ shapeN12.levels, RSLevel 8 l := by decide
 
-theorem rounds_shapeS2 : roundsOf 1 1 shapeS2 = 10 := by
+theorem rounds_shapeS2 : roundsOf 1 1 shapeS2 = 12 := by
   rw [roundsOf, ell_one_one]; decide
 
 theorem schedule_shapeS2 : schedule 1 shapeS2 =
-    [.commitW1 16 1, .maskSum, .front 1, .commitW2 16, .gadget, .fold 0 1, .switch 0 16 1 8,
-     .fold 1 1, .blinders 25, .terminal 12 1 8 1 16] := by decide
+    [.commitW1 16 1, .maskSum, .front 1, .commitW2 16, .gadget, .stageSum 0, .fold 0 1,
+     .switch 0 16 1 8, .stageSum 1, .fold 1 1, .blinders 25, .terminal 14 1 8 1 16] := by decide
 
 abbrev GF8 := GaloisField 2 8
 noncomputable instance : Fintype GF8 := Fintype.ofFinite _

@@ -8,7 +8,7 @@ Task V03 ("Prove symbolic budgets and admissible-family inequalities"), against 
 
 ```
 def V03.closedForm (ca) (ca2) (sh : Shape) (ℓ cardF : ℕ) : ℚ :=
-  ((4ℓ+5 : ℕ) : ℚ)/cardF + Σ_{s<S} Σ_{j<μ_s} (ca_s(2^{μ_s-(j+1)}) + 2)/cardF
+  ((4ℓ+5+S : ℕ) : ℚ)/cardF + Σ_{s<S} Σ_{j<μ_s} (ca_s(2^{μ_s-(j+1)}) + 2)/cardF
     + Σ_{s<S-1} ((1-δ_s)^{t_s} + 1/cardF) + ((ca_{S-1}(1) + ca2 + 1 : ℕ) : ℚ)/cardF
     + max ((1-δ_{S-1})^{t_{S-1}}) ((1-δ2)^{t2})
 def V03.sumEq ca ca2 sh ℓ cardF := sh.levels ≠ [] → Σ_{r<|schedule|} kappaProfile … (roundKind ℓ sh (r+1)) = closedForm …
@@ -36,7 +36,7 @@ Delivered (namespace `Zook.Char2.Capstone.V03`):
   premise from V04's frozen statements, every field with `|F| ≥ 2^128`), and the V04 helper
   `ell_two_pow` (`ell 64 (2^k − 64) = k`, `k ≥ 6`).
 * **§5 necessity.** `queryPart_shapeN12`, `not_budgetHyp_shapeN12`: the frozen generic admissible
-  shape `shapeN12` has `closedForm > 1` (query part `79/48`), so `budgetHyp` FAILS for every
+  shape `shapeN12` has `closedForm > 1` (query part `41/24`), so `budgetHyp` FAILS for every
   budget and the declared model's `budgetsFor` fails (`not_budgetsFor_paramsGeneric`):
   admissibility alone does not give the budget, and the numeric premise cannot be dropped.
 
@@ -51,7 +51,7 @@ namespace Zook.Char2.Capstone.V03
 /-! ## 1. The frozen target -/
 
 section Target
-variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q : ℕ}
+variable {F : Type} [Field F] [Fintype F] [DecidableEq F] {p q : ℕ}
 
 /-- the model's knowledge-error sum over its actual rounds IS the frozen closed form
 (integrated V02 `sumEq`; `rounds = roundsOf p q P.shape = |schedule|`) -/
@@ -100,10 +100,10 @@ end Target
 section Symbolic
 variable (ca : CACounts) (ca2 : ℕ) (sh : Shape) (ℓ : ℕ)
 
-/-- the natural-number numerator of every `·/|F|` row: front `4ℓ+5`, all fold rows
+/-- the natural-number numerator of every `·/|F|` row: front `4ℓ+5`, one mask-sum row per level, all fold rows
 `ca_s(2^{μ_s-(j+1)}) + 2`, one per switch, and the γ row `ca_{S-1}(1) + ca2 + 1` -/
 def fieldNum : ℕ :=
-  (4 * ℓ + 5) +
+  (4 * ℓ + 5 + sh.S) +
     (∑ s ∈ Finset.range sh.S, ∑ j ∈ Finset.range (sh.levelAt s).μ,
       (ca (sh.levelAt s) (2 ^ ((sh.levelAt s).μ - (j + 1))) + 2)) +
     (sh.S - 1) + (ca sh.last 1 + ca2 + 1)
@@ -157,7 +157,7 @@ end Family
 /-! ### The frozen numeric premise in these terms (`P : Params`) -/
 
 section Params
-variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q : ℕ}
+variable {F : Type} [Field F] [Fintype F] [DecidableEq F] {p q : ℕ}
 
 /-- **the premise from a smaller field size**: if the closed form at some `0 < c ≤ |F|` is within
 the budget, so is the one at `|F|` -/
@@ -179,7 +179,7 @@ end Params
 /-! ## 4. RS / V04 bridges (H04's numeric premise from V04's frozen statements) -/
 
 section RSBridge
-variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q : ℕ}
+variable {F : Type} [Field F] [Fintype F] [DecidableEq F] {p q : ℕ}
 
 /-- `ℓ` at the profile sizes `N = 2^k`, `p = 64` (every `k ≥ 6`; V04 helper) -/
 theorem ell_two_pow (k : ℕ) (hk : 6 ≤ k) : ell 64 (2 ^ k - 64) = k := by
@@ -212,11 +212,11 @@ end RSBridge
 
 section Necessity
 
-/-- the frozen generic admissible shape `shapeN12` has query part `5/6 + 13/16 = 79/48 > 1` -/
-theorem queryPart_shapeN12 : queryPart shapeN12 = 79 / 48 := by
+/-- the frozen generic admissible shape `shapeN12` has query part `5/6 + 7/8 = 41/24 > 1` -/
+theorem queryPart_shapeN12 : queryPart shapeN12 = 41 / 24 := by
   norm_num [queryPart, shapeN12, Shape.S, Shape.levelAt, Shape.last, LevelShape.δ, Shape.δ2]
 
-variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q : ℕ}
+variable {F : Type} [Field F] [Fintype F] [DecidableEq F] {p q : ℕ}
 
 /-- **the numeric premise is load-bearing**: for EVERY field, EVERY budget and EVERY CA counts, a
 bundle with the admissible shape `shapeN12` violates `budgetHyp` (its closed form exceeds 1) -/

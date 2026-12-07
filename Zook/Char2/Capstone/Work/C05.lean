@@ -7,9 +7,9 @@ import Zook.Char2.Capstone.Work.C02
 
 Task C05, against the FROZEN `Zook.Char2/Capstone/TargetsRev2.lean` rev 4 (namespace `G06R2.C05`):
 
-`C05.Target b := foldFar b ∧ foldClose b ∧ switchIff b ∧ switchNone b ∧ gammaRoot b ∧ termIncl b`
-(`@G06R2.C05.Target : {F} → [Field F] → [Fintype F] → [DecidableEq F] → [CharP F 2] →
-CodeFam F → Prop`).
+the children `foldFar`, `foldClose`, `switchIff`, `switchNone`, `gammaRoot`, `termIncl` (the frozen
+file no longer declares a `C05.Target` conjunction). `switchIff` is the characteristic-two rewrite
+of `SwitchAfter` and is not proved here; the field-generic `switchAfter_iff_pair` replaces it.
 
 Every statement is DETERMINISTIC (no probability) and quantifies over ARBITRARY (malformed)
 words / oracles / claimed messages / challenges, any code family `b`, any `LevelShape`s (padded
@@ -21,10 +21,10 @@ Delivered (namespace `Zook.Char2.Capstone.C05`):
 
 * `close_of_rows`         — closeness from a row set of size `≤ rad` outside which the codeword
                             matches the word (the one counting step used everywhere below).
-* `enc_sub`               — linearity of the generator-row encoding.
+* `enc_sub`, `enc_add`    — linearity of the generator-row encoding.
 * `foldFar_holds`         — C05.1: if `O` (width `2^(r+1)`) is far from every interleaved
-                            codeword, the pair `(lo O, lo O + hi O)` is NOT jointly close
-                            (`V = (v0 ‖ v1 − v0)` witnesses the contrapositive).
+                            codeword, the pair `(lo O, hi O − lo O)` is NOT jointly close
+                            (`V = (v0 ‖ v1 + v0)` witnesses the contrapositive).
 * `foldClose_holds`       — C05.2 (F1): one column fold preserves closeness with the folded message
                             (C09 `foldEnc`: `Enc` commutes with `foldCols`).
 * `decSpec_some`          — `decSpec = some V` ⇒ `V` is close and is the ONLY close message
@@ -36,7 +36,6 @@ Delivered (namespace `Zook.Char2.Capstone.C05`):
                             (C02 `decSpecOfU`).
 * `termIncl_holds`        — C05.6: `¬ C_γ` and an accepted terminal pairing check ⇒ the transmitted
                             `ua` or `u2` agrees with its combined word on fewer than `n − rad` rows.
-* `target : G06R2.C05.Target b`.
 
 No `sorry`, no `admit`, no `axiom`, no `native_decide`.
 -/
@@ -65,10 +64,15 @@ theorem enc_sub (cf : CodeFam F) (n : ℕ+) (K : ℕ) (a a' : Fin K → F) (x : 
     enc cf n K (a - a') x = enc cf n K a x - enc cf n K a' x := by
   simp only [enc, Pi.sub_apply, sub_mul, Finset.sum_sub_distrib]
 
+omit [DecidableEq F] in
+theorem enc_add (cf : CodeFam F) (n : ℕ+) (K : ℕ) (a a' : Fin K → F) (x : Fin n) :
+    enc cf n K (a + a') x = enc cf n K a x + enc cf n K a' x := by
+  simp only [enc, Pi.add_apply, add_mul, Finset.sum_add_distrib]
+
 /-! ## 1. Fold rounds (C05.1, C05.2) -/
 
 /-- **C05.1 fold far case** (no hypothesis): a word far from every `2^(r+1)`-interleaved codeword
-has `(lo, lo + hi)` NOT jointly close at width `2^r`. Contrapositive witness `V = (v0 ‖ v1 − v0)`. -/
+has `(lo, hi − lo)` NOT jointly close at width `2^r`. Contrapositive witness `V = (v0 ‖ v1 + v0)`. -/
 theorem foldFar_holds (b : CodeFam F) : C05.foldFar b := by
   intro l r O hfar hJC
   apply hfar
@@ -76,7 +80,7 @@ theorem foldFar_holds (b : CodeFam F) : C05.foldFar b := by
   suffices key : ∀ v0 v1 : Fin (2 ^ r) → Fin l.K → F,
       (Finset.univ.filter fun x : Fin l.n => ∃ c : Fin (2 ^ r),
         encInter b l.n l.K (2 ^ r) v0 x c ≠ C05.lo O x c ∨
-          encInter b l.n l.K (2 ^ r) v1 x c ≠ C05.lo O x c + C05.hi O x c).card ≤ l.rad →
+          encInter b l.n l.K (2 ^ r) v1 x c ≠ C05.hi O x c - C05.lo O x c).card ≤ l.rad →
       ∃ V, Close b l.n l.K (2 ^ (r + 1)) l.rad V O by
     obtain ⟨v0, v1, hcard⟩ := hJC
     exact key v0 v1 hcard
@@ -84,7 +88,7 @@ theorem foldFar_holds (b : CodeFam F) : C05.foldFar b := by
   have hlt (col : Fin (2 ^ (r + 1))) (h : ¬ col.val < 2 ^ r) : col.val - 2 ^ r < 2 ^ r :=
     Nat.sub_lt_left_of_lt_add (not_lt.mp h) (by rw [← two_mul, ← pow_succ']; exact col.isLt)
   refine ⟨fun col => if h : col.val < 2 ^ r then v0 ⟨col.val, h⟩
-      else v1 ⟨col.val - 2 ^ r, hlt col h⟩ - v0 ⟨col.val - 2 ^ r, hlt col h⟩, ?_⟩
+      else v1 ⟨col.val - 2 ^ r, hlt col h⟩ + v0 ⟨col.val - 2 ^ r, hlt col h⟩, ?_⟩
   refine close_of_rows _ hcard fun x hx col => ?_
   simp only [Finset.mem_filter, Finset.mem_univ, true_and, not_exists, not_or, not_not] at hx
   by_cases h : col.val < 2 ^ r
@@ -95,7 +99,7 @@ theorem foldFar_holds (b : CodeFam F) : C05.foldFar b := by
   · have h0 := (hx ⟨col.val - 2 ^ r, hlt col h⟩).1
     have h1 := (hx ⟨col.val - 2 ^ r, hlt col h⟩).2
     simp only [encInter, h, ↓reduceDIte] at h0 h1 ⊢
-    rw [enc_sub, h0, h1, add_sub_cancel_left]
+    rw [enc_add, h0, h1, sub_add_cancel]
     simp only [C05.hi]
     congr 1
     exact Fin.ext (by simp only [Fin.val_cast]; omega)

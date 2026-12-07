@@ -157,7 +157,7 @@ theorem verify_honest (complete : ∀ o, VCContract.HidingComplete (I o))
 
 /-- Lift Zook's pointwise completeness to authenticated openings for every satisfying
 witness, prover coin string, and challenge transcript, given a faithful row encoding. -/
-theorem accepts_honest [CharP F 2] (complete : ∀ o, VCContract.HidingComplete (I o))
+theorem accepts_honest (complete : ∀ o, VCContract.HidingComplete (I o))
     (b : CodeFam F) (cs : Generic.ConstraintSystem F p q) (hadm : Adm p q sh)
     (x : Fin p → F) (w : Fin q → F) (sat : cs.Sat x w) (c : Coins F p q sh)
     (inline : Proofs F p q sh)

@@ -3,7 +3,7 @@ import Review.ProofTargets
 import Review.R1CS
 import Zook.Char2.Capstone.GenericTargets
 
-/-! GF128 specialization of the general characteristic-two R1CS target,
+/-! GF128 specialization of the general R1CS target (any field),
 distinct from the historical Boolean frontend. See GenericTargets for the
 main parameterized theorem interface; these names remain compatible.
 These are data types and propositions, NOT a construction of Zook.Char2.model or

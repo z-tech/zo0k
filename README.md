@@ -1,71 +1,58 @@
-# Zook — a formally verified zero-knowledge IOP, with a Flock-competitive implementation
+# zo0k
 
-This repository contains three things and nothing else:
+> **Research prototype.** this repo is experimental and has not undergone a security review.
 
-1. **The Lean formalization of Zook** (`Zook.Char2`) — a machine-checked proof of the construction.
-2. **The Rust implementation of Zook** (`rust/zook`) — the prover/verifier benchmarked against Flock.
-3. **The Flock benchmark** (`evidence/FLOCK_COMPARE`) — how the implementation is measured against the
-   Flock challenge workload.
+I asked agents to formalize zo0k against an [IOP Contract](https://github.com/z-tech/z-lean/blob/main/IOPKnowledge/Contract.lean#L7) I created from the textbook by Chiesa and Yogev (2024).
 
-The goal is to eventually verify the Rust binary against the Lean formalization.
+The first pass produced over 40k lines of Lean. Removing code from early experiments brought that down to about 22k lines.
 
-## The verified claim
+I've since been able to half this again to ~11k lines by prompting to housekeep and design reusable abstractions. I've upstreamed to [z-lean](https://github.com/z-tech/z-lean) (contract, round handling, codes, vector commitments, sumcheck).
 
-**Theorem** `Zook.Char2.Capstone.H04All.corollary_profileAll`
-([`Zook/Char2/Capstone/Work/H04All.lean`](Zook/Char2/Capstone/Work/H04All.lean)):
+### What is proved
 
-> Premise-free, over GF(2^128), for all sizes `2^16 … 2^24`, the named model `zookModel128`
-> satisfies the contract capstone **+** round-by-round knowledge soundness (named straight-line
-> extractor `E_B`, native state function) **+** HVZK with error 0 (named simulator `zookSim`).
+ The theorems concern Zook as an *interactive oracle proof* (IOP), before any cryptographic compilation.
 
-Reproduce:
+- **Any field**. For R1CS over any finite field, and any linear code satisfying the stated properties (unique decoding, correlated agreement, padding and injectivity), we have completeness, knowledge soundness with an explicit error bound, honest-verifier zero knowledge and a query bound. Knowledge soundness is established round by round, with a named extractor.
 
-```
-lake build
-lake env lean scripts/CheckAxioms.lean
-```
+- **Example configuration**. The model of the BLAKE3 backend uses a binary Reed–Solomon code over GF(2^128). Lean establishes that this code has the required properties and that the parameters meet the error budget at all nine sizes (2^16, 2^17, …, 2^24).
 
-Expected: the build completes, and the axiom report is exactly
-`[propext, Classical.choice, Quot.sound]` — no `sorry`, no `native_decide`, no custom axiom.
+- **Commitment layer, partly.** We've also established that the Merkle-based verifier accepts honest proofs, and that producing two conflicting accepted openings under the same root constitutes a break of the commitment.
 
-## Layout
+### What is not proved
 
-- [`Zook/Char2/`](Zook/Char2/): the Lean formalization (`Capstone/` contains the construction and its proofs). [`Review/`](Review/) and [`Upstreaming/`](Upstreaming/) are its shared dependencies
-  (the IOP contract, R1CS relation, transfer lemmas).
-- [`rust/zook/`](rust/zook/): the Rust implementation benchmarked against Flock.
-- [`evidence/FLOCK_COMPARE/`](evidence/FLOCK_COMPARE/): the benchmark — `DESIGN_Q/e2e/NOTES.md` has the
-  end-to-end result, `BAR.md` the measurement bar, `challenge_page/` the Flock reference.
+- **Hashing.** We haven't formalized the transformation from the IOP to the non-interactive proof system that we actually run (Merkle commitments plus Fiat–Shamir). For now, we rely on the standard compilation theorem (Ben-Sasson, Chiesa and Spooner, in its round-by-round form) and on modelling BLAKE3 or SHA-256 as a random oracle. Zero knowledge of the compiled proof (salted, hiding commitments) is likewise not proved.
 
-## Reusable proof components
+- **The Rust code.** We haven't established that the Rust implementations actually implement the modelled protocol (though I suspect this is largely a question of burning a lot of tokens). There are also known discrepancies between the BLAKE3 backend and the model: the mask form and layout, the public inputs are not bound into the transcript, and the first-level evaluation domain differs.
 
-The component diagram maps to the existing formalization as follows:
+- **Security levels.** The bit counts in the tables below come from each implementation's own accounting ("modeled" or "library accounting"). We have a formal proof of the error formula, but not a complete formal accounting of security at the deployed parameters.
 
-| Component | Lean implementation |
-|---|---|
-| Interactive oracle proof and security interfaces | `Review/IOPContract.lean`, `Review/ProofTargets.lean` |
-| Relations and constraint systems | `Review/R1CS.lean`, `Capstone/GenericTargets.lean` |
-| Linear codes, low-degree bounds and padded sampling | `Upstreaming/NovelBasis*.lean`, `InterleavedDistance.lean`, `CodeSampling.lean` |
-| Sumcheck round agreement, folding and mask algebra | `Upstreaming/SumcheckAgreement.lean` (z-lean adapter), `Folding.lean`, `SuffixMask.lean` |
-| Uniform masking and privacy laws | `Upstreaming/UniformMask.lean` |
-| Binary-field instantiation and concrete security profiles | `Capstone/Field.lean`, `TargetsProfiles.lean`, `Work/V04All.lean` |
+- **Prime fields, concretely.** Although the theorem is generic over the field, it requires a code satisfying certain properties. So far, we've established these properties only for the binary Reed–Solomon code, which means there is no finished theorem for the P-256 field used by the ECDSA backend. The next step is a Reed–Solomon code over a general evaluation set (`spec/ZOOK_SPEC.md` §11, step 4).
 
-The `Upstreaming` modules import no Zook protocol. The capstone modules instantiate
-these results at the concrete schedule, prover, verifier and simulator. Compatibility
-exports retain the original fold and mask names. Vector/polynomial commitments,
-Fiat–Shamir, PCD and DPC are not supplied by this ideal-IOP formalization.
+## Concrete Stuff
 
-The front sumcheck round bound (`R06.alpha_holds`, at `3 / |F|`) uses z-lean's
-`agreement_set_card_le` through the representation adapter in `SumcheckAgreement`.
-This reuses the agreement lemma underlying z-lean's per-round soundness proof;
-it does not yet reuse its full protocol or provide a protocol-equivalence theorem.
-The adapter preserves evaluation and bounds the degree of the difference polynomial.
-Zook's prefix conditioning, knowledge extractor and simulator remain local.
-`lake env lean scripts/CheckSumcheckReuse.lean` checks that both the live round
-bound and the final capstone depend transitively on z-lean's agreement theorem.
+I was also curious how competitive the concrete implementations could be. I've included some preliminary comparisons below without much analysis.
 
-## Out of scope of the verified theorem
+This is Rust code highly specialized to each context, and I haven't formally established its equivalence to the Lean model.
 
-- Compiled cryptographic security (Fiat-Shamir / Merkle / BCS): the result is at the ideal-IOP level.
-- Rust ↔ Lean correspondence: the implementation is not yet tied to the Lean model by a refinement proof.
-- The packed Boolean front-end used for the benchmark is an engineering layer beyond the proved IOP.
-- The checked theorem is the characteristic-two, unique-decoding instantiation.
+I could simply do this with tokens, but I'd like to find a system for how approach this problem.
+
+### Flock challenge (2^18 Blake compressions)
+
+AWS c7i.4xlarge, 16 threads, one session (2026-12-07). Prover: 20 measured trials per prover (two passes of 2 warm-ups + 10, run in opposite orders) through the challenge harness, every proof verified.
+
+| Prover | Prover time (median) | Verifier time (median) | Proof size | Security level |
+|---|---|---|---|---|
+| Flock ([`e019293e`](https://github.com/Layr-Labs/flock-challenge-multi/commit/e019293e7526d87ae2acd2d54dc48a35d3a604ce), [x86 leaderboard](https://www.yukon.org/flock?benchmark=x86)) | 110.11 ms | 1.86 ms | 435,855–439,407 B | 100 bits (Flock's profile) |
+| Zook | 131.73 ms | 4.1 ms | 467,224–472,812 B | 100.8 bits (modeled) |
+| Zook (no zk) | 123.55 ms | 3.7 ms | 475,520–480,372 B | 101.6 bits (modeled) |
+
+
+### ECDSA P-256 signature verification (alas, for reference)
+
+iPhone 17, one thread, same session (2026-12-07), 21 proofs per run, every proof verified.
+
+| Prover | Prover time | Verifier time | Proof size | Security level |
+|---|---|---|---|---|
+| Longfellow (stock) | 19.2–20.9 ms | 13.2–14.6 ms | 143,628–143,692 B | at least 115 bits (documented floor) |
+| Longfellow (with our circuit and encoder optimizations) | 12.34–13.08 ms | 8.2–8.8 ms | 138,220–138,316 B | at least 115 bits (documented floor) |
+| Zook (P-256 field) | 11.20–11.84 ms | 7.5–7.8 ms | 130,896–131,024 B | 128 bits (library accounting, composition unproved) |
