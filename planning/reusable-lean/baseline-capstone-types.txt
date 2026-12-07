@@ -1,0 +1,52 @@
+### Zook.Char2.Capstone.H04All.corollary_profileAll
+∀ (mode : G06R2.G4Mode) (k : ℕ) (h16 : 16 ≤ k) (h24 : k ≤ 24)
+  (idx : Zook.Char2.Bsm2.SparseIndex Zook.Char2.Capstone.Field128 64 (2 ^ k - 64)),
+  Zook.Char2.Capstone.Targets.capstoneFor
+      (Zook.Char2.Capstone.P05.zookModel128 (Zook.Char2.Capstone.V04All.rsParamsAll mode k h16 h24) idx mode) ∧
+    (∃ (hterm :
+        G06R2.TerminalLaw
+          (Zook.Char2.Capstone.P05.zookIOP (Zook.Char2.Capstone.V04All.rsParamsAll mode k h16 h24).toParams idx)
+          (Zook.R1CS.Sat idx.denote)
+          (G06R2.DB (Zook.Char2.Bsm2.rsFam (Zook.Char2.Capstone.V04All.rsParamsAll mode k h16 h24).field.β)
+            (Zook.Char2.Capstone.C07.decColRS (Zook.Char2.Capstone.V04All.rsParamsAll mode k h16 h24)))
+          (G06R2.chainBad
+            (Zook.Char2.Capstone.P05.zookChain (Zook.Char2.Capstone.V04All.rsParamsAll mode k h16 h24).toParams idx))
+          ⋯),
+        G06R2.knowledgeWithFor
+          (Zook.Char2.Capstone.P05.zookModel128 (Zook.Char2.Capstone.V04All.rsParamsAll mode k h16 h24) idx mode) Unit
+          (G06R2.EB (Zook.Char2.Bsm2.rsFam (Zook.Char2.Capstone.V04All.rsParamsAll mode k h16 h24).field.β)
+            (Zook.Char2.Capstone.C07.decColRS (Zook.Char2.Capstone.V04All.rsParamsAll mode k h16 h24))
+            (Zook.Char2.Capstone.P05.zookProver (Zook.Char2.Capstone.V04All.rsParamsAll mode k h16 h24).toParams idx)
+            (Zook.Char2.Capstone.P05.zookVerifier (Zook.Char2.Capstone.V04All.rsParamsAll mode k h16 h24).toParams idx))
+          (G06R2.nativeState
+            (Zook.Char2.Capstone.P05.zookIOP (Zook.Char2.Capstone.V04All.rsParamsAll mode k h16 h24).toParams idx)
+            (Zook.R1CS.Sat idx.denote)
+            (G06R2.DB (Zook.Char2.Bsm2.rsFam (Zook.Char2.Capstone.V04All.rsParamsAll mode k h16 h24).field.β)
+              (Zook.Char2.Capstone.C07.decColRS (Zook.Char2.Capstone.V04All.rsParamsAll mode k h16 h24)))
+            (G06R2.chainBad
+              (Zook.Char2.Capstone.P05.zookChain (Zook.Char2.Capstone.V04All.rsParamsAll mode k h16 h24).toParams idx))
+            ⋯ hterm)) ∧
+      G06R2.privacyWithFor
+        (Zook.Char2.Capstone.P05.zookModel128 (Zook.Char2.Capstone.V04All.rsParamsAll mode k h16 h24) idx mode)
+        (G06R2.Chals Zook.Char2.Capstone.Field128 64 (2 ^ k - 64)
+            (Zook.Char2.Capstone.V04All.rsParamsAll mode k h16 h24).shape ×
+          Zook.Char2.Bsm2.SimCoins Zook.Char2.Capstone.Field128 (Zook.Char2.Bsm2.ell 64 (2 ^ k - 64))
+            (Zook.Char2.Capstone.V04All.rsParamsAll mode k h16 h24).shape)
+        (Zook.Char2.Capstone.P05.zookSim (Zook.Char2.Capstone.V04All.rsParamsAll mode k h16 h24).toParams idx)
+AXIOMS [propext, Classical.choice, Quot.sound]
+### Zook.Char2.Capstone.H04All.corollary_profileAll_both
+∀ (k : ℕ) (h16 : 16 ≤ k) (h24 : k ≤ 24)
+  (idx : Zook.Char2.Bsm2.SparseIndex Zook.Char2.Capstone.Field128 64 (2 ^ k - 64)),
+  Zook.Char2.Capstone.Targets.capstoneFor
+      (Zook.Char2.Capstone.P05.zookModel128 (Zook.Char2.Capstone.V04All.rsParamsAll G06R2.G4Mode.columnUnion k h16 h24)
+        idx G06R2.G4Mode.factor1) ∧
+    Zook.Char2.Capstone.Targets.capstoneFor
+      (Zook.Char2.Capstone.P05.zookModel128 (Zook.Char2.Capstone.V04All.rsParamsAll G06R2.G4Mode.columnUnion k h16 h24)
+        idx G06R2.G4Mode.columnUnion)
+AXIOMS [propext, Classical.choice, Quot.sound]
+### Zook.Char2.Capstone.H04All.capstone_profileAll128
+∀ (mode : G06R2.G4Mode) (k : ℕ) (h16 : 16 ≤ k) (h24 : k ≤ 24)
+  (idx : Zook.Char2.Bsm2.SparseIndex Zook.Char2.Capstone.Field128 64 (2 ^ k - 64)),
+  Zook.Char2.Capstone.Targets.capstoneFor
+    (Zook.Char2.Capstone.P05.zookModel128 (Zook.Char2.Capstone.V04All.rsParamsAll mode k h16 h24) idx mode)
+AXIOMS [propext, Classical.choice, Quot.sound]

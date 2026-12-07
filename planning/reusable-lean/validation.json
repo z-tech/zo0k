@@ -1,0 +1,17 @@
+{
+  "tasks": 93,
+  "ids_unique": true,
+  "all_dependencies_exist": true,
+  "acyclic": true,
+  "required_fields_nonempty": true,
+  "initial_ready": [
+    "F00"
+  ],
+  "counts_by_priority": {
+    "0": 14,
+    "1": 51,
+    "2": 22,
+    "3": 6
+  },
+  "note": "Validates the plan, not Lean proofs. Exact paths, generated child dependencies and resource conflicts must also be resolved before dispatch."
+}

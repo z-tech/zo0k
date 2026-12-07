@@ -1,0 +1,18 @@
+small-s1    TOTAL A 160.35 B 159.10 d -1.25  L0 commit A 32.15 B 31.20 d -0.95  tail A 2.80 B 2.60 d -0.20  opening A 24.45 B 23.95 d -0.50  grind A 1.65 B 1.60 d -0.05
+small-s2    TOTAL A 160.55 B 159.20 d -1.35  L0 commit A 32.15 B 31.15 d -1.00  tail A 2.80 B 2.60 d -0.20  opening A 24.05 B 24.10 d +0.05  grind A 1.55 B 1.50 d -0.05
+small-s3    TOTAL A 160.40 B 159.05 d -1.35  L0 commit A 31.95 B 31.30 d -0.65  tail A 2.80 B 2.60 d -0.20  opening A 24.45 B 23.95 d -0.50  grind A 1.55 B 1.15 d -0.40
+small-s4    TOTAL A 160.05 B 159.50 d -0.55  L0 commit A 32.00 B 31.20 d -0.80  tail A 2.80 B 2.60 d -0.20  opening A 23.95 B 24.45 d +0.50  grind A 1.45 B 1.60 d +0.15
+sessions 4; every timed proof verified: True; disturbed runs per log: ['0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0']
+proof bytes A 466780-473436  S 467276-474036
+  TOTAL         mean diff -1.125 ms  sd 0.386  se 0.193  range [-1.35, -0.55]
+  witness       mean diff +0.100 ms  sd 0.204  se 0.102  range [-0.10, +0.30]
+  L0 commit     mean diff -0.850 ms  sd 0.158  se 0.079  range [-1.00, -0.65]
+  transform     mean diff +1.875 ms  sd 0.126  se 0.063  range [+1.75, +2.05]
+  leaves+trees  mean diff -2.688 ms  sd 0.048  se 0.024  range [-2.75, -2.65]
+  front         mean diff -0.313 ms  sd 0.048  se 0.024  range [-0.35, -0.25]
+  zc            mean diff -0.175 ms  sd 0.029  se 0.014  range [-0.20, -0.15]
+  tail          mean diff -0.200 ms  sd 0.000  se 0.000  range [-0.20, -0.20]
+  opening       mean diff -0.112 ms  sd 0.484  se 0.242  range [-0.50, +0.50]
+  grind         mean diff -0.087 ms  sd 0.229  se 0.114  range [-0.40, +0.15]
+  verifier      mean diff -0.087 ms  sd 0.063  se 0.031  range [-0.15, +0.00]
+  vfront        mean diff -0.100 ms  sd 0.000  se 0.000  range [-0.10, -0.10]

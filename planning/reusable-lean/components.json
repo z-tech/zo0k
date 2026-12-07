@@ -1,0 +1,207 @@
+{
+ "task": "F11",
+ "status_rules": {
+  "experimental": "canonical vocabulary, reviewed local contract, one real consumer, explicit limitations",
+  "stable": "plus two appropriate independent clients (held-out H01/H02 count; development fixtures and Zook-internal reuse do not count twice), dependency evidence, minimal hypotheses, readable scope, once-per-implementation adapters"
+ },
+ "placement": "New protocol-neutral components live in z-lean lib IOPKnowledge (IOPKnowledge/<Module>.lean, namespace IOPKnowledge.<Module> unless an existing namespace is preserved); code-theory components in z-lean lib LinearCodes keeping their existing LinearCodes.* namespaces; Zook keeps thin compatibility modules (Upstreaming/*, export lines) so Zook import paths and names do not change.",
+ "components": [
+  {
+   "id": "iop-contract",
+   "module": "IOPKnowledge.Contract",
+   "status": "experimental",
+   "consumers": [
+    "Zook capstone"
+   ],
+   "planned_second": "H02"
+  },
+  {
+   "id": "rbr-security",
+   "module": "IOPKnowledge.Security",
+   "status": "experimental",
+   "consumers": [
+    "Zook I05/I07 (via G06R2 defeq copies)"
+   ],
+   "limitations": [
+    "duplicated by frozen G06R2 copies until T04"
+   ]
+  },
+  {
+   "id": "conditioning",
+   "module": "IOPKnowledge.Conditioning",
+   "status": "experimental",
+   "consumers": [
+    "Zook I01/S02/R06/C06"
+   ]
+  },
+  {
+   "id": "claim-chain",
+   "module": "IOPKnowledge.ClaimChain",
+   "status": "experimental",
+   "consumers": [
+    "Zook I07 -> S06 -> capstone"
+   ],
+   "planned_second": "H02 knowledge soundness"
+  },
+  {
+   "id": "round-agreement",
+   "module": "IOPKnowledge.RoundAgreement (new, S01; namespace IOPKnowledge.RoundReduction kept for moved names)",
+   "status": "experimental",
+   "owner_ticket": "S01",
+   "signatures": [
+    "theorem card_agree_le_poly {F : Type*} [Field F] [Fintype F] (p q : F[X]) (d : \u2115) (hne : p \u2260 q) (hd : (p - q).natDegree \u2264 d) (event : F \u2192 Prop) [DecidablePred event] (hagree : \u2200 a, event a \u2192 p.eval a = q.eval a) : (Finset.univ.filter event).card \u2264 d",
+    "theorem diff_poly, card_agree_le_of_endpoints, card_affine_eq_le_one : unchanged statements (moved from RoundReduction), with minimal instances"
+   ],
+   "consumers": [
+    "IOPKnowledge.RoundReduction",
+    "SumcheckProtocol agreement_set_card_le (re-derived)",
+    "Zook R06"
+   ]
+  },
+  {
+   "id": "round-reduction",
+   "module": "IOPKnowledge.RoundReduction",
+   "status": "experimental",
+   "consumers": [
+    "Zook R06.alpha_holds (front), R06.card_fold_le (fold)"
+   ],
+   "planned_second": "H01"
+  },
+  {
+   "id": "round-codec",
+   "module": "IOPKnowledge.RoundCodec (new, S02/S03)",
+   "status": "planned",
+   "owner_ticket": "S02/S03",
+   "signatures": [
+    "structure Msg (F : Type*) (d : \u2115) where c0 : F; hi : Fin d \u2192 F",
+    "def decode {d} (run : F) (m : Msg F d) (Y : F) : F := m.c0 + (run - 2*m.c0 - \u03a3 i, m.hi i) * Y + \u03a3 i, m.hi i * Y^(i+2)",
+    "theorem decode_endpoints : decode run m 0 + decode run m 1 = run",
+    "theorem decode_poly : \u2203 p : F[X], p.natDegree \u2264 d + 1 \u2227 \u2200 Y, decode run m Y = p.eval Y",
+    "theorem decode_honest (c : Fin (d+2) \u2192 F) (Y) : decode (\u03a3_e c e*0^e + \u03a3_e c e*1^e) \u27e8c 0, fun i => c i.succ.succ\u27e9 Y = \u03a3_e c e * Y^e"
+   ],
+   "prototype": "compiled clean at /tmp/lead/RoundCodec.lean (characteristic-independent)",
+   "zook_instances": "R05: frontStep = decode (d=2, cubic) and foldStep = decode (d=1, quadratic) under CharP F 2"
+  },
+  {
+   "id": "novel-basis",
+   "module": "LinearCodes.NovelBasis, .NovelBasisDegree, .NovelBasisFFT, .NovelBasisPad, .NovelBasisRank (relocated, C02-C04)",
+   "status": "planned",
+   "consumers": [
+    "Zook C00/C01/C02/F04/TargetsRev2"
+   ]
+  },
+  {
+   "id": "interleaved-distance",
+   "module": "LinearCodes.InterleavedDistance (C05)",
+   "status": "planned",
+   "limitations": [
+    "no live Zook consumer at baseline (F04 inventory)"
+   ]
+  },
+  {
+   "id": "uniform-law",
+   "module": "IOPKnowledge.UniformLaw or LinearCodes.Uniform (P00, decided at dispatch)",
+   "status": "planned"
+  },
+  {
+   "id": "query-interpreter",
+   "module": "IOPKnowledge.Query (T03)",
+   "status": "planned"
+  },
+  {
+   "id": "sumcheck-folding-masks",
+   "module": "Folding / SuffixMask (S07)",
+   "status": "planned"
+  }
+ ],
+ "ownership_rule": "Shared aggregators (z-lean IOPKnowledge.lean, LinearCodes.lean, Zook Upstreaming.lean, Zook lakefile, scripts/CheckAxioms.lean) are owned by exactly one active ticket at a time, named in its packet.",
+ "packets": "planning/reusable-lean/worker-packets/<ID>.md, written at dispatch time with exact owned files and current base revisions",
+ "registry_status_2026_11_29": {
+  "rule": "stable = two appropriate independent clients (a held-out client or a pre-existing protocol not written for this API) besides Zook, compiled-dependency evidence, minimal hypotheses, one adapter per representation. Otherwise experimental.",
+  "IOPKnowledge.RoundAgreement (card_agree_le_poly, card_agree_le_of_endpoints, diff_poly, card_affine_eq_le_one)": {
+   "status": "stable",
+   "consumers": [
+    "z-lean canonical sumcheck: prob_single_round_accepts_and_disagree_le_k -> agreement_set_card_le -> card_agree_le_poly (compiled reachability, CheckSumcheckReuse)",
+    "Zook R06 alpha/fold bounds and the capstone (compiled reachability)",
+    "H01 held-out via PartialReduction.adaptive_soundness"
+   ],
+   "limitations": [
+    "`Type*` OK; agreement is cardinality-level"
+   ]
+  },
+  "IOPKnowledge.RoundReduction (prob_le_of_card, round_reduction_prob)": {
+   "status": "experimental",
+   "consumers": [
+    "Zook R06.alpha_holds and capstone (compiled)"
+   ],
+   "limitations": [
+    "F : Type (IOPContract.prob)",
+    "second independent consumer missing: H01 used the cardinality form via PartialReduction"
+   ]
+  },
+  "IOPKnowledge.PartialReduction": {
+   "status": "stable",
+   "consumers": [
+    "H01 held-out (h01_soundness uses adaptive_soundness)",
+    "z-lean InnerProduct client (InnerProductReduction, pre-existing protocol)"
+   ],
+   "limitations": [
+    "degree check is function-level (\u2203 p, natDegree \u2264 d \u2227 eval agrees); clients with polynomial-valued messages need a one-way transfer (H01: ~25 lines)",
+    "no Zook consumer yet (O05)"
+   ]
+  },
+  "IOPKnowledge.RoundDegree": {
+   "status": "stable",
+   "consumers": [
+    "Zook R03 (front round degree and partial sums)",
+    "z-lean InnerProduct client",
+    "H01b re-solve (development measurement, not independent)"
+   ],
+   "limitations": [
+    "missing: natDegree of aeval substitutions (polynomial-level degree), Deg.of_degreeOf for MvPolynomial (InnerProductReduction proves the CMvPolynomial version), strategy glue for F[X]-valued messages"
+   ]
+  },
+  "IOPKnowledge.RoundCodec": {
+   "status": "experimental",
+   "consumers": [
+    "Zook R04/R05 (char-2 front/fold instances)"
+   ]
+  },
+  "IOPKnowledge.Query": {
+   "status": "experimental",
+   "consumers": [
+    "Zook P01/V00 (verifier definition in the capstone statement closure)",
+    "in-module fixture (repeated + adaptive reads)"
+   ],
+   "limitations": [
+    "H02 (masked-query held-out) not yet run"
+   ]
+  },
+  "IOPKnowledge.ClaimChain / Security / Conditioning / Contract": {
+   "status": "experimental",
+   "consumers": [
+    "Zook I05/I07/S06 -> capstone (CheckClaimChainReuse)",
+    "IOPKnowledge.Example (development fixture)"
+   ],
+   "limitations": [
+    "H02 knowledge-soundness obligation is the planned independent client",
+    "frozen G06R2 copies of Security still exist (T04)"
+   ]
+  },
+  "IOPKnowledge.ProbBridge, JointLaw, LinearCodes.Uniform": {
+   "status": "experimental",
+   "consumers": [
+    "Zook M00/M07/C04/C08 (privacy route)"
+   ],
+   "limitations": [
+    "H02 not yet run"
+   ]
+  },
+  "IOPKnowledge.Folding, LinearCodes.SuffixMask, NovelBasis/NovelBasisDegree/NovelBasisFFT": {
+   "status": "experimental (relocated)",
+   "consumers": [
+    "Zook only"
+   ]
+  }
+ }
+}

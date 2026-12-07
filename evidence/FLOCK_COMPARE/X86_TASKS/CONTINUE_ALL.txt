@@ -1,0 +1,193 @@
+Continue the full Zook optimization backlog through implementation and validation
+
+This is my new work order. Execute it; do not merely review it or return another
+plan. You own the research, implementation, correctness work and benchmarking.
+
+It supersedes the task-scope restrictions in X86_TASKS/PROMPT.md, including
+"Not yours", "Stage A is the end of your work", "no design proposal", the
+restriction to unchanged sizing formulas, the prohibition on level-0 changes,
+and the rule that a passing AG screen prevents trying the carry-aligned circuit.
+Those restrictions must not be used to stop this work or ask me again.
+
+Goal and authorization
+----------------------
+Work toward Zook proving the same 2^18 BLAKE3 compressions at least 1.5 times as
+fast as top Flock on the existing server: Zook time <= Flock time / 1.5, compared
+within the same measurement session. Also report progress against the historical
+approximately 78 ms target separately. Do not mix sessions.
+
+I authorize experimental changes to kernels, memory layout, circuit shape, code
+family/rates, lane counts, parameters, first-round protocol, opening construction,
+transcript, proof format and Zook's verifier. This explicitly includes full AG
+integration, RMFE, list-decoding research and a different hiding opening. You are
+responsible for doing the next stage; do not ask me who should implement it.
+
+Keep the intended zero-knowledge property, the greater-than-100-bit security
+target and the proof-size cap of 500,000 bytes as requirements. Experimental
+branches may have unresolved proof obligations so you can investigate them;
+identify those obligations precisely and work on them. Do not silently lower
+security, remove privacy or change the computation to manufacture a speedup.
+Do not call an experiment secure, covered by the existing Lean capstone, or a
+fully qualifying result merely because tests pass or a sizing script says so.
+Report measured speed, functional correctness, modeled security, mathematical
+arguments and machine-checked coverage separately. Preserve the accepted baseline.
+
+Use the existing server and connection details from the previous work order.
+Preserve all previous builds, sources and logs. Make a new, uniquely named copy
+for this work and separate copies for incompatible candidates. You may modify
+the necessary prover, verifier, model and proof sources in those copies. Keep
+the official Flock reference and its pinned verifier unchanged. The user explicitly
+authorized stopping and starting the existing benchmark instance on November 30.
+Coordinate with the active worker, finish/checkpoint its jobs and preserve results
+before a stop/start diagnostic. Record the instance ID and recover its current
+address after restart. No new AWS resources, instance resize/termination, public
+submission, publication or push is authorized. Do not disclose private project
+data to outside services.
+
+Read and resume
+---------------
+First read evidence/FLOCK_COMPARE/CURRENT_STATE.md, then:
+  evidence/FLOCK_COMPARE/X86_REDESIGN/PRIORITIES.txt
+  evidence/FLOCK_COMPARE/X86_TASKS/STATUS.md
+  evidence/FLOCK_COMPARE/X86_TASKS/T0-host.md through T5-small.md
+  evidence/FLOCK_COMPARE/X86_TASKS/B1-sweep.md
+  evidence/FLOCK_COMPARE/X86_REDESIGN/circuit-assessment.txt
+  evidence/FLOCK_COMPARE/X86_REDESIGN/opening-notes.txt
+
+Build a coverage checklist combining both Astra's and Fable's ideas. A task marked
+"screen done" in the old status file is not necessarily an integrated result.
+Retain completed measurements and negative results; resume the exact missing work.
+
+Important corrections to carry forward:
+- The GFNI AG kernel's 25.6-26.6 ms runtime is measured. The reported 12.4-13.0 ms
+  advantage compares it with a constructed control containing an assumed 9/16
+  factor. It is useful screening evidence, not a directly measured whole-prover
+  saving. The real weights, folds, C arm, masks and verifier are still missing.
+- T2's Flock opening measurements used an instrumented worker slower than its
+  official harness; the detailed Zook breakdown is from one proof. Keep those
+  boundaries explicit instead of treating the apparent gap as fully isolated.
+- T4 rejects the counted retained representations; it does not prove every
+  possible schedule or protocol transformation cannot help.
+- T5 extrapolations are not rigorous whole-prover upper bounds. Ten milliseconds
+  is a prioritization guide, not a ban on cheap improvements or enabling changes.
+- ePrint 2026/391 is Zook's own paper. Use the November 16 revision or a newer
+  verified revision, and distinguish its results from our implementation and
+  the narrower unique-decoding Lean instantiation.
+
+Work through every track
+------------------------
+1. COMPLETE AG SKIP, starting from src/ag_screen.rs. Establish the real equality
+   weights and pinned-coordinate packing; implement challenge-dependent A/B
+   folds, the C arm, masks, transcript, verifier and tail adapter. Count displaced
+   witness/commitment work and proof bytes. Check against independent scalar
+   identities, then measure the complete changed path. If viable, integrate into
+   an experimental full prover and run paired end-to-end tests. Do not stop after
+   improving the standalone suffix kernel. If the apparent win disappears, profile
+   why and test a concrete remedy before rejecting the design.
+
+2. RMFE ALTERNATIVE. Read the source cited by the AG paper, count the actual x86
+   operations and traffic, and implement a competitive screen when warranted.
+   Compare complete paths, not just suffix lengths. Give this idea an explicit
+   evidence-based outcome rather than dropping it because AG passed one screen.
+
+3. OPENING. Use the measured decomposition to address full-message folds, kernel
+   updates, query answering, level-1 encoding and unused parallelism. Compare
+   improvements within Zook's construction with an alternative hiding opening.
+   Read the current Zook paper, Flock/Ligerito, VEIL and the relevant Binius64 and
+   BinarySpartan material. Map the actual claims, masks and revealed information.
+   Design and prototype surviving alternatives, then integrate and measure them.
+   Counts alone are not completion when they identify a viable implementation.
+
+4. QUERY BOUNDS, CODES AND PARAMETERS. List decoding is explicitly allowed as an
+   experimental direction. Derive applicable bounds, including finite margins,
+   list sizes, field and interleaving factors, masking and composed error terms.
+   Do not substitute sqrt(rate), especially eta=0, and call that a security proof.
+   Extend the sizing model with justified formulas where necessary; keep the old
+   model as a control. Revisit rate, lane, level geometry and grinding only where
+   a new bound or construction changes the completed sweep's assumptions. Test
+   feasible profiles including level-0 kernel/layout changes. Consider different
+   code families using total encoding, hash, query and opening costs.
+
+5. LATER ZERO-CHECK ROUNDS. Preserve the existing lookahead and fused R3-5 work.
+   Assess concrete alternatives across the remaining challenge boundary using
+   time-space/small-value sumcheck literature and the local sumcheck repository.
+   Include arithmetic, cache behavior and new writes, not just removed reads.
+   Never move a challenge before the message that must bind it. Reject the
+   already-counted losing representation without declaring all alternatives dead.
+
+6. KS5 AND CARRY-ALIGNED CIRCUIT. Complete the missing full-cost assessment and
+   build promising adapters/screens. Include KS5's larger tail and the circuit's
+   extra XORs, spills and corrections. A partial AG win is not grounds to skip
+   these automatically. Compare mutually exclusive candidates rather than adding
+   their projected savings. Adopt smaller gains when the benefit justifies the
+   remaining effort; do not enforce a universal 10 ms cutoff.
+
+7. STRUCTURAL DESIGN. Work on a concrete way to reduce committed data or several
+   major passes together. Reuse the existing GKR/lookup/circuit assessments.
+   A revised proposal must identify what changes their unfavorable counts. Count
+   every auxiliary witness, opening, mask and proof byte before a major rewrite.
+   Prototype designs with a credible total budget; do not stop at saying a new
+   design is needed. Assess the combined budget against the actual target.
+
+8. COMBINE AND RETEST. Integrate compatible winners, resolve interactions and
+   reprofile. Do not add overlapping standalone savings. Produce the best tested
+   end-to-end candidate and a fresh comparison with top Flock, with remaining
+   input-binding, harness or security differences stated explicitly.
+
+Execution and validation
+------------------------
+Use parallel agents for independent research, implementation and review when
+available. Have one owner coordinate the benchmark server. Timed runs must not
+overlap other builds, tests or benchmarks on that machine. Continue independent
+local work while the server is occupied.
+
+Fetch needed public papers from legitimate public sources, including author
+repositories or preprint mirrors if the original endpoint fails. Do not bypass
+access controls. If one document remains unavailable, identify the exact claim
+it blocks and continue other work rather than stopping the project.
+
+For promising candidates use same-session alternating baseline/candidate runs,
+warmups, repeated end-to-end timings, verified proofs, proof sizes and verifier
+times. Preserve commands, source hashes and raw logs. Fix benchmark workload and
+timing boundary. Do not exclude new work, move it outside timing or exploit the
+input generator to prove an easier relation. Keep existing binding limitations
+visible and address them before claiming challenge-equivalent results.
+
+Same-protocol optimizations should retain fixed-input proof identity. Protocol
+changes need appropriate mathematical/semantic oracles, verifier changes and
+honest, false-witness, changed-statement and tamper tests; byte identity is not
+expected. A failed test is a debugging task: fix or reject the candidate and
+continue. Diagnostic runs deliberately omitting work are not valid proof timings.
+
+Use a per-idea log with hypothesis, sources, changed mechanism, cheapest test,
+result, correctness/security status and next step. Update CURRENT_STATE.md when
+new evidence supersedes it. Keep short progress updates while working; use them
+instead of ending with "shall I continue?" or "your call".
+
+When to finish
+--------------
+A successful screen automatically leads to the next justified stage. A failed
+idea leads to the next idea. Research and implementation difficulties are work
+to solve, not requests for me to choose an engineer or reauthorize this scope.
+
+Continue until the goal is substantiated and the backlog has an explicit
+disposition, or every concrete backlog lead has been implemented and tested,
+rejected with scoped evidence, or blocked by an exact external dependency that
+you cannot resolve. "Needs integration", "needs a security argument", "below
+10 ms", "outside the old work order" and "we wrote the note" are not sufficient
+terminal dispositions. Do the integration and argument work; if it ultimately
+fails, record the actual incompatibility or unresolved mathematical step.
+
+A blocker on one track does not block the others. Ask me only for information
+or a decision genuinely unavailable within this authorization, and continue all
+independent work while awaiting it. Do not repeat experiments without a changed
+mechanism, and do not invent endless variants merely to remain active.
+
+If runtime, context, credits or tool access force a pause, save a durable
+checkpoint with exact sources, running jobs, results, remaining obligations and
+the next executable step. State the limit honestly; do not call the goal achieved.
+Resume from that checkpoint when execution becomes available.
+
+At the end report the best measured result, whether the target and each constraint
+are met, the security/proof-coverage status, and every idea's evidence-backed
+outcome. Do not promise the target is attainable. Work through the evidence.

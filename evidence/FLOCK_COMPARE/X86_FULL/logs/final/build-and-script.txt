@@ -1,0 +1,11 @@
+d2c9899cb20d7bd9193c9a41b84730291dbc72c32765c94d5a428e23680007a8  tree/target/challenge/examples/qe2e_p4
+a2debc82216ceff004e38b492c9e31c47b89c0074decf56fee7cce8a65fc4a40  tree/crates/flock-core/src/zerocheck.rs
+23ceccc80b6696d5c47ef531d21920339ee2528f24643782e262d4521d9443d3  tree/crates/flock-core/src/zerocheck/multilinear.rs
+c0670a2380bec62905e0ae487434ab198050cde4fbeae331eb9d64671b470fd7  tree/crates/flock-core/src/zerocheck/multilinear/three_var.rs
+#!/bin/bash
+L=~/zx6-ag/logs/final; mkdir -p $L
+uptime > $L/session.txt
+docker exec bench bash -lc "cd /work/fcm && BLAKE3_WARMUP_RUNS=5 BLAKE3_RUNS=20 FLOCK_REQUIRE_SANDBOX=1 ./benchmark.sh" > $L/flock-1.log 2>&1
+i=1; for d in zx4 zx6-ag zx6-ag zx4; do docker exec bench bash -lc "Q_WARM=5 /work/$d/src/run.sh time 21" > $L/zook-$i-$d.log 2>&1; i=$((i+1)); done
+docker exec bench bash -lc "cd /work/fcm && BLAKE3_WARMUP_RUNS=5 BLAKE3_RUNS=20 FLOCK_REQUIRE_SANDBOX=1 ./benchmark.sh" > $L/flock-2.log 2>&1
+uptime >> $L/session.txt

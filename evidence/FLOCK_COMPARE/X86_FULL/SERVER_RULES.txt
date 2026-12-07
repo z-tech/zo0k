@@ -1,0 +1,49 @@
+Server rules for every worker (X86_FULL work orders)
+- ssh -i ~/Desktop/bench-epfl.pem -o StrictHostKeyChecking=yes -o HostKeyAlias=ec2-3-77-154-20.eu-central-1.compute.amazonaws.com ec2-user@ec2-35-159-231-99.eu-central-1.compute.amazonaws.com '<cmd>'
+- Builds/runs inside docker container `bench` (`docker exec bench bash -lc "..."`; host home = /work).
+- EVERY build, test or timing goes through the exclusive lock: `~/bench-run <cmd>` (e.g. `~/bench-run docker exec bench bash -lc "..."`).
+  Other workers share the machine; never run anything heavy outside the lock. Keep lock holds short (one build+test, or one
+  A/B/B/A session) so others can interleave. If a job hangs while holding the lock, kill it.
+- Work only in your own copy: `~/bench-run docker exec bench bash -lc "cp -a /work/<src> /work/<yours> && grep -rl /work/<src> /work/<yours>/src | xargs sed -i s#/work/<src>#/work/<yours>#g"`.
+  Read-only for you: ~/zx, ~/zxtree, ~/zx-reassess, ~/zx3, ~/zx4, ~/zx5, ~/zx6, ~/zx6-ag, ~/zx6-ld, ~/zx6-hg, ~/zx6-agk, ~/zx6-comb (CURRENT INCUMBENT, Round 5), every other ~/zx6-*, ~/fcm.
+- Build: `/work/<yours>/src/run.sh build`; check logs/build.log for lines starting with `error`.
+  Modes: test | false | sparse-test | vector [file] | time [N] (use Q_WARM=5; FLOCK_ZC_TIMING=1 for zero-check rounds;
+  ZC_STAGE_CPU=1 for opening detail). Valid timing ends with `all proofs verified, all self-checks true: true`.
+- Implementation-only change: fixed-input proof (`run.sh vector`) must be byte-identical to the source build's.
+  Protocol change: test/false/sparse-test PASS plus new tampers where relevant.
+- Timing for adoption: same-session alternating A/B/B/A, `Q_WARM=5 ... time 21`, baseline = /work/zx6-comb (Round 5 incumbent).
+- No reboots/stop/start (the authorized diagnostic is finished), no AWS changes, no git operations in the local repo, no private data to outside services.
+- Write your note and copy sources/logs under /Users/zitek/Documents/GitHub/bizook/evidence/FLOCK_COMPARE/X86_FULL/.
+  Mark every number as measured / counted / modeled / estimated.
+
+- Round 5 (2026-11-30): server address ec2-35-159-231-99 (host key unchanged). Make Round 5 copies from /work/zx6-comb.
+
+- Round 7 (2026-12-06, user order: "do everything on the bench machine ... get us faster than the latest on the leaderboard"):
+  * Server address is now ec2-3-79-112-150.eu-central-1.compute.amazonaws.com (same instance, host key unchanged, fresh boot
+    19:17 UTC; the container must be started after a boot: `docker start bench`). Helpers on the user's Mac (same key, alias,
+    strict host key check): `/private/tmp/claude-502/s/145348163798/scratchpad/bx '<remote cmd>'` and
+    `/private/tmp/claude-502/s/145348163798/scratchpad/bcp <local...> <remote path relative to ~>`.
+  * SSH can drop for a minute (security-group edits, laptop sleep). Start anything longer than a few seconds detached
+    (`nohup setsid ~/bench-run <script> > log 2>&1 < /dev/null &`) and poll its log; never rely on a live session.
+  * USER RULE (2026-12-06): do not spend time on many samples. At most 3 measured trials per arm (2 warm-ups + 3 trials:
+    `BLAKE3_WARMUP_RUNS=2 BLAKE3_RUNS=3`, or `Q_WARM=2 ./run.sh time 3`). A/B decisions on 3 trials need a gap well above
+    the ~1 ms spread; say so when a result is inside it.
+  * Lock rule unchanged: every build, test, timing and Lean build goes through `~/bench-run`. Keep holds short.
+  * Disk: the root volume has about 3.4 GB free. A new tree copy plus build output is about 0.3 to 0.6 GB. Do not create
+    more than one new tree per task without removing your own earlier one. Never delete trees you did not create.
+  * Flock trees: ~/fcm = control 4e7f729f (do not modify); ~/fcm-lead = current x86 leader e019293e (do not modify).
+  * Zook baseline for Round 7 copies: ~/zx8-match (matched-harness modes; = zx7-small + worker/verify-file). Partial wins
+    on the server: ~/zx8-commit (T11), ~/zx8-util (T12), ~/zx8-cf (timed-seed fix). Read-only for everyone.
+  * Lean: toolchain and the Zook proof live in RAM at /ram (tmpfs, lost on reboot; /dev/shm is wiped at logout, do not use
+    it). `export ELAN_HOME=/ram/elan PATH=/ram/elan/bin:$PATH; cd /ram/zook; ~/bench-run taskset -c 0-9 lake build`.
+    Full build: 4,134 jobs in 166 s (measured 2026-12-06). Re-create after a reboot with `~/night/lean-setup-ram.sh`.
+    Sources there are a copy of the repo at ffa3f02; nothing on the server is pushed anywhere.
+
+- Round 8 (2026-12-07, user order: "make zook without zk faster"; then "try all of that"):
+  * Server address is now ec2-3-77-37-194.eu-central-1.compute.amazonaws.com (same instance, fresh boot 11:04 UTC; helpers
+    `bx`/`bcp` already point at it; container restarted). /ram is empty after the boot (Lean not restored; not needed now).
+  * Baseline for Round 8 copies: ~/zx10-pruned (ZK-off incumbent, PARITY.md: 148.463 ms against Flock e019293e 135.340 ms).
+    It runs zero knowledge off with `ZK_OFF=3 ZK_T=375,160,115,99 ZK_POW=18,18,18,18` in the environment (in-process
+    `run.sh time`, and the harness worker wrapper; see `src/parity/compare.sh`). Read-only for everyone.
+  * Disk: 2.3 GB free. Copy with `cp -a --reflink=auto`. One tree per worker. Stop and report under 0.8 GB free.
+  * All Round 7 rules stay: lock, detached jobs, at most 3 measured trials per arm, no git state changes, no AWS changes.

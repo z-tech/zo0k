@@ -1,0 +1,172 @@
+Additional experiments after the integrated AG result — November 30, 2026
+
+Status: new code review and model arithmetic, not new server measurements.
+The measured combined result remains Zook 170.1/169.6 ms vs Flock142.7/142.8 ms.
+No proposed saving below should be added to that result before integration.
+
+H. Host stop/start is now authorized
+----------------------------------
+The user explicitly allowed the existing benchmark instance to be stopped and
+started. Coordinate with the active LD worker and the bench lock; finish or
+checkpoint jobs and preserve their files first. Record instance ID, binaries,
+container settings, CPU topology/affinity and current address before stopping.
+Ensure management-plane access is available to start it again. AWS documents that
+stop/start typically changes the underlying host and may change the public IP:
+https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/how-ec2-instance-stop-start-works.html
+
+Compare the SAME Zook and Flock binaries before and after. Record effective CPU
+frequency/cycle counters where available, cgroup CPU quota/throttling, migrations
+and bandwidth. Existing generic thread-count/affinity experiments are not new.
+This tests the host hypothesis; it cannot identify the old slowdown's cause by
+itself. If both provers improve equally, their ratio and remaining relative gap
+are unchanged. Avoid repeatedly selecting a host on Zook-only performance.
+
+1. Specialize the fixed AG map and reduce temporary storage
+---------------------------------------------------------
+Why new: the saved AG kernel is one generic GFNI implementation, not a demonstrated
+lower bound. src/zx6-ag/ag_kernel.rs:126 computes20 output bytes using8 GFNI blocks
+each, independently for both arms. The160 used blocks are distinct and nonzero,
+so skipping zeros or caching duplicate blocks does not help.
+
+First screen, same protocol:
+- Inspect optimized assembly for half() and ag_suffix(). The source constructs
+ 16 input and40 extension vectors; this creates register-pressure risk, but does
+ not prove that the compiler spills. Stream one derivative-byte/product group
+ at a time, consume its output immediately and compare the whole kernel.
+- Accumulate unreduced carryless products per chunk, then reduce once. GF(2)
+ polynomial reduction is linear. About158*32=5056B of wide state per worker is
+ small; compare its extra traffic against saved repeated reductions. Existing
+ WideGhashX4 code provides an implementation reference. Pad internal arrays to
+160 entries to test removing the scalar two-element tail, but emit158 cells.
+- Fuse output construction and accumulation to avoid h0/h1-to-v copies.
+
+Then synthesize the full fixed158x64 binary map with shared intermediate XORs or
+a mixed XOR/GFNI circuit. Optimize register liveness and depth as well as operation
+count; fewer XORs alone need not run faster. Primary methodology:
+https://www.nist.gov/publications/logic-minimization-techniques-applications-cryptology
+https://www.nist.gov/publications/small-low-depth-circuits-cryptographic-applications
+
+Gate: every weighted output matches the existing scalar/kernel reference; same
+fixed proof for implementation-only changes; complete first-round and end-to-end
+paired timings. The previous accumulation substep was only about0.70ns/word, so
+deferred reduction is a bounded smaller opportunity, not the whole75ms gap.
+Verify remote sources still match the retained copy before editing.
+
+2. Shorter Merkle digests to enable a smaller uniquely decoded L1
+---------------------------------------------------------------
+Why new: existing binary multiproofs already deduplicate paths. This changes the
+commitment digest length, not multiproof deduplication or the decoding regime.
+
+Model reproduction:
+  python3 -I -B evidence/FLOCK_COMPARE/X86_FULL/src/proposed_hash_budget.py
+Saved output: src/proposed_hash_budget.json. AG front terms and257 front cells
+are included. The old UD error formulas are unchanged. All sizes are modeled
+maximum serializer sizes, not measured proof sizes or full security guarantees.
+
+AG geometry                   max with32B hashes  max with28B   later base cells
+Current                       497,696B            470,748B      4,489,216
+Only L1 domain halved         517,856B            489,884B      2,392,064
+
+The halved-L1 profile uses domains[1179648,131072,16384,2048] and queries
+[320,156,114,111]. It removes2,097,152 encoded F128 cells (32MiB) from L1,
+keeps19-bit query grinding and adds no LD fold grinding or OOD work. Extra L1
+queries and any changed hash costs must be measured. W2/common auxiliary cells
+are not included in the displayed base-level cell counts.
+
+The halved-L1 serializer has6,993 roots/sibling digests, so saving4 bytes each
+reduces517,856B by27,972B. The same model reports100.789 bits before accounting
+for the changed commitment/hash construction; this does NOT certify the change.
+
+BLAKE3's standard N-bit output intends N/2 bits of classical collision strength,
+so224-bit outputs suggest112 bits at the hash level:
+https://github.com/BLAKE3-team/BLAKE3/blob/master/c/README.md#security-notes
+The current Merkle code uses non-root chaining values/hazmat routines. Define and
+justify consistent domain-separated shortened nodes, including leaf/salt binding;
+do not simply truncate serialized siblings of an unchanged32-byte tree. Keep
+Fiat-Shamir output length unchanged. Review composition and security margins.
+
+Gate: first establish a valid hash construction and the exact serializer. Then
+measure hash/encoding/opening together. This competes with the active LD profile;
+do not add their savings, since both shrink L1.
+
+3. Joint geometry search, including finer L0 fractions
+----------------------------------------------------
+Why new: the completed grid does not cover every combination of16 lanes, smaller
+later domains and new LD bounds. Its level-0 search also used sixteenth steps.
+This is a changed search, not a reason to repeat the old990 points unchanged.
+
+New LD arithmetic (not implemented):
+ 16 lanes, L0 rate3/4 and UD, LD later eta=.035,2 OOD points, printed theorem
+ constant, AG c0=17, FRONT=247+2^12+19, FRONT_CELLS=257.
+
+Domains                                    hashes   modeled max   base cells total
+[2097152,262144,32768,4096]                  32B      484,472B     38,338,560
+[2097152,262144,16384,4096]                  28B      475,228B     38,076,416
+Current32-lane AG base cells total                                42,237,952
+
+The first row fits without a hash change. The second combines ideas2/3 and cuts
+base encoded cells about9.9%. Query counts respectively[437,135,78,66] and
+[437,135,138,66]; fold grinding[0,19,18,15]. The model's grinding estimate is
+about4.95ms, not a new timing. Model bits100.675/100.629 inherit all documented
+LD/packed-protocol gaps and exclude any shortened-hash obligation.
+
+Reproduce using ld_model.solve(16,8,None,.035,2,'printed',domains=...) after
+setting the AG front terms and replacing its hard-coded first-level carried-row
+count with ceil(257/16)=17. Match this assumption to a real16-lane adapter.
+
+Fewer cells is NOT a speed prediction: L0 leaf count grows from1,179,648 to
+2,097,152, transform geometry changes, and query/grinding work rises. Count those
+costs before implementing. The existing32-lane commitment kernel is not directly
+a16-lane implementation.
+
+Finer fraction, independently reproduced by proposed_hash_budget.py:
+ current L0 domain36/64 -> proposed35/64 of the ambient domain;
+ all UD,28B hashes, q0=341, modeled max487,296B, modeled bits100.7776;
+ L0 cells37,748,736 ->36,700,160 (about2.8% fewer).
+This is a distinct candidate, not additive with the halved-L1 row.17/32 alone
+still exceeds the cap at507,828B. Test joint changes only with a complete ledger.
+More roots/queries and less regular transform blocks may outweigh the small gain.
+
+4. Re-cost regenerating A/B after AG changed the pass schedule
+-------------------------------------------------------------
+Why changed: STRUCTURAL.md S4 counted the old projection schedule. Integrated AG
+now performs another A/B scan. Compare retaining both packed arms, retaining one,
+and generating both from the committed witness in small blocks at each use.
+
+Do not simply move the weighted AG sum into witness generation: its challenges
+are sampled after the commitment. A generator-to-AG adapter after the challenge
+is a different proposal. Include regenerating/transposing the actual arbitrary
+witness relation, writes removed and work in AG, R2 and R345. A cheap adapter
+screen decides whether memory savings pay for regeneration; no gain is assumed.
+
+5. A sparse sketch over a small subfield, not the rejected binary XOR code
+------------------------------------------------------------------------
+Why new: S5's binary-distance calculation does not cover every nonbinary sparse
+code. Bolt offers a specific architecture: a systematic message plus a sparse
+syndrome, with Reed-Solomon encoding applied only to that smaller syndrome.
+https://github.com/bcc-research/bolt-rs
+https://github.com/bcc-research/bolt-rs/blob/main/distance_analysis/q_ldpc.py
+https://eprint.iacr.org/2026/310
+
+Research candidate: sparse coefficients in GF(256), lifted to the current F128
+message field so byte-plane GFNI can evaluate them. A sketch matrix's kernel
+symbol-distance property over the subfield extends by expanding each F128 input
+in a subfield basis. Keep the smaller RS code overF128; do not posit a huge RS
+code overGF256. This basis argument is not a concrete distance bound for a chosen
+sketch, nor a proof of its compatibility with Zook's hiding construction.
+
+First deliverable: finite-length distance/failure bound for the actual sketch,
+query and mask/pad counts, code-switching cost, proof size and total bytes touched.
+Only then screen an encoder including random-access traffic and basis conversion.
+Bolt's published approximately2MB proof profile does not fit our500KB cap and
+cannot be imported as-is. This is the larger research lead, with unknown payoff.
+
+Order and completion
+--------------------
+Coordinate H with the current worker; do1 and2 first,3 as cheap model/design work
+alongside them,4 as a targeted adapter screen,5 as a separate research/count task.
+Keep the already-open LD implementation and tower-basis work on the board.
+Finish the missing whole-AG scalar oracle and certificate run in parallel with
+performance work; new proposals do not erase those validation obligations.
+No credible95ms end-to-end budget has yet been established. These are concrete
+additional experiments, not a claim that the remaining gap can be closed.

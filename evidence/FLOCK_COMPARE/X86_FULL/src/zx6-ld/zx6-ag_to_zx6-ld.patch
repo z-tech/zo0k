@@ -1,0 +1,1010 @@
+--- a/qe2e_x86.rs
++++ b/qe2e_x86.rs
+@@ -113,6 +113,8 @@
+     if AG { h.update(b"AG code: ePrint 2026/2494 App. A, certificate commit 84f045a0; sampler rule ag_code.rs; C prefix embedding; additive 158-coin mask"); }
+     h.update(bytes_of(&p.pins)); h.update(bytes_of(&dom.s)); h.update(bytes_of(&dom.lam));
+     h.update(format!("{:?}|{:?}|{:?}|{}", pp.levels, pp.w2, pp.pow_bits, pp.front_cells).as_bytes());
++    // LD profile (zx6-ld): OOD samples per switch (eq-tensor zero-evader on the LAY-DP message, slack-cell pads) and fold grinding
++    h.update(format!("LD v1: ood={:?} fold_pow_bits={:?} (last level also before gamma); ood point = ceil(log2 K) row bits low first || mu column bits; answers absorbed after the next root, xi after zeta", pp.ood, pp.fold_pow_bits).as_bytes());
+     *h.finalize().as_bytes()
+ }
+ fn transcript(st: &Stmt) -> FsChallenger {
+@@ -129,12 +131,16 @@
+ impl Ctx {
+     fn new() -> Self {
+         let (p, dom) = real_par();
+-        let shape = OpenShape::design_q();
++        // zx6-ld: the list-decoding opening profile (levels 1-3 Johnson regime, halved L1/L2 domains, OOD, fold grinding)
++        let shape = OpenShape::design_q_ld();
+         let params = qopen_bridge::shape_to_params(&shape, NCOIN);
+         params.validate().unwrap();
++        shape.validate().unwrap();
+         assert_eq!(p.ncoins(), NCOIN);
+         assert_eq!(shape.levels[0].k(), K0);
+-        assert_eq!(format!("{:?}", params.levels), format!("{:?}", Params::design_q().levels));
++        let pl = Params::design_q_ld();
++        assert_eq!(format!("{:?}|{:?}|{:?}|{:?}|{:?}|{}", params.levels, params.w2, params.pow_bits, params.ood, params.fold_pow_bits, params.front_cells),
++                   format!("{:?}|{:?}|{:?}|{:?}|{:?}|{}", pl.levels, pl.w2, pl.pow_bits, pl.ood, pl.fold_pow_bits, pl.front_cells));
+         Ctx { p, dom, lc: LinkConst::new(), shape, params, ntt: flock_core::ntt::AdditiveNttF128::standard(LOG_D) }
+     }
+ }
+@@ -557,27 +563,40 @@
+     for s in 0..s_n {
+         let lv = &pp.levels[s];
+         let mut f = Vec::with_capacity(lv.mu);
++        let mut fnn = Vec::new();
+         for _ in 0..lv.mu {
+             let c = rd.cells(2)?;
+             ch.observe_f128_slice(&c);
++            if pp.fold_bits(s) > 0 { let n = rd.nonce()?; let _ = check_pow(&mut ch, n, pp.fold_bits(s)); fnn.push(n); }
+             let _ = ch.sample_f128();
+             f.push([c[0], c[1]]);
+         }
+         pr.folds.push(f);
++        pr.fold_nonces.push(fnn);
+         if s + 1 < s_n {
+             let roots = rd.hashes(pp.levels[s + 1].domain.trees.len())?;
+             for r in &roots { ch.observe_bytes(r); }
+             pr.next_roots.push(roots);
++            let n_ood = pp.ood_at(s);
++            if n_ood > 0 {
++                let (nr, nmu) = pp.ood_vars(s + 1);
++                for _ in 0..n_ood { let _ = ch.sample_f128_vec(nr + nmu); }
++            }
++            let y = rd.cells(n_ood)?;
++            if n_ood > 0 { ch.observe_f128_slice(&y); }
++            pr.ood.push(y);
+             pr.nonces[s] = rd.nonce()?;
+             let _ = check_pow(&mut ch, pr.nonces[s], pp.pow_bits[s]);
+             let (_, distinct) = draw_queries(&mut ch, lv.domain.n(), lv.t);
+             let _ = draw_zetas(&mut ch, lv.t);
++            if n_ood > 0 { let _ = ch.sample_f128_vec(n_ood); }
+             pr.open.push(rd.opening(&lv.domain, &distinct, lv.m())?);
+         } else {
+             // merged blinders (change (A)): no separate G_a/G2 roots; only mu' is absorbed. O_{S-1} opens at m+1 lanes (data | G_a),
+             // W2 at 2 lanes (W2 | G2).
+             pr.mu_prime = rd.cells(1)?[0];
+             ch.observe_f128(pr.mu_prime);
++            if pp.fold_bits(s) > 0 { let n = rd.nonce()?; let _ = check_pow(&mut ch, n, pp.fold_bits(s)); pr.gamma_nonce.push(n); }
+             let _ = ch.sample_f128();
+             pr.u_a = rd.cells(pp.n_s())?;
+             pr.u2 = rd.cells(pp.k2())?;
+@@ -740,6 +759,14 @@
+         ("proof-of-work nonce", "nonce 1 (+1)", Box::new(|x| x.nonces[1] = x.nonces[1].wrapping_add(1))),
+         ("proof-of-work nonce", "nonce 2 (+1)", Box::new(|x| x.nonces[2] = x.nonces[2].wrapping_add(1))),
+         ("proof-of-work nonce", "nonce 3 (+1)", Box::new(|x| x.nonces[3] = x.nonces[3].wrapping_add(1))),
++        ("LD: OOD answer", "OOD answer of O_1 (switch 0)", Box::new(move |x| x.ood[0][0] += one)),
++        ("LD: OOD answer", "OOD answer of O_2 (switch 1)", Box::new(move |x| x.ood[1][0] += one)),
++        ("LD: OOD answer", "OOD answer of O_3 (switch 2)", Box::new(move |x| x.ood[2][0] += one)),
++        ("LD: OOD answer", "OOD answer of O_1, top bit flipped", Box::new(|x| x.ood[0][0].hi ^= 1 << 63)),
++        ("LD: fold-grinding nonce", "level 1 round 1 (+1)", Box::new(|x| x.fold_nonces[1][0] = x.fold_nonces[1][0].wrapping_add(1))),
++        ("LD: fold-grinding nonce", "level 2 round 4 (+1)", Box::new(|x| x.fold_nonces[2][3] = x.fold_nonces[2][3].wrapping_add(1))),
++        ("LD: fold-grinding nonce", "level 3 round 2 (+1)", Box::new(|x| x.fold_nonces[3][1] = x.fold_nonces[3][1].wrapping_add(1))),
++        ("LD: gamma nonce", "nonce before gamma (+1)", Box::new(|x| x.gamma_nonce[0] = x.gamma_nonce[0].wrapping_add(1))),
+         ("fold message", "level 0 round 3, c2", Box::new(move |x| x.folds[0][2][1] += one)),
+         ("fold message", "level 0 round 5, c0", Box::new(move |x| x.folds[0][4][0] += one)),
+         ("fold message", "level 2 round 1, c0", Box::new(move |x| x.folds[2][0][0] += one)),
+@@ -778,6 +805,16 @@
+         all &= rej;
+     }
+     println!("tamper [bytes               ] 40 single-bit flips at pseudo-random offsets: {flips_rejected} of 40 rejected");
++    // LD: a cheating prover that lies about one OOD answer and re-grinds everything after it (so only the algebra can reject)
++    for sw in 0..e.cx.params.s() - 1 {
++        qopen_prover::BAD_OOD.store(sw, std::sync::atomic::Ordering::Relaxed);
++        let pb = prove(&e.cx, &e.st, &circ, &e.pools, &mut e.ws, &bl, os_seed(), Bad2::None, false);
++        qopen_prover::BAD_OOD.store(usize::MAX, std::sync::atomic::Ordering::Relaxed);
++        let r = verify_caught(&e.cx, &e.st, &circ, &pb.bytes);
++        let rd = verify(&e.cx, &e.st, &circ, &pb.bytes, Engine::Dense).res;
++        println!("tamper [LD: cheating OOD   ] prover sends y+1 at switch {sw} and re-grinds consistently ({} B)            -> factored: {} | dense: {}", pb.bytes.len(), match &r { Ok(()) => "ACCEPTED (FAILURE)".to_string(), Err(x) => format!("rejected: {x}") }, match &rd { Ok(()) => "ACCEPTED (FAILURE)".to_string(), Err(x) => format!("rejected: {x}") });
++        all &= matches!(&r, Err(x) if !x.starts_with("PANIC")) && rd.is_err();
++    }
+     println!("ALL TAMPERINGS REJECTED: {all}");
+     ok &= all;
+ 
+--- a/pk/qopen_params.rs
++++ b/pk/qopen_params.rs
+@@ -57,6 +57,13 @@
+     /// proof-of-work bits before each query round: switches s < S-1 and the terminal queries (length S)
+     pub pow_bits: Vec<u32>,
+     pub geom: L0Geom,
++    /// LD profile (zx6-ld): OOD samples at the switch INTO level s+1 (`ood[s]`, s < S-1; empty = none: the unique-decoding build).
++    /// Each sample is an eq-tensor (multilinear) evaluation of O_{s+1}'s message `K_{s+1} x m_{s+1}` (LAY-DP layout) at a point drawn
++    /// after root(O_{s+1}); the prover sends the value, both sides add `xi * eq(z, .)` to the next kernel and `xi * y` to the claim.
++    pub ood: Vec<usize>,
++    /// LD profile: proof-of-work bits ground before EVERY fold challenge of level s (`fold_pow_bits[s]`; empty or 0 = none). For the last
++    /// level the same bits are also ground before the terminal challenge gamma (the base-case MCA challenge).
++    pub fold_pow_bits: Vec<u32>,
+ }
+ 
+ impl OpenShape {
+@@ -67,9 +74,15 @@
+     pub fn mask_offset(&self, s: usize) -> usize { self.w2.kappa + self.w2.n_aux + 2 * self.levels[..s].iter().map(|l| l.mu).sum::<usize>() }
+     /// terminal message length N_S = K_{S-1}
+     pub fn n_s(&self) -> usize { self.levels.last().unwrap().k() }
++    /// OOD samples at the switch s -> s+1
++    pub fn ood_at(&self, s: usize) -> usize { self.ood.get(s).copied().unwrap_or(0) }
++    /// fold-grinding bits of level s
++    pub fn fold_bits(&self, s: usize) -> u32 { self.fold_pow_bits.get(s).copied().unwrap_or(0) }
+ 
+     pub fn validate(&self) -> Result<(), String> {
+         if self.levels.is_empty() || self.pow_bits.len() != self.s() { return Err("pow_bits must have one entry per level".into()); }
++        if !self.ood.is_empty() && self.ood.len() + 1 != self.s() { return Err("ood must have one entry per switch".into()); }
++        if !self.fold_pow_bits.is_empty() && self.fold_pow_bits.len() != self.s() { return Err("fold_pow_bits must have one entry per level".into()); }
+         let l0 = &self.levels[0];
+         if self.geom.body_rows() != l0.b { return Err(format!("level 0: nsub*nblk*hrows = {} != B_0 = {}", self.geom.body_rows(), l0.b)); }
+         for (s, l) in self.levels.iter().enumerate() {
+@@ -81,7 +94,9 @@
+                 if l.domain.trees.len() != 1 || l.domain.trees[0] != (l.n(), l.n()) || l.domain.dim != ceil_log2_exact(l.n()) + 1 { return Err(format!("level {s}: later levels use the upper half of dimension d+1")); }
+                 let p = &self.levels[s - 1];
+                 if l.b * l.m() != p.b { return Err(format!("level {s}: m_s B_s != B_(s-1)")); }
+-                if l.c != (p.k() - p.b).div_ceil(l.m()) { return Err(format!("level {s}: C_s != ceil((K_(s-1) - B_(s-1))/m_s)")); }
++                // LD: the carried block also holds >= t_ood fresh random cells (r_ood of [Z] Sec. 11) that keep the OOD answers simulatable
++                if l.c != (p.k() - p.b + self.ood_at(s - 1)).div_ceil(l.m()) { return Err(format!("level {s}: C_s != ceil((K_(s-1) - B_(s-1) + t_ood)/m_s)")); }
++                if l.c * l.m() < p.k() - p.b + self.ood_at(s - 1) { return Err(format!("level {s}: carried slack < t_ood")); }
+                 let top = if p.b % 3 == 0 && (p.b / 3).is_power_of_two() { 3 } else { 1 };
+                 if !(p.b / top).is_power_of_two() || (p.b / top) % l.m() != 0 { return Err(format!("level {s}: B_(s-1) must be top * 2^x with 2^x divisible by m_s")); }
+             }
+@@ -112,9 +127,35 @@
+             w2: W2Shape { kappa: 102, n_aux: 129, t: 102, domain: QDomain::upper_half(11) },
+             pow_bits: vec![19; 4],
+             geom: L0Geom { nsub: 3, log_blocks: 16, hrows: 4 },
++            ood: vec![],
++            fold_pow_bits: vec![],
+         }
+     }
+ 
++    /// LD profile (zx6-ld, 2026-11-30): level 0 unchanged (unique decoding, rate 2/3, 320 queries); levels 1-3 in the Johnson regime at
++    /// eta = 0.035 with the level-1 and level-2 domains HALVED (2^17, 2^13); one OOD sample per switch; pads kappa = t; fold grinding
++    /// 19/17/14 bits on levels 1/2/3 (level 3 also before gamma); 19-bit query PoW x4 as before. Ledger: `ld_model.py` functions with the
++    /// AG level 0 (C_0 = 9): 100.530 bits with the model's univariate zero-evader bound, 100.651 bits with the multilinear (eq) bound this
++    /// code uses; modeled maximum 498,520 B (incl. the AG front cells). MODELED BOUND from published theorems plus our composition;
++    /// UNPROVED for packed Zook.
++    pub fn design_q_ld() -> Self {
++        let up = |mu, b, c, kappa, t, d: usize, rule2| LevelShape { mu, b, c, kappa, t, domain: QDomain::upper_half(d), rule2 };
++        Self {
++            name: "design_q_ld_eta035_l1l2half_ood1_fold19_17_14_20261130",
++            levels: vec![
++                LevelShape { mu: 5, b: 786_432, c: 9, kappa: 320, t: 320, domain: QDomain::sixteenths(21, 7), rule2: false },
++                up(4, 49_152, 21, 135, 135, 17, false),  // K1 = 49,308, n = 2^17, rate 0.376, Johnson delta 0.3517, list <= 6
++                up(4, 3_072, 10, 142, 142, 13, false),   // K2 = 3,224,  n = 2^13, rate 0.394, delta 0.3377, list <= 5
++                up(4, 192, 10, 70, 70, 11, true),        // K3 = 326,    n = 2^11, rate 0.159, delta 0.5664, list <= 9
++            ],
++            w2: W2Shape { kappa: 102, n_aux: 129, t: 102, domain: QDomain::upper_half(11) },
++            pow_bits: vec![19; 4],
++            geom: L0Geom { nsub: 3, log_blocks: 16, hrows: 4 },
++            ood: vec![1, 1, 1],
++            fold_pow_bits: vec![0, 19, 17, 14],
++        }
++    }
++
+     /// Reduced size A: 4 lanes (mu 2), body 3 x 4 blocks x 2 rows = 24... see tests; three later levels, carried rows at level 0.
+     pub fn reduced_a() -> Self {
+         let up = |mu, b, c, kappa, t, d: usize| LevelShape { mu, b, c, kappa, t, domain: QDomain::upper_half(d), rule2: false };
+@@ -133,6 +174,8 @@
+             w2: W2Shape { kappa: 5, n_aux: 4, t: 5, domain: QDomain::upper_half(6) },
+             pow_bits: vec![6; 4],
+             geom: L0Geom { nsub: 3, log_blocks: 4, hrows: 2 },
++            ood: vec![],
++            fold_pow_bits: vec![],
+         }
+     }
+ 
+@@ -152,6 +195,8 @@
+             w2: W2Shape { kappa: 4, n_aux: 3, t: 4, domain: QDomain::upper_half(5) },
+             pow_bits: vec![5; 3],
+             geom: L0Geom { nsub: 3, log_blocks: 3, hrows: 2 },
++            ood: vec![],
++            fold_pow_bits: vec![],
+         }
+     }
+ }
+@@ -174,6 +219,8 @@
+             w2: W2Shape { kappa: 5, n_aux: 6, t: 5, domain: QDomain::upper_half(6) },
+             pow_bits: vec![6; 4],
+             geom: L0Geom { nsub: 3, log_blocks: 4, hrows: 2 },
++            ood: vec![],
++            fold_pow_bits: vec![],
+         }
+     }
+ }
+--- a/pk/qopen_prover.rs
++++ b/pk/qopen_prover.rs
+@@ -21,6 +21,11 @@
+ //!       `lo mod n_s` of the i-th element of one `sample_f128_vec(t_s)`, then `zeta = sample_f128_vec(t_s)`;
+ //!   terminal: observe root(G_a), root(G2), mu'; sample gamma; observe u_a, u2; grind_pow(pow_bits[S-1]); sample t_{S-1} indices into
+ //!       the last level, then t2 indices into W2/G2 (same index rule).
++//! LD PROFILE (zx6-ld, `OpenShape::design_q_ld`): in every fold round of a level with `fold_bits(s) > 0`, grind_pow(fold_bits) between
++//!   observe [c0, c2] and sample theta; at switch s with `ood_at(s) = t_ood > 0`: after observe root(O_{s+1}), sample t_ood points
++//!   z = sample_f128_vec(ceil log2 K_{s+1} + mu_{s+1}), observe the answers y = <msg_{s+1}, eq(z_row, r) eq(z_col, c)>, then the query
++//!   PoW, queries and zeta as above, then xi = sample_f128_vec(t_ood); claim += xi y, next kernel += xi eq(z, .); the carried block's
++//!   slack cells of msg_{s+1} hold fresh randomness. Terminal: after observe mu', grind_pow(fold_bits(S-1)) before gamma.
+ //! The opened rows, salts and Merkle siblings are NOT absorbed (they are determined by the commitments).
+ //! `QOpenProof::bytes()` counts cells, salts, siblings, roots, messages and nonces (8 bytes each); level 0's own roots belong to the
+ //! front end's W1 message.
+@@ -46,6 +51,10 @@
+     s
+ }
+ 
++/// TEST ONLY (LD): a cheating prover that sends a wrong OOD answer at this switch and otherwise follows the protocol (the transcript,
++/// proof-of-work and openings are consistent with the wrong answer). usize::MAX = honest.
++pub static BAD_OOD: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(usize::MAX);
++
+ pub struct L0Input<'a> {
+     /// the level-0 message is `msg || msg_tail` (x86 port: the body read in place, then the pad and carried rows)
+     pub msg: &'a [F],
+@@ -72,6 +81,12 @@
+     pub openings: Vec<Opening>,
+     /// opening of W2 at Q_{S-1}: 2 lanes, the W2 cell then the G2 blinder cell (merged blinders, change (A)).
+     pub w2_open: Opening,
++    /// LD: OOD answers per switch (S-1 entries, each `shape.ood_at(s)` cells)
++    pub ood: Vec<Vec<F>>,
++    /// LD: fold-grinding nonces per level (empty for levels without fold grinding)
++    pub fold_nonces: Vec<Vec<u64>>,
++    /// LD: grinding nonce before gamma (empty unless the last level grinds)
++    pub gamma_nonce: Vec<u64>,
+ }
+ 
+ impl QOpenProof {
+@@ -82,6 +97,8 @@
+         rows.push(("fold messages (c0, c2)".to_string(), self.fold_msgs.iter().map(|m| m.len() * 32).sum()));
+         rows.push(("mu' + u_a + u2".to_string(), (1 + self.u_a.len() + self.u2.len()) * 16));
+         rows.push(("proof-of-work nonces".to_string(), self.nonces.len() * 8));
++        rows.push(("LD: OOD answers".to_string(), self.ood.iter().map(|v| v.len() * 16).sum()));
++        rows.push(("LD: fold + gamma grinding nonces".to_string(), 8 * (self.fold_nonces.iter().map(|v| v.len()).sum::<usize>() + self.gamma_nonce.len())));
+         for (s, o) in self.openings.iter().enumerate() {
+             let cells = o.rows.len() * 16;
+             let salts = o.salts.len() * SALT_BYTES;
+@@ -173,15 +190,23 @@
+         let mut o_roots: Vec<Hash> = Vec::new();
+         let mut nonces: Vec<u64> = Vec::new();
+         let mut openings: Vec<Opening> = Vec::new();
++        let mut ood_out: Vec<Vec<F>> = Vec::new();
++        let mut fold_nonces: Vec<Vec<u64>> = Vec::new();
++        let mut gamma_nonce: Vec<u64> = Vec::new();
++        // LD self-check: the OOD points of the switch into the current level, checked for simulability once its queries are drawn
++        let mut cur_ood: Vec<Vec<F>> = Vec::new();
+ 
+         // ---- stage 0, from the front-end statistics
+         let mask0 = stage_mask(sh.levels[0].mu, &self.coins[0]);
+         let mut msgs0 = Vec::new();
++        let mut fn0: Vec<u64> = Vec::new();
++        let gf0 = sh.fold_bits(0);
+         let out0 = {
+             let run_ref = &mut run;
+             let mut ask = |_: usize, c0: F, c2: F| -> F {
+                 tr.observe_f128_slice(&[c0, c2]);
+                 msgs0.push((c0, c2));
++                if gf0 > 0 { fn0.push(tr.grind_pow(gf0)); }
+                 let th = tr.sample_f128();
+                 if let Some(r) = run_ref.as_mut() { let c1 = *r + c2; *r = c0 + c1 * th + c2 * th * th; }
+                 th
+@@ -189,6 +214,7 @@
+             stage0(&sh, inp.msg, inp.msg_tail, inp.kernel, &mask0, &mut ask, &mut tm)
+         };
+         fold_msgs.push(msgs0);
++        fold_nonces.push(fn0);
+         let Stage0Out { v: mut v, kfold: mut kp, theta: mut theta } = out0;
+         self.sigma2_update(&mut sigma2, 0, &theta);
+         if let Some(r) = run { assert_eq!(r, dot(&v, &kp) + dot(&self.f2, &sigma2), "self check: end of stage 0"); }
+@@ -206,7 +232,15 @@
+             let is_last = s + 1 == s_n - 1;
+             let t = Instant::now();
+             let pads = self.rng.vec(nx.kappa * m1);
+-            let cols = lay_dp(&v, ls, nx, Some(&pads));
++            let mut cols = lay_dp(&v, ls, nx, Some(&pads));
++            let n_ood = sh.ood_at(s);
++            if n_ood > 0 {
++                // LD: fresh random values in the carried block's slack cells (kernel zero there): r_ood >= t_ood ([Z] Sec. 11 Eq. (10))
++                let sl = slack_cells(ls, nx);
++                assert!(sl.len() >= n_ood, "slack {} < t_ood {}", sl.len(), n_ood);
++                let rv = self.rng.vec(sl.len());
++                for (&(r, c), &x) in sl.iter().zip(&rv) { cols[r * m1 + c] = x; }
++            }
+             tm.push((format!("L{lv} LAY-DP columns"), secs(t)));
+             let t = Instant::now();
+             let lanes = if is_last { m1 + 1 } else { m1 };
+@@ -246,11 +280,23 @@
+             let root = oracle.roots()[0];
+             o_roots.push(root);
+             tr.observe_bytes(&root);
++            // LD: OOD samples on O_{s+1}: points after its root; answers y = <msg_{s+1}, eq(z_row, r) eq(z_col, c)>, absorbed
+             let t = Instant::now();
++            let (nr, nmu) = ood_vars(nx.k(), nx.mu);
++            let ood_z: Vec<Vec<F>> = (0..n_ood).map(|_| tr.sample_f128_vec(nr + nmu)).collect();
++            let ood_e: Vec<(Vec<F>, Vec<F>)> = ood_z.iter().map(|z| (eq_lsb(&z[..nr], nx.k()), eq_lsb(&z[nr..], m1))).collect();
++            let mut ood_y: Vec<F> = ood_e.iter().map(|(er, ec)| ood_answer(&cols, m1, er, ec)).collect();
++            if n_ood > 0 && BAD_OOD.load(std::sync::atomic::Ordering::Relaxed) == s { ood_y[0] = xor(ood_y[0], F::ONE); } // TEST ONLY: cheating prover
++            if n_ood > 0 { tr.observe_f128_slice(&ood_y); tm.push((format!("L{lv} OOD answer ({n_ood} x eq over {} x {m1})", nx.k()), secs(t))); }
++            ood_out.push(ood_y.clone());
++            let t = Instant::now();
+             nonces.push(tr.grind_pow(sh.pow_bits[s]));
+             tm.push((format!("grind {} bits before Q_{s}", sh.pow_bits[s]), secs(t)));
+             let idx = draw_indices(tr, ls.n(), ls.t);
+             let zeta: Vec<F> = tr.sample_f128_vec(ls.t);
++            let xis: Vec<F> = if n_ood > 0 { tr.sample_f128_vec(n_ood) } else { Vec::new() };
++            if run.is_some() && !cur_ood.is_empty() { ood_onto_selfcheck(&sh, s, &idx, &cur_ood); }
++            cur_ood = ood_z.clone();
+ 
+             // answer Q_s from O_s
+             let t = Instant::now();
+@@ -268,8 +314,13 @@
+                 let kk = ls.k();
+                 kvec[..kk].par_chunks_mut(16384).zip(kp[..kk].par_chunks(16384)).for_each(|(a, b)| for i in 0..a.len() { a[i] = a[i] + b[i]; });
+             }
+-            let kcols = lay_dp(&kvec, ls, nx, None);
++            let mut kcols = lay_dp(&kvec, ls, nx, None);
+             tm.push((format!("L{lv} kernel update (transposed transform of {} query rows) + LAY-DP", ls.t), secs(t)));
++            if n_ood > 0 {
++                let t = Instant::now();
++                for ((er, ec), &xi) in ood_e.iter().zip(&xis) { ood_add_kernel(&mut kcols, m1, er, ec, xi); }
++                tm.push((format!("L{lv} OOD kernel term"), secs(t)));
++            }
+ 
+             if let Some(r) = run.as_mut() {
+                 let w: Vec<F> = (0..ls.m()).map(|c| fold_weight(ls.mu, c, &theta)).collect();
+@@ -277,6 +328,7 @@
+                     let row = opened_row(&op, ls.m(), p).expect("opened");
+                     *r = *r + z * dot(&w, row);
+                 }
++                for (&xi, &y) in xis.iter().zip(&ood_y) { *r = *r + xi * y; }
+                 assert_eq!(*r, dot(&cols, &kcols) + dot(&self.f2, &sigma2), "self check: stage {lv} start (switch {s})");
+             }
+             openings.push(op);
+@@ -285,19 +337,26 @@
+             let t = Instant::now();
+             let mask = stage_mask(nx.mu, &self.coins[s + 1]);
+             let mut msgs = Vec::new();
++            let mut fnn: Vec<u64> = Vec::new();
++            let gf = sh.fold_bits(s + 1);
++            let mut t_gr = 0.0f64;
+             let (v2, kp2, th2) = {
+                 let run_ref = &mut run;
+                 let mut ask = |_: usize, c0: F, c2: F| -> F {
+                     tr.observe_f128_slice(&[c0, c2]);
+                     msgs.push((c0, c2));
++                    // LD: fold grinding immediately before the fold challenge
++                    if gf > 0 { let tg = Instant::now(); fnn.push(tr.grind_pow(gf)); t_gr += secs(tg); }
+                     let th = tr.sample_f128();
+                     if let Some(r) = run_ref.as_mut() { let c1 = *r + c2; *r = c0 + c1 * th + c2 * th * th; }
+                     th
+                 };
+                 run_dense_stage(DenseStage::new(cols, kcols, nx.k(), m1), nx.mu, &mask, &mut ask)
+             };
+-            tm.push((format!("L{lv} fold stage ({} rows x {} lanes)", nx.k(), m1), secs(t)));
++            tm.push((format!("L{lv} fold stage ({} rows x {} lanes){}", nx.k(), m1, if gf > 0 { format!(", incl. fold grinding {gf} bits x {}", nx.mu) } else { String::new() }), secs(t)));
++            if gf > 0 { tm.push((format!("  of which: fold grinding {gf} bits x {} (L{lv})", nx.mu), t_gr)); }
+             fold_msgs.push(msgs);
++            fold_nonces.push(fnn);
+             v = v2;
+             kp = kp2;
+             theta = th2;
+@@ -319,6 +378,13 @@
+         let mu_prime = dot(&g_a, &kp) + dot(&self.g2, &sigma2);
+         tm.push(("terminal: mu' (merged blinders)".to_string(), secs(t)));
+         tr.observe_f128(mu_prime);
++        let gfl = sh.fold_bits(s_n - 1);
++        if gfl > 0 {
++            // LD: the last level's grinding also protects gamma (base-case MCA challenge)
++            let t = Instant::now();
++            gamma_nonce.push(tr.grind_pow(gfl));
++            tm.push((format!("grind {gfl} bits before gamma"), secs(t)));
++        }
+         let gamma = tr.sample_f128();
+         let u_a: Vec<F> = g_a.iter().zip(&v).map(|(&g, &x)| g + gamma * x).collect();
+         let u2: Vec<F> = self.g2.iter().zip(&self.f2).map(|(&g, &x)| g + gamma * x).collect();
+@@ -329,6 +395,7 @@
+         tm.push((format!("grind {} bits before Q_{}", sh.pow_bits[s_n - 1], s_n - 1), secs(t)));
+         let idx_last = draw_indices(tr, last.n(), last.t);
+         let idx_w2 = draw_indices(tr, sh.w2.domain.n(), sh.w2.t);
++        if run.is_some() && !cur_ood.is_empty() { ood_onto_selfcheck(&sh, s_n - 1, &idx_last, &cur_ood); }
+         let t = Instant::now();
+         let (sel_last, sel_w2) = (sorted_unique(&idx_last), sorted_unique(&idx_w2));
+         let op_last = o_last.open(&sel_last); // m_last + 1 lanes: the m_last data lanes then the G_a lane
+@@ -355,6 +422,43 @@
+         }
+         openings.push(op_last);
+         self.timings = tm;
+-        QOpenProof { w2_root: self.w2_root(), o_roots, fold_msgs, mu_prime, u_a, u2, nonces, openings, w2_open }
++        QOpenProof { w2_root: self.w2_root(), o_roots, fold_msgs, mu_prime, u_a, u2, nonces, openings, w2_open, ood: ood_out, fold_nonces, gamma_nonce }
+     }
+ }
++
++/// LD self-check (prover, self-check mode only): the OOD answer on the message of level `s` (s >= 1) is simulatable together with the
++/// opened rows at the distinct queries `idx` of O_s, i.e. the map from this level's FRESH randomness (kappa pad rows x m lanes, plus the
++/// slack cells of the carried block) to (opened data lanes, OOD answer) is onto. Per lane the opened values are `A u_c + S_c s_c` with
++/// `A[q][j] = X_{pad_at + j}(x_q)` (the same for every lane); the OOD answer is `sum_c ec[c] (er_pad . u_c + er_slack . s_c)`. Onto iff
++/// rank A = d (the existing PAD lemma) and the OOD functional is not in the span of the query functionals: either `A^T lam = er_pad` has
++/// no solution, or for its solution some slack cell `(r, c)` has `sum_q lam_q X_r(x_q) != er[r]` (ec[c] != 0). PANICS otherwise.
++pub fn ood_onto_selfcheck(sh: &OpenShape, s: usize, idx: &[usize], oods: &[Vec<F>]) {
++    let (pv, lv) = (&sh.levels[s - 1], &sh.levels[s]);
++    let sel = sorted_unique(idx);
++    let ctx = BasisCtx::new(lv.domain.dim);
++    let basis: Vec<Vec<F>> = sel.iter().map(|&p| ctx.bas(lv.k(), lv.domain.point(p))).collect();
++    let pa = lv.pad_at();
++    let slack = slack_cells(pv, lv);
++    for z in oods {
++        let (nr, _) = ood_vars(lv.k(), lv.mu);
++        let er = eq_lsb(&z[..nr], lv.k());
++        let ec = eq_lsb(&z[nr..], lv.m());
++        // M = A^T: kappa rows (pad j), d columns (query q)
++        let m: Vec<Vec<F>> = (0..lv.kappa).map(|j| basis.iter().map(|b| b[pa + j]).collect()).collect();
++        let e: Vec<F> = (0..lv.kappa).map(|j| er[pa + j]).collect();
++        let (rank, sol) = solve_f(m, e);
++        assert_eq!(rank, sel.len(), "LD self check: level {s}: the pad map is not onto the {} distinct query rows", sel.len());
++        let how = match sol {
++            None => "the OOD functional is independent of the query functionals on the pad rows alone".to_string(),
++            Some(lam) => {
++                let hit = slack.iter().find(|&&(r, c)| {
++                    let a = basis.iter().zip(&lam).fold(F::ZERO, |acc, (b, &l)| xor(acc, l * b[r]));
++                    a != er[r] && !ec[c].is_zero()
++                });
++                assert!(hit.is_some(), "LD self check: level {s}: OOD answer NOT simulatable (in the span of the query rows on pads and slack)");
++                format!("pads alone are not enough (d = kappa); slack cell {:?} makes the map onto", hit.unwrap())
++            }
++        };
++        println!("LD self-check level {s}: {} distinct queries, kappa {}, {} slack cells: rank {} = d; {}", sel.len(), lv.kappa, slack.len(), rank, how);
++    }
++}
+--- a/pk/qopen_fold.rs
++++ b/pk/qopen_fold.rs
+@@ -824,7 +824,99 @@
+                 }
+                 let z = lay_dp(&v, pv, nx, None);
+                 for i in 0..nx.kappa * m { assert_eq!(z[nx.pad_at() * m + i], F::ZERO); }
++            }
++        }
++    }
++}
++
++// ---------------------------------------------------------------------------------------------------------------------------
++// LD profile (zx6-ld): OOD functional, slack cells, and the simulability (onto) self-check
++// ---------------------------------------------------------------------------------------------------------------------------
++
++/// `eq(z, r) = prod_j (bit_j(r) ? z_j : 1 + z_j)` for `r < len`, bits LOW FIRST. Large tables: the product of a low-bit and a high-bit
++/// table, in parallel (same values as the doubling).
++pub fn eq_lsb(z: &[F], len: usize) -> Vec<F> {
++    assert!(len <= 1usize << z.len());
++    let dbl = |zz: &[F]| -> Vec<F> {
++        let mut w = vec![F::ONE];
++        for &zj in zz {
++            let n = w.len();
++            let mut nw = vec![F::ZERO; 2 * n];
++            for i in 0..n { nw[i] = w[i] * xor(F::ONE, zj); nw[n + i] = w[i] * zj; }
++            w = nw;
++        }
++        w
++    };
++    if len < (1 << 12) { let mut w = dbl(z); w.truncate(len); return w; }
++    let nlo = z.len() / 2;
++    let (lo, hi) = (dbl(&z[..nlo]), dbl(&z[nlo..]));
++    use rayon::prelude::*;
++    let mask = (1usize << nlo) - 1;
++    (0..len).into_par_iter().with_min_len(4096).map(|r| lo[r & mask] * hi[r >> nlo]).collect()
++}
++
++/// number of OOD coordinates for a `K x 2^mu` message: (ceil log2 K row bits, mu column bits)
++pub fn ood_vars(k: usize, mu: usize) -> (usize, usize) { (crate::qopen_code::ceil_log2(k), mu) }
++
++/// `y = sum_{r, c} cols[r m + c] er[r] ec[c]` (rows in parallel)
++pub fn ood_answer(cols: &[F], m: usize, er: &[F], ec: &[F]) -> F {
++    use rayon::prelude::*;
++    assert_eq!(cols.len(), er.len() * m);
++    cols.par_chunks(m * 1024).zip(er.par_chunks(1024)).map(|(cc, ee)| {
++        let mut acc = DotAcc::zero();
++        for (row, e) in cc.chunks(m).zip(ee) {
++            let mut a = DotAcc::zero();
++            for c in 0..m { a.mac(&row[c], &ec[c]); }
++            acc.mac(&a.finish(), e);
++        }
++        acc.finish()
++    }).reduce(|| F::ZERO, xor)
++}
++
++/// `kcols[r m + c] += er[r] (xi ec[c])`
++pub fn ood_add_kernel(kcols: &mut [F], m: usize, er: &[F], ec: &[F], xi: F) {
++    use rayon::prelude::*;
++    let w: Vec<F> = ec.iter().map(|&e| xi * e).collect();
++    kcols.par_chunks_mut(m * 1024).zip(er.par_chunks(1024)).for_each(|(kc, ee)| {
++        for (row, &e) in kc.chunks_mut(m).zip(ee) { for c in 0..m { row[c] = xor(row[c], e * w[c]); } }
++    });
++}
++
++/// The slack cells of the carried block of level `nx` (positions `e` in `[K_prev - B_prev, m C)` of the reshaped rest), as (row, column).
++/// They carry fresh randomness in the LD profile (the r_ood >= t_ood coordinates of [Z] Sec. 11 Eq. (10)); the kernel is zero there.
++pub fn slack_cells(pv: &LevelShape, nx: &LevelShape) -> Vec<(usize, usize)> {
++    let (m, c) = (nx.m(), nx.c);
++    let rest = pv.k() - pv.b;
++    let ca = nx.carried_at();
++    (rest..m * c).map(|e| (ca + e % c, e / c)).collect()
++}
++
++/// Solve `M lam = e` over F (M given by rows, `rows x cols`). Returns (rank of M, Some(lam) if consistent).
++pub fn solve_f(mut mrows: Vec<Vec<F>>, mut e: Vec<F>) -> (usize, Option<Vec<F>>) {
++    let (nr, nc) = (mrows.len(), if mrows.is_empty() { 0 } else { mrows[0].len() });
++    let mut piv: Vec<(usize, usize)> = Vec::new();
++    let mut r = 0;
++    for c in 0..nc {
++        let Some(p) = (r..nr).find(|&i| !mrows[i][c].is_zero()) else { continue };
++        mrows.swap(r, p);
++        e.swap(r, p);
++        let inv = mrows[r][c].inv();
++        for j in 0..nc { mrows[r][j] = mrows[r][j] * inv; }
++        e[r] = e[r] * inv;
++        for i in 0..nr {
++            if i != r && !mrows[i][c].is_zero() {
++                let f = mrows[i][c];
++                for j in 0..nc { let t = f * mrows[r][j]; mrows[i][j] = xor(mrows[i][j], t); }
++                e[i] = xor(e[i], f * e[r]);
+             }
+         }
++        piv.push((r, c));
++        r += 1;
++        if r == nr { break; }
+     }
++    let rank = piv.len();
++    if (rank..nr).any(|i| !e[i].is_zero()) { return (rank, None); }
++    let mut lam = vec![F::ZERO; nc];
++    for &(row, col) in &piv { lam[col] = e[row]; }
++    (rank, Some(lam))
+ }
+--- a/pk/qopen_bridge.rs
++++ b/pk/qopen_bridge.rs
+@@ -26,6 +26,9 @@
+         folds: pf.fold_msgs.iter().map(|s| s.iter().map(|&(a, b)| [a, b]).collect()).collect(),
+         next_roots: pf.o_roots.iter().map(|r| vec![*r]).collect(),
+         nonces: pf.nonces.clone(),
++        ood: pf.ood.clone(),
++        fold_nonces: pf.fold_nonces.clone(),
++        gamma_nonce: pf.gamma_nonce.clone(),
+         open: pf.openings.iter().map(conv_open).collect(),
+         mu_prime: pf.mu_prime,
+         u_a: pf.u_a.clone(),
+@@ -48,6 +51,8 @@
+         w2: qp::W2Shape { kappa: p.w2.kappa, n_aux: p.w2.n_aux, t: p.w2.t, domain: ud(&p.w2.domain, false) },
+         pow_bits: p.pow_bits.clone(),
+         geom,
++        ood: p.ood.clone(),
++        fold_pow_bits: p.fold_pow_bits.clone(),
+     }
+ }
+ 
+@@ -58,6 +63,8 @@
+         w2: W2Shape { kappa: sh.w2.kappa, n_aux: sh.w2.n_aux, t: sh.w2.t, domain: dom(&sh.w2.domain, false) },
+         pow_bits: sh.pow_bits.clone(),
+         front_cells,
++        ood: sh.ood.clone(),
++        fold_pow_bits: sh.fold_pow_bits.clone(),
+     }
+ }
+ 
+--- a/pk/qverify_params.rs
++++ b/pk/qverify_params.rs
+@@ -48,6 +48,10 @@
+     pub pow_bits: Vec<u32>,
+     /// cells of the front-end messages (3 lm + 3), carried opaquely in the proof; Design Q: lm = 25
+     pub front_cells: usize,
++    /// LD profile: OOD samples at the switch s -> s+1 (empty = none). See `qopen_params::OpenShape::ood`.
++    pub ood: Vec<usize>,
++    /// LD profile: proof-of-work bits before every fold challenge of level s (and, for the last level, before gamma). Empty = none.
++    pub fold_pow_bits: Vec<u32>,
+ }
+ 
+ impl Params {
+@@ -59,9 +63,20 @@
+     }
+     /// terminal message length N_S = K_{S-1}
+     pub fn n_s(&self) -> usize { self.levels.last().unwrap().k() }
++    pub fn ood_at(&self, s: usize) -> usize { self.ood.get(s).copied().unwrap_or(0) }
++    pub fn fold_bits(&self, s: usize) -> u32 { self.fold_pow_bits.get(s).copied().unwrap_or(0) }
++    /// number of OOD point coordinates for the message of level `s` (s >= 1): ceil(log2 K_s) row bits (low first), then mu_s column bits
++    pub fn ood_vars(&self, s: usize) -> (usize, usize) {
++        let l = &self.levels[s];
++        let k = l.k();
++        let nr = if k <= 1 { 0 } else { (usize::BITS - (k - 1).leading_zeros()) as usize };
++        (nr, l.mu)
++    }
+ 
+     pub fn validate(&self) -> Result<(), String> {
+         if self.levels.is_empty() || self.pow_bits.len() != self.s() { return Err("pow_bits must have one entry per level".into()); }
++        if !self.ood.is_empty() && self.ood.len() + 1 != self.s() { return Err("ood must have one entry per switch".into()); }
++        if !self.fold_pow_bits.is_empty() && self.fold_pow_bits.len() != self.s() { return Err("fold_pow_bits must have one entry per level".into()); }
+         for (s, l) in self.levels.iter().enumerate() {
+             l.domain.validate()?;
+             if l.mu == 0 { return Err("mu = 0 stages are not supported".into()); }
+@@ -73,7 +88,7 @@
+                 let p = &self.levels[s - 1];
+                 if l.b * l.m() != p.b { return Err(format!("level {s}: m_s B_s != B_(s-1)")); }
+                 if p.x() < l.mu { return Err(format!("level {s}: column bits must lie below the sub-instance digit (x_(s-1) >= mu_s)")); }
+-                if l.c != (p.k() - p.b).div_ceil(l.m()) { return Err(format!("level {s}: C_s != ceil((K_(s-1) - B_(s-1))/m_s)")); }
++                if l.c != (p.k() - p.b + self.ood_at(s - 1)).div_ceil(l.m()) { return Err(format!("level {s}: C_s != ceil((K_(s-1) - B_(s-1) + t_ood)/m_s)")); }
+             }
+         }
+         self.w2.domain.validate()?;
+@@ -98,11 +113,36 @@
+             w2: W2Shape { kappa: 102, n_aux: 129, t: 102, domain: Domain::single(11, true) },
+             pow_bits: vec![19; 4],
+             front_cells: 257, // AG: 158-cell round-one message
++            ood: vec![],
++            fold_pow_bits: vec![],
+         };
+         me.levels[0].domain.affine = false; // INV-7': level 0 is the LINEAR standard domain, ambient positions [7 * 2^17, 2^21)
+         me
+     }
+ 
++    /// LD profile (zx6-ld); mirrors `qopen_params::OpenShape::design_q_ld` (checked equal in `Ctx::new`). Modeled ledger 100.651 bits
++    /// (eq zero-evader; 100.530 with the univariate bound of ld_model.py), modeled maximum 498,520 B. UNPROVED for packed Zook.
++    pub fn design_q_ld() -> Self {
++        let lv = |mu, b, c, kappa, t, d: usize, trees: Vec<(usize, usize)>, pad_rule| LevelShape { mu, b, c, kappa, t, domain: Domain { d, trees, affine: true }, pad_rule };
++        let sx = 1usize << 17;
++        let mut me = Self {
++            name: "design_q_ld_eta035_l1l2half_ood1_fold19_17_14_20261130",
++            levels: vec![
++                lv(5, 786_432, 9, 320, 320, 21, vec![(7 * sx, sx), (8 * sx, 8 * sx)], 1),
++                lv(4, 49_152, 21, 135, 135, 17, vec![(0, 1 << 17)], 1),
++                lv(4, 3_072, 10, 142, 142, 13, vec![(0, 1 << 13)], 1),
++                lv(4, 192, 10, 70, 70, 11, vec![(0, 1 << 11)], 2),
++            ],
++            w2: W2Shape { kappa: 102, n_aux: 129, t: 102, domain: Domain::single(11, true) },
++            pow_bits: vec![19; 4],
++            front_cells: 257,
++            ood: vec![1, 1, 1],
++            fold_pow_bits: vec![0, 19, 17, 14],
++        };
++        me.levels[0].domain.affine = false;
++        me
++    }
++
+     /// Reduced size, three levels, bodies 3 * 2^x (48, 12, 3), carried rows at every level, last level pad rule 2.
+     pub fn reduced_a() -> Self {
+         let lv = |mu, b, c, kappa, t, d: usize, trees: Vec<(usize, usize)>, pad_rule| LevelShape { mu, b, c, kappa, t, domain: Domain { d, trees, affine: true }, pad_rule };
+@@ -116,6 +156,8 @@
+             w2: W2Shape { kappa: 6, n_aux: 4, t: 5, domain: Domain::single(6, true) },
+             pow_bits: vec![8; 3],
+             front_cells: 9,
++            ood: vec![],
++            fold_pow_bits: vec![],
+         };
+         me.levels[0].domain.affine = false; // as design_q: level 0 on a linear ambient range
+         me
+@@ -133,6 +175,8 @@
+             w2: W2Shape { kappa: 5, n_aux: 2, t: 4, domain: Domain::single(5, true) },
+             pow_bits: vec![6, 6],
+             front_cells: 5,
++            ood: vec![],
++            fold_pow_bits: vec![],
+         }
+     }
+ 
+@@ -149,6 +193,8 @@
+             w2: W2Shape { kappa: 5, n_aux: 3, t: 4, domain: Domain::single(5, true) },
+             pow_bits: vec![6; 3],
+             front_cells: 4,
++            ood: vec![],
++            fold_pow_bits: vec![],
+         };
+         me.levels[0].domain.affine = false;
+         me
+@@ -167,6 +213,8 @@
+             w2: W2Shape { kappa: 5, n_aux: 3, t: 4, domain: Domain::single(5, true) },
+             pow_bits: vec![6; 3],
+             front_cells: 4,
++            ood: vec![],
++            fold_pow_bits: vec![],
+         };
+         me.levels[0].domain.affine = false;
+         me
+--- a/pk/qverify_fold.rs
++++ b/pk/qverify_fold.rs
+@@ -115,6 +115,10 @@
+     TerminalKernel,
+     TerminalLevelRows,
+     TerminalW2,
++    /// LD: fold-grinding nonce of round `round` of level `level` fails its target
++    FoldPow { level: usize, round: usize },
++    /// LD: grinding nonce before gamma fails its target
++    GammaPow,
+ }
+ 
+ // ---------------------------------------------------------------- algebra shared with the reference prover
+@@ -134,6 +138,31 @@
+     w
+ }
+ 
++/// LD: `eq(z, r) = prod_j (bit_j(r) ? z_j : 1 + z_j)` for `r < len`, bits LOW FIRST (`len <= 2^z.len()`).
++pub fn eq_lsb_table(z: &[F], len: usize) -> Vec<F> {
++    assert!(len <= 1usize << z.len());
++    let mut w = vec![F::ONE];
++    for &zj in z {
++        let n = w.len();
++        let mut nw = vec![F::ZERO; 2 * n];
++        for i in 0..n {
++            nw[i] = w[i] * (F::ONE + zj);
++            nw[n + i] = w[i] * zj;
++        }
++        w = nw;
++    }
++    w.truncate(len);
++    w
++}
++
++/// LD: the OOD functional on the message of level `s1` (`K x m`, LAY-DP layout): `E[r][c] = eq(z_row, r) eq(z_col, c)`, with
++/// `z = z_row (ceil log2 K coordinates) || z_col (mu coordinates)`. Returns the row and column factors.
++pub fn ood_factors(p: &Params, s1: usize, z: &[F]) -> (Vec<F>, Vec<F>) {
++    let (nr, mu) = p.ood_vars(s1);
++    assert_eq!(z.len(), nr + mu);
++    (eq_lsb_table(&z[..nr], p.levels[s1].k()), eq_lsb_table(&z[nr..], 1 << mu))
++}
++
+ /// One fold round on columns (top bit): `m` columns become `m/2`.
+ pub fn fold_cols(cols: &[Vec<F>], theta: F) -> Vec<Vec<F>> {
+     let h = cols.len() / 2;
+@@ -288,6 +317,8 @@
+     fn switch(&mut self, p: &Params, ctx: &BasisCtx, s: usize, queries: &[(F, F)]) -> Result<(), VerifyError>;
+     /// The folded kernel `k'` of the last level (length `K_{S-1}`), after its `fold_level`.
+     fn terminal(&mut self, p: &Params, ctx: &BasisCtx) -> Result<Vec<F>, VerifyError>;
++    /// LD: after `switch(s)`, add `xi * E_z` (the OOD functional on the message of level `s+1`, `ood_factors`) to the kernel.
++    fn add_ood(&mut self, p: &Params, s: usize, z: &[F], xi: F) -> Result<(), VerifyError>;
+ }
+ 
+ pub struct DenseEngine {
+@@ -325,6 +356,16 @@
+         Ok(())
+     }
+     fn terminal(&mut self, _p: &Params, _ctx: &BasisCtx) -> Result<Vec<F>, VerifyError> { Ok(self.kp.clone()) }
++    fn add_ood(&mut self, p: &Params, s: usize, z: &[F], xi: F) -> Result<(), VerifyError> {
++        let (er, ec) = ood_factors(p, s + 1, z);
++        for (c, col) in self.k.iter_mut().enumerate() {
++            let w = xi * ec[c];
++            for (r, x) in col.iter_mut().enumerate() {
++                *x += w * er[r];
++            }
++        }
++        Ok(())
++    }
+ }
+ 
+ /// `ch` must carry the transcript up to and including the front end (`absorb_front` for this crate's standalone tests).
+@@ -348,6 +389,12 @@
+     fn u2(&mut self, len: usize) -> Result<Vec<F>, VerifyError>;
+     /// opening of W2 at the distinct sorted positions `pos`: 2 cells per row, the W2 cell then the merged G2 blinder cell.
+     fn open_w2<'a>(&'a mut self, dom: &Domain, pos: &[usize]) -> Result<Cow<'a, Opening>, VerifyError>;
++    /// LD: fold-grinding nonce of round j of level s
++    fn fold_nonce(&mut self, s: usize, j: usize) -> Result<u64, VerifyError>;
++    /// LD: the `count` OOD answers of the switch s -> s+1
++    fn ood(&mut self, s: usize, count: usize) -> Result<Vec<F>, VerifyError>;
++    /// LD: grinding nonce before gamma
++    fn gamma_nonce(&mut self) -> Result<u64, VerifyError>;
+ }
+ 
+ pub struct StructSource<'a>(pub &'a Proof);
+@@ -360,6 +407,9 @@
+     fn u_a(&mut self, _l: usize) -> Result<Vec<F>, VerifyError> { Ok(self.0.u_a.clone()) }
+     fn u2(&mut self, _l: usize) -> Result<Vec<F>, VerifyError> { Ok(self.0.u2.clone()) }
+     fn open_w2<'b>(&'b mut self, _d: &Domain, _p: &[usize]) -> Result<Cow<'b, Opening>, VerifyError> { Ok(Cow::Borrowed(&self.0.w2_open)) }
++    fn fold_nonce(&mut self, s: usize, j: usize) -> Result<u64, VerifyError> { self.0.fold_nonces.get(s).and_then(|v| v.get(j)).copied().ok_or(VerifyError::Shape("fold nonce")) }
++    fn ood(&mut self, s: usize, count: usize) -> Result<Vec<F>, VerifyError> { match self.0.ood.get(s) { Some(v) if v.len() == count => Ok(v.clone()), _ => Err(VerifyError::Shape("ood answers")) } }
++    fn gamma_nonce(&mut self) -> Result<u64, VerifyError> { self.0.gamma_nonce.first().copied().ok_or(VerifyError::Shape("gamma nonce")) }
+ }
+ 
+ /// Reads the opening part of the wire format (`Proof::to_bytes`, from the first fold message on) as the verifier asks for it.
+@@ -404,6 +454,9 @@
+     fn u_a(&mut self, len: usize) -> Result<Vec<F>, VerifyError> { self.cells(len) }
+     fn u2(&mut self, len: usize) -> Result<Vec<F>, VerifyError> { self.cells(len) }
+     fn open_w2<'b>(&'b mut self, dom: &Domain, pos: &[usize]) -> Result<Cow<'b, Opening>, VerifyError> { Ok(Cow::Owned(self.opening(dom, pos, 2)?)) }
++    fn fold_nonce(&mut self, _s: usize, _j: usize) -> Result<u64, VerifyError> { Ok(u64::from_le_bytes(self.take(8)?.try_into().unwrap())) }
++    fn ood(&mut self, _s: usize, count: usize) -> Result<Vec<F>, VerifyError> { self.cells(count) }
++    fn gamma_nonce(&mut self) -> Result<u64, VerifyError> { Ok(u64::from_le_bytes(self.take(8)?.try_into().unwrap())) }
+ }
+ 
+ /// The verifier proper, generic in the kernel engine, on a parsed proof. `mu` and `sigma2` are INPUTS (INTERFACES 0.4 3.3: the integrated
+@@ -450,6 +503,13 @@
+             let [c0, c2] = src.fold(s, j)?;
+             let _g = span("fold rounds (transcript)");
+             ch.observe_f128_slice(&[c0, c2]);
++            if p.fold_bits(s) > 0 {
++                // LD: fold grinding immediately before the fold challenge it protects
++                let nonce = src.fold_nonce(s, j)?;
++                if !check_pow(ch, nonce, p.fold_bits(s)) {
++                    return Err(VerifyError::FoldPow { level: s, round: j });
++                }
++            }
+             let th = ch.sample_f128();
+             let c1 = run + c2; // char 2: h(0) + h(1) = c1 + c2
+             run = c0 + c1 * th + c2 * th * th;
+@@ -465,6 +525,11 @@
+                 return Err(VerifyError::Shape("next roots"));
+             }
+             absorb_roots(ch, &next_roots);
++            // LD: OOD points for O_{s+1} drawn after its root; the prover's answers are absorbed before the query proof-of-work
++            let n_ood = p.ood_at(s);
++            let (nr, nmu) = if n_ood > 0 { p.ood_vars(s + 1) } else { (0, 0) };
++            let ood_z: Vec<Vec<F>> = (0..n_ood).map(|_| ch.sample_f128_vec(nr + nmu)).collect();
++            let ood_y = if n_ood > 0 { let y = src.ood(s, n_ood)?; ch.observe_f128_slice(&y); y } else { Vec::new() };
+             let nonce = src.nonce(s)?;
+             let _g = span("pow check");
+             if !check_pow(ch, nonce, p.pow_bits[s]) {
+@@ -474,6 +539,7 @@
+             let _g = span("draw queries+zetas");
+             let (draws, distinct) = draw_queries(ch, lv.domain.n(), lv.t);
+             let zetas = draw_zetas(ch, lv.t);
++            let xis = if n_ood > 0 { ch.sample_f128_vec(n_ood) } else { Vec::new() };
+             drop(_g);
+             let op = src.open_level(s, &lv.domain, &distinct, lv.m())?;
+             let _g = span("merkle level rows");
+@@ -489,8 +555,14 @@
+                 qs.push((lv.domain.point(pos), w[i]));
+             }
+             drop(op);
++            for (xi, y) in xis.iter().zip(&ood_y) {
++                run += *xi * *y;
++            }
+             let _g = span("engine switch");
+             eng.switch(p, &ctx, s, &qs)?;
++            for (z, xi) in ood_z.iter().zip(&xis) {
++                eng.add_ood(p, s, z, *xi)?;
++            }
+             roots_s = next_roots;
+         } else {
+             // ---- blinded terminal (merged blinders, change (A): G_a is the last lane of O_{S-1}, G2 the second lane of W2; their
+@@ -500,6 +572,13 @@
+             drop(_g);
+             let mu_prime = src.mu_prime()?;
+             ch.observe_f128(mu_prime);
++            if p.fold_bits(s) > 0 {
++                // LD: the last level's grinding also protects gamma (the base-case MCA challenge)
++                let nonce = src.gamma_nonce()?;
++                if !check_pow(ch, nonce, p.fold_bits(s)) {
++                    return Err(VerifyError::GammaPow);
++                }
++            }
+             let gamma = ch.sample_f128();
+             let u_a = src.u_a(p.n_s())?;
+             let u2 = src.u2(p.k2())?;
+--- a/pk/qverify_factored.rs
++++ b/pk/qverify_factored.rs
+@@ -16,7 +16,7 @@
+ //! `Lambda(X) = sum_k lam_k Frob^-k(X)`), and `LinkDense`, the NAIVE definition `sigma1(lane, row) = sum_iota Lambda_iota(eq(x^iota, cell))`
+ //! as a `Level0Kernel` (the dense reference).
+ use crate::qverify_code::{BasisCtx, F, prof::span};
+-use crate::qverify_fold::{KernelEngine, Level0Kernel, VerifyError, eq_weights, fold_cols, frob_inv};
++use crate::qverify_fold::{KernelEngine, Level0Kernel, VerifyError, eq_lsb_table, eq_weights, fold_cols, frob_inv};
+ use crate::qverify_params::Params;
+ 
+ #[derive(Clone, Debug)]
+@@ -141,11 +141,14 @@
+     /// kernel on the rows `[B_s, K_s)` of the current level (dense)
+     rest: Vec<F>,
+     pub stats: Stats,
++    /// LD: OOD functionals `(z, xi)` added at the last switch whose NON-BODY part (rows `[B, K)` of the next level: carried rows,
++    /// pads, slack) is applied after that level's fold (the body part is a `Term`)
++    pending_ood: Vec<(Vec<F>, F)>,
+ }
+ 
+ impl FactoredEngine {
+     pub fn new(spec: LinkSpec) -> Self {
+-        Self { spec, terms: Vec::new(), rest: Vec::new(), stats: Stats::default() }
++        Self { spec, terms: Vec::new(), rest: Vec::new(), stats: Stats::default(), pending_ood: Vec::new() }
+     }
+ }
+ 
+@@ -227,6 +230,21 @@
+             for i in 0..c {
+                 self.rest[lv.carried_start() - lv.b + i] = cols[0][i];
+             }
++            // LD: OOD functionals of the switch into this level, on the non-body rows, folded over the columns
++            for (z, xi) in std::mem::take(&mut self.pending_ood) {
++                let (nr, nmu) = p.ood_vars(s);
++                assert_eq!((nmu, z.len()), (mu, nr + mu));
++                let mut colf = xi;
++                for t in 0..mu {
++                    let th = thetas[mu - 1 - t];
++                    colf *= (F::ONE + th) * (F::ONE + z[nr + t]) + th * z[nr + t];
++                }
++                // only the rows [B, K) are needed: eq(z_row, r) directly, nr multiplications per row
++                for r in lv.b..lv.k() {
++                    let e = (0..nr).fold(F::ONE, |acc, j| acc * if (r >> j) & 1 == 1 { z[j] } else { F::ONE + z[j] });
++                    self.rest[r - lv.b] += colf * e;
++                }
++            }
+         }
+         self.stats.max_terms = self.stats.max_terms.max(self.terms.len());
+         Ok(())
+@@ -280,6 +298,25 @@
+             self.rest[e] += racc[e].reduce();
+         }
+         self.stats.query_terms += queries.len();
++        self.stats.max_terms = self.stats.max_terms.max(self.terms.len());
++        Ok(())
++    }
++
++    fn add_ood(&mut self, p: &Params, s: usize, z: &[F], xi: F) -> Result<(), VerifyError> {
++        // body part as one term on level s's index i = top 2^x + col 2^sh + low (row r = top 2^sh + low of level s+1, column col):
++        // eq(z_row, r) eq(z_col, col) = tau[top] * prod_{t<sh} eqbit(z_row[t], low_t) * prod_{t<mu} eqbit(z_col[t], col_t)
++        let _fg = span("factored: ood");
++        let (lv, nx) = (&p.levels[s], &p.levels[s + 1]);
++        let (nr, mu) = p.ood_vars(s + 1);
++        if z.len() != nr + mu { return Err(VerifyError::Shape("ood point")); }
++        let x = lv.x();
++        let sh = x - nx.mu;
++        assert!(nr >= sh + top_bits((lv.b >> x) - 1));
++        let t_cnt = lv.b >> x;
++        let bits: Vec<[F; 2]> = (0..x).map(|t| { let v = if t < sh { z[t] } else { z[nr + t - sh] }; [F::ONE + v, v] }).collect();
++        let tau: Vec<F> = (0..t_cnt).map(|top| (0..nr - sh).fold(F::ONE, |a, j| { let v = z[sh + j]; a * if (top >> j) & 1 == 1 { v } else { F::ONE + v } })).collect();
++        self.terms.push(Term { phi: xi, tau, bits });
++        self.pending_ood.push((z.to_vec(), xi));
+         self.stats.max_terms = self.stats.max_terms.max(self.terms.len());
+         Ok(())
+     }
+--- a/pk/qverify_proof.rs
++++ b/pk/qverify_proof.rs
+@@ -6,6 +6,8 @@
+ //!   w1 roots | front cells except the last | w2 root | last front cell (z_sq) | per stage: fold (c0,c2) pairs | per switch s<S-1: O_{s+1} roots, nonce, rows(O_s) cells,
+ //!   salts, siblings | terminal: mu', u_a, u2, nonce, rows(O_{S-1}) [m+1 lanes: data then the G_a blinder lane] cells/salts/siblings,
+ //!   W2 [2 lanes: W2 then the G2 blinder lane] cells/salts/siblings.
++//!   LD PROFILE (zx6-ld): after each fold message (c0, c2) of a level with fold grinding, that round's 8-byte nonce; after the roots of
++//!   O_{s+1}, the t_ood OOD answers (16 B each) before the query nonce; after mu', the gamma nonce when the last level grinds.
+ //!   MERGED BLINDERS (change (A)): no separate G_a/G2 roots or openings; G_a is the last lane of O_{S-1} and G2 the second lane of W2,
+ //!   so their roots are O_{S-1}'s (already absorbed at the last switch) and W2's (absorbed after eta).
+ use crate::qverify_code::F;
+@@ -39,6 +41,12 @@
+     pub u2: Vec<F>,
+     /// opening of W2 at Q_{S-1}: 2 cells per row, the W2 cell then the G2 blinder cell.
+     pub w2_open: Opening,
++    /// LD: OOD answers at the switch s -> s+1 (`ood[s]`, length `p.ood_at(s)`), s = 0..S-2
++    pub ood: Vec<Vec<F>>,
++    /// LD: fold-grinding nonces, `fold_nonces[s][j]` for every fold round j of a level with `fold_bits(s) > 0` (else empty)
++    pub fold_nonces: Vec<Vec<u64>>,
++    /// LD: grinding nonce before gamma (one entry when the last level grinds, else empty)
++    pub gamma_nonce: Vec<u64>,
+ }
+ 
+ fn put_cells(out: &mut Vec<u8>, c: &[F]) {
+@@ -71,16 +79,19 @@
+         put_cells(&mut o, &self.front_cells[nf..]);
+         let s = self.folds.len();
+         for st in 0..s {
+-            for f in &self.folds[st] {
++            for (j, f) in self.folds[st].iter().enumerate() {
+                 put_cells(&mut o, f);
++                if let Some(n) = self.fold_nonces.get(st).and_then(|v| v.get(j)) { o.extend_from_slice(&n.to_le_bytes()); }
+             }
+             if st + 1 < s {
+                 put_hashes(&mut o, &self.next_roots[st]);
++                if let Some(a) = self.ood.get(st) { put_cells(&mut o, a); }
+                 o.extend_from_slice(&self.nonces[st].to_le_bytes());
+                 put_open(&mut o, &self.open[st]);
+             }
+         }
+         put_cells(&mut o, &[self.mu_prime]);
++        for n in &self.gamma_nonce { o.extend_from_slice(&n.to_le_bytes()); }
+         put_cells(&mut o, &self.u_a);
+         put_cells(&mut o, &self.u2);
+         o.extend_from_slice(&self.nonces[s - 1].to_le_bytes());
+@@ -118,6 +129,8 @@
+             ("terminal N_S cells (u_a)", c(self.u_a.len())),
+             ("W2 explicit K2 cells (u2)", c(self.u2.len())),
+             ("proof-of-work nonces", 8 * self.nonces.len()),
++            ("LD: OOD answers", c(self.ood.iter().map(|v| v.len()).sum::<usize>())),
++            ("LD: fold + gamma grinding nonces", 8 * (self.fold_nonces.iter().map(|v| v.len()).sum::<usize>() + self.gamma_nonce.len())),
+         ]
+     }
+ 
+@@ -136,6 +149,10 @@
+             && self.u_a.len() == p.n_s()
+             && self.u2.len() == p.k2()
+             && self.front_cells.len() == p.front_cells
++            && (if p.ood.is_empty() { self.ood.iter().all(|v| v.is_empty()) } else { self.ood.len() == s - 1 && (0..s - 1).all(|i| self.ood[i].len() == p.ood_at(i)) })
++            && (0..s).all(|i| self.fold_nonces.get(i).map_or(0, |v| v.len()) == if p.fold_bits(i) > 0 { p.levels[i].mu } else { 0 })
++            && self.fold_nonces.len() <= s
++            && self.gamma_nonce.len() == (p.fold_bits(s - 1) > 0) as usize
+     }
+ }
+ 
+@@ -156,6 +173,7 @@
+             u_a: vec![F::ONE; 4],
+             u2: vec![F::ONE; 6],
+             w2_open: Opening { cells: vec![F::ONE; 4], salts: vec![[0; 16]; 2], siblings: vec![[4; 32]; 2] },
++            ..Default::default()
+         };
+         assert_eq!(p.to_bytes().len(), p.size());
+     }

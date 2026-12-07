@@ -1,0 +1,44 @@
+{
+  "A1": {
+    "reported_median_seconds": 0.2106,
+    "measured_trials": 21,
+    "all_verified": true,
+    "sizes": [
+      426976,
+      430624
+    ]
+  },
+  "B1": {
+    "reported_median_seconds": 0.1973,
+    "measured_trials": 21,
+    "all_verified": true,
+    "sizes": [
+      473728,
+      476848
+    ]
+  },
+  "B2": {
+    "reported_median_seconds": 0.1957,
+    "measured_trials": 21,
+    "all_verified": true,
+    "sizes": [
+      473520,
+      477760
+    ]
+  },
+  "A2": {
+    "reported_median_seconds": 0.2097,
+    "measured_trials": 21,
+    "all_verified": true,
+    "sizes": [
+      426384,
+      431248
+    ]
+  },
+  "Flock": {
+    "verified_measured_trials": 20,
+    "median_seconds": 0.115966721,
+    "min_seconds": 0.11480822,
+    "max_seconds": 0.137080525
+  }
+}

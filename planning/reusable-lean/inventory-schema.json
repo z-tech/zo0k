@@ -1,0 +1,47 @@
+{
+ "task": "F02",
+ "version": 1,
+ "shard_file": "planning/reusable-lean/inventory/<TASK>.json",
+ "shard_object": {
+  "task": "F03..F08",
+  "files": "exact repo-relative paths covered (must equal the shard's assigned list)",
+  "declarations": "list of declaration records (one per USER declaration in the files; generated constants are folded into their parent)",
+  "families": "list of repeated-construction families found in this shard",
+  "summary": "totals per role / provenance in physical and code lines; unallocated overhead per file"
+ },
+ "declaration_record": {
+  "name": "fully qualified Lean name (from declaration-metadata.json)",
+  "file": "repo-relative path",
+  "start_line": "int", "end_line": "int",
+  "physical": "lines in span (from loc.py spans allocation; innermost-declaration rule)",
+  "code": "code-only lines in span",
+  "kind": "theorem|def|abbrev|instance|structure|inductive|opaque|other",
+  "role": "specification|mathematics|instantiation|glue|mixed_or_uncertain",
+  "math_provenance": "already_in_library|known_but_missing_from_library|protocol_specific|novelty_unknown|n/a (n/a only for pure glue/spec)",
+  "glue_subtype": "mechanical_transport|representation_refinement|composition|semantic_compatibility|null",
+  "family": "family key from this shard's families list, or null",
+  "reachable_from_roots": "bool from metadata",
+  "used_by_count": "int from metadata",
+  "proposed": "keep | extract:<ticket> | dedupe:<canonical declaration> | delete_candidate | simplify:<ticket> | retain:<reason>",
+  "ticket": "existing backlog id (S01, O01, ...) or NEW:<one-line proposal> or null",
+  "note": "<= 200 chars; required when role is glue/mixed or proposed != keep"
+ },
+ "family_record": {
+  "key": "short identifier",
+  "description": "what is repeated and why",
+  "members": "declaration names",
+  "physical": "sum", "code": "sum",
+  "canonical_candidate": "existing declaration or library location that should own it",
+  "removable_estimate_code": "code lines that would disappear if unified (not moved)",
+  "relocation_estimate_code": "code lines that would move to the library",
+  "ticket": "backlog id or NEW:<proposal>",
+  "confidence": "high|medium|low"
+ },
+ "rules": [
+  "Every line of every assigned file is allocated exactly once: either to a declaration record or to the file's nondeclaration overhead (loc.py spans).",
+  "Read statements AND proof bodies before assigning a role; do not classify by name.",
+  "Glue can contain essential mathematics; do not mark it removable without saying what replaces it.",
+  "Moving a proof to the library is relocation, not removal; estimate the two separately.",
+  "Do not edit Lean sources; do not build."
+ ]
+}

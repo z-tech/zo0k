@@ -1,0 +1,220 @@
+--- q4_triple.orig.rs	2026-11-30 14:25:28
++++ q4_triple.rs	2026-11-30 14:26:03
+@@ -1489,3 +1489,172 @@
+     println!("RESULT {mode}: {}", if ok { "PASS" } else { "FAIL" });
+     if !ok { std::process::exit(1); }
+ }
++
++// ---------------------------------------------------------------------------------------------------------------------------------
++// REGEN screen (X86_FULL track 4, ~/zx6-regen): `fast8` with a stream mask. M bit 0 = z, bit 1 = a, bit 2 = b; disabled streams are
++// neither packed nor stored. Same staging layout as fast8 (lane l, block j at u64 offset (3 l + j) W of each stream). Not used by the
++// prover; values of the enabled streams equal fast8's (checked by the screen against the stored witness).
++// ---------------------------------------------------------------------------------------------------------------------------------
++#[cfg(target_arch = "x86_64")]
++pub mod regen8 {
++    use super::*;
++    use core::arch::x86_64::*;
++    type V = __m256i;
++    pub const L: usize = 8;
++    pub const LS3: usize = 3 * W;
++    pub const STAGE: usize = L * LS3;
++    struct Pk { z: __m512i, a: __m512i, b: __m512i, s: i64, w: usize, pz: *mut u64, pa: *mut u64, pb: *mut u64 }
++    struct St { s: [V; 16], m: [V; 16] }
++    #[inline(always)]
++    unsafe fn store<const LS: usize>(v: __m512i, p: *mut u64, w: usize) {
++        unsafe {
++            let idx = _mm512_setr_epi64(0, LS as i64, 2 * LS as i64, 3 * LS as i64, 4 * LS as i64, 5 * LS as i64, 6 * LS as i64, 7 * LS as i64);
++            _mm512_i64scatter_epi64::<8>(p.add(w).cast(), idx, v);
++        }
++    }
++    #[inline(always)]
++    unsafe fn acc_of(x: [u64; 8]) -> __m512i { unsafe { _mm512_loadu_si512(x.as_ptr().cast()) } }
++    #[inline(always)]
++    unsafe fn acc_to(a: __m512i) -> [u64; 8] { let mut x = [0u64; 8]; unsafe { _mm512_storeu_si512(x.as_mut_ptr().cast(), a); } x }
++    #[inline(always)]
++    unsafe fn zip(p0: V, p1: V) -> __m512i { unsafe { _mm512_or_si512(_mm512_cvtepu32_epi64(p0), _mm512_slli_epi64::<32>(_mm512_cvtepu32_epi64(p1))) } }
++    #[inline(always)]
++    unsafe fn push1<const LS: usize>(acc: &mut __m512i, v: __m512i, p: *mut u64, s: i64, w: usize) {
++        unsafe {
++            if s >= 2 {
++                let sl = _mm_cvtsi64_si128(s - 1);
++                let sr = _mm_cvtsi64_si128(65 - s);
++                store::<LS>(_mm512_or_si512(*acc, _mm512_sll_epi64(v, sl)), p, w);
++                *acc = _mm512_srl_epi64(v, sr);
++            } else if s == 1 {
++                *acc = _mm512_or_si512(*acc, v);
++            } else {
++                *acc = _mm512_or_si512(*acc, _mm512_srli_epi64::<1>(v));
++            }
++        }
++    }
++    #[inline(always)]
++    unsafe fn push<const LS: usize, const M: u8>(pk: &mut Pk, z0: V, z1: V, a0: V, a1: V, b0: V, b1: V) {
++        unsafe {
++            let (s, w) = (pk.s, pk.w);
++            if M & 1 != 0 { push1::<LS>(&mut pk.z, zip(z0, z1), pk.pz, s, w); }
++            if M & 2 != 0 { push1::<LS>(&mut pk.a, zip(a0, a1), pk.pa, s, w); }
++            if M & 4 != 0 { push1::<LS>(&mut pk.b, zip(b0, b1), pk.pb, s, w); }
++            if s >= 2 { pk.s -= 2; pk.w += 1; } else { pk.s += 62; }
++        }
++    }
++    #[inline(always)]
++    unsafe fn addp(x: V, y: V) -> (V, V, V) { unsafe { let s = _mm256_add_epi32(x, y); (s, _mm256_xor_si256(y, s), _mm256_xor_si256(x, s)) } }
++    #[inline(always)]
++    unsafe fn pair<const LS: usize, const M: u8>(pk: &mut Pk, l0: V, r0: V, l1: V, r1: V) {
++        unsafe {
++            let m31 = _mm256_set1_epi32(0x7fff_ffff);
++            let (a0, b0) = (_mm256_slli_epi32::<1>(l0), _mm256_slli_epi32::<1>(r0));
++            let (a1, b1) = (_mm256_and_si256(l1, m31), _mm256_and_si256(r1, m31));
++            push::<LS, M>(pk, _mm256_and_si256(a0, b0), _mm256_and_si256(a1, b1), a0, a1, b0, b1);
++        }
++    }
++    #[inline(always)]
++    unsafe fn run<const LS: usize, const M: u8>(st: &mut St, pk: &mut Pk, g0: usize, g1: usize) {
++        unsafe {
++            for g in g0..g1 {
++                let [ia, ib, ic, id] = G_LANES[g % 8];
++                let (mx, my) = (st.m[SCHED[g][0]], st.m[SCHED[g][1]]);
++                let (a, b, c, d) = (st.s[ia], st.s[ib], st.s[ic], st.s[id]);
++                let (t0, l0, r0) = addp(a, b);
++                let (a1, l1, r1) = addp(t0, mx);
++                pair::<LS, M>(pk, l0, r0, l1, r1);
++                let d1 = _mm256_ror_epi32::<16>(_mm256_xor_si256(d, a1));
++                let (c1, l2, r2) = addp(c, d1);
++                let b1 = _mm256_ror_epi32::<12>(_mm256_xor_si256(b, c1));
++                let (t1, l3, r3) = addp(a1, b1);
++                pair::<LS, M>(pk, l2, r2, l3, r3);
++                let (a2, l4, r4) = addp(t1, my);
++                let d2 = _mm256_ror_epi32::<8>(_mm256_xor_si256(d1, a2));
++                let (c2, l5, r5) = addp(c1, d2);
++                let b2 = _mm256_ror_epi32::<7>(_mm256_xor_si256(b1, c2));
++                pair::<LS, M>(pk, l4, r4, l5, r5);
++                st.s[ia] = a2; st.s[ib] = b2; st.s[ic] = c2; st.s[id] = d2;
++            }
++        }
++    }
++    #[inline(always)]
++    unsafe fn load_state(iw: &[[u32; 28]; L]) -> St {
++        unsafe {
++            let g = |w: usize| { let x: [u32; L] = std::array::from_fn(|l| iw[l][w]); _mm256_loadu_si256(x.as_ptr().cast()) };
++            let iv = |i: usize| _mm256_set1_epi32(IV[i] as i32);
++            St { s: [g(0), g(1), g(2), g(3), g(4), g(5), g(6), g(7), iv(0), iv(1), iv(2), iv(3), g(24), g(25), g(26), g(27)], m: std::array::from_fn(|i| g(8 + i)) }
++        }
++    }
++    #[inline(always)]
++    fn w2(iw: &[u32; 28], i: usize) -> u64 { iw[i] as u64 | (iw[i + 1] as u64) << 32 }
++    #[inline(never)]
++    unsafe fn oct_own<const LS: usize, const M: u8>(c: usize, comps: [&Compression; L], pz: *mut u64, pa: *mut u64, pb: *mut u64) {
++        unsafe {
++            let iw: [[u32; 28]; L] = std::array::from_fn(|l| words_of(comps[l]));
++            let mut top = [0u64; L];
++            for l in 0..L {
++                let (z, a, b) = (pz.add(l * LS), pa.add(l * LS), pb.add(l * LS));
++                for i in 0..4 { let v = w2(&iw[l], 2 * i); if M & 1 != 0 { *z.add(i) = v; } if M & 2 != 0 { *a.add(i) = v; } }
++                let mut carry = (c == 0) as u64;
++                for i in 0..10 {
++                    let v = w2(&iw[l], 8 + 2 * i);
++                    let o = (v << 1) | carry;
++                    carry = v >> 63;
++                    if M & 1 != 0 { *z.add(8 + i) = o; } if M & 2 != 0 { *a.add(8 + i) = o; }
++                }
++                top[l] = carry;
++                if M & 4 != 0 { for i in 0..18 { *b.add(i) = !0; } }
++            }
++            let mut st = load_state(&iw);
++            let mut pk = Pk { z: acc_of(top), a: acc_of(top), b: _mm512_set1_epi64(1), s: 1, w: 18, pz, pa, pb };
++            run::<LS, M>(&mut st, &mut pk, 0, 56);
++            if M & 1 != 0 { store::<LS>(pk.z, pz, 180); }
++            if M & 2 != 0 { store::<LS>(pk.a, pa, 180); }
++            if M & 4 != 0 { store::<LS>(pk.b, pb, 180); }
++        }
++    }
++    #[inline(never)]
++    unsafe fn oct_split<const LS: usize, const M: u8>(comps: [&Compression; L], p: [[*mut u64; 3]; 3]) {
++        unsafe {
++            let iw: [[u32; 28]; L] = std::array::from_fn(|l| words_of(comps[l]));
++            let mut st = load_state(&iw);
++            for j in 0..3 {
++                let [pz, pa, pb] = p[j];
++                let ld = |q: *mut u64, on: bool| if on { acc_of(std::array::from_fn(|l| *q.add(l * LS + 180))) } else { _mm512_setzero_si512() };
++                let mut pk = Pk { z: ld(pz, M & 1 != 0), a: ld(pa, M & 2 != 0), b: ld(pb, M & 4 != 0), s: 49, w: 180, pz, pa, pb };
++                run::<LS, M>(&mut st, &mut pk, CHUNK_G[j].0, CHUNK_G[j].1);
++                let e = carry_end(j);
++                let (we, se) = (e / 64, e % 64);
++                let (az, aa, ab) = (acc_to(pk.z), acc_to(pk.a), acc_to(pk.b));
++                for l in 0..L {
++                    let (z, a, b) = (pz.add(l * LS), pa.add(l * LS), pb.add(l * LS));
++                    for i in 0..4 {
++                        let v = match j { 0 => w2(&iw[l], 2 * i), 1 => w2(&iw[l], 16 + 2 * i), _ => 0 };
++                        if M & 1 != 0 { *z.add(4 + i) = v; } if M & 2 != 0 { *a.add(4 + i) = v; }
++                    }
++                    if M & 1 != 0 { *z.add(we) = az[l]; for i in we + 1..236 { *z.add(i) = 0; } }
++                    if M & 2 != 0 { *a.add(we) = aa[l]; for i in we + 1..236 { *a.add(i) = 0; } }
++                    if M & 4 != 0 { *b.add(we) = ab[l] | (!0u64 << se); for i in we + 1..236 { *b.add(i) = !0; } }
++                    let hw: [u64; 4] = match j { 0 => std::array::from_fn(|i| w2(&iw[l], 8 + 2 * i)), 1 => [w2(&iw[l], 24), w2(&iw[l], 26), 0, 0], _ => [0; 4] };
++                    let mut carry = 0u64;
++                    for i in 0..4 {
++                        let o = (hw[i] << 49) | carry; carry = hw[i] >> 15;
++                        if M & 1 != 0 { *z.add(236 + i) = o; } if M & 2 != 0 { *a.add(236 + i) = o; } if M & 4 != 0 { *b.add(236 + i) = !0; }
++                    }
++                    if M & 1 != 0 { *z.add(240) = carry; for i in 241..W { *z.add(i) = 0; } }
++                    if M & 2 != 0 { *a.add(240) = carry; for i in 241..W { *a.add(i) = 0; } }
++                    if M & 4 != 0 { *b.add(240) = (1u64 << 49) - 1; for i in 241..W { *b.add(i) = 0; } }
++                }
++            }
++        }
++    }
++    /// Eight consecutive triples (32 compressions) into the staging streams (each STAGE u64); only the streams in M are written.
++    #[inline(always)]
++    pub unsafe fn oct<const M: u8>(comps: &[Compression], sz: *mut u64, sa: *mut u64, sb: *mut u64) {
++        unsafe {
++            for c in 0..3 { oct_own::<LS3, M>(c, std::array::from_fn(|l| &comps[4 * l + c]), sz.add(c * W), sa.add(c * W), sb.add(c * W)); }
++            oct_split::<LS3, M>(std::array::from_fn(|l| &comps[4 * l + 3]), std::array::from_fn(|j| [sz.add(j * W), sa.add(j * W), sb.add(j * W)]));
++        }
++    }
++}
+--- qe2e_x86.orig.rs	2026-11-30 14:25:28
++++ qe2e_x86.rs	2026-11-30 14:26:45
+@@ -24,6 +24,7 @@
+ include!("/work/zx6-regen/src/qe2e_fe_x86.rs");
+ include!("/work/zx6-regen/src/zfront.rs");
+ #[path = "/work/zx6-regen/src/zc.rs"] mod zc_mod; pub use zc_mod::zc;
++include!("/work/zx6-regen/src/regen_screen.rs");
+ 
+ // copies of the opening crate's modules (rust/zook-pk/src), compiled against the scratch tree's flock-core
+ #[path = "/work/zx6-regen/src/pk/open_stat.rs"] #[allow(dead_code, unused_imports, unused_variables, unused_mut)] mod open_stat;
+@@ -958,6 +959,7 @@
+         "source-test" => source_selfcheck(),
+         "map-test" => { qopen_fold::l0_map_reuse_selfcheck(); true },
+         "sparse-test" => { qopen_code::sparse_basis_selfcheck(); true },
++        "regen-screen" => regen_screen::run(a.get(2).and_then(|x| x.parse().ok()).unwrap_or(11)),
+         "test" => test(),
+         "false" => false_witness(),
+         "canonical-vector" => canonical_vector(a.get(2).expect("canonical-vector requires an output path")),
+--- ag_kernel.orig.rs	2026-11-30 14:25:28
++++ ag_kernel.rs	2026-11-30 14:25:28
+@@ -81,7 +81,7 @@
+     m
+ }
+ #[cfg(target_arch = "x86_64")]
+-mod g {
++pub(crate) mod g {
+     use core::arch::x86_64::*;
+     pub struct K { pub perm_in: __m512i, pub s1a: __m512i, pub s1b: __m512i, pub s2a: __m512i, pub s2b: __m512i,
+                    pub s3a: __m512i, pub s3b: __m512i, pub eye: __m512i, pub perm_out: __m512i, pub m: Vec<__m512i> }
+@@ -166,13 +166,13 @@
+ 
+ #[inline(always)]
+ fn fx(x: F128, y: F128) -> F128 { F128 { lo: x.lo ^ y.lo, hi: x.hi ^ y.hi } }
+-fn kconst() -> &'static g::K {
++pub(crate) fn kconst() -> &'static g::K {
+     static K: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+     let p = *K.get_or_init(|| Box::into_raw(Box::new(g::K::new(&gfni_mats()))) as usize);
+     unsafe { &*(p as *const g::K) }
+ }
+ #[inline(always)]
+-fn group_v(k: &g::K, a: &[u64], b: &[u64], v: &mut [F128; NS]) {
++pub(crate) fn group_v(k: &g::K, a: &[u64], b: &[u64], v: &mut [F128; NS]) {
+     let mut h0 = [0u64; 160]; let mut h1 = [0u64; 160];
+     unsafe { g::half(k, a.as_ptr(), b.as_ptr(), h0.as_mut_ptr()); g::half(k, a.as_ptr().add(64), b.as_ptr().add(64), h1.as_mut_ptr()); }
+     for s in 0..NS { v[s] = F128 { lo: h0[s], hi: h1[s] }; }

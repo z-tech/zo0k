@@ -1,0 +1,1301 @@
+diff --git a/Zook/Char2/Capstone/Work/C00.lean b/Zook/Char2/Capstone/Work/C00.lean
+index cb72981..e5e3d8c 100644
+--- a/Zook/Char2/Capstone/Work/C00.lean
++++ b/Zook/Char2/Capstone/Work/C00.lean
+@@ -71,9 +71,6 @@ end Span
+ section RSFam
+ variable {F : Type} [Field F]
+ 
+-theorem log_pow2 (d : ℕ) : Nat.log 2 ((G06R2.RS.pow2 d : ℕ+) : ℕ) = d :=
+-  Nat.log_pow (by norm_num) d
+-
+ /-- **RS.C00spec (frozen target).** -/
+ theorem c00spec (β : ℕ → F) : G06R2.RS.C00spec β := by
+   intro d K x i
+diff --git a/Zook/Char2/Capstone/Work/C02.lean b/Zook/Char2/Capstone/Work/C02.lean
+index fe5e817..3ea5f1e 100644
+--- a/Zook/Char2/Capstone/Work/C02.lean
++++ b/Zook/Char2/Capstone/Work/C02.lean
+@@ -19,12 +19,12 @@ Contents
+ * §1 Bridges to ArkLib's Hamming notions: `disagreeRows` IS `hammingDist` over the row alphabet
+   `Fin m → F`; the frozen `Close` is `Δ₀(encI v, y) ≤ rad`; triangle inequality.
+ * §2 `U` ⇔ the row code's pairwise distance exceeds `2·rad` (one differing column suffices):
+-  `u_iff_row`; with ArkLib's code distance: `u_of_inj_dist`, `dist_of_u`.
+-* §3 The generic target `c02` (`closeBridge` is definitional; uniqueness by the row triangle
+-  inequality; `decSpec` returns the close message; `injOfU` is the width-1 case).
++  `u_iff_row`; with ArkLib's code distance: `u_of_inj_dist`.
++* §3 Two conjuncts of the generic target: `unique` (row triangle inequality) and `decSpecOfU`
++  (`decSpec` returns the close message).
+ * §4 RS: the encoder image is ArkLib's `ReedSolomon.code` (C01 `range_levelCode/range_auxCode`),
+   whose distance is `n − K + 1` (`ReedSolomon.dist_eq_of_le`); with `2·rad + K ≤ n` this gives U at
+-  every RS level and at `W2`. `rs_c02` is the frozen target.
++  every RS level and at `W2` (`unique_of_evaluation`, `uHyps_rsParams`).
+ -/
+ 
+ open Zook.Char2.Bsm2
+@@ -85,9 +85,6 @@ end LevelCodeFacts
+ section Generic
+ variable {F : Type} [Field F] [DecidableEq F]
+ 
+-/-- C02.g1 -/
+-theorem closeBridge : G06R2.C02.closeBridge (F := F) := fun _ _ _ _ _ => Iff.rfl
+-
+ /-- C02.g2 U ⇒ uniqueness of the close message (row triangle inequality) -/
+ theorem unique : G06R2.C02.unique (F := F) := by
+   intro L hU w v v' y hv hv'
+@@ -101,12 +98,6 @@ theorem decSpecOfU : G06R2.C02.decSpecOfU (F := F) := fun cf n K rad hU m y =>
+   LinearCodes.RowAgreement.decode_of_unique
+     (unique (G06R2.codeAt cf n K rad) hU m · · y)
+ 
+-/-- C02.g4 U ⇒ INJ (width-1 case) -/
+-theorem injOfU : G06R2.C02.injOfU (F := F) := by
+-  intro L hU a b hab
+-  by_contra hne
+-  simpa [hab] using (LevelCodeFacts.u_iff_row L).mp hU a b hne
+-
+ end Generic
+ 
+ /-! ## 4. RS instance: MDS distance `n − K + 1` gives U at every level and at `W2` -/
+@@ -117,7 +108,7 @@ variable {F : Type} [Field F] [DecidableEq F] [CharP F 2]
+ theorem distance {L : LevelCode F} (ev : C01.Evaluation L) :
+     ‖(Set.range L.enc)‖₀ = (L.n : ℕ) - L.K + 1 := by
+   have := ev.capacity
+-  haveI : NeZero L.K := ⟨ev.dimension_pos.ne'⟩
++  have : NeZero L.K := ⟨ev.dimension_pos.ne'⟩
+   rw [ev.image, ReedSolomon.dist_eq_of_le (by rw [Fintype.card_fin]; omega), Fintype.card_fin]
+ 
+ theorem unique_of_evaluation {L : LevelCode F} (ev : C01.Evaluation L) : L.U :=
+diff --git a/Zook/Char2/Capstone/Work/C06.lean b/Zook/Char2/Capstone/Work/C06.lean
+index 72fe1e2..a5f4bad 100644
+--- a/Zook/Char2/Capstone/Work/C06.lean
++++ b/Zook/Char2/Capstone/Work/C06.lean
+@@ -129,7 +129,7 @@ theorem card_zero_eq_agree (b : CodeFam F) (n : ℕ+) (K : ℕ) (mv : Fin K →
+     (Finset.univ.filter fun x => enc b n K mv x - Fs x = 0).card =
+       (agreeRows b n K 1 (fun _ => mv) (fun x _ => Fs x)).card :=
+   congrArg Finset.card
+-    (Finset.filter_congr fun x _ => sub_eq_zero.trans ⟨fun h _ => h, fun h => h 0⟩)
++    (Finset.filter_congr fun _ _ => sub_eq_zero.trans ⟨fun h _ => h, fun h => h 0⟩)
+ 
+ omit [DecidableEq F] in
+ /-- the switch bound is nonnegative -/
+diff --git a/Zook/Char2/Capstone/Work/C08.lean b/Zook/Char2/Capstone/Work/C08.lean
+index 4a6a7f3..cfbef20 100644
+--- a/Zook/Char2/Capstone/Work/C08.lean
++++ b/Zook/Char2/Capstone/Work/C08.lean
+@@ -107,7 +107,7 @@ theorem rs_level_pad (β : ℕ → F) (e : ℕ) (hN : G06R2.Normalizers β e) (l
+       (fun j hj => hN j (by dsimp [d] at hj; omega)) u
+   · intro x j
+     have hj : l.body+j.val < l.K := by have := j.isLt; change j.val < l.κ at this; unfold LevelShape.K; omega
+-    simp [LevelCode.genAt, levelCode, C00.levelDomEmb, C00.levelDom, rsFam, hj, hbody, d]
++    simp [LevelCode.genAt, levelCode, C00.levelDomEmb, rsFam, hj, hbody, d]
+     rfl
+ 
+ /-- **RS PAD at `W2`**: the pad-first prefix block `[0, κ2)` has full row rank at any
+@@ -125,7 +125,7 @@ theorem rs_aux_pad (β : ℕ → F) (e : ℕ) (hN : G06R2.Normalizers β e) (sh
+   · simp [basis]
+   · intro x j
+     have hj : j.val < sh.K2 := by have := j.isLt; change j.val < sh.aux.κ2 at this; unfold Shape.K2; omega
+-    simp [LevelCode.genAt, auxCode, C00.auxDomEmb, C00.auxDom, rsFam, hj, d]
++    simp [LevelCode.genAt, auxCode, C00.auxDomEmb, rsFam, hj, d]
+     rfl
+ 
+ /-- For EVERY RS bundle the privacy premises `PADHyps` hold outright (O1 discharged by
+diff --git a/Zook/Char2/Capstone/Work/F03.lean b/Zook/Char2/Capstone/Work/F03.lean
+index e2fe9ae..296f676 100644
+--- a/Zook/Char2/Capstone/Work/F03.lean
++++ b/Zook/Char2/Capstone/Work/F03.lean
+@@ -126,9 +126,7 @@ theorem z_pad_colIndex (hx : p ≤ sz.n_x) (hw : q ≤ sz.n_w) (v : Fin p → F)
+     have hj : (Fin.castLE hx j).val < (squareSize p q).n_x := by simp [squareSize_n_x]
+     simp only [padStatement, R1CS.embedStatement, Fin.rightpad_apply_lt _ _ _ _ hj]
+     simp [toArkStatement]
+-  · simp only [colIndex, Sum.elim_inr]
+-    rw [z_natAdd]
+-    rfl
++  · exact z_natAdd _ _ _ _
+ 
+ /-- Entry law: the padded matrix at (`rowIndex s`, `colIndex t`) is the original entry. -/
+ theorem padMatrices_rowIndex_colIndex (hm : p + q ≤ sz.m) (hx : p ≤ sz.n_x) (hw : q ≤ sz.n_w)
+@@ -155,8 +153,7 @@ the values a prover puts in padded witness coordinates never enter a product. -/
+ theorem padMatrices_col_eq_zero (hx : p ≤ sz.n_x) (hw : q ≤ sz.n_w)
+     (cs : Zook.R1CS F (Fin p) (Fin q)) (idx : R1CS.MatrixIdx) (i : Fin sz.m) (c : Fin sz.n)
+     (hc : ∀ t, colIndex sz hx hw t ≠ c) : padMatrices sz cs idx i c = 0 := by
+-  have hc' : ¬ (c.val < p ∨ (sz.n_x ≤ c.val ∧ c.val < sz.n_x + q)) :=
+-    fun h => (let ⟨t, ht⟩ := (exists_colIndex_iff hx hw c).2 h; hc t ht)
++  have hc' := mt (exists_colIndex_iff hx hw c).2 (not_exists.mpr hc)
+   by_cases hi : i.val < (squareSize p q).m
+   · simp only [padMatrices, R1CS.embedMatrices, R1CS.embedMatrix, hi, ↓reduceDIte,
+       Function.comp_apply]
+@@ -165,13 +162,11 @@ theorem padMatrices_col_eq_zero (hx : p ≤ sz.n_x) (hw : q ≤ sz.n_w)
+     rw [Fin.cast_cast, Fin.cast_eq_self]
+     induction c' using Fin.addCases with
+     | left a =>
+-      have ha : ¬ a.val < (squareSize p q).n_x := by
+-        rw [squareSize_n_x]; intro h; exact hc' (Or.inl (by simpa using h))
+-      rw [Fin.append_left, Fin.rightpad_apply_ge _ _ _ _ (not_lt.1 ha)]
++      have ha : (squareSize p q).n_x ≤ a.val := by simp [squareSize_n_x] at hc' ⊢; omega
++      rw [Fin.append_left, Fin.rightpad_apply_ge _ _ _ _ ha]
+     | right b =>
+-      have hb : ¬ b.val < (squareSize p q).n_w := by
+-        intro h; exact hc' (Or.inr ⟨by simp, by simpa using h⟩)
+-      rw [Fin.append_right, Fin.rightpad_apply_ge _ _ _ _ (not_lt.1 hb)]
++      have hb : (squareSize p q).n_w ≤ b.val := by simp at hc' ⊢; omega
++      rw [Fin.append_right, Fin.rightpad_apply_ge _ _ _ _ hb]
+   · simp only [padMatrices, R1CS.embedMatrices, R1CS.embedMatrix, hi, ↓reduceDIte]
+     rfl
+ 
+@@ -423,8 +418,7 @@ def affineEncoding (S : AffineR1CS F (Fin (p + 1) ⊕ Fin q) p q) :
+ theorem sat_of_pinned_iff (cs : Zook.R1CS F (Fin (p + 1)) (Fin q)) (u : Fin (p + 1) → F)
+     (hu : u 0 = 1) (w : Fin q → F) :
+     cs.Sat u w ↔ (AffineR1CS.ofR1CS cs).Sat (Fin.tail u) w := by
+-  conv_lhs => rw [(eq_withOne_tail_iff u).2 hu]
+-  exact sat_withOne_iff cs _ w
++  rw [← sat_withOne_iff, ← (eq_withOne_tail_iff u).2 hu]
+ 
+ /-- **The pin is necessary.** The affine system `0 * 0 = 1` is unsatisfiable, yet its
+ homogenization is satisfied by every witness once the constant slot holds `0`. A verifier must
+@@ -450,10 +444,9 @@ theorem z_pad_const (sz : R1CS.Size) (hx : p + 1 ≤ sz.n_x) (hw : q ≤ sz.n_w)
+ theorem pow2_const_cube :
+     (cubeIndex (ℓ := (pow2Params (p + 1) q).ℓ_n)).symm
+         (colIndex (pow2Size (p + 1) q) (pow2_hx _ _) (pow2_hw _ _) (Sum.inl 0)) = fun _ => 0 := by
+-  have h : colIndex (pow2Size (p + 1) q) (pow2_hx _ _) (pow2_hw _ _) (Sum.inl 0) =
+-      (⟨0, Nat.two_pow_pos _⟩ : Fin (2 ^ (pow2Params (p + 1) q).ℓ_n)) :=
+-    Fin.ext (colIndex_const_val _ _ _)
+-  rw [h, cubeIndex_symm_zero]
++  rw [show colIndex (pow2Size (p + 1) q) (pow2_hx _ _) (pow2_hw _ _) (Sum.inl 0) =
++      (⟨0, Nat.two_pow_pos _⟩ : Fin (2 ^ (pow2Params (p + 1) q).ℓ_n)) from
++    Fin.ext (colIndex_const_val _ _ _), cubeIndex_symm_zero]
+ 
+ /-- Affine system through the full pipeline (pin, concatenate, pad to powers of two), for EVERY
+ padded witness. -/
+diff --git a/Zook/Char2/Capstone/Work/HonestWire.lean b/Zook/Char2/Capstone/Work/HonestWire.lean
+index e85ec01..cc98f95 100644
+--- a/Zook/Char2/Capstone/Work/HonestWire.lean
++++ b/Zook/Char2/Capstone/Work/HonestWire.lean
+@@ -29,7 +29,7 @@ theorem cell (b : CodeFam F) (cs : Generic.ConstraintSystem F p q) (x : Fin p 
+   obtain ⟨hr, hmax⟩ := bounds hk hi
+   obtain ⟨r, rfl⟩ : ∃ j, r = j+1 := ⟨r-1, by omega⟩
+   have hl : i < len p q sh (r+1) := by simpa only [len, hk] using hi
+-  rw [M02.cellAt_succ _ (by omega), M02.cellD, dif_pos hl, ← hk]
++  rw [M02.cellAt_succ _ (by omega), M02.cellD, dite_eq_left hl, ← hk]
+   exact congrArg (fun V => P00.proverKind b cs x w c V _ i) (P00.chv_take ρ r (by omega))
+ 
+ /-- The row-major projection used by the stage machine is the oracle cell of the
+@@ -67,7 +67,7 @@ theorem oracle (b : CodeFam F) (cs : Generic.ConstraintSystem F p q) (x : Fin p
+     refine (flatten (n := l.n) (m := l.m) _ y col).trans ?_
+     unfold encInter enc P00.oracleCols P00.colsAt
+     refine Finset.sum_congr rfl fun i _ => ?_
+-    simp [R00.natOf2, Shape.level0, (show col.val < l.m from col.isLt), i.isLt] <;> rfl
++    simp [R00.natOf2, Shape.level0, (show col.val < l.m from col.isLt), i.isLt]; rfl
+   | succ s =>
+     simp only [M02.oracleRound, Nat.add_one_ne_zero, ↓reduceIte, Nat.add_sub_cancel]
+     rw [cell b cs x w ρ c (I02.roundKind_switch _ _ hs) _ (M02.mul_add_lt y.isLt col.isLt)]
+diff --git a/Zook/Char2/Capstone/Work/I02.lean b/Zook/Char2/Capstone/Work/I02.lean
+index c4c0efd..96d187c 100644
+--- a/Zook/Char2/Capstone/Work/I02.lean
++++ b/Zook/Char2/Capstone/Work/I02.lean
+@@ -50,8 +50,7 @@ theorem stageBase_eq (ℓ : ℕ) (sh : Shape) (s : ℕ) : stageBase ℓ sh s = 
+ theorem pre_succ : ∀ (ls : List LevelShape) (s : ℕ), s < ls.length →
+     pre ls (s + 1) = pre ls s + (ls.getD s default).μ + 1 := by
+   intro ls i hi
+-  simpa [pre, IOPKnowledge.BlockLayout.offset, List.getD, hi, Nat.add_assoc] using
+-    IOPKnowledge.BlockLayout.offset_succ (fun l : LevelShape => l.μ+1) ls ⟨i,hi⟩
++  simp [pre, List.getD, hi, Nat.add_assoc]
+ 
+ theorem stageBase_succ (ℓ : ℕ) (sh : Shape) (s : ℕ) (h : s < sh.S) :
+     stageBase ℓ sh (s + 1) = stageBase ℓ sh s + (sh.levelAt s).μ + 1 := by
+@@ -82,7 +81,7 @@ theorem back_fold : ∀ (ls : List LevelShape) (s0 i j : ℕ), i < ls.length →
+   intro ls s i j hi hj
+   have h := IOPKnowledge.BlockLayout.get LevelShape.μ foldBody switchAt foldWidth ls s i j hi
+     (by split <;> omega)
+-  rw [emitted, if_pos hj] at h
++  rw [emitted, ite_eq_left hj] at h
+   change (backRounds s ls)[pre ls i + j]? = (foldsOf (s+i) (ls.getD i default).μ)[j]? at h
+   rw [h]
+   simp only [foldsOf, List.getElem?_map, List.getElem?_range hj, Option.map_some]
+@@ -260,7 +259,7 @@ theorem site {r : ℕ} (h1 : 1 ≤ r) (h2 : r ≤ (schedule ℓ sh).length) :
+     · exact .mask b (by rw [b]; exact roundKind_two ℓ sh)
+     by_cases c : r ≤ ℓ+2
+     · exact .front (r-2) (by omega) (by omega) (by omega)
+-        (by convert roundKind_front ℓ sh (j := r-2) (by omega) (by omega) using 2 <;> omega)
++        (by convert roundKind_front ℓ sh (j := r-2) (by omega) (by omega) using 2; omega)
+     rcases (show r = ℓ+3 ∨ r = ℓ+4 by omega) with rfl | rfl
+     · exact .aux rfl (roundKind_commitW2 ℓ sh)
+     · exact .gadget rfl (roundKind_gadget ℓ sh)
+diff --git a/Zook/Char2/Capstone/Work/I04.lean b/Zook/Char2/Capstone/Work/I04.lean
+index bd571d7..835d8a4 100644
+--- a/Zook/Char2/Capstone/Work/I04.lean
++++ b/Zook/Char2/Capstone/Work/I04.lean
+@@ -1,7 +1,7 @@
+ import Zook.Char2.Capstone.Work.C07
+ 
+ /-!
+-# I04 — the permitted named extractor `E_B` and its access factorization
++# I04 — the permitted named extractor `E_B` and its decoder agreement
+ 
+ Frozen targets (read-only, `Zook.Char2/Capstone/TargetsRev2.lean`, I04 section unchanged rev 4 → rev 5):
+ 
+@@ -27,7 +27,7 @@ it reads ONLY the first proof string `Π₁`, reshapes it row-major into the lev
+ the decoded columns `V` only if their common agreement with `W1` has at least `need = n0 − rad0`
+ rows, and outputs `wpart V` (the ONE frozen LAY-DP index map); otherwise the total default `0`.
+ Its coin type is `Unit`; its type contains no challenge, no auxiliary/intermediate witness and no
+-prover/verifier dependence (`eb_indep`); the relation `cs.Sat` occurs nowhere in its definition.
++prover/verifier dependence; the relation `cs.Sat` occurs nowhere in its definition.
+ 
+ Delivered (namespace `Zook.Char2.Capstone.I04`):
+ * §1 generic (ANY code family, ANY decoder satisfying `C07.DC`; reusable, protocol-neutral):
+@@ -35,15 +35,10 @@ Delivered (namespace `Zook.Char2.Capstone.I04`):
+   the F04.radDC relation `n ≤ (n − rad) + rad`, which holds in `ℕ` for every `n, rad`),
+   `extractCore_of_decSpec_some` (AGR: DC alone), `extractCore_of_decSpec_none` (U alone),
+   `extractCore_eq_decSpec` (exact agreement, DC + U of the `codeAt` record).
+-* §2 the frozen assembly: `eb_apply` / `eb_eq_db` / `db_apply` (rfl unfoldings), `eb_indep`,
+-  `firstWord_eq_firstWordOf` (rfl), `db_agree` (`D_B` agreement on a single first string, the form
+-  consumed by `nativeState` users I05/S05/S06), `codeAt_U_of_levelCode` (bridge, rfl).
+-* §3 frozen targets: `agree`, `access`, `target : I04.Target P decCol prover verifier` — NO
+-  hypotheses beyond the frozen binders (DC and U are the target's own premises).
+-* §4 contract legality: `eb_contractType` (`E_B` has exactly the Review extractor type of
+-  `IOP.KnowledgeSound` for `mkModel`, coins `Unit` with `Fintype`/`Nonempty`).
+-* §5 RS instance with BOTH premises discharged: `agree_rs` (DC from `C07.c07_target`, level-0 U
+-  from `C02.level_u` + `F04.rs_normalizers`), `target_rs`.
++* §2 the frozen assembly: `codeAt_U_of_levelCode` (bridge, rfl) and `db_agree` (`D_B` agreement on
++  a single first string, the form consumed by `nativeState` users I05/S05/S06).
++
++The frozen `I04.Target` itself is not proved here: the capstone uses `db_agree` directly.
+ -/
+ 
+ open Zook.Char2.Bsm2 IOPContract
+@@ -129,36 +124,4 @@ theorem db_agree [Fintype F] {sh : Shape} (b : CodeFam F) (decCol : G06R2.ColDec
+ 
+ end Assembly
+ 
+-/-! ## 3. The frozen I04 targets -/
+-
+-section Targets
+-variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [CharP F 2] {p q : ℕ}
+-
+-/-- **I04.agree (frozen)**: under the target's own premises DC (C07) and level-0 U (C02), `E_B`
+-equals the analysis decoder's `(decSpec W1).elim 0 wpart` on every statement and EVERY (malformed)
+-proof-string sequence. -/
+-theorem agree (P : Params F p q) (decCol : G06R2.ColDecoder F P.shape.level0.n P.shape.level0.K)
+-    (prover : G06R2.ProverFn F p q P.shape) (verifier : G06R2.QueryFn F p q P.shape) :
+-    G06R2.I04.agree P decCol prover verifier := fun hDC hU _ pf _ =>
+-  extractCore_eq_decSpec hDC (codeAt_U_of_levelCode hU) _ _ (firstWord p q P.shape pf)
+-
+-/-- **I04.access (frozen)**: `E_B`'s value is determined by `Π₁` alone (statement, later strings
+-and coins are ignored). Reuses the interface lemma `extractVia_reads_only_first`. -/
+-theorem access (P : Params F p q) (decCol : G06R2.ColDecoder F P.shape.level0.n P.shape.level0.K)
+-    (prover : G06R2.ProverFn F p q P.shape) (verifier : G06R2.QueryFn F p q P.shape) :
+-    G06R2.I04.access P decCol prover verifier := fun x x' pf pf' c c' h =>
+-  extractVia_reads_only_first p q P.shape _ x x' pf pf' h c c'
+-
+-/-- **I04.Target (frozen)** — no hypotheses beyond the frozen binders. -/
+-theorem target (P : Params F p q) (decCol : G06R2.ColDecoder F P.shape.level0.n P.shape.level0.K)
+-    (prover : G06R2.ProverFn F p q P.shape) (verifier : G06R2.QueryFn F p q P.shape) :
+-    G06R2.I04.Target P decCol prover verifier :=
+-  ⟨agree P decCol prover verifier, access P decCol prover verifier⟩
+-
+-/-! ## 4. Contract legality of `E_B` -/
+-
+-end Targets
+-
+-/-! ## 5. RS instance: both premises discharged -/
+-
+ end Zook.Char2.Capstone.I04
+diff --git a/Zook/Char2/Capstone/Work/I05.lean b/Zook/Char2/Capstone/Work/I05.lean
+index 4246559..d82c0a7 100644
+--- a/Zook/Char2/Capstone/Work/I05.lean
++++ b/Zook/Char2/Capstone/Work/I05.lean
+@@ -22,27 +22,17 @@ The state is the FROZEN `G06R2.nativeState` (nothing is redefined here):
+ `afterProver x i` the same expression on the `(i+1)`-string prefix.
+ 
+ Delivered (namespace `Zook.Char2.Capstone.I05`):
+-* §1 generic, ANY Review IOP and ANY `StateFunction`: `seq_one_eq_snoc`,
+-  `afterProver_zero_eq_false` (the first-message law of G04_prep, re-proved: it follows from the
+-  `empty` and `proverMoves` fields alone).
+-* §2 generic laws of the frozen `nativeState` (ANY `π`, `R`, `D`, `bad`, `hterm`): exact
+-  unfoldings, `true`-characterizations, `native_afterProver_snoc` (a prover move NEVER changes the
+-  state, for every index `i`, with no `i < rounds` premise: strictly stronger than `proverMoves`),
+-  `native_afterVerifier_snoc` (the challenge transition law: new state = valid first message OR old
+-  state OR the fresh bad event), monotonicity, and the conditional-event reduction.
+-* §3 the ACTUAL Zook.Char2 state (`π = mkIOP prover verifier`, `R = cs.Sat`, `D = D_B`,
+-  `bad = chainBad C`) for ANY claim family `C`, ANY code `b`, decoder, prover, verifier slot:
+-  `empty`, `proverMoves`, `afterProver_zero` (definitional), `afterProver_snoc`,
+-  `afterVerifier_snoc`, `full` (from the given `hterm`), and the KnowledgeSound integrand with the
+-  named extractor `E_B` on every glued continuation (`eb_glue`, `event_eq`).
+-* §4 the decoded first-word witness (I04 `db_agree`, R00 `W1w_viewOf`): under `C07.DC` and the
+-  level-0 `U`, `D_B Π₁ = (D1 (viewOf Π ρ)).elim 0 wpart` for EVERY prefix, so the state is stated in
+-  R00's vocabulary (`afterVerifier_eq_true_iff_D1`); unconditional at every RS bundle (`db_rs`).
+-* §5 R00's claim family `chain cs b verifier`: the generic `terminalLaw_of_chain` (G04_final,
+-  re-proved) and `terminalLaw_chain` give a CLOSED, hypothesis-free actual state `chainState`;
+-  `chainState_full` is its final rejection law.
+-* §6 the frozen target: `target : G06R2.I05.Target cs b decCol prover verifier C` (no hypotheses
+-  beyond the frozen binders, every `C`), `target_chain`.
++* §1–2 generic laws of the frozen `nativeState` (ANY Review IOP and ANY `π`, `R`, `D`, `bad`,
++  `hterm`), now in z-lean `IOPKnowledge.ClaimChain` and re-exported under the original names:
++  `seq_one_eq_snoc`, `afterProver_zero_eq_false` (the first-message law), exact unfoldings and
++  `true`-characterizations, `native_afterProver_snoc` (a prover move NEVER changes the state, for
++  every index `i`, with no `i < rounds` premise), `native_afterVerifier_snoc` (the challenge
++  transition law: new state = valid first message OR old state OR the fresh bad event), and the
++  generic `terminalLaw_of_chain` (G04_final).
++* §5 R00's claim family `chain cs b verifier`: `terminalLaw_chain`, its terminal law for EVERY
++  prover/verifier slot, code and decoder, so the actual state needs no further hypothesis.
++
++The frozen `I05.Target` itself is not proved in this file.
+ 
+ No `sorry`, no `axiom`, no `native_decide`.
+ -/
+diff --git a/Zook/Char2/Capstone/Work/I06.lean b/Zook/Char2/Capstone/Work/I06.lean
+index d99d34e..240c94c 100644
+--- a/Zook/Char2/Capstone/Work/I06.lean
++++ b/Zook/Char2/Capstone/Work/I06.lean
+@@ -391,8 +391,7 @@ theorem chalAt_reidx_last {n : ℕ} (hn : n + 2 = roundsOf p q sh) (ρ : Seq (Ra
+     (c : Rand F p q sh (n + 2)) :
+     M02.chalAt (reidx hn (ρ.snoc c)) (termIdx (ell p q) sh - 1) =
+       some ⟨roundKind (ell p q) sh (n + 2), c⟩ := by
+-  have hi : termIdx (ell p q) sh - 1 = n + 1 := show roundsOf p q sh - 1 = n + 1 by omega
+-  rw [hi]
++  rw [show termIdx (ell p q) sh - 1 = n + 1 from show roundsOf p q sh - 1 = n + 1 by omega]
+   simp [M02.chalAt, show n + 1 < roundsOf p q sh by omega, reidx, S02.snoc_last]
+ 
+ variable (b : CodeFam F) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
+@@ -616,9 +615,7 @@ theorem step_gamma (hst : G06R2.M01.stageStart (F := F)) (hdec : G06R2.C02.decSp
+       (R00.runEnd v st (sh.S - 1)) := by
+     intro hg
+     obtain ⟨f2, hD2, hse⟩ := R00.stageEnd_of_gammaPre hdec b hU2 _ _ _ _ _ _ hg
+-    have hns := not_stageEnd hmc f2 hD2 hprev
+-    rw [R00.levelAt_last] at hns
+-    exact hns hse
++    exact not_stageEnd hmc f2 hD2 hprev (by rwa [R00.levelAt_last])
+   have hk : roundKind (ell p q) sh (n + 2) = .blinders (sh.last.n + sh.n2 + 1) := by
+     rw [hn]; exact I02.roundKind_blind _ _
+   obtain ⟨E, hE⟩ := field_equiv (F := F) (Or.inr (Or.inr (Or.inr ⟨_, hk⟩)))
+@@ -698,9 +695,9 @@ theorem target_of_dom (P : Params F p q) (cs : Zook.Char2.Capstone.Generic.Const
+     G06R2.I06.Target cs b decCol (R00.chain cs b verifier) κ ca ca2 := by
+   intro hC hDC
+   have hU0 : (levelCode b P.shape.level0).U := (hC.1 _ (Zook.Char2.Capstone.F04.level0_mem P)).2.1
+-  refine ⟨S02.round1 cs b decCol hDC hU0 verifier κ fun x => ?_, ?_⟩
+-  · exact (roundKind_one (ell p q) P.shape ▸ hdom x 1 le_rfl (R00.one_lt_roundsOf p q P.shape).le :)
+-  intro n hlt
++  refine ⟨S02.round1 cs b decCol hDC hU0 verifier κ fun x =>
++    (roundKind_one (ell p q) P.shape ▸ hdom x 1 le_rfl (R00.one_lt_roundsOf p q P.shape).le :),
++    fun n hlt => ?_⟩
+   suffices step : G06R2.I06.RoundStep (R00.chain cs b verifier) κ n from step hlt
+   have hne := Zook.Char2.Capstone.F04.levels_ne_nil P
+   have hst := Zook.Char2.Capstone.M01.stageStart_holds (F := F)
+@@ -892,10 +889,9 @@ theorem not_roundStep_lam_zero (cs : Zook.Char2.Capstone.Generic.ConstraintSyste
+         funext fun _ => cell_ce _ (by omega) _
+       rw [R00.D2, hw, decSpec_zero b _ _ _ ((C06.codeAt_U_iff b sh).mpr hU2) 1]
+       rfl
+-    · refine PhiLam_zero cs _ ?_ ?_ _ _ _
+-      · exact (S02.fch_field pf ρ hE _).trans (E.apply_symm_apply 0)
+-      · exact (eps_eq (agree_full pf ρ (E.symm 0)) (by omega)).trans
+-          ((eps_eq (agree_prev pf ρ) (by omega)).symm.trans hεW)
++    · exact PhiLam_zero cs _ ((S02.fch_field pf ρ hE _).trans (E.apply_symm_apply 0))
++        ((eps_eq (agree_full pf ρ (E.symm 0)) (by omega)).trans
++          ((eps_eq (agree_prev pf ρ) (by omega)).symm.trans hεW)) _ _ _
+   exact not_lt.mpr (hstep hlt x pf ρ hfalse) (prob_pos_of _ hev)
+ 
+ /-- **the frozen I06 target is FALSE at the zero ledger** whenever its premises `CodeHyps` and
+@@ -1000,7 +996,6 @@ theorem not_target_declared_nonadm (cs : Zook.Char2.Capstone.Generic.ConstraintS
+       (declaredLedger (caAll (ZMod 2)) (Fintype.card (ZMod 2)) 0 shBad) (caAll (ZMod 2))
+       (Fintype.card (ZMod 2)) := by
+   intro h
+-  have hstep := (h codeHyps_shBad dc_shBad).2 3
+   have hrounds : roundsOf 0 0 shBad = 7 := by simp only [roundsOf]; rw [ell_zero]; rfl
+   have hlen3 : len 0 0 shBad 3 = 5 := by simp only [len]; rw [ell_zero]; rfl
+   let pf : Seq (ProofString (fun _ => ZMod 2) (len 0 0 shBad)) (3 + 2) :=
+@@ -1022,16 +1017,14 @@ theorem not_target_declared_nonadm (cs : Zook.Char2.Capstone.Generic.ConstraintS
+       rw [ite_eq_right (by have := i.isLt; omega), mul_zero]
+     have hW : R00.W2w W ⟨4, by decide⟩ = 1 := by
+       simp [R00.W2w, ell_zero, W, R00.viewOf, Upstreaming.Folding.cellD, hlen3, pf, Seq.take]
+-    simp only [henc, hW]
+-    decide
++    simp [henc, hW]
+   have hfalse : R00.chain cs (bId (ZMod 2)) verifier (3 + 1) 0 (pf.take (3 + 1) (Nat.le_succ _)) ρ = false := by
+     refine Bool.eq_false_iff.mpr fun hc => ?_
+     rw [R00.chain_of_ne cs _ verifier (by rw [hrounds]; omega)] at hc
+     have hk : roundKind (ell 0 0) shBad (3 + 1) = .gadget := by rw [ell_zero]; rfl
+-    obtain ⟨V1, f2, _, h2, _⟩ := (R00.claimAt_of_kind W cs _ 0 hk).mp hc
+-    cases hD2.symm.trans h2
+-  exact absurd (lt_of_le_of_lt (hstep (by rw [hrounds]; omega) 0 pf ρ hfalse)
+-    (declared_switch_neg 0)) (not_lt.mpr (by unfold prob; positivity))
++    simpa [hD2, R00.claimOfKind] using (R00.claimAt_of_kind W cs _ 0 hk).mp hc
++  exact absurd (lt_of_le_of_lt ((h codeHyps_shBad dc_shBad).2 3 (by rw [hrounds]; omega) 0 pf ρ
++    hfalse) (declared_switch_neg 0)) (not_lt.mpr (by unfold prob; positivity))
+ 
+ end NonAdmissibleGF2
+ 
+diff --git a/Zook/Char2/Capstone/Work/M02.lean b/Zook/Char2/Capstone/Work/M02.lean
+index ce0eb5b..8965c5b 100644
+--- a/Zook/Char2/Capstone/Work/M02.lean
++++ b/Zook/Char2/Capstone/Work/M02.lean
+@@ -437,10 +437,6 @@ theorem roundsOf_eq (p q : ℕ) (sh : Shape) :
+ 
+ theorem termIdx_eq_rounds (p q : ℕ) (sh : Shape) : termIdx (ell p q) sh = roundsOf p q sh := rfl
+ 
+-theorem foldIdx_pos {p q : ℕ} {sh : Shape} {s j : ℕ} (h1 : 1 ≤ j) :
+-    0 < foldIdx (ell p q) sh s j := by
+-  unfold foldIdx; omega
+-
+ theorem switchIdx_lt {p q : ℕ} {sh : Shape} {s : ℕ} (hs : s + 1 < sh.S) :
+     switchIdx (ell p q) sh s < roundsOf p q sh := by
+   have := I02.pre_le_back sh (s := s) (by omega)
+@@ -474,7 +470,7 @@ variable (y : SimCoins F (ell p q) sh)
+ theorem readY_row (s : Fin sh.levels.length) (i : Fin (sh.levels.get s).t)
+     (c : Fin (sh.levels.get s).m) :
+     (readY ρ y).row s.val (qv ρ s i) c.val = y.2.2.1 s (firstOcc (qv ρ s) i) c := by
+-  simp only [readY, show s.val < sh.S from s.isLt, ↓reduceDIte, Fin.eta, firstSlot_at, cellD_fin]
++  simp only [readY, show s.val < sh.S from s.isLt, ↓reduceDIte, firstSlot_at, cellD_fin]
+ 
+ end CoreLemmas
+ 
+diff --git a/Zook/Char2/Capstone/Work/M03.lean b/Zook/Char2/Capstone/Work/M03.lean
+index 061aa36..605680f 100644
+--- a/Zook/Char2/Capstone/Work/M03.lean
++++ b/Zook/Char2/Capstone/Work/M03.lean
+@@ -10,26 +10,14 @@ Task M03 ("Define finite witness-free simulator"), against the FROZEN
+ Delivered (namespace `Zook.Char2.Capstone.M03`).
+ 
+ 1. **Simulator coins** `SimRand F p q sh := Chals F p q sh × SimCoins F (ell p q) sh`: finite and
+-   nonempty (instances), cardinality `|Chals| · |F|^simDim` (`card_simRand`). They are drawn
+-   uniformly by the contract's `prob`; the challenge half has exactly the verifier's challenge law
+-   (`prob_chals`). No rejection sampling: every coin value is used.
+-2. **The SPEC v3.3 §7.4 algorithm, step by step** (`simSteps`): canonicalize repeated query slots
+-   (`M02.canon`), build the witness-free virtual proof `Ψ` (`M02.psi b cs`: uniform core cells, the
+-   verifier's own recomputation `run, k', σ2, z_q`, derived cells `G_a, G2, µ'`), run the verifier's
+-   own read program on it and return `(x, ρ, answers)`.
+-3. **The simulator** `sim b cs verifier : (Fin p → F) → SimRand F p q sh → View …` (statement
+-   only; no witness argument, by type), and **`target`**: the frozen `G06R2.M03.Target` at the M02
+-   slots `Psi := M02.psi b cs`, `canon := M02.canon` (by `rfl`). `sim_eq_steps`: `sim` IS the §7.4
+-   algorithm.
+-4. **Structural facts**: statement/challenge components (`sim_stmt`, `sim_chals`), totality on every
+-   statement (satisfiable or not; `sim_total`), canonicalization invisible to the output
+-   (`sim_canon`, `sim_answers`), the virtual proof carries exactly the canonical uniform core vector
+-   in its core cells (`coreOf_virtual`), unread cells are not simulated (`virtual_hidden`), the
+-   output is the M02 history projection of the virtual proof (`sim_eq_projectView`, premise P01.reads).
+-5. **Reachable-prefix support**: `support x`, `chalPrefix`, `reachablePrefix x i`; every challenge
+-   prefix (indeed every full challenge sequence) is reachable for every statement
+-   (`reachablePrefix_eq_univ`, `sim_chals_surjective`): the simulator never conditions on, or
+-   rejects, a challenge value.
++   nonempty (instances). They are drawn uniformly by the contract's `prob`. No rejection sampling:
++   every coin value is used.
++2. **The simulator** `sim b cs verifier : (Fin p → F) → SimRand F p q sh → View …` (statement
++   only; no witness argument, by type): the frozen form `M03.simOf` at the M02 slots
++   `Psi := M02.psi b cs`, `canon := M02.canon`. It is the SPEC v3.3 §7.4 algorithm: canonicalize
++   repeated query slots (`M02.canon`), build the witness-free virtual proof `Ψ` (`M02.psi b cs`:
++   uniform core cells, the verifier's own recomputation `run, k', σ2, z_q`, derived cells
++   `G_a, G2, µ'`), run the verifier's own read program on it and return `(x, ρ, answers)`.
+ 
+ **Witness-freeness, precisely.** By type, `sim` receives only the public statement `x`, the public
+ code family `b`, the public constraint system `cs` and the verifier slot. That is ALL the type
+diff --git a/Zook/Char2/Capstone/Work/M05.lean b/Zook/Char2/Capstone/Work/M05.lean
+index f21ee9f..ca8dcaa 100644
+--- a/Zook/Char2/Capstone/Work/M05.lean
++++ b/Zook/Char2/Capstone/Work/M05.lean
+@@ -85,10 +85,9 @@ theorem readBudget_of_adm (hadm : Adm p q sh) (ρ : Chals F p q sh) :
+ theorem unif_of (b : CodeFam F) (obs : G06R2.M02.ObsFn F p q sh)
+     (hfr : G06R2.M04.front obs) (hga : G06R2.M04.gadget obs) (hfo : ∀ s, G06R2.M04.fold obs s)
+     (hrows : ∀ s, G06R2.M05.rows b obs M02.qOf s) (hw2 : G06R2.M05.w2 b obs M02.s2Of)
+-    (hresp : G06R2.M05.responses obs) : G06R2.M05.unif b obs M02.canon := by
+-  intro hadm hPAD x w ρ ev
+-  obtain ⟨hQ, hS⟩ := readBudget_of_adm hadm ρ
+-  exact unif_at b obs hfr hga hfo hrows hw2 hresp hPAD x w ρ hQ hS ev
++    (hresp : G06R2.M05.responses obs) : G06R2.M05.unif b obs M02.canon :=
++  fun hadm hPAD x w ρ ev => (readBudget_of_adm hadm ρ).elim fun hQ hS =>
++    unif_at b obs hfr hga hfo hrows hw2 hresp hPAD x w ρ hQ hS ev
+ 
+ end Unif
+ 
+@@ -109,10 +108,9 @@ theorem enc_sub_pad (L : LevelCode F) (fits : L.padStart + L.padLen ≤ L.K) (ro
+   have gen (j : Fin L.padLen) : L.genAt row (L.padStart+j.val) = L.gen row (e j) :=
+     dite_eq_left (e j).isLt
+   simp only [LevelCode.enc, gen]
+-  refine LinearCodes.CoordinateSplit.cancel_image e _ _ _ _ _ (fun j => inside j _ rfl)
+-    fun i absent => outside i fun h => absent ⟨i.val - L.padStart, by omega⟩ (Fin.ext ?_)
+-  change L.padStart + (i.val - L.padStart) = i.val
+-  omega
++  exact LinearCodes.CoordinateSplit.cancel_image e _ _ _ _ _ (fun j => inside j _ rfl)
++    fun i absent => outside i fun h => absent ⟨i.val - L.padStart, by omega⟩
++      (Fin.ext (show L.padStart + (i.val - L.padStart) = i.val by omega))
+ 
+ theorem natOf2_apply {m K : ℕ} (k : Fin m → Fin K → F) {C i : ℕ} (hC : C < m) (hi : i < K) :
+     R00.natOf2 k C i = k ⟨C, hC⟩ ⟨i, hi⟩ := by
+@@ -230,13 +228,11 @@ theorem w2_holds (b : CodeFam F) (cs : Zook.Char2.Capstone.Generic.ConstraintSys
+   · intro j k eq
+     have val : k.val = j.val := by change k.val = 0+j.val at eq; omega
+     have pair := And.intro (f2H_pad w c V cs x j) (f2H_pad w c' V cs x j)
+-    simp only [← val, vecD, show k.val < sh.K2 from k.isLt, ↓reduceDIte] at pair
+-    exact pair
++    simpa only [← val, vecD, show k.val < sh.K2 from k.isLt, ↓reduceDIte, Fin.eta] using pair
+   · intro k outside
+     have same := f2H_nonpad w V cs x h2 hM k.val (by
+       change ¬ (0 ≤ k.val ∧ k.val < 0+sh.aux.κ2) at outside; omega)
+-    simp only [vecD, show k.val < sh.K2 from k.isLt, ↓reduceDIte] at same
+-    exact same
++    simpa only [vecD, show k.val < sh.K2 from k.isLt, ↓reduceDIte, Fin.eta] using same
+ 
+ /-- the terminal cells of the honest transcript: `u_a = g_a + γ v^{(S)}`, `u2 = g2 + γ f2` -/
+ theorem term_cells (b : CodeFam F) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q)
+@@ -340,8 +336,7 @@ theorem extra_row_leaks (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q
+           ev (M02.canon ρ (M02.obsOf (P00.prover (constCode F) cs) x w c ρ))) = 1 ∧
+         prob (fun y : SimCoins F (ell p q) sh => ev (M02.canon ρ y)) ≠ 1 := by
+   classical
+-  have hm : 0 < (sh.levels.get s).m := by unfold LevelShape.m; exact Nat.two_pow_pos _
+-  let col0 : Fin (sh.levels.get s).m := ⟨0, hm⟩
++  let col0 : Fin (sh.levels.get s).m := ⟨0, Nat.two_pow_pos _⟩
+   refine ⟨fun y => decide (y.2.2.1 s i col0 = y.2.2.1 s i' col0), ?_, ?_⟩
+   · refine (I00.prob_eq_one_iff _).2 fun c => ?_
+     simp only [M02.obsOf, M02.canon_coreOf, decide_eq_true_eq]
+@@ -378,11 +373,10 @@ theorem exists_chal_last (s : Fin sh.levels.length) (hs : s.val + 1 = sh.levels.
+     ⟨Function.update (fun _ => Classical.arbitrary _) ⟨roundsOf p q sh - 1, by omega⟩
+       (cast (congrArg (fun k : RoundKind => k.Chal F) hK.symm) (Q0, S0)),
+       Function.update_self _ _ _⟩
+-  refine ⟨ρ, ?_⟩
+   have h := ((M02.qSpec_holds (F := F) p q sh) ρ s ⟨roundsOf p q sh - 1, by omega⟩).2 hs hj
+   rw [hρ, asTerminal_cast hK (Q0, S0)] at h
+   simp only [Option.some.injEq, Sigma.mk.inj_iff, heq_eq_eq, true_and, Prod.mk.injEq] at h
+-  exact h.1.symm
++  exact ⟨ρ, h.1.symm⟩
+ 
+ /-- **The budget premise cannot be dropped from `unif`**: at every shape whose pad budgets are
+ `≤ 1` and whose last level reads `t ≥ 2` slots of a code of length `n ≥ 2` (so `t > κ`, `Adm`
+@@ -402,8 +396,7 @@ theorem unif_needs_budget (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p
+   let Q0 : QueryTuple (sh.levels.get s).t (sh.levels.get s).n := fun u =>
+     if u.val = 0 then ⟨0, by omega⟩ else ⟨1, by omega⟩
+   obtain ⟨ρ, hρ⟩ := exists_chal_last (F := F) (p := p) (q := q) s hs Q0
+-  have hii : M02.qOf ρ s ⟨0, by omega⟩ ≠ M02.qOf ρ s ⟨1, by omega⟩ := by simp [hρ, Q0]
+-  obtain ⟨ev, h1, h2⟩ := extra_row_leaks cs 0 0 ρ s _ _ hii
++  obtain ⟨ev, h1, h2⟩ := extra_row_leaks cs 0 0 ρ s ⟨0, by omega⟩ ⟨1, by omega⟩ (by simp [hρ, Q0])
+   exact h2 ((hall 0 0 ρ ev).symm.trans h1)
+ 
+ end Control
+diff --git a/Zook/Char2/Capstone/Work/P00.lean b/Zook/Char2/Capstone/Work/P00.lean
+index 888d849..7b97437 100644
+--- a/Zook/Char2/Capstone/Work/P00.lean
++++ b/Zook/Char2/Capstone/Work/P00.lean
+@@ -12,8 +12,8 @@ Task P00 ("Construct finite coins and causal honest prover"), against the FROZEN
+ 
+ Contents.
+ 
+-1. **Coins** (§1, SPEC v3.3 §6): the frozen coin space `Coins F p q sh`, with `coinsFinite` and
+-   `coinsNonempty`. Derived cells (the copies of
++1. **Coins** (SPEC v3.3 §6): the frozen coin space `Coins F p q sh` (finite and nonempty by
++   instance inference). Derived cells (the copies of
+    `M_s` in `W2`, `ρ1ρ2`, `σ`, every oracle cell) are functions of these coins, never extra coins.
+ 2. **Total cell helpers** (§2): `wordCell` (row-major `x·m+c` reader of an `n × m` word, `0` off
+    range) and its inverse lemma on the `finProdFinEquiv` flattening.
+@@ -51,21 +51,6 @@ open scoped BigOperators
+ 
+ namespace Zook.Char2.Capstone.P00
+ 
+-/-! ## 1. Coins (SPEC v3.3 §6) -/
+-
+-section Coins
+-variable {F : Type} {p q : ℕ} {sh : Shape}
+-
+-variable (F p q sh) [Field F] [Fintype F] [DecidableEq F]
+-
+-/-- the coin space is finite (the instance `mkModel.coinsFinite` uses) -/
+-abbrev coinsFinite : Fintype (Coins F p q sh) := inferInstance
+-
+-/-- the coin space is nonempty (the instance `mkModel.coinsNonempty` uses) -/
+-theorem coinsNonempty : Nonempty (Coins F p q sh) := inferInstance
+-
+-end Coins
+-
+ /-! ## 2. Total cell helpers -/
+ 
+ section Cells
+@@ -247,7 +232,8 @@ theorem stageMaskOf_f2Of (sh : Shape) (p2 : Fin sh.aux.κ2 → F) (aux : F × F
+     rw [maskOffset_eq]; unfold Shape.K2; omega
+   have hmo := maskOffset_eq sh s
+   simp only [stageMaskOf, vecD, hlt, ↓reduceDIte, f2Of]
+-  rw [dif_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega),
++  rw [dite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega),
++    ite_eq_right (by omega), ite_eq_right (by omega),
+     show sh.aux.κ2 + sh.maskOffset s + i.val - (sh.aux.κ2 + 4) = 2 * muPre sh s + i.val by omega]
+   exact maskCell_at sh Ms s i
+ 
+diff --git a/Zook/Char2/Capstone/Work/P01.lean b/Zook/Char2/Capstone/Work/P01.lean
+index 7a9c058..80c393d 100644
+--- a/Zook/Char2/Capstone/Work/P01.lean
++++ b/Zook/Char2/Capstone/Work/P01.lean
+@@ -54,7 +54,6 @@ No `sorry`, no `axiom`, no `native_decide`. No witness argument anywhere (by the
+ witness search, no security conclusion. Efficiency (verifier work) is NOT claimed (B01).
+ -/
+ 
+-
+ open IOPContract Zook.Char2.Bsm2 G06R2
+ open scoped BigOperators
+ 
+@@ -115,9 +114,6 @@ def decisionCore : (Fin p → F) → Proofs F p q sh → Chals F p q sh → Bool
+ def verifier : QueryFn F p q sh :=
+   fun x ρ => readThenDecide (M02.readList ρ) (fun A => decisionCore b cs x A ρ)
+ 
+-/-- **SLOT `readList`** (P01): the SPEC §7.2 read list (M02) -/
+-abbrev readList : ReadList F p q sh := M02.readList
+-
+ theorem decisionCore_iff (pf : Proofs F p q sh) (ρ : Chals F p q sh) :
+     decisionCore b cs x pf ρ = true ↔ termOK b cs x (R00.viewOf pf ρ) (termQ ρ) (M02.s2Of ρ) := by
+   simp [decisionCore]
+diff --git a/Zook/Char2/Capstone/Work/P02.lean b/Zook/Char2/Capstone/Work/P02.lean
+index 62ad998..5673c05 100644
+--- a/Zook/Char2/Capstone/Work/P02.lean
++++ b/Zook/Char2/Capstone/Work/P02.lean
+@@ -11,13 +11,11 @@ import Zook.Char2.Capstone.Work.C02
+ Task P02 ("Honest algebraic-stage completeness"), against the FROZEN
+ `Zook.Char2/Capstone/TargetsRev2.lean` (rev 5: `G06R2.P02.Target`, premises `Adm p q sh`, `UHyps b sh`).
+ 
+-**Result.** `target cs b verifier : G06R2.P02.Target cs b (P00.prover b cs) verifier
+-(R00.chain cs b verifier)` for EVERY verifier slot (the verifier enters `R00.chain` only at the
+-terminal round `k`, never at a P02 round), every characteristic-two field, constraint system,
+-code family and shape; `target_params` is the H00 instantiation `(idx.denote, P.code, P.shape)`.
+-For a satisfying `(x, w)`, all prover coins and ALL challenge sequences (zero challenges
+-included), the claim chain holds on the honest prefix at rounds `1 .. ℓ+4` (τ, ε, α_j, λ, η) and
+-at every fold round `(s, j)`, `1 ≤ j ≤ μ_s`.
++**Result.** The honest algebraic-stage facts consumed by P03 (and through it S01): for a
++satisfying `(x, w)`, all prover coins and ALL challenge sequences (zero challenges included), the
++honest front quantities at rounds `1 .. ℓ+4` (τ, ε, α_j, λ, η; §4–5) and the stage invariant at
++every fold round `(s, j)`, `1 ≤ j ≤ μ_s`, across every switch (`stage_all`, §7). The frozen
++`P02.Target` itself is not proved in this file.
+ 
+ Proof structure.
+ 1. **Prefix agreement** (§1): `AgrC m V V'` / `AgrP m V V'` (challenges / cells of rounds `≤ m`)
+@@ -34,9 +32,7 @@ Proof structure.
+ 5. **Back end** (§6–7): the honest stage words are interleaved codewords of the folded honest
+    columns (`foldsN_lin`), so `Close` holds at radius 0; the stage invariant
+    `PS_{s,j}(v^{(s,j)}) = run_{s,j}` by induction on `j` (M01.stageStart, R04.fold) and on `s`
+-   (stage end via M01.maskCoeffEq, switch via the LAY-DP pairing `pair_placeNext`/
+-   `msgCell_placeNext` proved here from R07 under `StepAdm`).
+-6. **Transfer** (§8) of each claim from `HV` to the truncated view, and the target (§9).
++   (stage end via M01.maskCoeffEq and `end_eq`, switch via the pairing identity `switch_alg`).
+ 
+ No `sorry`, no `axiom`, no `native_decide`.
+ -/
+@@ -91,11 +87,10 @@ theorem foldMsgAt_congr {m : ℕ} {V V' : R00.TView F p q sh} (h : AgrC m V V')
+     P00.foldMsgAt w c V b cs x s j = P00.foldMsgAt w c V' b cs x s j := by
+   have hb : stageBase (ell p q) sh s ≤ m := by unfold foldIdx at hm; omega
+   unfold P00.foldMsgAt
+-  have hk := (stageIn_kerσ_congr h cs b x s hs.le hb).1
+   have hθ : ∀ i, 1 ≤ i → i ≤ j - 1 → R00.theta V s i = R00.theta V' s i :=
+     thetas_congr h s (j - 1) (by unfold foldIdx at hm ⊢; omega)
+-  simp only [R00.kerAt, hk, colsAt_congr_m w c h s (by omega) (by omega),
+-    foldsN_congr _ _ _ _ _ hθ]
++  simp only [R00.kerAt, (stageIn_kerσ_congr h cs b x s hs.le hb).1,
++    colsAt_congr_m w c h s (by omega) (by omega), foldsN_congr _ _ _ _ _ hθ]
+ 
+ end ProverCongr
+ 
+@@ -248,15 +243,14 @@ theorem eta_eq_H (hL0 : Level0Adm (N1 p q) sh.level0) (hsat : cs.Sat x w) (hℓ
+     (∑ c₀, ∑ i, P00.w1Cols w c c₀ i * sigma1 cs (R00.pub (HV b cs verifier x w c ρ) x) sh.level0 c₀ i) +
+       (∑ i, P00.f2H w c (GV ρ) cs x i * sigma2Init (R00.pub (HV b cs verifier x w c ρ) x) sh i) =
+       muBatch cs (R00.pub (HV b cs verifier x w c ρ) x) := by
+-  have hne := levels_ne hL0
+   have hT : (R00.pub (HV b cs verifier x w c ρ) x).T =
+       (auxOf sh (P00.f2H w c (GV ρ) cs x)).1 +
+         (R00.pub (HV b cs verifier x w c ρ) x).lam * zA cs (R00.pub (HV b cs verifier x w c ρ) x) w :=
+-    (gadget_cell b cs verifier x w c ρ hne 0 (by norm_num)).trans (by rw [auxOf_f2H]; rfl)
++    (gadget_cell b cs verifier x w c ρ (levels_ne hL0) 0 (by norm_num)).trans (by rw [auxOf_f2H]; rfl)
+   have hU' : (R00.pub (HV b cs verifier x w c ρ) x).U =
+       (auxOf sh (P00.f2H w c (GV ρ) cs x)).2.1 +
+         (R00.pub (HV b cs verifier x w c ρ) x).lam * zB cs (R00.pub (HV b cs verifier x w c ρ) x) w :=
+-    (gadget_cell b cs verifier x w c ρ hne 1 (by norm_num)).trans (by rw [auxOf_f2H]; rfl)
++    (gadget_cell b cs verifier x w c ρ (levels_ne hL0) 1 (by norm_num)).trans (by rw [auxOf_f2H]; rfl)
+   exact R07.comp_holds cs sh hL0 (R00.pub (HV b cs verifier x w c ρ) x) w c.1 (P00.padsL0 c)
+     (P00.f2H w c (GV ρ) cs x) (by rw [auxOf_f2H]) (by rw [auxOf_f2H]; rfl) hT hU'
+     (R_H b cs verifier x w c ρ hL0 hsat hℓ)
+@@ -309,9 +303,8 @@ theorem word_H (hne : sh.levels ≠ []) (s : ℕ) (hs : s < sh.S) (y col : ℕ)
+       ∑ i : Fin (sh.levelAt s).K, P00.colsAt w c (HV b cs verifier x w c ρ) s col i *
+         b (sh.levelAt s).n (sh.levelAt s).K ⟨y, hy⟩ i := by
+   rw [R00.Trace.oracle_eq, HonestWire.oracle_address]
+-  have e := HonestWire.oracle b cs x w ρ c s hs ⟨y, hy⟩ ⟨col, hc⟩
+   change M02.cellAt (M02.honestOf (P00.prover b cs) x w c ρ) _ _ = _
+-  rw [e]
++  rw [HonestWire.oracle b cs x w ρ c s hs ⟨y, hy⟩ ⟨col, hc⟩]
+   change (∑ i : Fin (sh.levelAt s).K, P00.colsAt w c (HonestWire.prior ρ s) s col i * _) = _
+   have agree : P00.colsAt w c (HonestWire.prior ρ s) s = P00.colsAt w c (HV b cs verifier x w c ρ) s := by
+     cases s with
+@@ -335,9 +328,8 @@ theorem fold_cell (hne : sh.levels ≠ []) (s j : ℕ) (hs : s < sh.S) (hj1 : 1
+ 
+ theorem foldMsg_H (hne : sh.levels ≠ []) (s j : ℕ) (hs : s < sh.S) (hj : j + 1 ≤ (sh.levelAt s).μ) :
+     R00.foldMsg (HV b cs verifier x w c ρ) s (j + 1) = P00.foldMsgAt w c (GV ρ) b cs x s (j + 1) := by
+-  simp only [R00.foldMsg, fold_cell b cs verifier x w c ρ hne s (j + 1) hs (by omega) hj 0 (by norm_num),
++  simp [R00.foldMsg, fold_cell b cs verifier x w c ρ hne s (j + 1) hs (by omega) hj 0 (by norm_num),
+     fold_cell b cs verifier x w c ρ hne s (j + 1) hs (by omega) hj 1 (by norm_num), P00.proverKind]
+-  simp
+ 
+ theorem foldObs_eq (V : R00.TView F p q sh) (s : ℕ) (hs : s < sh.S) (j : ℕ) :
+     P00.foldObs c s j =
+@@ -405,8 +397,7 @@ theorem runInv_of_start (hne : sh.levels ≠ []) (s : ℕ) (hs : s < sh.S)
+ 
+ theorem startAt_zero (hL0 : Level0Adm (N1 p q) sh.level0) (hsat : cs.Sat x w) (hℓ : 1 ≤ ell p q) :
+     StartAt b cs verifier x w c ρ 0 := by
+-  unfold StartAt
+-  simp only [R00.stageIn, R00.start0, P00.colsAt]
++  simp only [StartAt, R00.stageIn, R00.start0, P00.colsAt]
+   rw [R00.levelAt_zero, sum_natOf2]
+   exact eta_eq_H b cs verifier x w c ρ hL0 hsat hℓ
+ 
+@@ -444,8 +435,7 @@ theorem startAt_succ (hadm : Adm p q sh) (s : ℕ) (hs : s + 1 < sh.S)
+   have hstep := F04.stepAdm_of_shape hadm.2 s hs
+   have hEnd := hrun (sh.levelAt s).μ 0 (by omega)
+   rw [end_eq] at hEnd
+-  unfold StartAt
+-  simp only [R00.stageIn, R00.switchStep, P00.colsAt]
++  simp only [StartAt, R00.stageIn, R00.switchStep, P00.colsAt]
+   rw [sum_natOf2, switchKernel, Zook.Char2.Capstone.C09.pairNext_holds _ _ hstep]
+   simp only [Zook.Char2.Capstone.C09.placeNextInv_holds _ _ hstep, R00.runEnd, ← hEnd, R00.swChal,
+     FEnd_H b cs verifier x w c ρ hne s (by omega), R00.kEnd, R00.kerAt, Bas]
+@@ -463,13 +453,8 @@ theorem stage_all (hadm : Adm p q sh) (hsat : cs.Sat x w) (hℓ : 1 ≤ ell p q)
+ 
+ end HonestBack
+ 
+-/-! ## 9. The frozen target -/
+-
+-section Main
+-variable {F : Type} [Field F] [Fintype F] [DecidableEq F] {p q : ℕ} {sh : Shape}
+-
+-theorem one_le_ell (h : 2 ≤ p + q) : 1 ≤ ell p q := Nat.clog_pos (by norm_num) (by omega)
++/-! ## 8. `ℓ ≥ 1` once `p + q ≥ 2` -/
+ 
+-end Main
++theorem one_le_ell {p q : ℕ} (h : 2 ≤ p + q) : 1 ≤ ell p q := Nat.clog_pos (by norm_num) (by omega)
+ 
+ end Zook.Char2.Capstone.P02
+diff --git a/Zook/Char2/Capstone/Work/P03.lean b/Zook/Char2/Capstone/Work/P03.lean
+index 36d85d3..b3f5f57 100644
+--- a/Zook/Char2/Capstone/Work/P03.lean
++++ b/Zook/Char2/Capstone/Work/P03.lean
+@@ -154,8 +154,7 @@ theorem fch_ρ0 {m : ℕ} (hm : m ≤ roundsOf 0 0 shE) (pf : Seq (ProofString (
+     (n : ℕ) (hn0 : 0 < n) (hn : n ≤ m) :
+     (R00.viewOf pf ((ρ0 (F := F)).take m hm)).fch n = fieldVal (roundKind (ell 0 0) shE n) := by
+   obtain ⟨r, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.pos_iff_ne_zero.mp hn0)
+-  rw [R00.fch_viewOf pf _ r (by omega)]
+-  exact asField_chalOf _
++  exact (R00.fch_viewOf pf _ r (by omega)).trans (asField_chalOf _)
+ 
+ /-- a cell of the prover's round-`(r+1)` string, given the round kind -/
+ theorem cellD_prover (x : Fin 0 → F) (w : Fin 0 → F) (c : Coins F 0 0 shE) {r : ℕ}
+@@ -351,10 +350,9 @@ theorem FEnd_last (hne : sh.levels ≠ []) (y : Fin sh.last.n) :
+     R00.FEnd (P02.HV b cs verifier x w c ρ)
+         (R00.stageIn (P02.HV b cs verifier x w c ρ) cs b x (sh.S - 1)) sh.last (sh.S - 1) y =
+       enc b sh.last.n sh.last.K (fun i => vH b cs verifier x w c ρ i.val) y := by
+-  have hS := S_pos hne
+   revert y
+   rw [← R00.levelAt_last sh]
+-  exact P02.FEnd_H b cs verifier x w c ρ hne (sh.S - 1) (by omega)
++  exact P02.FEnd_H b cs verifier x w c ρ hne (sh.S - 1) (Nat.sub_lt (S_pos hne) one_pos)
+ 
+ /-- the last stage's end identity `⟨v^{(S)}, k'⟩ + ⟨f2, σ2^{(S)}⟩ = run` (P02 `stage_all`, `end_eq`) -/
+ theorem run_last (hadm : Adm p q sh) (hsat : cs.Sat x w) :
+@@ -366,12 +364,10 @@ theorem run_last (hadm : Adm p q sh) (hsat : cs.Sat x w) :
+           (R00.stageIn (P02.HV b cs verifier x w c ρ) cs b x (sh.S - 1)) (sh.S - 1) i) =
+       R00.runEnd (P02.HV b cs verifier x w c ρ)
+         (R00.stageIn (P02.HV b cs verifier x w c ρ) cs b x (sh.S - 1)) (sh.S - 1) := by
+-  have hS := S_pos hadm.2.1
+   have hrun := P02.stage_all b cs verifier x w c ρ hadm hsat (P02.one_le_ell hadm.1) (sh.S - 1)
+-    (by omega) (sh.levelAt (sh.S - 1)).μ 0 (by omega)
++    (Nat.sub_lt (S_pos hadm.2.1) one_pos) (sh.levelAt (sh.S - 1)).μ 0 (by omega)
+   rw [P02.end_eq] at hrun
+-  rw [← R00.levelAt_last sh]
+-  exact hrun
++  rwa [← R00.levelAt_last sh]
+ 
+ theorem Ga_H (hne : sh.levels ≠ []) (y : Fin sh.last.n) :
+     (P02.HV b cs verifier x w c ρ).cell (blindIdx (ell p q) sh) y.val =
+diff --git a/Zook/Char2/Capstone/Work/P04.lean b/Zook/Char2/Capstone/Work/P04.lean
+index 05c1c89..35a415f 100644
+--- a/Zook/Char2/Capstone/Work/P04.lean
++++ b/Zook/Char2/Capstone/Work/P04.lean
+@@ -49,13 +49,11 @@ REV5_CHANGELOG §3.1; `Control.target_iff_pre` shows the frozen target is exactl
+ No `sorry`, no `axiom`, no `native_decide`. No hypothesis beyond the frozen target's `Adm`.
+ -/
+ 
+-
+ open IOPContract Zook.Char2.Bsm2 G06R2
+ open scoped BigOperators
+ 
+ namespace Zook.Char2.Capstone.P04
+ 
+-
+ /-! ## 2. The canonical reading of a core projection, cell by cell -/
+ 
+ section Reads
+@@ -345,13 +343,6 @@ theorem target :
+       (honest_agreeOn_psi cs b hadm x w c ρ hsat)),
+     P01.decision_eq_decisionCore b cs (P00.prover b cs) x _ ρ⟩
+ 
+-/-- **P04 at the H00 instantiation** `(idx.denote, P.code, P.shape)` -/
+-theorem target_params (P : Params F p q) (idx : SparseIndex F p q) :
+-    G06R2.P04.Target (sh := P.shape) idx.denote (P00.prover P.code idx.denote)
+-      (P01.verifier P.code idx.denote) (P01.decisionCore P.code idx.denote)
+-      (M02.obsOf (P00.prover P.code idx.denote)) (M02.psi P.code idx.denote) :=
+-  target idx.denote P.code
+-
+ /-- **the honest view IS the frozen simulator form at the real history**: `View(P, V, x, w)` with
+ coins `c`, challenges `ρ` equals `M03.simOf V Ψ canon x (ρ, obs x w c ρ)` (the object M07 compares
+ in distribution) -/
+diff --git a/Zook/Char2/Capstone/Work/P05.lean b/Zook/Char2/Capstone/Work/P05.lean
+index bbeba43..a61c62b 100644
+--- a/Zook/Char2/Capstone/Work/P05.lean
++++ b/Zook/Char2/Capstone/Work/P05.lean
+@@ -23,19 +23,10 @@ H00/V03 quantify over); `zookModel P idx mode = zookModelCA P idx (caOf mode) n2
+ 
+ **Data only.** `zookModel` is a `def` whose body is literally `mkModel …`; it has no `Prop`
+ field beyond those of the frozen record, and no security conclusion is assumed or stated here.
+-Facts proved below are STRUCTURAL (all `rfl`, except the two re-exported proved results that are
+-not security conclusions: P00's coin count and P01's query bound V01, and the P04 conformance
+-re-export):
+-* `target` / `zookModel_eq` : the frozen `P05.Target` (model equation) by `rfl`;
+-* the protocol IS `mkIOP prover verifier`, `rounds = roundsOf p q P.shape`, coins/challenges are
+-  the interface types, `coinsFinite` IS P00's instance, coins nonempty, `|Coins| = |F|^coinDim`;
+-* bounds: `knowledgeError = declaredLedger`, `privacyError = 0`, `queries = Interfaces.queries`
+-  (= V02a's `declaredBounds`); budgets `P.knowledgeBudget` and `0`;
+-* dependence: the protocol depends on `(P, idx)` only (not on `mode`); the ledger and budgets do
+-  not depend on `idx`; the ledger rows do not depend on the statement;
+-* slot ties: `S01/V01/V03/S06/M08/H00.Target` at the named slots unfold (`Iff.rfl`) to statements
+-  about the ONE object `zookModel(CA)`, with the named simulator `M03.sim` (= `simOf verifier
+-  (M02.psi) M02.canon`) and the named claim chain `R00.chain`.
++Facts re-exported below (proved results, not security conclusions): `queriesFor` (P01's query
++bound V01 at the named model) and `verifier_nonconst` (P01 non-vacuity). `zookSim` and
++`zookChain` name the simulator `M03.sim` (= `simOf verifier (M02.psi) M02.canon`) and the claim
++chain `R00.chain` of the ONE object `zookModel(CA)`.
+ 
+ No `sorry`, no `axiom`, no `native_decide`. No hypothesis is introduced.
+ -/
+@@ -82,10 +73,6 @@ def zookModel (P : Params F p q) (idx : SparseIndex F p q) (mode : G4Mode) :
+     Zook.Char2.Capstone.Generic.Candidate F idx.denote :=
+   zookModelCA P idx (caOf mode) P.shape.aux.n2
+ 
+-/-! ## 2. Model equations (the frozen P05 target, by `rfl`) -/
+-
+-
+-/-! ## 5. What the model depends on -/
+ 
+ /-! ## 6. Proved structural facts re-exported at the named model (no security conclusion) -/
+ 
+diff --git a/Zook/Char2/Capstone/Work/R03.lean b/Zook/Char2/Capstone/Work/R03.lean
+index 778ee0b..0207d34 100644
+--- a/Zook/Char2/Capstone/Work/R03.lean
++++ b/Zook/Char2/Capstone/Work/R03.lean
+@@ -19,7 +19,7 @@ Delivered.
+ 
+ * `frontSumAfter_add`, `frontSumAfter_zero`: `frontSumAfter` is additive in the polynomial and at
+   `j = 0` is the full Boolean-cube sum.
+-* `eqPoly_bits`, `mleEval_bits`: `eq` is the cube indicator; `mleEval T` interpolates `T` on the cube.
++* `mleEval_bits`: `mleEval T` interpolates `T` on the cube.
+ * `sum_eq_mleEval_comm`: `Σ_b eq(τ,b)·T(b) = T̃(τ)` (`eq` symmetric).
+ * `sum_frontMask`: `Σ_b frontMask(b) = s_1(1) = M_0+M_1+M_2 = frontObsMu` for `ℓ ≥ 1` in
+   characteristic two (M01's `cube_sufMask` at prefix length 0; the constant tail contributes
+@@ -28,16 +28,14 @@ Delivered.
+ * `Deg n f`   : `f : F → F` is evaluation of a Mathlib `Polynomial F` of `natDegree ≤ n`; closure
+   lemmas (`add`, `sub`, `mul`, `pow`, `sum`, `prod`, `ite`, `const_mul`, `mono`, `coeffs`) now live in
+   z-lean `IOPKnowledge.RoundDegree` (S08) and are exported here.
+-* `qfront_deg3`: along any line that moves ONLY coordinate `j` (degree pattern `[i = j]`),
+-  `Qfront` has degree `≤ 3` (eq: 1, `ÃzB̃z`: 2, mask: own cubic `s_j`, earlier summands linear).
++* `lineDeg`, `update_deg`, `frontMask_deg3`: along any line that moves ONLY coordinate `j`
++  (degree pattern `lineDeg j`), each coordinate is affine and `frontMask` has degree `≤ 3`.
+ * `round_poly`: every round function `Y ↦ frontSumAfter Q (α[j ↦ Y]) (j+1)` is a polynomial of
+   `natDegree ≤ 3` — stated with an explicit `Polynomial F` (Schwartz–Zippel ready for R06).
+-* `degree3`   : frozen `G06R2.R03.degree3` (every field, no characteristic premise).
+ * `frontSumAfter_eq_prefixSum`, `frontSumAfter_update`: `frontSumAfter` is z-lean's `prefixSum`,
+   and the front round polynomial is `RoundDegree.roundFn`.
+ * `partialSum`: frozen `G06R2.R03.partialSum` (every field, every `G`), from
+   `RoundDegree.roundFn_add_endpoints`.
+-* `target`    : the frozen closure `G06R2.R03.Target` (with its `[CharP F 2]`).
+ 
+ Reuse: z-lean `IOPKnowledge.RoundDegree` (`Deg`, `roundFn_deg`, `roundFn_add_endpoints`), integrated M01
+ (`Generic.cube_sufMask`, `sum_bitFin2`, `frontS`, `frontS_zero`). z-lean's sumcheck degree
+@@ -198,10 +196,6 @@ theorem round_poly (ℓ : ℕ) (ε : F) (τ : Fin ℓ → F) (az bz cz : (Fin 
+   obtain ⟨p, hp, he⟩ := roundFn_deg _ degree j.isLt α
+   exact ⟨p, hp, fun Y => by rw [frontSumAfter_update, he]⟩
+ 
+-/-- **R03.2** every front round polynomial has degree `≤ 3` (every field) -/
+-theorem degree3 : G06R2.R03.degree3 (F := F) :=
+-  fun ℓ ε τ az bz cz M α j => Deg.coeffs (round_poly ℓ ε τ az bz cz M α j)
+-
+ end RoundPoly
+ 
+ /-! ## R03.3 — the generic partial-sum identity (every field, every `G`) -/
+diff --git a/Zook/Char2/Capstone/Work/R05.lean b/Zook/Char2/Capstone/Work/R05.lean
+index c67c4ee..b94b948 100644
+--- a/Zook/Char2/Capstone/Work/R05.lean
++++ b/Zook/Char2/Capstone/Work/R05.lean
+@@ -17,24 +17,14 @@ reconstructs the linear coefficient from the running claim: `run = h(0) + h(1) =
+ `frontStep` / `foldStep` (`InterfacesRev2`), and `R05.frontHat` / `R05.foldHat` are the same
+ formulas.
+ 
+-Delivered (namespace `Zook.Char2.Capstone.R05`).
+-
+-1. **Reconstruction for ALL messages** (§1, every char-2 field, every `run`, every message,
+-   every challenge `Y` — `0` and `1` included):
+-   `frontStep_endpoints`, `foldStep_endpoints` (`frontStep = frontHat` and `foldStep = foldHat`
+-   are definitional), the coefficient formulas `frontStep_eq_coeffs`, `foldStep_eq_coeffs` (any
+-   `c` with `c0 + Σc = run` and matching transmitted coefficients), explicit Mathlib polynomials
+-   `frontStep_poly`, `foldStep_poly` (Schwartz–Zippel-ready for R06), and the frozen
+-   `front_holds : R05.front`, `fold_holds : R05.fold`.
+-2. **Compression bijection** (§2): uniqueness of the compressed message from FUNCTION values
+-   needs an evaluation point outside `{0, 1}`. `frontHat_inj`, `foldHat_inj`;
+-   `frontBij_of`, `foldBij_of`, `bij_of` under `∃ a : F, a ≠ 0 ∧ a ≠ 1`. The premise is needed:
+-   over `F = ZMod 2` the quadratic `Y² + Y` vanishes, so two compressed messages reconstruct the
+-   same function and `∃!` fails.
+-3. **Frozen closure** (§3): `target : R05.Target` (rev 4) for EVERY char-2 field.
+-
+-Reuse: Mathlib (`CharTwo`, `Polynomial`), integrated R04 (`frontStep_of_rep`, `foldStep_of_rep`,
+-`frontStep_eq_decode`, `foldStep_eq_decode`) and z-lean's `IOPKnowledge.RoundCodec`. z-lean's sumcheck
++Delivered (namespace `Zook.Char2.Capstone.R05`), for every char-2 field, every `run`, every
++message and every challenge `Y` (`0` and `1` included): `frontStep_endpoints`,
++`foldStep_endpoints` (`frontStep = frontHat` and `foldStep = foldHat` are definitional) and the
++explicit Mathlib polynomials `frontStep_poly`, `foldStep_poly` (Schwartz–Zippel-ready for R06).
++The frozen `R05.Target` is not proved here: the capstone does not use it.
++
++Reuse: Mathlib `Polynomial`, integrated R04 (`frontStep_eq_decode`, `foldStep_eq_decode`) and
++z-lean's `IOPKnowledge.RoundCodec`. z-lean's sumcheck
+ package has no characteristic-two compressed-round lemma (searched `.lake/packages/sumcheck`); not
+ imported. No `sorry`, no `axiom`, no `native_decide`.
+ -/
+@@ -49,8 +39,6 @@ namespace Zook.Char2.Capstone.R05
+ section CharTwo
+ variable {F : Type} [Field F] [CharP F 2]
+ 
+-private theorem two_zero' : (2 : F) = 0 := CharTwo.two_eq_zero
+-
+ /-- every compressed front message reconstructs a cubic with endpoint sum `run`
+ (the generic codec's `decode_endpoints`, via `R04.frontStep_eq_decode`) -/
+ theorem frontStep_endpoints (run : F) (msg : FrontMsg F) :
+@@ -64,32 +52,6 @@ theorem foldStep_endpoints (run : F) (msg : FoldMsg F) :
+   simp only [Zook.Char2.Capstone.R04.foldStep_eq_decode]
+   exact IOPKnowledge.RoundCodec.decode_endpoints run _
+ 
+-/-- explicit coefficient formula: if `(c0, c2, c3)` were sent and `run = h(0) + h(1)` for
+-`h = Σ c_e Y^e`, the verifier's value at ANY challenge is `h(Y)` (`c1` recovered as
+-`run + c2 + c3`) -/
+-theorem frontStep_eq_coeffs (run : F) (msg : FrontMsg F) (c : Fin 4 → F)
+-    (hrun : c 0 + (c 0 + c 1 + c 2 + c 3) = run)
+-    (h0 : msg.1 = c 0) (h2 : msg.2.1 = c 2) (h3 : msg.2.2 = c 3) (Y : F) :
+-    frontStep run msg Y = ∑ e : Fin 4, c e * Y ^ (e : ℕ) := by
+-  refine Zook.Char2.Capstone.R04.frontStep_of_rep run msg (fun Y => ∑ e : Fin 4, c e * Y ^ (e : ℕ)) (c 1) (fun Y => ?_) ?_ Y
+-  · simp only [Fin.sum_univ_four, h0, h2, h3, Fin.val_zero, Fin.val_one, Fin.val_two, pow_zero,
+-      pow_one, mul_one, show ((3 : Fin 4) : ℕ) = 3 from rfl]
+-  · simp only [Fin.sum_univ_four, Fin.val_zero, Fin.val_one, Fin.val_two, pow_zero,
+-      mul_one, show ((3 : Fin 4) : ℕ) = 3 from rfl, one_pow, zero_pow (Nat.succ_ne_zero _)]
+-    rw [← hrun]; ring
+-
+-/-- explicit coefficient formula, fold stage (degree ≤ 2) -/
+-theorem foldStep_eq_coeffs (run : F) (msg : FoldMsg F) (c : Fin 3 → F)
+-    (hrun : c 0 + (c 0 + c 1 + c 2) = run)
+-    (h0 : msg.1 = c 0) (h2 : msg.2 = c 2) (Y : F) :
+-    foldStep run msg Y = ∑ e : Fin 3, c e * Y ^ (e : ℕ) := by
+-  refine Zook.Char2.Capstone.R04.foldStep_of_rep run msg (fun Y => ∑ e : Fin 3, c e * Y ^ (e : ℕ)) (c 1) (fun Y => ?_) ?_ Y
+-  · simp only [Fin.sum_univ_three, h0, h2, Fin.val_zero, Fin.val_one, Fin.val_two, pow_zero,
+-      pow_one, mul_one]
+-  · simp only [Fin.sum_univ_three, Fin.val_zero, Fin.val_one, Fin.val_two, pow_zero,
+-      mul_one, one_pow, zero_pow (Nat.succ_ne_zero _)]
+-    rw [← hrun]; ring
+-
+ /-- explicit polynomial (natDegree ≤ 3) of the reconstructed front round function -/
+ theorem frontStep_poly (run : F) (msg : FrontMsg F) :
+     ∃ p : F[X], p.natDegree ≤ 3 ∧ ∀ Y, frontStep run msg Y = p.eval Y := by
+@@ -104,68 +66,6 @@ theorem foldStep_poly (run : F) (msg : FoldMsg F) :
+     (⟨msg.1, ![msg.2]⟩ : IOPKnowledge.RoundCodec.Msg F 1)
+   exact ⟨p, hp, fun Y => (Zook.Char2.Capstone.R04.foldStep_eq_decode run msg Y).trans (hY Y)⟩
+ 
+-/-- **frozen `R05.front`** (every char-2 field, every message, every challenge) -/
+-theorem front_holds : R05.front (F := F) := fun run msg _ =>
+-  ⟨frontStep_endpoints run msg, rfl⟩
+-
+-/-- **frozen `R05.fold`** -/
+-theorem fold_holds : R05.fold (F := F) := fun run msg _ =>
+-  ⟨foldStep_endpoints run msg, rfl⟩
+-
+-/-! ## 2. The compression bijection -/
+-
+-private theorem four_samples {a : F} (ha0 : a ≠ 0) (ha1 : a ≠ 1) :
+-    ∃ S : Finset F, S.card = 4 := by
+-  classical
+-  have hb : a+1 ≠ 0 := fun h => ha1 (by linear_combination h - (two_zero' (F := F)))
+-  refine ⟨{a+1,a,1,0}, ?_⟩
+-  simp [ha0, ha1, hb]
+-
+-/-- with an evaluation point `a ∉ {0,1}`, the front reconstruction is injective in the message -/
+-theorem frontHat_inj {a : F} (ha0 : a ≠ 0) (ha1 : a ≠ 1) (run : F) {m m' : FrontMsg F}
+-    (h : ∀ Y, R05.frontHat run m Y = R05.frontHat run m' Y) : m = m' := by
+-  obtain ⟨S, card⟩ := four_samples ha0 ha1
+-  let pack (m : FrontMsg F) : IOPKnowledge.RoundCodec.Msg F 2 := ⟨m.1, ![m.2.1,m.2.2]⟩
+-  have eq : pack m = pack m' := IOPKnowledge.RoundCodec.eq_of_samples run S (by omega) fun y _ =>
+-    (R04.frontStep_eq_decode run m y).symm.trans ((h y).trans (R04.frontStep_eq_decode run m' y))
+-  exact congrArg (fun t : IOPKnowledge.RoundCodec.Msg F 2 => (t.c0, t.hi 0, t.hi 1)) eq
+-
+-/-- with an evaluation point `a ∉ {0,1}`, the fold reconstruction is injective in the message -/
+-theorem foldHat_inj {a : F} (ha0 : a ≠ 0) (ha1 : a ≠ 1) (run : F) {m m' : FoldMsg F}
+-    (h : ∀ Y, R05.foldHat run m Y = R05.foldHat run m' Y) : m = m' := by
+-  obtain ⟨S, card⟩ := four_samples ha0 ha1
+-  let pack (m : FoldMsg F) : IOPKnowledge.RoundCodec.Msg F 1 := ⟨m.1, ![m.2]⟩
+-  have eq : pack m = pack m' := IOPKnowledge.RoundCodec.eq_of_samples run S (by omega) fun y _ =>
+-    (R04.foldStep_eq_decode run m y).symm.trans ((h y).trans (R04.foldStep_eq_decode run m' y))
+-  exact congrArg (fun t : IOPKnowledge.RoundCodec.Msg F 1 => (t.c0, t.hi 0)) eq
+-
+-/-- R05.frontBij from an evaluation point outside `{0,1}` -/
+-theorem frontBij_of (hF : ∃ a : F, a ≠ 0 ∧ a ≠ 1) : R05.frontBij (F := F) := by
+-  obtain ⟨a, ha0, ha1⟩ := hF
+-  intro run c hc
+-  have hrep := frontStep_eq_coeffs run (c 0, c 2, c 3) c hc rfl rfl rfl
+-  exact ⟨(c 0, c 2, c 3), hrep,
+-    fun m hm => frontHat_inj ha0 ha1 run fun Y => (hm Y).trans (hrep Y).symm⟩
+-
+-/-- R05.foldBij from an evaluation point outside `{0,1}` -/
+-theorem foldBij_of (hF : ∃ a : F, a ≠ 0 ∧ a ≠ 1) : R05.foldBij (F := F) := by
+-  obtain ⟨a, ha0, ha1⟩ := hF
+-  intro run c hc
+-  have hrep := foldStep_eq_coeffs run (c 0, c 2) c hc rfl rfl
+-  exact ⟨(c 0, c 2), hrep, fun m hm => foldHat_inj ha0 ha1 run fun Y => (hm Y).trans (hrep Y).symm⟩
+-
+-/-- both bijections, for every char-2 field with an element outside `{0,1}` (i.e. `F ≠ GF(2)`) -/
+-theorem bij_of (hF : ∃ a : F, a ≠ 0 ∧ a ≠ 1) : R05.frontBij (F := F) ∧ R05.foldBij (F := F) :=
+-  ⟨frontBij_of hF, foldBij_of hF⟩
+-
+-/-- **the frozen closure `G06R2.R05.Target` (rev 4)**, every field of characteristic two -/
+-theorem target : R05.Target (F := F) :=
+-  ⟨front_holds, fold_holds, bij_of⟩
+-
+ end CharTwo
+ 
+-/-! ## 3. Instances of the frozen closure -/
+-
+-/-! ## 4. Documented controls: the bijections fail over GF(2) -/
+-
+ end Zook.Char2.Capstone.R05
+diff --git a/Zook/Char2/Capstone/Work/S01.lean b/Zook/Char2/Capstone/Work/S01.lean
+index 9a1b893..6bce94e 100644
+--- a/Zook/Char2/Capstone/Work/S01.lean
++++ b/Zook/Char2/Capstone/Work/S01.lean
+@@ -16,8 +16,8 @@ model's coin/challenge instances: for every statement `x` and witness `w` with `
+ **Delivered.** `target P idx κ : S01.Target P idx (P00.prover P.code idx.denote)
+ (P01.verifier P.code idx.denote) κ` for every characteristic-two finite field, `Params` (any code
+ family `P.code`, its admissibility `P.adm`), sparse index and ledger `κ`; hence completeness of
+-the named models `P05.zookModelCA P idx ca ca2`, `P05.zookModel P idx mode` (via the
+-`P05.s01_iff` slot tie) and `P05.zookModel128`.
++the named models `P05.zookModelCA P idx ca ca2`, `P05.zookModel P idx mode` and
++`P05.zookModel128` (each unfolds to `mkModel` at these slots).
+ 
+ **No code hypothesis.** The frozen target has no `UHyps`/`CodeHyps` premise and none is used: the
+ decision bit is the linear terminal check `P01.termOK` (sum check + spot checks), which the honest
+@@ -36,9 +36,9 @@ code hypothesis".
+   positions included;
+ * `Adm` from `P.adm`; hence the decision is `true` for every coin `c` and every challenge sequence
+   `ρ`, so the acceptance event is the whole (finite, nonempty) space and its probability is `1`.
+-Cross-checks proved below: the claim chain's last link (R00 `chain_last` via P01
+-`chain_last_eq_decisionCore`) is `true` on the honest transcript, the P04 conformance decision
+-conjunct agrees, and P03's `UHyps`-conditional `decision_honest` is recovered as a special case.
++Proved below: `completeness_of_forall` (acceptance at every coin and challenge sequence gives
++perfect completeness of a model) and `decision_honest` (honest acceptance with no code hypothesis,
++which recovers P03's `UHyps`-conditional statement as a special case).
+ 
+ No `sorry`, no `axiom`, no `native_decide`. No hypothesis is introduced; no security conclusion
+ is assumed.
+diff --git a/Zook/Char2/Capstone/Work/S02.lean b/Zook/Char2/Capstone/Work/S02.lean
+index b35ab01..ec29b95 100644
+--- a/Zook/Char2/Capstone/Work/S02.lean
++++ b/Zook/Char2/Capstone/Work/S02.lean
+@@ -17,43 +17,34 @@ def S02.Target (P : Params F p q) (cs) (b : CodeFam F) (κ : Ledger F p) : Prop
+ ```
+ 
+ `κ` is the SLOT produced by V02a (`V02.decl P ca ca2 κ := κ = declaredLedger ca ca2 q P.shape`).
+-The target is NOT true for an arbitrary `κ` (`not_target_zero`: the zero ledger fails round 2
++The target is NOT true for an arbitrary `κ` (`I06.not_target_zero`: the zero ledger fails round 2
+ because R06's ε bound is attained), so it is proved for the producer's ledger and, more generally,
+ for every ledger whose S02 rows dominate the proved values.
+ 
+ Contents (namespace `Zook.Char2.Capstone.S02`).
+ 
+-1. **Per-kind leaf certificates** (§1), each an existing integrated theorem at the exact frozen
+-   `LeafCert` row, every (malicious) prefix object universally quantified, challenges over the full
+-   coin type (zero counted, denominator `|F|`):
+-   * `leafCert_commitW1` (τ, `ℓ/|F|`): R09 (R01 `satIff` + R02 Schwartz–Zippel);
+-   * `leafCert_maskSum`  (ε, `1/|F|`): R06.1 (`prob_eps_eq`; R03 affine identity);
+-   * `leafCert_front`    (α_j, `j ≥ 1`, `3/|F|`): R06.2 (`alpha_holds`; R03 degree 3, R05 char-2
+-     compressed reconstruction, R04 partial sums).
+-2. **Round indices and the frozen target** (§2): `s02_rounds` (I02 `roundKind_one/two/front`: the
+-   rounds `1 .. ℓ+2` are exactly τ, ε, α_1..α_ℓ), `target_of_rows` (any dominating ledger),
+-   **`target`** (FROZEN target at `declaredLedger ca ca2 q P.shape`), `target_of_decl` (any `κ`
+-   with `V02.decl`), `target_caseSplit` (the proved case-split column: the S02 part of `V02.just`).
+-3. **Adapters** (§3–§4): `prob_mono`, `prob_comp_equiv`, the challenge-type equivalences
+-   (`asField_equiv`, `asTau_equiv`; I02 `chalLaws` content), and the R00 view facts: truncation
+-   (`D1_trunc`, `Qp_trunc`, …), `alpha_update` (the fresh `α_{i+1}` is the only new coordinate),
+-   `claimAt_front`, and the deterministic **bad-event inclusion** `alpha_incl`.
+-4. **Chain-level stage certificates** (§5) for the R00 claim family `R00.chain cs b verifier`
++1. **Adapters** (§3–§4): the generic `prob` adapters re-exported from z-lean
++   `IOPKnowledge.Conditioning` (`prob_mono`, `prob_comp_equiv`, …), `prob_le_from_acceptance`,
++   `prob_le_of_decoded`, the challenge-type equivalences (`asField_equiv`, `asTau_equiv`), and the
++   R00 view facts: truncation (`D1_trunc`, `Qp_trunc`, …), `alpha_update` (the fresh `α_{i+1}` is
++   the only new coordinate), `claimAt_front`, and the deterministic **bad-event inclusion**
++   `alpha_incl`.
++2. **Chain-level stage certificates** (§5) for the R00 claim family `R00.chain cs b verifier`
+    (the `ClaimFamily` slot producer) in the exact I06 shapes:
+-   * `round1` / `round1_declared`: `I06.Round1` (τ). Premises `hDC` (C07 decoder completeness) and
+-     level-0 `hU` (C02), used only to identify the named extractor's `D_B` with the analysis
+-     decoding `D1` (I04 `db_agree`);
+-   * `roundStep_eps` (`I06.RoundStep C κ 0`, round 2), `roundStep_alpha` (`n = i+1`, round
+-     `i+3`), `roundSteps` / `roundSteps_declared` (`∀ n ≤ ℓ`), `chain_s02` (both).
++   * `round1`: `I06.Round1` (τ). Premises `hDC` (C07 decoder completeness) and level-0 `hU`
++     (C02), used only to identify the named extractor's `D_B` with the analysis decoding `D1`
++     (I04 `db_agree`);
++   * `roundStep_eps` (`I06.RoundStep C κ 0`, round 2) and `roundStep_alpha` (`n = i+1`, round
++     `i+3`).
+    Each proof: `¬C_{r−1}(prefix) ∧ C_r(prefix, ρ_r)` ⇒ the component event at the fresh challenge
+    with every other object read from the prefix view (fixed before the challenge); the fresh
+    challenge is transported to `F` / `F^ℓ` along the frozen `RoundKind.Chal` equivalence.
+-6. **Indexed family** (§7): `cert_tau`, `cert_eps`, `cert_alpha j` (the `ℓ + 2` members of G06.md
+-   §9's S02 family), and `not_target_zero`.
++3. **Control** (§6): `eps_tight`, the mask-sum bound is attained by a constant nonzero residual
++   at every width.
+ 
+-No `sorry`, no `axiom`, no `native_decide`. No hypothesis is a security conclusion: the frozen
+-target needs NO premise; the chain-level round-1 step needs `C07.DC` and level-0 `U` (producers
+-C07, C02), the ledger rows are definitional for V02a's ledger.
++No `sorry`, no `axiom`, no `native_decide`. No hypothesis is a security conclusion: the
++chain-level round-1 step needs `C07.DC` and level-0 `U` (producers C07, C02), the ledger rows are
++definitional for V02a's ledger.
+ -/
+ 
+ open IOPContract Zook.Char2.Bsm2 G06R2
+@@ -152,9 +143,6 @@ theorem trunc_fch (V : R00.TView F p q sh) (m r : ℕ) (h1 : 0 < r) (h2 : r ≤
+     (V.trunc m).fch r = V.fch r := by
+   simp [R00.TView.trunc, h1, h2]
+ 
+-theorem trunc_fch_gt (V : R00.TView F p q sh) (m r : ℕ) (h : m < r) : (V.trunc m).fch r = 0 := by
+-  simp [R00.TView.trunc, show ¬ (0 < r ∧ r ≤ m) by omega]
+-
+ theorem trunc_tau (V : R00.TView F p q sh) (m : ℕ) (h : 0 < m) : (V.trunc m).tau = V.tau := by
+   simp [R00.TView.trunc, h]
+ 
+diff --git a/Zook/Char2/Capstone/Work/S03.lean b/Zook/Char2/Capstone/Work/S03.lean
+index ddeb2ee..13bfe49 100644
+--- a/Zook/Char2/Capstone/Work/S03.lean
++++ b/Zook/Char2/Capstone/Work/S03.lean
+@@ -15,20 +15,11 @@ Task S03, against the FROZEN `Zook.Char2/Capstone/TargetsRev2.lean` rev 6 (names
+ 
+ `κ : Ledger F p` is a SLOT (G06 convention: a slot argument is replaced by its producer's
+ definition; producer `V02.decl`, integrated as `V02a.declaredLedger`, which is also the ledger
+-that `H00.Target`/`H04.Target` hard-code). The target is NOT true for an arbitrary `κ`: the λ row
+-is false at value `0` (`lam_row_zero_false`). Delivered:
+-
+-* `target`          — the frozen target at the declared ledger `declaredLedger ca ca2 q P.shape`
+-                      (every finite char-2 field, every admissible `P`, every code family `b`,
+-                      every constraint system and CA counts);
+-* `target_of_decl`  — for every `κ` satisfying the frozen declaration `V02.decl P ca ca2 κ`;
+-* `target_v02a`     — at the integrated producer `V02a.declaredLedger`;
+-* `target_of_dom`   — for every `κ` dominating the PROVED (case-split) column on rounds `ℓ+3 … k`;
+-* `target_caseSplit`— at the proved column itself (the S03 half of `V02.just`);
+-* per-stage families (G06.md §9; `Σμ + S + 3` rounds): `cert_lam` (round `ℓ+3`), `cert_eta`
+-  (`ℓ+4`), `cert_fold` (`foldIdx s j`), `cert_switch` (`switchIdx s`), `cert_gamma`
+-  (`blindIdx = k−1`), `cert_term` (`termIdx = k`), each at the proved value and (`*_declared`)
+-  at the declared ledger, with only the premises that row needs.
++that `H00.Target`/`H04.Target` hard-code). The target is NOT true for an arbitrary `κ`: at every
++statement a false front claim can survive one batch challenge (`lam_can_survive`). Delivered: the
++level facts `levelAt_eq_get`, `levelAt_rad_lt`; the row comparisons `agree_ratio_le`,
++`agree_pow_le`, `switchRow_le`; and the control `lam_can_survive`. The frozen `S03.Target` itself
++is not proved in this file.
+ 
+ Rows (fixed-prefix: every prior word/message/mask/challenge is universally quantified before the
+ fresh challenge, which ranges over ALL of its type — zero included, `|F|` denominators, queries
+diff --git a/Zook/Char2/Capstone/Work/TranscriptPrefix.lean b/Zook/Char2/Capstone/Work/TranscriptPrefix.lean
+index bada50a..5de758b 100644
+--- a/Zook/Char2/Capstone/Work/TranscriptPrefix.lean
++++ b/Zook/Char2/Capstone/Work/TranscriptPrefix.lean
+@@ -13,9 +13,6 @@ def AgrC (m : ℕ) (V V' : R00.TView F p q sh) : Prop :=
+   (∀ r, 0 < r → r ≤ m → V.fch r = V'.fch r) ∧ (∀ r, 0 < r → r ≤ m → V.sw r = V'.sw r) ∧
+     (0 < m → V.tau = V'.tau)
+ 
+-theorem AgrC.symm {m : ℕ} {V V' : R00.TView F p q sh} (h : AgrC m V V') : AgrC m V' V :=
+-  ⟨fun r h0 hr => (h.1 r h0 hr).symm, fun r h0 hr => (h.2.1 r h0 hr).symm, fun h0 => (h.2.2 h0).symm⟩
+-
+ theorem agrC_trunc (V : R00.TView F p q sh) (m : ℕ) : AgrC m (V.trunc m) V := by
+   aesop (add simp [Zook.Char2.Capstone.TranscriptPrefix.AgrC, Zook.Char2.Capstone.R00.TView.trunc])
+ 
+diff --git a/Zook/Char2/Capstone/Work/V01.lean b/Zook/Char2/Capstone/Work/V01.lean
+index 59ef1f7..ce65124 100644
+--- a/Zook/Char2/Capstone/Work/V01.lean
++++ b/Zook/Char2/Capstone/Work/V01.lean
+@@ -12,7 +12,7 @@ Task V01 ("Per-round actual verifier query bounds"), against the FROZEN
+   i.e. the contract's `QueryComplexity (queries p q P.shape)` for the model's protocol.
+ 
+ Both are PROVED upstream (P01 `perRound_holds` / `queriesFor_verifier`, via V00
+-`queryComplexity_of_readsWithin`; P05 `v01` at the named model). This module restates them with the
++`queryComplexity_of_readsWithin`; P05 `queriesFor` at the named model). This module restates them with the
+ exact frozen types and adds:
+ 
+ 1. **Every path, per round** (§2). For every statement, challenge sequence and ARBITRARY proof
+diff --git a/Zook/Char2/Capstone/Work/V02a.lean b/Zook/Char2/Capstone/Work/V02a.lean
+index 8712aa7..a175eb1 100644
+--- a/Zook/Char2/Capstone/Work/V02a.lean
++++ b/Zook/Char2/Capstone/Work/V02a.lean
+@@ -41,9 +41,6 @@ abbrev CACounts : Type := LevelShape → ℕ → ℕ
+ (Same type as the frozen slot `G06R2.Ledger F p`.) -/
+ abbrev Ledger (F : Type) (p : ℕ) : Type := ℕ → (Fin p → F) → ℚ
+ 
+-/-- agreement bound `A = n − rad − 1` -/
+-def agreeA (n rad : ℕ) : ℕ := n - rad - 1
+-
+ /-- SPEC v3.3 §8.3 PROFILE column (the declared one), per round kind. -/
+ def kappaProfile (ca : CACounts) (ca2 : ℕ) (sh : Shape) (ℓ cardF : ℕ) : RoundKind → ℚ
+   | .commitW1 _ _ => (ℓ : ℚ) / cardF
+diff --git a/Zook/Char2/Capstone/Work/V03.lean b/Zook/Char2/Capstone/Work/V03.lean
+index ee0e407..e1cdd36 100644
+--- a/Zook/Char2/Capstone/Work/V03.lean
++++ b/Zook/Char2/Capstone/Work/V03.lean
+@@ -19,38 +19,26 @@ def V03.Target P idx prover verifier ca ca2 :=
+ 
+ Delivered (namespace `Zook.Char2.Capstone.V03`):
+ 
+-* **§1 frozen target.** `target` (every finite char-2 field, every admissible `P`, every index,
+-  EVERY prover/verifier slot and EVERY CA-count parameter `ca, ca2`): first conjunct = integrated
+-  V02 `sumEq_params`; second conjunct `budgets` = all eight `BoundsValid` clauses of the model with
+-  the DECLARED ledger (row nonnegativity V02, `Σ_r κ_r = closedForm` V02 `sumEq` over the model's
+-  `rounds = roundsOf`, privacy `0 ≤ 0 < 1`, budget `0 ≤ closedForm ≤ budget < 1`).
+-  `budgetHyp_iff_budgetsFor`: the frozen premise is EXACTLY the budget clause of the declared
+-  model (so it is the weakest possible premise, and its numeric content is V04's).
+-  Named-model forms (P05 `zookModelCA`/`zookModel`/`zookModel128`).
++* **§1 the budget conjunct.** `sum_declared_eq` (the model's knowledge-error sum over its actual
++  rounds IS the frozen closed form, integrated V02 `sumEq`), `closedForm_nonneg_params`, and
++  `budgets`: under `budgetHyp`, every `BoundsValid` clause of the model with the DECLARED ledger
++  (row nonnegativity V02, `Σ_r κ_r = closedForm`, privacy `0 ≤ 0 < 1`, budget
++  `0 ≤ closedForm ≤ budget < 1`). `budgetHyp_iff_budgetsFor`: the frozen premise is EXACTLY the
++  budget clause of the declared model (so it is the weakest possible premise, and its numeric
++  content is V04's).
+ * **§2 symbolic closed form.** `closedForm_eq`: `closedForm = fieldNum/|F| + queryPart` with the
+   NATURAL-number field numerator `fieldNum` (all `·/|F|` rows) and the `|F|`-free query part
+-  `queryPart` (switch rows `(1-δ_s)^{t_s}`, terminal `max`). Exact RS-count forms
+-  `fieldNum_factor1` (`Σ_s μ_s(n_s+2)`) and `fieldNum_columnUnion` (`Σ_s ((2^{μ_s}-1)n_s + 2μ_s)`).
+-* **§3 admissible-family inequalities.** `closedForm_le` (per-level sufficient conditions:
+-  `fieldNum/|F| ≤ ε_F`, `(1-δ_s)^{t_s} ≤ ε_s`, both terminal terms `≤ ε_T`), the uniform form
+-  `closedForm_le_uniform`, the parameter-bound forms `closedForm_factor1_le` /
+-  `closedForm_columnUnion_le` (`μ_s ≤ μ̄`, `n_s ≤ n̄`) and on `P : Params`
+-  `budgetHyp_factor1_of_bounds` / `budgetHyp_columnUnion_of_bounds` (explicit field-size,
+-  level-size and query-term conditions ⇒ the frozen premise), the exact `|F|`-threshold
+-  characterisation `budgetHyp_iff_card` (`fieldNum ≤ (budget − queryPart)·|F|`), monotonicity in
+-  `|F|` (`closedForm_anti_card`, `budgetHyp_of_card_ge`), in `t` (`pow_anti_t`) and in `rad`
+-  (`pow_anti_rad`), and the ℕ-arithmetic criterion `pow_le_of_nat` /
+-  `level_pow_le_of_nat` / `aux_pow_le_of_nat` (`(n−rad)^t·b ≤ a·n^t ⇒ (1−δ)^t ≤ a/b`) that turns
+-  every query-term check into a kernel `Nat` comparison.
++  `queryPart` (switch rows `(1-δ_s)^{t_s}`, terminal `max`).
++* **§3 admissible-family inequalities.** `one_sub_div_eq`, monotonicity in `|F|`
++  (`closedForm_anti_card`, `budgetHyp_of_card_ge`), and the necessary consequence
++  `budgetHyp_queryPart_le` (the `|F|`-free query part is at most the budget).
+ * **§4 RS / V04 bridges.** `budgetHyp_of_V04shape`, `budgetHyp_of_V04profile` (H04's numeric
+-  premise from V04's frozen statements, every field with `|F| ≥ 2^128`), and the
+-  V04 helper `ell_two_pow` (`ell 64 (2^k − 64) = k`, `k ≥ 6`).
+-* **§5 necessity / non-vacuity.** `not_budgetHyp_shapeN12`: the frozen generic admissible shape
+-  `shapeN12` has `closedForm > 1` (query part `79/48`), so `budgetHyp` FAILS for every budget and
+-  the declared model's `budgetsFor` fails (`not_budgetsFor_paramsGeneric`): admissibility alone
+-  does not give the budget, and the numeric premise cannot be dropped. `budgetHyp_rsParams20`:
+-  the premise holds at the GF(2^128) SM-R 2^20 bundle `Profiles.rsParams20` in both G-4 modes, so
+-  the implication is not vacuous.
++  premise from V04's frozen statements, every field with `|F| ≥ 2^128`), and the V04 helper
++  `ell_two_pow` (`ell 64 (2^k − 64) = k`, `k ≥ 6`).
++* **§5 necessity.** `queryPart_shapeN12`, `not_budgetHyp_shapeN12`: the frozen generic admissible
++  shape `shapeN12` has `closedForm > 1` (query part `79/48`), so `budgetHyp` FAILS for every
++  budget and the declared model's `budgetsFor` fails (`not_budgetsFor_paramsGeneric`):
++  admissibility alone does not give the budget, and the numeric premise cannot be dropped.
+ 
+ No `sorry`, no `axiom`, no `native_decide`; no new hypothesis beyond the frozen ones.
+ -/

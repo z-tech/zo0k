@@ -1,0 +1,157 @@
+--- zx6-ag/src/ag_kernel.rs
++++ zx6-agk/src/ag_kernel.rs
+@@ -1,9 +1,10 @@
+-//! AG skip, round-one suffix kernel (x86, AVX-512 VBMI + GFNI). EXPERIMENTAL (`~/zx6-ag`).
++//! AG skip, round-one suffix kernel (x86, AVX-512 VBMI + GFNI). EXPERIMENTAL (`~/zx6-agk`, Track 1 variant stream-nb-fused-def).
+ //! From the measured stage screen X86_TASKS/src/ag_screen.rs (`gfni` variant, equal to a bit-by-bit reference there).
++//! Track 1 (X86_FULL/AG_KERNEL.md): streamed extension per byte position (unchecked matrix loads), output transposes of
++//! both halves interleaved into F128x4 and accumulated with deferred reduction (one reduction per rayon chunk).
+ //! Input: packed a, b as u64 words; groups of 128 consecutive words (64 cells) with one weight w_g each.
+ //! Output: acc[t] = sum_g w_g * V_g[t], t < 158, V_g[t] bit j = suffix bit t of the AG product of word pair j of group g.
+ use flock_core::field::F128;
+-use flock_core::ntt::AdditiveNttF128;
+ use rayon::prelude::*;
+ pub const NS: usize = 158;
+ const GW: usize = 128;
+@@ -121,47 +122,79 @@
+         } }
+         z
+     } }
+-    /// u_t output bytes for t = 1, 2 (8 bytes each) and t = 3 (4 bytes): e[0..8], e[8..16], e[16..20].
++    /// One extension byte r of u_{t+1} (t = 0, 1, 2) from the 8 byte planes: 8 affines, 7 XORs (two chains).
+     #[inline(always)]
+-    pub unsafe fn extend(k: &K, z: &[__m512i; 8]) -> [__m512i; 20] { unsafe {
+-        let mut e = [_mm512_setzero_si512(); 20];
+-        for o in 0..20 {
+-            let (t, r) = (o / 8, o % 8);
+-            let base = t * 64 + r * 8;
+-            let mut x0 = _mm512_gf2p8affine_epi64_epi8::<0>(z[0], k.m[base]);
+-            let mut x1 = _mm512_gf2p8affine_epi64_epi8::<0>(z[1], k.m[base + 1]);
+-            for j in (2..8).step_by(2) {
+-                x0 = _mm512_xor_si512(x0, _mm512_gf2p8affine_epi64_epi8::<0>(z[j], k.m[base + j]));
+-                x1 = _mm512_xor_si512(x1, _mm512_gf2p8affine_epi64_epi8::<0>(z[j + 1], k.m[base + j + 1]));
+-            }
+-            e[o] = _mm512_xor_si512(x0, x1);
++    unsafe fn ext1(k: &K, z: &[__m512i; 8], t: usize, r: usize) -> __m512i { unsafe {
++        let m = k.m.as_ptr().add(t * 64 + r * 8);
++        let mut x0 = _mm512_gf2p8affine_epi64_epi8::<0>(z[0], *m);
++        let mut x1 = _mm512_gf2p8affine_epi64_epi8::<0>(z[1], *m.add(1));
++        for j in (2..8).step_by(2) {
++            x0 = _mm512_xor_si512(x0, _mm512_gf2p8affine_epi64_epi8::<0>(z[j], *m.add(j)));
++            x1 = _mm512_xor_si512(x1, _mm512_gf2p8affine_epi64_epi8::<0>(z[j + 1], *m.add(j + 1)));
+         }
+-        e
++        _mm512_xor_si512(x0, x1)
+     } }
+     #[inline(always)]
+     fn and(x: __m512i, y: __m512i) -> __m512i { unsafe { _mm512_and_si512(x, y) } }
+     #[inline(always)]
+     fn xor(x: __m512i, y: __m512i) -> __m512i { unsafe { _mm512_xor_si512(x, y) } }
+-    /// 64 words of a and b -> out[s] = 64-bit slice of suffix bit s (bit m = word m), s < 160.
++    /// product byte -> 8 suffix slices (qword i = slice 8o + i, bit m = word m)
+     #[inline(always)]
++    unsafe fn tr(k: &K, q: __m512i) -> __m512i { unsafe { _mm512_permutexvar_epi8(k.perm_out, _mm512_gf2p8affine_epi64_epi8::<0>(k.eye, q)) } }
++    /// 64 words of a and b -> out[s] = 64-bit slice of suffix bit s (bit m = word m), s < 160. Streaming: per byte position
++    /// r, only the 4-6 extension bytes it needs are computed and its 2-3 product bytes are emitted immediately.
++    #[inline(always)]
+     pub unsafe fn half(k: &K, a: *const u64, b: *const u64, out: *mut u64) { unsafe {
+         let (za, zb) = (planes(k, a), planes(k, b));
+-        let (ua, ub) = (extend(k, &za), extend(k, &zb));
+         let m30 = _mm512_set1_epi8(0x3F);
++        for r in 0..8 {
++            let (a1, b1) = (ext1(k, &za, 0, r), ext1(k, &zb, 0, r));
++            _mm512_storeu_epi64(out.add(8 * r).cast(), tr(k, xor(and(za[r], b1), and(a1, zb[r]))));
++            let (a2, b2) = (ext1(k, &za, 1, r), ext1(k, &zb, 1, r));
++            _mm512_storeu_epi64(out.add(8 * (8 + r)).cast(), tr(k, xor(xor(and(za[r], b2), and(a1, b1)), and(a2, zb[r]))));
++            if r < 4 {
++                let (a3, b3) = (ext1(k, &za, 2, r), ext1(k, &zb, 2, r));
++                let x = xor(xor(and(za[r], b3), and(a1, b2)), xor(and(a2, b1), and(a3, zb[r])));
++                _mm512_storeu_epi64(out.add(8 * (16 + r)).cast(), tr(k, if r == 3 { and(x, m30) } else { x }));
++            }
++        }
++    } }
++    use flock_core::field::F128;
++    use flock_core::field::gf2_128::x86_64::{ghash_shift64_x4, ghash_reduce_acc_x4};
++    /// Accumulator: [lo; 40] then [hi; 40]. Zmm i = 2o + j holds slots 8o + j + {0, 2, 4, 6} as F128x4, unreduced split
++    /// product v.lo * w + v.hi * (w x^64) (reduction is linear: applied once in `finish`). Slots 158, 159 stay zero.
++    pub const Z: usize = 40;
++    #[inline(always)]
++    pub unsafe fn group(k: &K, a: *const u64, b: *const u64, w: F128, acc: *mut __m512i) { unsafe {
++        let mut hb = [_mm512_setzero_si512(); 40];
++        let hp = hb.as_mut_ptr() as *mut u64;
++        half(k, a, b, hp); half(k, a.add(64), b.add(64), hp.add(160));
++        let t = _mm512_broadcast_i32x4(_mm_set_epi64x(w.hi as i64, w.lo as i64));
++        let t64 = ghash_shift64_x4(t);
+         for o in 0..20 {
+-            let r = o % 8;
+-            let q = match o / 8 {
+-                0 => xor(and(za[r], ub[r]), and(ua[r], zb[r])),
+-                1 => xor(xor(and(za[r], ub[8 + r]), and(ua[r], ub[r])), and(ua[8 + r], zb[r])),
+-                _ => {
+-                    let x = xor(xor(and(za[r], ub[16 + r]), and(ua[r], ub[8 + r])), xor(and(ua[8 + r], ub[r]), and(ua[16 + r], zb[r])));
+-                    if r == 3 { and(x, m30) } else { x }
+-                }
+-            };
+-            let g = _mm512_gf2p8affine_epi64_epi8::<0>(k.eye, q);
+-            _mm512_storeu_epi64(out.add(8 * o).cast(), _mm512_permutexvar_epi8(k.perm_out, g));
++            let (x, y) = (hb[o], hb[20 + o]);
++            for (j, v) in [_mm512_unpacklo_epi64(x, y), _mm512_unpackhi_epi64(x, y)].into_iter().enumerate() {
++                let i = 2 * o + j;
++                let lo = _mm512_xor_si512(_mm512_clmulepi64_epi128::<0x00>(v, t), _mm512_clmulepi64_epi128::<0x01>(v, t64));
++                let hi = _mm512_xor_si512(_mm512_clmulepi64_epi128::<0x10>(v, t), _mm512_clmulepi64_epi128::<0x11>(v, t64));
++                *acc.add(i) = _mm512_xor_si512(*acc.add(i), lo);
++                *acc.add(Z + i) = _mm512_xor_si512(*acc.add(Z + i), hi);
++            }
+         }
+     } }
++    /// acc -> 158 F128 in slot order.
++    pub unsafe fn finish(acc: &[__m512i]) -> Vec<F128> { unsafe {
++        let mut out = vec![F128::ZERO; 160];
++        for i in 0..Z {
++            let r = ghash_reduce_acc_x4(acc[i], acc[Z + i], _mm512_setzero_si512());
++            let mut q = [0u64; 8];
++            _mm512_storeu_epi64(q.as_mut_ptr().cast(), r);
++            let (o, j) = (i / 2, i % 2);
++            for l in 0..4 { out[8 * o + 2 * l + j] = F128 { lo: q[2 * l], hi: q[2 * l + 1] }; }
++        }
++        out.truncate(super::NS);
++        out
++    } }
+ }
+ 
+ #[inline(always)]
+@@ -171,24 +204,22 @@
+     let p = *K.get_or_init(|| Box::into_raw(Box::new(g::K::new(&gfni_mats()))) as usize);
+     unsafe { &*(p as *const g::K) }
+ }
+-#[inline(always)]
+-fn group_v(k: &g::K, a: &[u64], b: &[u64], v: &mut [F128; NS]) {
+-    let mut h0 = [0u64; 160]; let mut h1 = [0u64; 160];
+-    unsafe { g::half(k, a.as_ptr(), b.as_ptr(), h0.as_mut_ptr()); g::half(k, a.as_ptr().add(64), b.as_ptr().add(64), h1.as_mut_ptr()); }
+-    for s in 0..NS { v[s] = F128 { lo: h0[s], hi: h1[s] }; }
+-}
++#[derive(Clone, Copy)]
++#[repr(C, align(64))]
++struct Acc([core::arch::x86_64::__m512i; 2 * g::Z]);
+ /// `a`, `b`: at least 128 * w.len() words each. Groups with a zero weight are still processed (weights are random).
+ pub fn ag_suffix(a: &[u64], b: &[u64], w: &[F128]) -> Vec<F128> {
++    use core::arch::x86_64::*;
+     let k = kconst();
+     assert!(a.len() >= GW * w.len() && b.len() >= GW * w.len());
+-    (0..w.len()).into_par_iter().with_min_len(64).fold(
+-        || vec![F128::ZERO; NS],
++    let zero = || Box::new(Acc(unsafe { [_mm512_setzero_si512(); 2 * g::Z] }));
++    let r = (0..w.len()).into_par_iter().with_min_len(64).fold(zero,
+         |mut acc, gi| {
+-            let mut v = [F128::ZERO; NS];
+-            group_v(k, &a[gi * GW..(gi + 1) * GW], &b[gi * GW..(gi + 1) * GW], &mut v);
+-            AdditiveNttF128::zook_add_scaled(&mut acc, &v, w[gi]);
++            // SAFETY: gi < w.len(), so words gi * GW .. (gi + 1) * GW of a and b are in bounds (asserted above)
++            unsafe { g::group(k, a.as_ptr().add(gi * GW), b.as_ptr().add(gi * GW), w[gi], acc.0.as_mut_ptr()); }
+             acc
+-        }).reduce(|| vec![F128::ZERO; NS], |mut x, y| { for i in 0..NS { x[i] = fx(x[i], y[i]); } x })
++        }).reduce(zero, |mut x, y| { for i in 0..2 * g::Z { x.0[i] = unsafe { _mm512_xor_si512(x.0[i], y.0[i]) }; } x });
++    unsafe { g::finish(&r.0) }
+ }
+ /// Scalar reference for checks: the same sum from the bit-by-bit product.
+ pub fn ag_suffix_ref(a: &[u64], b: &[u64], w: &[F128], prod: impl Fn(u64, u64) -> [u64; 3]) -> Vec<F128> {

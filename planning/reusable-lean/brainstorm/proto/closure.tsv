@@ -1,0 +1,2562 @@
+ZookClosure.lean:47:42: warning: `String.Slice.length` has been deprecated: There is no constant-time length function on slices. Use `s.positions.length` instead, or `isEmpty` if you only need to know whether the slice is empty.
+# module	Review.ProofTargets	11	14	0
+used	Review.ProofTargets	ProofTargets.Bounds
+unused	Review.ProofTargets	ProofTargets.Bounds.noConfusionType	0
+used	Review.ProofTargets	ProofTargets.Budgets
+unused	Review.ProofTargets	ProofTargets.Budgets.noConfusionType	0
+used	Review.ProofTargets	ProofTargets.Model
+used	Review.ProofTargets	ProofTargets.Model.BoundsValid
+used	Review.ProofTargets	ProofTargets.Model.Capstone
+used	Review.ProofTargets	ProofTargets.Model.Completeness
+used	Review.ProofTargets	ProofTargets.Model.Contract
+used	Review.ProofTargets	ProofTargets.Model.HonestVerifierZK
+used	Review.ProofTargets	ProofTargets.Model.KnowledgeSoundness
+used	Review.ProofTargets	ProofTargets.Model.QueryBound
+used	Review.ProofTargets	ProofTargets.Model.capstone_of_parts
+unused	Review.ProofTargets	ProofTargets.Model.noConfusionType	0
+# module	Review.R1CS	2	3	0
+used	Review.R1CS	Zook.R1CS
+used	Review.R1CS	Zook.R1CS.Sat
+unused	Review.R1CS	Zook.R1CS.noConfusionType	0
+# module	Upstreaming.CodeSampling	8	11	29
+used	Upstreaming.CodeSampling	LinearCodes.Sampling.DistinctSurjective
+used	Upstreaming.CodeSampling	LinearCodes.Sampling.batchRow
+used	Upstreaming.CodeSampling	LinearCodes.Sampling.batchSurjective
+used	Upstreaming.CodeSampling	LinearCodes.Sampling.dotRow
+unused	Upstreaming.CodeSampling	LinearCodes.Sampling.exists_sample	9
+unused	Upstreaming.CodeSampling	LinearCodes.Sampling.exists_shift	9
+used	Upstreaming.CodeSampling	LinearCodes.Sampling.readIndex
+unused	Upstreaming.CodeSampling	LinearCodes.Sampling.readShiftLaw	11
+used	Upstreaming.CodeSampling	LinearCodes.Sampling.realizeReads
+used	Upstreaming.CodeSampling	LinearCodes.Sampling.sample
+used	Upstreaming.CodeSampling	LinearCodes.Sampling.sample_surjective
+# module	Upstreaming.EncodedFold	2	3	0
+used	Upstreaming.EncodedFold	IOPKnowledge.EncodedFold.Code
+unused	Upstreaming.EncodedFold	IOPKnowledge.EncodedFold.Code.noConfusionType	0
+used	Upstreaming.EncodedFold	IOPKnowledge.EncodedFold.count
+# module	Upstreaming.NovelBasisPad	9	9	0
+used	Upstreaming.NovelBasisPad	LinearCodes.NovelBasis.Pad.What_eval_affine_ne_zero
+used	Upstreaming.NovelBasisPad	LinearCodes.NovelBasis.Pad.Wpoly_eval_affine
+used	Upstreaming.NovelBasisPad	LinearCodes.NovelBasis.Pad.Wpoly_eval_affine_ne_zero
+used	Upstreaming.NovelBasisPad	LinearCodes.NovelBasis.Pad.Wpoly_eval_span
+used	Upstreaming.NovelBasisPad	LinearCodes.NovelBasis.Pad.Wpoly_root_mono
+used	Upstreaming.NovelBasisPad	LinearCodes.NovelBasis.Pad.basis_block_eval
+used	Upstreaming.NovelBasisPad	LinearCodes.NovelBasis.Pad.basis_block_factor
+used	Upstreaming.NovelBasisPad	LinearCodes.NovelBasis.Pad.basis_eval_affine_ne_zero
+used	Upstreaming.NovelBasisPad	LinearCodes.NovelBasis.Pad.pad_eval_factor
+# module	Upstreaming.NovelBasisRank	4	5	0
+used	Upstreaming.NovelBasisRank	LinearCodes.NovelBasis.degreeSequence
+used	Upstreaming.NovelBasisRank	LinearCodes.NovelBasis.exists_prefix_coefficients
+used	Upstreaming.NovelBasisRank	LinearCodes.NovelBasis.prefix_evaluation_surjective
+used	Upstreaming.NovelBasisRank	LinearCodes.NovelBasis.prefix_span_degreeLT
+unused	Upstreaming.NovelBasisRank	Polynomial.Sequence.mk.congr_simp	0
+# module	Zook.Char2.Capstone.Field	5	5	0
+used	Zook.Char2.Capstone.Field	Zook.Char2.Capstone.Field128
+used	Zook.Char2.Capstone.Field	Zook.Char2.Capstone.field128Fintype
+used	Zook.Char2.Capstone.Field	Zook.Char2.Capstone.field128_card
+used	Zook.Char2.Capstone.Field	Zook.Char2.Capstone.field128_finrank
+used	Zook.Char2.Capstone.Field	Zook.Char2.Capstone.field128_fintype_card
+# module	Zook.Char2.Capstone.GenericTargets	8	8	0
+used	Zook.Char2.Capstone.GenericTargets	Zook.Char2.Capstone.Generic.Candidate
+used	Zook.Char2.Capstone.GenericTargets	Zook.Char2.Capstone.Generic.ConstraintSystem
+used	Zook.Char2.Capstone.GenericTargets	Zook.Char2.Capstone.Generic.Targets.budgetsFor
+used	Zook.Char2.Capstone.GenericTargets	Zook.Char2.Capstone.Generic.Targets.capstoneFor
+used	Zook.Char2.Capstone.GenericTargets	Zook.Char2.Capstone.Generic.Targets.completenessFor
+used	Zook.Char2.Capstone.GenericTargets	Zook.Char2.Capstone.Generic.Targets.knowledgeFor
+used	Zook.Char2.Capstone.GenericTargets	Zook.Char2.Capstone.Generic.Targets.privacyFor
+used	Zook.Char2.Capstone.GenericTargets	Zook.Char2.Capstone.Generic.Targets.queriesFor
+# module	Zook.Char2.Capstone.InterfacesRev2	134	206	93
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.Adm
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.AuxAdm
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.AuxShape
+unused	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.AuxShape.noConfusionType	0
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.Barrier
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.Bas
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.BetaIndependent
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.Close
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.CodeFam
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.Coins
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.Entry
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.FieldShape
+unused	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.FieldShape.noConfusionType	0
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.FoldMsg
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.FrontMsg
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.FullChal
+unused	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.GF8	1
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.IOPType
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.IsPow2Le
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.Level0Adm
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.LevelAdm
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.LevelCode
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.LevelCode.CA
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.LevelCode.Close
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.LevelCode.Inj
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.LevelCode.JointlyClose
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.LevelCode.PAD
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.LevelCode.U
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.LevelCode.enc
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.LevelCode.encI
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.LevelCode.genAt
+unused	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.LevelCode.noConfusionType	0
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.LevelShape
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.LevelShape.K
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.LevelShape.m
+unused	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.LevelShape.noConfusionType	0
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.LevelShape.δ
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.Mstage
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.N1
+unused	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.N1_one_one	1
+unused	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.NonzeroChal	1
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.Params
+unused	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.Params.noConfusionType	0
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.QueryTuple
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.RSAux
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.RSLevel
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.RSParams
+unused	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.RSParams.noConfusionType	0
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.RSParams.toParams
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.Rand
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.RoundKind
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.RoundKind.Chal
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.RoundKind.cells
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.RoundKind.ctorElimType
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.RoundKind.instFintypeChal
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.RoundKind.instNonemptyChal
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.RoundKind.noConfusionType
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.Shape
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.Shape.K2
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.Shape.NS
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.Shape.S
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.Shape.last
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.Shape.level0
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.Shape.levelAt
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.Shape.maskOffset
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.Shape.n2
+unused	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.Shape.noConfusionType	0
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.Shape.sumMu
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.Shape.δ2
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.ShapeAdm
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.SimCoins
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.SparseIndex
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.SparseIndex.denote
+unused	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.SparseIndex.noConfusionType	0
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.StepAdm
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.TermStmt
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.TermStmt.Check
+unused	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.TermStmt.noConfusionType	0
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.TerminalAcct
+unused	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.TerminalAcct.noConfusionType	0
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.TerminalMsg
+unused	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.TerminalMsg.noConfusionType	0
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.TerminalOK
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.TerminalReading
+unused	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.TerminalReading.ctorElimType	0
+unused	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.TerminalReading.noConfusionType	0
+unused	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.TerminalReading.ofNat	0
+unused	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.TerminalReading.ofNat_ctorIdx	0
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.agreeRows
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.auxCode
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.backRounds
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.bodyPos
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.carriedPos
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.close_iff_agree
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.coin
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.decSpec
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.denoteMat
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.disagreeRows
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.domN
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.ell
+unused	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.ell_one_one	1
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.enc
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.encInter
+unused	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.eqw	2
+unused	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.extractVia	3
+unused	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.extractVia_reads_only_first	6
+unused	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.firstWord	4
+unused	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.foldAll	5
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.foldOnce
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.foldStep
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.foldsOf
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.frontMask
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.frontRounds
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.frontStep
+unused	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.gf8_card	2
+unused	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.instDecidableEqAuxShape	1
+unused	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.instDecidableEqAuxShape.decEq	1
+unused	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.instDecidableEqGF8	1
+unused	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.instDecidableEqLevelShape	1
+unused	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.instDecidableEqLevelShape.decEq	1
+unused	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.instDecidableEqRoundKind	1
+unused	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.instDecidableEqRoundKind.decEq	1
+unused	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.instDecidableEqShape	1
+unused	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.instDecidableEqShape.decEq	1
+unused	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.instDecidableEqTerminalAcct	1
+unused	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.instDecidableEqTerminalAcct.decEq	1
+unused	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.instDecidableEqTerminalReading	1
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.instDecidableIsPow2Le
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.instDecidableLevelAdm
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.instDecidableRSAux
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.instDecidableRSLevel
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.instDecidableShapeAdm
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.instDecidableStepAdm
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.instDecidableTerminalOK
+unused	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.instFintypeGF8	1
+unused	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.instInhabitedAuxShape	1
+unused	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.instInhabitedAuxShape.default	0
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.instInhabitedLevelShape
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.instInhabitedLevelShape.default
+unused	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.instInhabitedTerminalReading	1
+unused	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.instInhabitedTerminalReading.default	0
+unused	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.instNonemptyFinVal_zook	1
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.instNonemptyQueryTuple
+unused	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.instReprAuxShape	1
+unused	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.instReprAuxShape.repr	1
+unused	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.instReprLevelShape	1
+unused	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.instReprLevelShape.repr	1
+unused	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.instReprRoundKind	1
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.instReprRoundKind.repr
+unused	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.instReprShape	1
+unused	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.instReprShape.repr	1
+unused	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.instReprTerminalAcct	1
+unused	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.instReprTerminalAcct.repr	1
+unused	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.instReprTerminalReading	1
+unused	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.instReprTerminalReading.repr	1
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.layoutCol
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.layoutCol_of_body
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.layoutCol_of_carried
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.layoutCol_padPos
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.len
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.len_one
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.length_backRounds
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.length_frontRounds
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.length_schedule
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.levelCode
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.maskCoeff
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.msgCell
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.msgCell_placeLevel0
+unused	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.oracleCells	3
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.padPos
+unused	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.paramsGeneric	8
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.placeLevel0
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.placeNext
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.privacyBudget
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.queries
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.queriesOf
+unused	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.readBound	3
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.roundKind
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.roundKind_one
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.roundsOf
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.roundsOf_pos
+unused	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.rounds_shapeS2	2
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.rsFam
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.schedule
+unused	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.schedule_shapeS2	3
+unused	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.shapeB0	3
+unused	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.shapeB0_adm	1
+unused	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.shapeN12	6
+unused	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.shapeN12_adm	1
+unused	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.shapeN12_not_rs	1
+unused	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.shapeS2	4
+unused	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.shapeS2_adm	1
+unused	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.shapeS2_rs	1
+unused	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.shapeS2_rsAux	1
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.stageTail
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.stageUni
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.suffixProd
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.terminalCells
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.thetaAt
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.unflatten
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.vecD
+unused	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.w2PadPos	2
+used	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.wpart
+unused	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.backRounds.match_1.splitter	0
+unused	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.instReprRoundKind.repr.match_1.splitter	0
+unused	Zook.Char2.Capstone.InterfacesRev2	Zook.Char2.Bsm2.roundKind.match_1.splitter	0
+# module	Zook.Char2.Capstone.Targets	3	3	0
+used	Zook.Char2.Capstone.Targets	Zook.Char2.Capstone.Candidate
+used	Zook.Char2.Capstone.Targets	Zook.Char2.Capstone.ConstraintSystem
+used	Zook.Char2.Capstone.Targets	Zook.Char2.Capstone.Targets.capstoneFor
+# module	Zook.Char2.Capstone.TargetsProfiles	10	45	61
+unused	Zook.Char2.Capstone.TargetsProfiles	G06R2.Profiles.N1_20	1
+unused	Zook.Char2.Capstone.TargetsProfiles	G06R2.Profiles.cf1	1
+unused	Zook.Char2.Capstone.TargetsProfiles	G06R2.Profiles.cfb	1
+unused	Zook.Char2.Capstone.TargetsProfiles	G06R2.Profiles.ell_16	2
+unused	Zook.Char2.Capstone.TargetsProfiles	G06R2.Profiles.ell_20	2
+unused	Zook.Char2.Capstone.TargetsProfiles	G06R2.Profiles.ell_24	2
+used	Zook.Char2.Capstone.TargetsProfiles	G06R2.Profiles.gf128Basis
+used	Zook.Char2.Capstone.TargetsProfiles	G06R2.Profiles.gf128Field
+used	Zook.Char2.Capstone.TargetsProfiles	G06R2.Profiles.gf128_betaIndependent
+unused	Zook.Char2.Capstone.TargetsProfiles	G06R2.Profiles.instDecidableEqField128	1
+unused	Zook.Char2.Capstone.TargetsProfiles	G06R2.Profiles.log2Nat	4
+unused	Zook.Char2.Capstone.TargetsProfiles	G06R2.Profiles.log2Q	1
+used	Zook.Char2.Capstone.TargetsProfiles	G06R2.Profiles.lv
+unused	Zook.Char2.Capstone.TargetsProfiles	G06R2.Profiles.rsParams20	9
+used	Zook.Char2.Capstone.TargetsProfiles	G06R2.Profiles.smr16
+unused	Zook.Char2.Capstone.TargetsProfiles	G06R2.Profiles.smr16_adm	1
+unused	Zook.Char2.Capstone.TargetsProfiles	G06R2.Profiles.smr16_reads	1
+unused	Zook.Char2.Capstone.TargetsProfiles	G06R2.Profiles.smr16_rounds	1
+unused	Zook.Char2.Capstone.TargetsProfiles	G06R2.Profiles.smr16_rs	1
+used	Zook.Char2.Capstone.TargetsProfiles	G06R2.Profiles.smr19
+used	Zook.Char2.Capstone.TargetsProfiles	G06R2.Profiles.smr20
+unused	Zook.Char2.Capstone.TargetsProfiles	G06R2.Profiles.smr20_adm	1
+unused	Zook.Char2.Capstone.TargetsProfiles	G06R2.Profiles.smr20_reads	1
+unused	Zook.Char2.Capstone.TargetsProfiles	G06R2.Profiles.smr20_rounds	1
+unused	Zook.Char2.Capstone.TargetsProfiles	G06R2.Profiles.smr20_rs	1
+unused	Zook.Char2.Capstone.TargetsProfiles	G06R2.Profiles.smr20_termA	1
+unused	Zook.Char2.Capstone.TargetsProfiles	G06R2.Profiles.smr20_termC_fails	1
+used	Zook.Char2.Capstone.TargetsProfiles	G06R2.Profiles.smr23
+used	Zook.Char2.Capstone.TargetsProfiles	G06R2.Profiles.smr24
+unused	Zook.Char2.Capstone.TargetsProfiles	G06R2.Profiles.smr24_adm	1
+unused	Zook.Char2.Capstone.TargetsProfiles	G06R2.Profiles.smr24_reads	1
+unused	Zook.Char2.Capstone.TargetsProfiles	G06R2.Profiles.smr24_rounds	1
+unused	Zook.Char2.Capstone.TargetsProfiles	G06R2.Profiles.smr24_rs	1
+unused	Zook.Char2.Capstone.TargetsProfiles	G06R2.Profiles.smr24_termA	1
+used	Zook.Char2.Capstone.TargetsProfiles	G06R2.Profiles.smr24fb
+unused	Zook.Char2.Capstone.TargetsProfiles	G06R2.Profiles.smr24fb_adm	1
+unused	Zook.Char2.Capstone.TargetsProfiles	G06R2.Profiles.smr24fb_reads	1
+unused	Zook.Char2.Capstone.TargetsProfiles	G06R2.Profiles.smr24fb_rs	1
+unused	Zook.Char2.Capstone.TargetsProfiles	G06R2.Profiles.smrProfile	7
+unused	Zook.Char2.Capstone.TargetsProfiles	G06R2.Profiles.smrProfileFb	4
+unused	Zook.Char2.Capstone.TargetsProfiles	G06R2.Profiles.v32_20	5
+unused	Zook.Char2.Capstone.TargetsProfiles	G06R2.Profiles.v32_20_adm	1
+unused	Zook.Char2.Capstone.TargetsProfiles	G06R2.Profiles.v32_20_reads	1
+unused	Zook.Char2.Capstone.TargetsProfiles	G06R2.Profiles.v32_20_rs	1
+unused	Zook.Char2.Capstone.TargetsProfiles	Zook.Char2.Bsm2.FieldShape.mk.congr_simp	0
+# module	Zook.Char2.Capstone.TargetsRev2	166	258	460
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.C02.Target	2
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.C02.closeBridge	4
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.C02.decSpecOfU
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.C02.injOfU	2
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.C02.unique
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.C04.Target	1
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.C04.queryLaw	3
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.C04.termCoord
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.C04.zetaLaw	5
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.C05.Target	2
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.C05.foldClose
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.C05.foldFar
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.C05.gammaRoot
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.C05.hi
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.C05.lo
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.C05.switchIff	10
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.C05.switchNone
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.C05.termIncl
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.C06.Target	9
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.C06.fold
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.C06.gamma
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.C06.switch
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.C06.term
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.C07.DC
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.C07.Target
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.C08.Target	1
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.C08.padRows
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.C08.rawOfPAD	8
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.C08.rawOfPADAux	8
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.C09.Target	2
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.C09.blinderLin	3
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.C09.eqwFold	2
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.C09.foldEnc
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.C09.pair0	4
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.C09.pairNext
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.C09.placeNextInv	4
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.C1leaf
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.CACounts
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.CGamma
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.ChalView.asField
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.ChalView.asSwitch
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.ChalView.asTau
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.ChalView.asTerminal	5
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.Chals
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.ClaimFamily
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.CodeHyps
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.ColDecoder
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.DB
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.DClaim
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.EB
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.F04.Target	3
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.F04.aux	4
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.F04.level	4
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.F04.level0	5
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.F04.radDC	3
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.F04.step	4
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.FrontPub
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.FrontPub.noConfusionType	0
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.G4Mode
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.G4Mode.ctorElimType	0
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.G4Mode.noConfusionType	0
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.G4Mode.ofNat	0
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.G4Mode.ofNat_ctorIdx	0
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.GammaPre
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.H00.Target
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.H04.Target	36
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.H04.instDecidableEqField128	1
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.I02.order
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.I02.partition
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.I04.Target	3
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.I04.access
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.I04.agree	11
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.I05.Target	10
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.I06.Round1
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.I06.RoundStep
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.I06.Target
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.I07.Target	16
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.IsFoldRound	3
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.LeafCert	54
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.Ledger
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.M01.Target	4
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.M01.frontA1
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.M01.frontBij	3
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.M01.maskCoeffEq
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.M01.sm1
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.M01.sm23
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.M01.sm3Bij	2
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.M01.stageStart
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.M02.CanonFn
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.M02.ObsFn
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.M02.PsiFn
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.M02.qSpec	11
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.M03.simOf
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.M04.AgreeBeforeMask
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.M04.AgreeBeforePad
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.M04.fold
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.M04.front
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.M04.frontObsVec
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.M04.gadget
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.M05.AgreeBeforeP2
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.M05.responses
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.M05.rows
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.M05.unif
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.M05.w2
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.M07.Target
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.M08.Target
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.Normalizers
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.P00.frontAlphaOf	6
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.P00.get_zero_eq_level0
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.P00.pads0
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.P01.hypRP
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.P01.reads
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.P02.Target	13
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.P03.Target	14
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.P04.Target
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.PADHyps
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.PS
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.PhiLam
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.Proofs
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.ProverFn
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.Qfront
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.QueryFn
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.R00.Last
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.R01.Target	7
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.R01.mleAgree
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.R01.resTable
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.R01.rowComb
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.R01.satIff
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.R02.Target
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.R03.Target	1
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.R03.degree3	6
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.R03.partialSum
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.R03.sumQ
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.R04.fold
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.R04.front
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.R05.Target	5
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.R05.fold	2
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.R05.foldBij	2
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.R05.foldHat	1
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.R05.front	3
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.R05.frontBij	3
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.R05.frontHat	2
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.R06.Target	2
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.R06.alpha
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.R06.eps	6
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.R06.foldRoot	6
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.R07.I4
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.R07.I5	5
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.R07.Target	2
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.R07.comp
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.R07.msg1Of
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.R07.stageEnd	6
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.R07.termHonest
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.R08.Target	2
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.R08.eta
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.R08.lam
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.RS.C00dom
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.RS.C00enc	4
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.RS.C00spec	4
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.RS.C01	8
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.RS.C02	4
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.RS.C03
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.RS.C07
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.RS.C08	4
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.RS.F04normalizers
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.RS.RSAdmissible	3
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.RS.V04general	18
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.RS.V04profile	9
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.RS.V04shape
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.RS.admissibleN	6
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.RS.discharge
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.RS.pow2	2
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.RS.smrExps	3
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.ReadList
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.S01.Target
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.S02.Target	4
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.S04.Target	5
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.S05.Target
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.S06.Target
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.Sanity.C0	1
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.Sanity.dec0	1
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.Sanity.idx0	1
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.Sanity.instDecidableEqField128	1
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.Sanity.prover0	1
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.Sanity.verifier0	1
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.Sanity.κ0	1
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.StageEnd
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.SwitchAfter
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.TermChecks
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.UHyps
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.V00.Target	1
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.V00.card	5
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.V00.lread	5
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.V00.mono	4
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.V01.Target
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.V01.perRound
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.V02.Target	3
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.V02.decl	3
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.V02.dom	3
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.V02.just	6
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.V02.nonneg
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.V03.budgetHyp
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.V03.closedForm
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.V03.sumEq
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.ZeroKnowledgeWith
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.agreeA
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.agreeSet
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.auxOf
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.bitsF
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.blindIdx
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.caCount
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.caOf
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.codeAt
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.col
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.colDist
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.decAll
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.declaredLedger
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.eL1
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.eL2
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.eL3
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.eqPoly
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.extractCore
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.firstWordOf
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.foldCols
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.foldIdx
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.frontMaskOf
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.frontObsMu
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.frontObserve
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.frontRun
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.frontSumAfter
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.instDecidableEqG4Mode	1
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.instReprG4Mode	1
+unused	Zook.Char2.Capstone.TargetsRev2	G06R2.instReprG4Mode.repr	1
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.kappaCaseSplit
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.kappaProfile
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.knowledgeWithFor
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.mkIOP
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.mkModel
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.mleEval
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.muBatch
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.privacyWithFor
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.rW
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.rowTable
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.satDecidable
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.sigma1
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.sigma1Msg
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.sigma2Init
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.sigma2Next
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.stageBase
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.stageMaskOf
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.stageObserve
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.stageX
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.switchIdx
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.switchKernel
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.termIdx
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.zA
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.zB
+used	Zook.Char2.Capstone.TargetsRev2	G06R2.zC
+# module	Zook.Char2.Capstone.Work.C00	12	40	155
+unused	Zook.Char2.Capstone.Work.C00	Zook.Char2.Capstone.C00.K2_eq	2
+used	Zook.Char2.Capstone.Work.C00	Zook.Char2.Capstone.C00.address_addressEquiv_symm
+unused	Zook.Char2.Capstone.Work.C00	Zook.Char2.Capstone.C00.assemble	7
+unused	Zook.Char2.Capstone.Work.C00	Zook.Char2.Capstone.C00.assemble_bodyPos	3
+unused	Zook.Char2.Capstone.Work.C00	Zook.Char2.Capstone.C00.assemble_carriedPos	7
+unused	Zook.Char2.Capstone.Work.C00	Zook.Char2.Capstone.C00.assemble_padPos	3
+unused	Zook.Char2.Capstone.Work.C00	Zook.Char2.Capstone.C00.auxAssemble	5
+unused	Zook.Char2.Capstone.Work.C00	Zook.Char2.Capstone.C00.auxAssemble_auxSrcPos	6
+unused	Zook.Char2.Capstone.Work.C00	Zook.Char2.Capstone.C00.auxAssemble_w2PadPos	3
+used	Zook.Char2.Capstone.Work.C00	Zook.Char2.Capstone.C00.auxDom
+used	Zook.Char2.Capstone.Work.C00	Zook.Char2.Capstone.C00.auxDomEmb
+used	Zook.Char2.Capstone.Work.C00	Zook.Char2.Capstone.C00.auxDom_injective
+unused	Zook.Char2.Capstone.Work.C00	Zook.Char2.Capstone.C00.auxEncSplit	4
+unused	Zook.Char2.Capstone.Work.C00	Zook.Char2.Capstone.C00.auxSplit	16
+unused	Zook.Char2.Capstone.Work.C00	Zook.Char2.Capstone.C00.auxSplit_symm_apply	2
+unused	Zook.Char2.Capstone.Work.C00	Zook.Char2.Capstone.C00.auxSrc	2
+unused	Zook.Char2.Capstone.Work.C00	Zook.Char2.Capstone.C00.auxSrcPos	2
+used	Zook.Char2.Capstone.Work.C00	Zook.Char2.Capstone.C00.c00dom
+unused	Zook.Char2.Capstone.Work.C00	Zook.Char2.Capstone.C00.c00enc	6
+unused	Zook.Char2.Capstone.Work.C00	Zook.Char2.Capstone.C00.c00spec	5
+unused	Zook.Char2.Capstone.Work.C00	Zook.Char2.Capstone.C00.colSplit	25
+unused	Zook.Char2.Capstone.Work.C00	Zook.Char2.Capstone.C00.colSplit_apply	2
+unused	Zook.Char2.Capstone.Work.C00	Zook.Char2.Capstone.C00.colSplit_symm_apply	2
+used	Zook.Char2.Capstone.Work.C00	Zook.Char2.Capstone.C00.domN_injOn
+unused	Zook.Char2.Capstone.Work.C00	Zook.Char2.Capstone.C00.encInterL	8
+unused	Zook.Char2.Capstone.Work.C00	Zook.Char2.Capstone.C00.encInterL_apply	2
+unused	Zook.Char2.Capstone.Work.C00	Zook.Char2.Capstone.C00.encL	7
+unused	Zook.Char2.Capstone.Work.C00	Zook.Char2.Capstone.C00.encL_apply	2
+unused	Zook.Char2.Capstone.Work.C00	Zook.Char2.Capstone.C00.enc_rsFam_eq_transform	8
+unused	Zook.Char2.Capstone.Work.C00	Zook.Char2.Capstone.C00.enc_rsFam_eq_transform_zeroExtend	10
+used	Zook.Char2.Capstone.Work.C00	Zook.Char2.Capstone.C00.levelDom
+used	Zook.Char2.Capstone.Work.C00	Zook.Char2.Capstone.C00.levelDomEmb
+used	Zook.Char2.Capstone.Work.C00	Zook.Char2.Capstone.C00.levelDom_injective
+unused	Zook.Char2.Capstone.Work.C00	Zook.Char2.Capstone.C00.levelEncSplit	4
+unused	Zook.Char2.Capstone.Work.C00	Zook.Char2.Capstone.C00.levelEncSplit_affine	6
+unused	Zook.Char2.Capstone.Work.C00	Zook.Char2.Capstone.C00.log_pow2	2
+used	Zook.Char2.Capstone.Work.C00	Zook.Char2.Capstone.C00.rsDom
+used	Zook.Char2.Capstone.Work.C00	Zook.Char2.Capstone.C00.rsDom_injective
+used	Zook.Char2.Capstone.Work.C00	Zook.Char2.Capstone.C00.span_eq_sum_testBit
+unused	Zook.Char2.Capstone.Work.C00	Zook.Char2.Capstone.C00.target	4
+# module	Zook.Char2.Capstone.Work.C01	11	20	61
+unused	Zook.Char2.Capstone.Work.C01	Zook.Char2.Capstone.C01.C01OldReading	8
+used	Zook.Char2.Capstone.Work.C01	Zook.Char2.Capstone.C01.aux_inj
+unused	Zook.Char2.Capstone.Work.C01	Zook.Char2.Capstone.C01.c01	6
+unused	Zook.Char2.Capstone.Work.C01	Zook.Char2.Capstone.C01.c01OldReading_iff	3
+unused	Zook.Char2.Capstone.Work.C01	Zook.Char2.Capstone.C01.counterexample_char3	23
+used	Zook.Char2.Capstone.Work.C01	Zook.Char2.Capstone.C01.enc_rsFam_eq_eval
+used	Zook.Char2.Capstone.Work.C01	Zook.Char2.Capstone.C01.enc_rsFam_injective
+used	Zook.Char2.Capstone.Work.C01	Zook.Char2.Capstone.C01.level_inj
+unused	Zook.Char2.Capstone.Work.C01	Zook.Char2.Capstone.C01.lvl8	2
+unused	Zook.Char2.Capstone.Work.C01	Zook.Char2.Capstone.C01.lvl8_rsLevel	1
+used	Zook.Char2.Capstone.Work.C01	Zook.Char2.Capstone.C01.msgPoly
+used	Zook.Char2.Capstone.Work.C01	Zook.Char2.Capstone.C01.msgPoly_injective
+used	Zook.Char2.Capstone.Work.C01	Zook.Char2.Capstone.C01.msgPoly_mem_degreeLT
+used	Zook.Char2.Capstone.Work.C01	Zook.Char2.Capstone.C01.normalizers_below
+unused	Zook.Char2.Capstone.Work.C01	Zook.Char2.Capstone.C01.normalizers_one	2
+used	Zook.Char2.Capstone.Work.C01	Zook.Char2.Capstone.C01.range_auxCode
+unused	Zook.Char2.Capstone.Work.C01	Zook.Char2.Capstone.C01.range_enc_pow2	8
+used	Zook.Char2.Capstone.Work.C01	Zook.Char2.Capstone.C01.range_enc_rsFam
+used	Zook.Char2.Capstone.Work.C01	Zook.Char2.Capstone.C01.range_levelCode
+unused	Zook.Char2.Capstone.Work.C01	Zook.Char2.Capstone.C01.wpoly_one_ne_zero	8
+# module	Zook.Char2.Capstone.Work.C02	13	19	28
+unused	Zook.Char2.Capstone.Work.C02	Zook.Char2.Bsm2.disagreeRows.congr_simp	0
+used	Zook.Char2.Capstone.Work.C02	Zook.Char2.Capstone.C02.LevelCodeFacts.u_iff_row
+used	Zook.Char2.Capstone.Work.C02	Zook.Char2.Capstone.C02.LevelCodeFacts.u_of_inj_dist
+used	Zook.Char2.Capstone.Work.C02	Zook.Char2.Capstone.C02.aux_dist
+used	Zook.Char2.Capstone.Work.C02	Zook.Char2.Capstone.C02.aux_u
+unused	Zook.Char2.Capstone.Work.C02	Zook.Char2.Capstone.C02.c02	3
+unused	Zook.Char2.Capstone.Work.C02	Zook.Char2.Capstone.C02.closeBridge	2
+used	Zook.Char2.Capstone.Work.C02	Zook.Char2.Capstone.C02.decSpecOfU
+used	Zook.Char2.Capstone.Work.C02	Zook.Char2.Capstone.C02.disagreeRows_comm
+used	Zook.Char2.Capstone.Work.C02	Zook.Char2.Capstone.C02.disagreeRows_eq_hammingDist
+used	Zook.Char2.Capstone.Work.C02	Zook.Char2.Capstone.C02.disagreeRows_triangle
+used	Zook.Char2.Capstone.Work.C02	Zook.Char2.Capstone.C02.hammingDist_col_le
+unused	Zook.Char2.Capstone.Work.C02	Zook.Char2.Capstone.C02.injOfU	7
+used	Zook.Char2.Capstone.Work.C02	Zook.Char2.Capstone.C02.level_dist
+used	Zook.Char2.Capstone.Work.C02	Zook.Char2.Capstone.C02.level_u
+unused	Zook.Char2.Capstone.Work.C02	Zook.Char2.Capstone.C02.rs_c02	3
+used	Zook.Char2.Capstone.Work.C02	Zook.Char2.Capstone.C02.uHyps_rsParams
+unused	Zook.Char2.Capstone.Work.C02	Zook.Char2.Capstone.C02.u_of_rs	13
+used	Zook.Char2.Capstone.Work.C02	Zook.Char2.Capstone.C02.unique
+# module	Zook.Char2.Capstone.Work.C03	23	23	0
+used	Zook.Char2.Capstone.Work.C03	Zook.Char2.Capstone.C03.agreeSet
+used	Zook.Char2.Capstone.Work.C03	Zook.Char2.Capstone.C03.aux_ca
+used	Zook.Char2.Capstone.Work.C03	Zook.Char2.Capstone.C03.caHyps_rsParams
+used	Zook.Char2.Capstone.Work.C03	Zook.Char2.Capstone.C03.ca_mono
+used	Zook.Char2.Capstone.Work.C03	Zook.Char2.Capstone.C03.ca_of_rs
+used	Zook.Char2.Capstone.Work.C03	Zook.Char2.Capstone.C03.card_agreeSet_add
+used	Zook.Char2.Capstone.Work.C03	Zook.Char2.Capstone.C03.card_ge_iff
+used	Zook.Char2.Capstone.Work.C03	Zook.Char2.Capstone.C03.encI_mem_interleaved
+used	Zook.Char2.Capstone.Work.C03	Zook.Char2.Capstone.C03.exists_encI_of_mem_interleaved
+used	Zook.Char2.Capstone.Work.C03	Zook.Char2.Capstone.C03.isMCA_of_far_of_close
+used	Zook.Char2.Capstone.Work.C03	Zook.Char2.Capstone.C03.last_mem
+used	Zook.Char2.Capstone.Work.C03	Zook.Char2.Capstone.C03.le_caCount
+used	Zook.Char2.Capstone.Work.C03	Zook.Char2.Capstone.C03.le_card_agreeSet_add
+used	Zook.Char2.Capstone.Work.C03	Zook.Char2.Capstone.C03.level_ca
+used	Zook.Char2.Capstone.Work.C03	Zook.Char2.Capstone.C03.mem_projected_iff
+used	Zook.Char2.Capstone.Work.C03	Zook.Char2.Capstone.C03.prEvent_lineClose_le
+used	Zook.Char2.Capstone.Work.C03	Zook.Char2.Capstone.C03.relRad
+used	Zook.Char2.Capstone.Work.C03	Zook.Char2.Capstone.C03.relRad_le_relUDR
+used	Zook.Char2.Capstone.Work.C03	Zook.Char2.Capstone.C03.relRad_pos
+used	Zook.Char2.Capstone.Work.C03	Zook.Char2.Capstone.C03.rsInter
+used	Zook.Char2.Capstone.Work.C03	Zook.Char2.Capstone.C03.rs_c03
+used	Zook.Char2.Capstone.Work.C03	Zook.Char2.Capstone.C03.seedProb_lineClose_le
+used	Zook.Char2.Capstone.Work.C03	Zook.Char2.Capstone.C03.target_rsParams
+# module	Zook.Char2.Capstone.Work.C04	15	19	15
+used	Zook.Char2.Capstone.Work.C04	Zook.Char2.Capstone.C04.card_filter_forall_mem
+used	Zook.Char2.Capstone.Work.C04	Zook.Char2.Capstone.C04.card_queryTuple
+used	Zook.Char2.Capstone.Work.C04	Zook.Char2.Capstone.C04.linForm
+used	Zook.Char2.Capstone.Work.C04	Zook.Char2.Capstone.C04.linForm_apply
+used	Zook.Char2.Capstone.Work.C04	Zook.Char2.Capstone.C04.linForm_surjective
+used	Zook.Char2.Capstone.Work.C04	Zook.Char2.Capstone.C04.prob_affine_eq_inv
+used	Zook.Char2.Capstone.Work.C04	Zook.Char2.Capstone.C04.prob_const
+used	Zook.Char2.Capstone.Work.C04	Zook.Char2.Capstone.C04.prob_forall_mem
+unused	Zook.Char2.Capstone.Work.C04	Zook.Char2.Capstone.C04.prob_pass_two	10
+used	Zook.Char2.Capstone.Work.C04	Zook.Char2.Capstone.C04.prob_prod_eq_sum_div
+used	Zook.Char2.Capstone.Work.C04	Zook.Char2.Capstone.C04.prob_prod_fst
+used	Zook.Char2.Capstone.Work.C04	Zook.Char2.Capstone.C04.prob_prod_snd
+used	Zook.Char2.Capstone.Work.C04	Zook.Char2.Capstone.C04.prob_zeta_eq
+used	Zook.Char2.Capstone.Work.C04	Zook.Char2.Capstone.C04.prob_zeta_fiber
+used	Zook.Char2.Capstone.Work.C04	Zook.Char2.Capstone.C04.prob_zeta_le
+unused	Zook.Char2.Capstone.Work.C04	Zook.Char2.Capstone.C04.queryLaw	1
+unused	Zook.Char2.Capstone.Work.C04	Zook.Char2.Capstone.C04.target	2
+used	Zook.Char2.Capstone.Work.C04	Zook.Char2.Capstone.C04.termCoord
+unused	Zook.Char2.Capstone.Work.C04	Zook.Char2.Capstone.C04.zetaLaw	2
+# module	Zook.Char2.Capstone.Work.C05	14	16	23
+used	Zook.Char2.Capstone.Work.C05	Zook.Char2.Capstone.C05.close_of_jointly1
+used	Zook.Char2.Capstone.Work.C05	Zook.Char2.Capstone.C05.close_of_rows
+used	Zook.Char2.Capstone.Work.C05	Zook.Char2.Capstone.C05.decSpec_some
+used	Zook.Char2.Capstone.Work.C05	Zook.Char2.Capstone.C05.encInter_lin
+used	Zook.Char2.Capstone.Work.C05	Zook.Char2.Capstone.C05.enc_sub
+used	Zook.Char2.Capstone.Work.C05	Zook.Char2.Capstone.C05.foldClose_holds
+used	Zook.Char2.Capstone.Work.C05	Zook.Char2.Capstone.C05.foldFar_holds
+used	Zook.Char2.Capstone.Work.C05	Zook.Char2.Capstone.C05.gammaRoot_holds
+used	Zook.Char2.Capstone.Work.C05	Zook.Char2.Capstone.C05.pair_kernel_split
+used	Zook.Char2.Capstone.Work.C05	Zook.Char2.Capstone.C05.pair_lin
+used	Zook.Char2.Capstone.Work.C05	Zook.Char2.Capstone.C05.switchAfter_iff_pair
+unused	Zook.Char2.Capstone.Work.C05	Zook.Char2.Capstone.C05.switchIff_holds	18
+used	Zook.Char2.Capstone.Work.C05	Zook.Char2.Capstone.C05.switchNone_holds
+unused	Zook.Char2.Capstone.Work.C05	Zook.Char2.Capstone.C05.target	5
+used	Zook.Char2.Capstone.Work.C05	Zook.Char2.Capstone.C05.termIncl_holds
+used	Zook.Char2.Capstone.Work.C05	Zook.Char2.Capstone.C05.two_pow_succ_eq
+# module	Zook.Char2.Capstone.Work.C06	13	23	20
+unused	Zook.Char2.Capstone.Work.C06	G06R2.CGamma.congr_simp	0
+unused	Zook.Char2.Capstone.Work.C06	G06R2.StageEnd.congr_simp	0
+unused	Zook.Char2.Capstone.Work.C06	G06R2.SwitchAfter.congr_simp	0
+unused	Zook.Char2.Capstone.Work.C06	Zook.Char2.Bsm2.LevelCode.Close.congr_simp	0
+unused	Zook.Char2.Capstone.Work.C06	Zook.Char2.Bsm2.LevelCode.U.congr_simp	0
+unused	Zook.Char2.Capstone.Work.C06	Zook.Char2.Bsm2.agreeRows.congr_simp	0
+used	Zook.Char2.Capstone.Work.C06	Zook.Char2.Capstone.C06.card_zero_eq_agree
+unused	Zook.Char2.Capstone.Work.C06	Zook.Char2.Capstone.C06.codeAt_U_iff	3
+unused	Zook.Char2.Capstone.Work.C06	Zook.Char2.Capstone.C06.foldCols_eq_line	5
+used	Zook.Char2.Capstone.Work.C06	Zook.Char2.Capstone.C06.fold_holds
+used	Zook.Char2.Capstone.Work.C06	Zook.Char2.Capstone.C06.gamma_holds
+used	Zook.Char2.Capstone.Work.C06	Zook.Char2.Capstone.C06.prob_fold_le
+used	Zook.Char2.Capstone.Work.C06	Zook.Char2.Capstone.C06.prob_gamma_le
+used	Zook.Char2.Capstone.Work.C06	Zook.Char2.Capstone.C06.prob_mono
+used	Zook.Char2.Capstone.Work.C06	Zook.Char2.Capstone.C06.prob_of_never
+used	Zook.Char2.Capstone.Work.C06	Zook.Char2.Capstone.C06.switchAfter_iff_affine
+used	Zook.Char2.Capstone.Work.C06	Zook.Char2.Capstone.C06.switchBound_nonneg
+used	Zook.Char2.Capstone.Work.C06	Zook.Char2.Capstone.C06.switch_holds
+unused	Zook.Char2.Capstone.Work.C06	Zook.Char2.Capstone.C06.target	8
+unused	Zook.Char2.Capstone.Work.C06	Zook.Char2.Capstone.C06.target_field128	4
+used	Zook.Char2.Capstone.Work.C06	Zook.Char2.Capstone.C06.termBound_nonneg
+used	Zook.Char2.Capstone.Work.C06	Zook.Char2.Capstone.C06.term_holds
+used	Zook.Char2.Capstone.Work.C06	Zook.Char2.Capstone.C06.foldCode
+# module	Zook.Char2.Capstone.Work.C07	22	33	148
+used	Zook.Char2.Capstone.Work.C07	Zook.Char2.Capstone.C07.basis_triangular
+used	Zook.Char2.Capstone.Work.C07	Zook.Char2.Capstone.C07.bwDecCol
+used	Zook.Char2.Capstone.Work.C07	Zook.Char2.Capstone.C07.bwDecCol_dc
+unused	Zook.Char2.Capstone.Work.C07	Zook.Char2.Capstone.C07.bwDecCol_eq_decSpec	7
+unused	Zook.Char2.Capstone.Work.C07	Zook.Char2.Capstone.C07.bwDecCol_eq_none_iff	17
+unused	Zook.Char2.Capstone.Work.C07	Zook.Char2.Capstone.C07.bwDecCol_eq_some_iff	6
+used	Zook.Char2.Capstone.Work.C07	Zook.Char2.Capstone.C07.bwDecCol_eq_some_iff_decoder
+unused	Zook.Char2.Capstone.Work.C07	Zook.Char2.Capstone.C07.bwDecCol_sound	8
+used	Zook.Char2.Capstone.Work.C07	Zook.Char2.Capstone.C07.c07_target
+used	Zook.Char2.Capstone.Work.C07	Zook.Char2.Capstone.C07.close_of_decSpec_some
+unused	Zook.Char2.Capstone.Work.C07	Zook.Char2.Capstone.C07.close_one_iff	11
+used	Zook.Char2.Capstone.Work.C07	Zook.Char2.Capstone.C07.colDist_eq_hammingDist
+used	Zook.Char2.Capstone.Work.C07	Zook.Char2.Capstone.C07.colDist_le_of_close
+used	Zook.Char2.Capstone.Work.C07	Zook.Char2.Capstone.C07.colDom
+used	Zook.Char2.Capstone.Work.C07	Zook.Char2.Capstone.C07.colDom_injective
+unused	Zook.Char2.Capstone.Work.C07	Zook.Char2.Capstone.C07.dc_unique	7
+used	Zook.Char2.Capstone.Work.C07	Zook.Char2.Capstone.C07.decAll_of_close
+unused	Zook.Char2.Capstone.Work.C07	Zook.Char2.Capstone.C07.decAll_of_decSpec_some	7
+used	Zook.Char2.Capstone.Work.C07	Zook.Char2.Capstone.C07.decColRS
+unused	Zook.Char2.Capstone.Work.C07	Zook.Char2.Capstone.C07.decColRS_def	12
+used	Zook.Char2.Capstone.Work.C07	Zook.Char2.Capstone.C07.enc_eq_eval_comp
+unused	Zook.Char2.Capstone.Work.C07	Zook.Char2.Capstone.C07.eq_decSpec_of_dc	36
+used	Zook.Char2.Capstone.Work.C07	Zook.Char2.Capstone.C07.level0_O1
+used	Zook.Char2.Capstone.Work.C07	Zook.Char2.Capstone.C07.level0_rsLevel
+unused	Zook.Char2.Capstone.Work.C07	Zook.Char2.Capstone.C07.msgPoly_novelCoeffs	5
+used	Zook.Char2.Capstone.Work.C07	Zook.Char2.Capstone.C07.novelCoeffs
+used	Zook.Char2.Capstone.Work.C07	Zook.Char2.Capstone.C07.novelCoeffs_msgPoly
+used	Zook.Char2.Capstone.Work.C07	Zook.Char2.Capstone.C07.rs_c07
+used	Zook.Char2.Capstone.Work.C07	Zook.Char2.Capstone.C07.sum_mem_degreeLT
+unused	Zook.Char2.Capstone.Work.C07	Zook.Char2.Capstone.C07.sum_triCoeffs	32
+used	Zook.Char2.Capstone.Work.C07	Zook.Char2.Capstone.C07.triCoeffs
+used	Zook.Char2.Capstone.Work.C07	Zook.Char2.Capstone.C07.triCoeffs_succ
+used	Zook.Char2.Capstone.Work.C07	Zook.Char2.Capstone.C07.triCoeffs_sum
+# module	Zook.Char2.Capstone.Work.C08	8	12	11
+used	Zook.Char2.Capstone.Work.C08	Zook.Char2.Capstone.C08.auxRow
+used	Zook.Char2.Capstone.Work.C08	Zook.Char2.Capstone.C08.auxRow_surjective
+used	Zook.Char2.Capstone.Work.C08	Zook.Char2.Capstone.C08.levelDom_affine
+used	Zook.Char2.Capstone.Work.C08	Zook.Char2.Capstone.C08.levelRow
+used	Zook.Char2.Capstone.Work.C08	Zook.Char2.Capstone.C08.levelRow_surjective
+unused	Zook.Char2.Capstone.Work.C08	Zook.Char2.Capstone.C08.rawOfPAD	3
+unused	Zook.Char2.Capstone.Work.C08	Zook.Char2.Capstone.C08.rawOfPADAux	3
+used	Zook.Char2.Capstone.Work.C08	Zook.Char2.Capstone.C08.rsParams_padHyps
+used	Zook.Char2.Capstone.Work.C08	Zook.Char2.Capstone.C08.rs_aux_pad
+used	Zook.Char2.Capstone.Work.C08	Zook.Char2.Capstone.C08.rs_level_pad
+unused	Zook.Char2.Capstone.Work.C08	Zook.Char2.Capstone.C08.rs_target	3
+unused	Zook.Char2.Capstone.Work.C08	Zook.Char2.Capstone.C08.target	2
+# module	Zook.Char2.Capstone.Work.C09	5	14	56
+used	Zook.Char2.Capstone.Work.C09	Zook.Char2.Capstone.C09.K_le_region
+unused	Zook.Char2.Capstone.Work.C09	Zook.Char2.Capstone.C09.blinderLin_holds	4
+unused	Zook.Char2.Capstone.Work.C09	Zook.Char2.Capstone.C09.eqwFold_holds	14
+unused	Zook.Char2.Capstone.Work.C09	Zook.Char2.Capstone.C09.foldAllLin	5
+unused	Zook.Char2.Capstone.Work.C09	Zook.Char2.Capstone.C09.foldAll_add	10
+unused	Zook.Char2.Capstone.Work.C09	Zook.Char2.Capstone.C09.foldAll_smul	10
+used	Zook.Char2.Capstone.Work.C09	Zook.Char2.Capstone.C09.foldEnc_holds
+unused	Zook.Char2.Capstone.Work.C09	Zook.Char2.Capstone.C09.pair0_holds	2
+used	Zook.Char2.Capstone.Work.C09	Zook.Char2.Capstone.C09.pairNext_holds
+used	Zook.Char2.Capstone.Work.C09	Zook.Char2.Capstone.C09.pair_switchKernel
+unused	Zook.Char2.Capstone.Work.C09	Zook.Char2.Capstone.C09.placeNextInv_holds	7
+used	Zook.Char2.Capstone.Work.C09	Zook.Char2.Capstone.C09.placeNext_eq
+unused	Zook.Char2.Capstone.Work.C09	Zook.Char2.Capstone.C09.target	4
+unused	Zook.Char2.Capstone.Work.C09	Zook.Char2.Bsm2.foldAll.match_1.splitter	0
+# module	Zook.Char2.Capstone.Work.F02	25	38	63
+unused	Zook.Char2.Capstone.Work.F02	Zook.Char2.Capstone.R1CSBridge.RelEncoding	11
+unused	Zook.Char2.Capstone.Work.F02	Zook.Char2.Capstone.R1CSBridge.RelEncoding.dec_rel	4
+unused	Zook.Char2.Capstone.Work.F02	Zook.Char2.Capstone.R1CSBridge.RelEncoding.exists_iff	3
+unused	Zook.Char2.Capstone.Work.F02	Zook.Char2.Capstone.R1CSBridge.RelEncoding.noConfusionType	0
+unused	Zook.Char2.Capstone.Work.F02	Zook.Char2.Capstone.R1CSBridge.RelEncoding.of_rel	3
+used	Zook.Char2.Capstone.Work.F02	Zook.Char2.Capstone.R1CSBridge.ofArkStatement
+used	Zook.Char2.Capstone.Work.F02	Zook.Char2.Capstone.R1CSBridge.ofArkStatement_toArkStatement
+used	Zook.Char2.Capstone.Work.F02	Zook.Char2.Capstone.R1CSBridge.ofArkWitness
+unused	Zook.Char2.Capstone.Work.F02	Zook.Char2.Capstone.R1CSBridge.ofArkWitness_toArkWitness	2
+used	Zook.Char2.Capstone.Work.F02	Zook.Char2.Capstone.R1CSBridge.padMatrices
+used	Zook.Char2.Capstone.Work.F02	Zook.Char2.Capstone.R1CSBridge.padStatement
+used	Zook.Char2.Capstone.Work.F02	Zook.Char2.Capstone.R1CSBridge.padWitness
+unused	Zook.Char2.Capstone.Work.F02	Zook.Char2.Capstone.R1CSBridge.paddedEncoding	10
+used	Zook.Char2.Capstone.Work.F02	Zook.Char2.Capstone.R1CSBridge.padded_relation_iff
+used	Zook.Char2.Capstone.Work.F02	Zook.Char2.Capstone.R1CSBridge.relation_iff_sat
+used	Zook.Char2.Capstone.Work.F02	Zook.Char2.Capstone.R1CSBridge.selectMatrix
+unused	Zook.Char2.Capstone.Work.F02	Zook.Char2.Capstone.R1CSBridge.squareEncoding	11
+used	Zook.Char2.Capstone.Work.F02	Zook.Char2.Capstone.R1CSBridge.squareSize
+used	Zook.Char2.Capstone.Work.F02	Zook.Char2.Capstone.R1CSBridge.squareSize_n_x
+used	Zook.Char2.Capstone.Work.F02	Zook.Char2.Capstone.R1CSBridge.squareSize_n_x_le
+unused	Zook.Char2.Capstone.Work.F02	Zook.Char2.Capstone.R1CSBridge.statementEquiv	7
+used	Zook.Char2.Capstone.Work.F02	Zook.Char2.Capstone.R1CSBridge.toArkMatrices
+used	Zook.Char2.Capstone.Work.F02	Zook.Char2.Capstone.R1CSBridge.toArkMatrices_mulVec
+used	Zook.Char2.Capstone.Work.F02	Zook.Char2.Capstone.R1CSBridge.toArkMatrices_mulVec'
+used	Zook.Char2.Capstone.Work.F02	Zook.Char2.Capstone.R1CSBridge.toArkStatement
+used	Zook.Char2.Capstone.Work.F02	Zook.Char2.Capstone.R1CSBridge.toArkStatement_ofArkStatement
+used	Zook.Char2.Capstone.Work.F02	Zook.Char2.Capstone.R1CSBridge.toArkWitness
+used	Zook.Char2.Capstone.Work.F02	Zook.Char2.Capstone.R1CSBridge.toArkWitness_ofArkWitness
+unused	Zook.Char2.Capstone.Work.F02	Zook.Char2.Capstone.R1CSBridge.unpadStatement	4
+unused	Zook.Char2.Capstone.Work.F02	Zook.Char2.Capstone.R1CSBridge.unpadStatement.congr_simp	0
+unused	Zook.Char2.Capstone.Work.F02	Zook.Char2.Capstone.R1CSBridge.unpadStatement_padStatement	8
+used	Zook.Char2.Capstone.Work.F02	Zook.Char2.Capstone.R1CSBridge.unpadWitness
+used	Zook.Char2.Capstone.Work.F02	Zook.Char2.Capstone.R1CSBridge.unpadWitness_padWitness
+used	Zook.Char2.Capstone.Work.F02	Zook.Char2.Capstone.R1CSBridge.z_castAdd
+used	Zook.Char2.Capstone.Work.F02	Zook.Char2.Capstone.R1CSBridge.z_natAdd
+used	Zook.Char2.Capstone.Work.F02	Zook.Char2.Capstone.R1CSBridge.z_toArk
+used	Zook.Char2.Capstone.Work.F02	Zook.Char2.Capstone.R1CSBridge.z_toArk_comp
+unused	Zook.Char2.Capstone.Work.F02	Zook.Char2.Capstone.R1CSBridge.selectMatrix.match_1.splitter	0
+# module	Zook.Char2.Capstone.Work.F03	26	66	182
+unused	Zook.Char2.Capstone.Work.F03	Zook.Char2.Capstone.R1CSBridge.unpadWitness.congr_simp	0
+unused	Zook.Char2.Capstone.Work.F03	Zook.Char2.Capstone.R1CSIndex.AffineR1CS	8
+unused	Zook.Char2.Capstone.Work.F03	Zook.Char2.Capstone.R1CSIndex.AffineR1CS.Sat	4
+unused	Zook.Char2.Capstone.Work.F03	Zook.Char2.Capstone.R1CSIndex.AffineR1CS.noConfusionType	0
+unused	Zook.Char2.Capstone.Work.F03	Zook.Char2.Capstone.R1CSIndex.AffineR1CS.ofR1CS	4
+unused	Zook.Char2.Capstone.Work.F03	Zook.Char2.Capstone.R1CSIndex.AffineR1CS.ofR1CS_toR1CS	3
+unused	Zook.Char2.Capstone.Work.F03	Zook.Char2.Capstone.R1CSIndex.AffineR1CS.toR1CS	4
+unused	Zook.Char2.Capstone.Work.F03	Zook.Char2.Capstone.R1CSIndex.AffineR1CS.toR1CS_ofR1CS	3
+unused	Zook.Char2.Capstone.Work.F03	Zook.Char2.Capstone.R1CSIndex.affineEncoding	10
+unused	Zook.Char2.Capstone.Work.F03	Zook.Char2.Capstone.R1CSIndex.affine_pow2_relation_iff	7
+used	Zook.Char2.Capstone.Work.F03	Zook.Char2.Capstone.R1CSIndex.arkResidual
+used	Zook.Char2.Capstone.Work.F03	Zook.Char2.Capstone.R1CSIndex.colIndex
+unused	Zook.Char2.Capstone.Work.F03	Zook.Char2.Capstone.R1CSIndex.colIndex.congr_simp	0
+unused	Zook.Char2.Capstone.Work.F03	Zook.Char2.Capstone.R1CSIndex.colIndex_const_val	4
+used	Zook.Char2.Capstone.Work.F03	Zook.Char2.Capstone.R1CSIndex.colIndex_injective
+used	Zook.Char2.Capstone.Work.F03	Zook.Char2.Capstone.R1CSIndex.colIndex_inl_val
+used	Zook.Char2.Capstone.Work.F03	Zook.Char2.Capstone.R1CSIndex.colIndex_inr_val
+unused	Zook.Char2.Capstone.Work.F03	Zook.Char2.Capstone.R1CSIndex.constCol	2
+unused	Zook.Char2.Capstone.Work.F03	Zook.Char2.Capstone.R1CSIndex.constCol_homogenize	2
+used	Zook.Char2.Capstone.Work.F03	Zook.Char2.Capstone.R1CSIndex.cubeIndex
+unused	Zook.Char2.Capstone.Work.F03	Zook.Char2.Capstone.R1CSIndex.cubeIndex_symm_val	3
+unused	Zook.Char2.Capstone.Work.F03	Zook.Char2.Capstone.R1CSIndex.cubeIndex_symm_zero	4
+used	Zook.Char2.Capstone.Work.F03	Zook.Char2.Capstone.R1CSIndex.cubeResidual
+unused	Zook.Char2.Capstone.Work.F03	Zook.Char2.Capstone.R1CSIndex.dropConst	3
+unused	Zook.Char2.Capstone.Work.F03	Zook.Char2.Capstone.R1CSIndex.dropConst_homogenize	3
+unused	Zook.Char2.Capstone.Work.F03	Zook.Char2.Capstone.R1CSIndex.eq_withOne_tail_iff	3
+used	Zook.Char2.Capstone.Work.F03	Zook.Char2.Capstone.R1CSIndex.exists_colIndex_iff
+unused	Zook.Char2.Capstone.Work.F03	Zook.Char2.Capstone.R1CSIndex.homogenize	3
+unused	Zook.Char2.Capstone.Work.F03	Zook.Char2.Capstone.R1CSIndex.homogenize_dropConst	6
+unused	Zook.Char2.Capstone.Work.F03	Zook.Char2.Capstone.R1CSIndex.mulVec_cons	9
+used	Zook.Char2.Capstone.Work.F03	Zook.Char2.Capstone.R1CSIndex.padMatrices_col_eq_zero
+unused	Zook.Char2.Capstone.Work.F03	Zook.Char2.Capstone.R1CSIndex.padMatrices_rowIndex_colIndex	20
+unused	Zook.Char2.Capstone.Work.F03	Zook.Char2.Capstone.R1CSIndex.pin_required	12
+unused	Zook.Char2.Capstone.Work.F03	Zook.Char2.Capstone.R1CSIndex.pow2Encoding	5
+used	Zook.Char2.Capstone.Work.F03	Zook.Char2.Capstone.R1CSIndex.pow2Matrices
+used	Zook.Char2.Capstone.Work.F03	Zook.Char2.Capstone.R1CSIndex.pow2Params
+used	Zook.Char2.Capstone.Work.F03	Zook.Char2.Capstone.R1CSIndex.pow2Size
+used	Zook.Char2.Capstone.Work.F03	Zook.Char2.Capstone.R1CSIndex.pow2Statement
+used	Zook.Char2.Capstone.Work.F03	Zook.Char2.Capstone.R1CSIndex.pow2Unpad
+used	Zook.Char2.Capstone.Work.F03	Zook.Char2.Capstone.R1CSIndex.pow2Unpad_pow2Witness
+used	Zook.Char2.Capstone.Work.F03	Zook.Char2.Capstone.R1CSIndex.pow2Witness
+unused	Zook.Char2.Capstone.Work.F03	Zook.Char2.Capstone.R1CSIndex.pow2_const_cube	8
+used	Zook.Char2.Capstone.Work.F03	Zook.Char2.Capstone.R1CSIndex.pow2_hm
+used	Zook.Char2.Capstone.Work.F03	Zook.Char2.Capstone.R1CSIndex.pow2_hw
+used	Zook.Char2.Capstone.Work.F03	Zook.Char2.Capstone.R1CSIndex.pow2_hx
+unused	Zook.Char2.Capstone.Work.F03	Zook.Char2.Capstone.R1CSIndex.pow2_relation_iff	6
+used	Zook.Char2.Capstone.Work.F03	Zook.Char2.Capstone.R1CSIndex.relation_iff_arkResidual_eq_zero
+used	Zook.Char2.Capstone.Work.F03	Zook.Char2.Capstone.R1CSIndex.residualMLE
+used	Zook.Char2.Capstone.Work.F03	Zook.Char2.Capstone.R1CSIndex.residualMLE_degreeOf_le
+unused	Zook.Char2.Capstone.Work.F03	Zook.Char2.Capstone.R1CSIndex.rowIndex	3
+unused	Zook.Char2.Capstone.Work.F03	Zook.Char2.Capstone.R1CSIndex.rowIndex.congr_simp	0
+unused	Zook.Char2.Capstone.Work.F03	Zook.Char2.Capstone.R1CSIndex.rowIndex_inl_val	3
+unused	Zook.Char2.Capstone.Work.F03	Zook.Char2.Capstone.R1CSIndex.rowIndex_inr_val	3
+unused	Zook.Char2.Capstone.Work.F03	Zook.Char2.Capstone.R1CSIndex.sat_cons_iff	8
+used	Zook.Char2.Capstone.Work.F03	Zook.Char2.Capstone.R1CSIndex.sat_iff_cubeResidual
+used	Zook.Char2.Capstone.Work.F03	Zook.Char2.Capstone.R1CSIndex.sat_iff_padResidual_eq_zero
+used	Zook.Char2.Capstone.Work.F03	Zook.Char2.Capstone.R1CSIndex.sat_iff_residualMLE_eq_zero
+unused	Zook.Char2.Capstone.Work.F03	Zook.Char2.Capstone.R1CSIndex.sat_of_pinned_iff	6
+unused	Zook.Char2.Capstone.Work.F03	Zook.Char2.Capstone.R1CSIndex.sat_withOne_iff	6
+unused	Zook.Char2.Capstone.Work.F03	Zook.Char2.Capstone.R1CSIndex.toArkMatrices_apply	4
+unused	Zook.Char2.Capstone.Work.F03	Zook.Char2.Capstone.R1CSIndex.toR1CS_sat_iff	4
+unused	Zook.Char2.Capstone.Work.F03	Zook.Char2.Capstone.R1CSIndex.withOne	2
+unused	Zook.Char2.Capstone.Work.F03	Zook.Char2.Capstone.R1CSIndex.withOne_succ	1
+unused	Zook.Char2.Capstone.Work.F03	Zook.Char2.Capstone.R1CSIndex.withOne_zero	1
+used	Zook.Char2.Capstone.Work.F03	Zook.Char2.Capstone.R1CSIndex.z_pad_colIndex
+unused	Zook.Char2.Capstone.Work.F03	Zook.Char2.Capstone.R1CSIndex.z_pad_const	5
+# module	Zook.Char2.Capstone.Work.F04	16	46	90
+unused	Zook.Char2.Capstone.Work.F04	Module.finBasisOfFinrankEq.congr_simp	0
+used	Zook.Char2.Capstone.Work.F04	Zook.Char2.Capstone.F04.Wpoly_root_mem_span
+unused	Zook.Char2.Capstone.Work.F04	Zook.Char2.Capstone.F04.adm_shapeS2	2
+used	Zook.Char2.Capstone.Work.F04	Zook.Char2.Capstone.F04.agreeA_add
+used	Zook.Char2.Capstone.Work.F04	Zook.Char2.Capstone.F04.auxAdm
+unused	Zook.Char2.Capstone.Work.F04	Zook.Char2.Capstone.F04.aux_K2_le_n2	1
+unused	Zook.Char2.Capstone.Work.F04	Zook.Char2.Capstone.F04.aux_capacity	3
+unused	Zook.Char2.Capstone.Work.F04	Zook.Char2.Capstone.F04.aux_holds	2
+unused	Zook.Char2.Capstone.Work.F04	Zook.Char2.Capstone.F04.aux_one_le_t2	1
+used	Zook.Char2.Capstone.Work.F04	Zook.Char2.Capstone.F04.aux_rad2_lt_n2
+unused	Zook.Char2.Capstone.Work.F04	Zook.Char2.Capstone.F04.aux_t2_le_κ2	1
+unused	Zook.Char2.Capstone.Work.F04	Zook.Char2.Capstone.F04.galoisBeta	4
+unused	Zook.Char2.Capstone.Work.F04	Zook.Char2.Capstone.F04.galoisBeta_indep	13
+unused	Zook.Char2.Capstone.Work.F04	Zook.Char2.Capstone.F04.instDecidableEqField128	1
+used	Zook.Char2.Capstone.Work.F04	Zook.Char2.Capstone.F04.last_mem
+used	Zook.Char2.Capstone.Work.F04	Zook.Char2.Capstone.F04.level0Adm
+unused	Zook.Char2.Capstone.Work.F04	Zook.Char2.Capstone.F04.level0_holds	2
+used	Zook.Char2.Capstone.Work.F04	Zook.Char2.Capstone.F04.level0_mem
+unused	Zook.Char2.Capstone.Work.F04	Zook.Char2.Capstone.F04.level0_q_le	4
+unused	Zook.Char2.Capstone.Work.F04	Zook.Char2.Capstone.F04.levelAdm_agreeA_add	2
+unused	Zook.Char2.Capstone.Work.F04	Zook.Char2.Capstone.F04.levelAdm_get	2
+used	Zook.Char2.Capstone.Work.F04	Zook.Char2.Capstone.F04.levelAdm_last
+unused	Zook.Char2.Capstone.Work.F04	Zook.Char2.Capstone.F04.levelAdm_level0	2
+used	Zook.Char2.Capstone.Work.F04	Zook.Char2.Capstone.F04.levelAdm_levelAt
+used	Zook.Char2.Capstone.Work.F04	Zook.Char2.Capstone.F04.levelAdm_of_mem
+unused	Zook.Char2.Capstone.Work.F04	Zook.Char2.Capstone.F04.levelAdm_one_le_body	1
+used	Zook.Char2.Capstone.Work.F04	Zook.Char2.Capstone.F04.levelAdm_rad_lt_n
+used	Zook.Char2.Capstone.Work.F04	Zook.Char2.Capstone.F04.levelAt_mem
+unused	Zook.Char2.Capstone.Work.F04	Zook.Char2.Capstone.F04.level_holds	3
+used	Zook.Char2.Capstone.Work.F04	Zook.Char2.Capstone.F04.levels_ne_nil
+used	Zook.Char2.Capstone.Work.F04	Zook.Char2.Capstone.F04.normalizers_of_betaIndependent
+unused	Zook.Char2.Capstone.Work.F04	Zook.Char2.Capstone.F04.paramsS2	7
+unused	Zook.Char2.Capstone.Work.F04	Zook.Char2.Capstone.F04.params_nonempty	1
+unused	Zook.Char2.Capstone.Work.F04	Zook.Char2.Capstone.F04.q_le_N1	1
+unused	Zook.Char2.Capstone.Work.F04	Zook.Char2.Capstone.F04.radDC_holds	2
+unused	Zook.Char2.Capstone.Work.F04	Zook.Char2.Capstone.F04.rsAux_two_n2_le_card	4
+unused	Zook.Char2.Capstone.Work.F04	Zook.Char2.Capstone.F04.rsParams128_nonempty	1
+unused	Zook.Char2.Capstone.Work.F04	Zook.Char2.Capstone.F04.rsParamsS2	10
+unused	Zook.Char2.Capstone.Work.F04	Zook.Char2.Capstone.F04.rsParamsS2_128	9
+unused	Zook.Char2.Capstone.Work.F04	Zook.Char2.Capstone.F04.rsParams_nonempty	1
+used	Zook.Char2.Capstone.Work.F04	Zook.Char2.Capstone.F04.rs_normalizers
+unused	Zook.Char2.Capstone.Work.F04	Zook.Char2.Capstone.F04.shapeS2_rs128	2
+unused	Zook.Char2.Capstone.Work.F04	Zook.Char2.Capstone.F04.shapeS2_rsAux128	1
+used	Zook.Char2.Capstone.Work.F04	Zook.Char2.Capstone.F04.stepAdm
+unused	Zook.Char2.Capstone.Work.F04	Zook.Char2.Capstone.F04.step_holds	3
+unused	Zook.Char2.Capstone.Work.F04	Zook.Char2.Capstone.F04.target	4
+# module	Zook.Char2.Capstone.Work.F05	0	10	65
+unused	Zook.Char2.Capstone.Work.F05	Zook.Char2.Capstone.R1CSExamples.bit_coordinate_boolean	4
+unused	Zook.Char2.Capstone.Work.F05	Zook.Char2.Capstone.R1CSExamples.bit_iff	9
+unused	Zook.Char2.Capstone.Work.F05	Zook.Char2.Capstone.R1CSExamples.exSys	8
+unused	Zook.Char2.Capstone.Work.F05	Zook.Char2.Capstone.R1CSExamples.exSys_sat_iff	7
+unused	Zook.Char2.Capstone.Work.F05	Zook.Char2.Capstone.R1CSExamples.exSys_sat_withOne_iff	5
+unused	Zook.Char2.Capstone.Work.F05	Zook.Char2.Capstone.R1CSExamples.exists_non_bit	10
+unused	Zook.Char2.Capstone.Work.F05	Zook.Char2.Capstone.R1CSExamples.free_coordinate_arbitrary	5
+unused	Zook.Char2.Capstone.Work.F05	Zook.Char2.Capstone.R1CSExamples.public_binding	9
+unused	Zook.Char2.Capstone.Work.F05	Zook.Char2.Capstone.R1CSExamples.unpinned_loses_binding	5
+unused	Zook.Char2.Capstone.Work.F05	Zook.Char2.Capstone.R1CSExamples.withOne_one_coords	3
+# module	Zook.Char2.Capstone.Work.F07	0	27	198
+unused	Zook.Char2.Capstone.Work.F07	Zook.Char2.Capstone.F07.accepts_nonboolean_witness_iff	7
+unused	Zook.Char2.Capstone.Work.F07	Zook.Char2.Capstone.F07.affineModelOfCandidate	5
+unused	Zook.Char2.Capstone.Work.F07	Zook.Char2.Capstone.F07.boundsValid_pullbackModel	2
+unused	Zook.Char2.Capstone.Work.F07	Zook.Char2.Capstone.F07.capstone_affineModelOfCandidate	3
+unused	Zook.Char2.Capstone.Work.F07	Zook.Char2.Capstone.F07.capstone_pullbackModel	11
+unused	Zook.Char2.Capstone.Work.F07	Zook.Char2.Capstone.F07.capstone_pullbackModel_of_encoding	6
+unused	Zook.Char2.Capstone.Work.F07	Zook.Char2.Capstone.F07.complete_pullback	6
+unused	Zook.Char2.Capstone.Work.F07	Zook.Char2.Capstone.F07.completeness_pullbackModel	8
+unused	Zook.Char2.Capstone.Work.F07	Zook.Char2.Capstone.F07.condProb_mono	8
+unused	Zook.Char2.Capstone.Work.F07	Zook.Char2.Capstone.F07.exists_non_bit_iff_two_lt_card	9
+unused	Zook.Char2.Capstone.Work.F07	Zook.Char2.Capstone.F07.generic_ark_public_binding	6
+unused	Zook.Char2.Capstone.Work.F07	Zook.Char2.Capstone.F07.generic_ark_relation_accepts_nonboolean_witness	9
+unused	Zook.Char2.Capstone.Work.F07	Zook.Char2.Capstone.F07.generic_pow2_relation_accepts_nonboolean_witness	11
+unused	Zook.Char2.Capstone.Work.F07	Zook.Char2.Capstone.F07.generic_target_accepts_nonboolean_witness	4
+unused	Zook.Char2.Capstone.Work.F07	Zook.Char2.Capstone.F07.generic_target_public_binding	6
+unused	Zook.Char2.Capstone.Work.F07	Zook.Char2.Capstone.F07.generic_target_unpinned_accepts_wrong	7
+unused	Zook.Char2.Capstone.Work.F07	Zook.Char2.Capstone.F07.honestVerifierZK_pullbackModel	8
+unused	Zook.Char2.Capstone.Work.F07	Zook.Char2.Capstone.F07.knowledgeSound_pullback	13
+unused	Zook.Char2.Capstone.Work.F07	Zook.Char2.Capstone.F07.knowledgeSoundness_pullbackModel	9
+unused	Zook.Char2.Capstone.Work.F07	Zook.Char2.Capstone.F07.pullbackIOP	7
+unused	Zook.Char2.Capstone.Work.F07	Zook.Char2.Capstone.F07.pullbackModel	23
+unused	Zook.Char2.Capstone.Work.F07	Zook.Char2.Capstone.F07.pullbackState	8
+unused	Zook.Char2.Capstone.Work.F07	Zook.Char2.Capstone.F07.queryBound_pullbackModel	2
+unused	Zook.Char2.Capstone.Work.F07	Zook.Char2.Capstone.F07.queryComplexity_pullback	4
+unused	Zook.Char2.Capstone.Work.F07	Zook.Char2.Capstone.F07.zeroKnowledge_pullback	8
+unused	Zook.Char2.Capstone.Work.F07	Zook.Char2.Capstone.F07.zmod_two_no_non_bit	2
+unused	Zook.Char2.Capstone.Work.F07	Zook.Char2.Capstone.F07.zmod_two_rejects_nonboolean	6
+# module	Zook.Char2.Capstone.Work.H00	10	21	100
+used	Zook.Char2.Capstone.Work.H00	Zook.Char2.Capstone.H00.bounds_part
+used	Zook.Char2.Capstone.Work.H00	Zook.Char2.Capstone.H00.capstone
+unused	Zook.Char2.Capstone.Work.H00	Zook.Char2.Capstone.H00.capstone_profile	8
+unused	Zook.Char2.Capstone.Work.H00	Zook.Char2.Capstone.H00.capstone_rs	7
+unused	Zook.Char2.Capstone.Work.H00	Zook.Char2.Capstone.H00.capstone_zookModel	8
+unused	Zook.Char2.Capstone.Work.H00	Zook.Char2.Capstone.H00.capstone_zookModel128	7
+unused	Zook.Char2.Capstone.Work.H00	Zook.Char2.Capstone.H00.capstone_zookModel128'	6
+unused	Zook.Char2.Capstone.Work.H00	Zook.Char2.Capstone.H00.capstone_zookModelCA	8
+used	Zook.Char2.Capstone.Work.H00	Zook.Char2.Capstone.H00.completeness_part
+unused	Zook.Char2.Capstone.Work.H00	Zook.Char2.Capstone.H00.instDecidableEqField128	2
+used	Zook.Char2.Capstone.Work.H00	Zook.Char2.Capstone.H00.knowledge_part
+unused	Zook.Char2.Capstone.Work.H00	Zook.Char2.Capstone.H00.named	14
+unused	Zook.Char2.Capstone.Work.H00	Zook.Char2.Capstone.H00.named_extractor	21
+unused	Zook.Char2.Capstone.Work.H00	Zook.Char2.Capstone.H00.named_mode	12
+used	Zook.Char2.Capstone.Work.H00	Zook.Char2.Capstone.H00.named_simulator
+used	Zook.Char2.Capstone.Work.H00	Zook.Char2.Capstone.H00.query_part
+used	Zook.Char2.Capstone.Work.H00	Zook.Char2.Capstone.H00.rs
+used	Zook.Char2.Capstone.Work.H00	Zook.Char2.Capstone.H00.target
+unused	Zook.Char2.Capstone.Work.H00	Zook.Char2.Capstone.H00.target_named	7
+used	Zook.Char2.Capstone.Work.H00	Zook.Char2.Capstone.H00.target_rs
+used	Zook.Char2.Capstone.Work.H00	Zook.Char2.Capstone.H00.zk_part
+# module	Zook.Char2.Capstone.Work.H04	9	13	65
+used	Zook.Char2.Capstone.Work.H04	Zook.Char2.Capstone.H04.body
+unused	Zook.Char2.Capstone.Work.H04	Zook.Char2.Capstone.H04.capstone_profile128	6
+unused	Zook.Char2.Capstone.Work.H04	Zook.Char2.Capstone.H04.corollary_profile	19
+used	Zook.Char2.Capstone.Work.H04	Zook.Char2.Capstone.H04.corollary_zookModel128
+used	Zook.Char2.Capstone.Work.H04	Zook.Char2.Capstone.H04.instDecidableEqField128
+unused	Zook.Char2.Capstone.Work.H04	Zook.Char2.Capstone.H04.profile	33
+used	Zook.Char2.Capstone.Work.H04	Zook.Char2.Capstone.H04.slotC
+used	Zook.Char2.Capstone.Work.H04	Zook.Char2.Capstone.H04.slotCanon
+used	Zook.Char2.Capstone.Work.H04	Zook.Char2.Capstone.H04.slotDecCol
+used	Zook.Char2.Capstone.Work.H04	Zook.Char2.Capstone.H04.slotProver
+used	Zook.Char2.Capstone.Work.H04	Zook.Char2.Capstone.H04.slotPsi
+used	Zook.Char2.Capstone.Work.H04	Zook.Char2.Capstone.H04.slotVerifier
+unused	Zook.Char2.Capstone.Work.H04	Zook.Char2.Capstone.H04.target	7
+# module	Zook.Char2.Capstone.Work.H04All	4	5	40
+used	Zook.Char2.Capstone.Work.H04All	Zook.Char2.Capstone.H04All.capstone_profileAll128
+used	Zook.Char2.Capstone.Work.H04All	Zook.Char2.Capstone.H04All.corollary_profileAll
+used	Zook.Char2.Capstone.Work.H04All	Zook.Char2.Capstone.H04All.corollary_profileAll_both
+used	Zook.Char2.Capstone.Work.H04All	Zook.Char2.Capstone.H04All.instDecidableEqField128
+unused	Zook.Char2.Capstone.Work.H04All	Zook.Char2.Capstone.H04All.profileAll	40
+# module	Zook.Char2.Capstone.Work.I00	3	5	11
+used	Zook.Char2.Capstone.Work.I00	Zook.Char2.Capstone.I00.prEvent_le_coe_iff_seedProb_le
+unused	Zook.Char2.Capstone.Work.I00	Zook.Char2.Capstone.I00.prEvent_uniformSample_eq_ofReal_prob	7
+used	Zook.Char2.Capstone.Work.I00	Zook.Char2.Capstone.I00.prEvent_uniformSample_eq_ofReal_prob_decide
+used	Zook.Char2.Capstone.Work.I00	Zook.Char2.Capstone.I00.prEvent_uniformSample_eq_ofReal_seedProb
+unused	Zook.Char2.Capstone.Work.I00	Zook.Char2.Capstone.I00.prob_eq_card_div	4
+# module	Zook.Char2.Capstone.Work.I02	32	32	0
+used	Zook.Char2.Capstone.Work.I02	Zook.Char2.Capstone.I02.back
+used	Zook.Char2.Capstone.Work.I02	Zook.Char2.Capstone.I02.back_cover
+used	Zook.Char2.Capstone.Work.I02	Zook.Char2.Capstone.I02.back_fold
+used	Zook.Char2.Capstone.Work.I02	Zook.Char2.Capstone.I02.back_switch
+used	Zook.Char2.Capstone.Work.I02	Zook.Char2.Capstone.I02.blindIdx_eq
+used	Zook.Char2.Capstone.Work.I02	Zook.Char2.Capstone.I02.front
+used	Zook.Char2.Capstone.Work.I02	Zook.Char2.Capstone.I02.length_schedule_eq
+used	Zook.Char2.Capstone.Work.I02	Zook.Char2.Capstone.I02.order_all
+used	Zook.Char2.Capstone.Work.I02	Zook.Char2.Capstone.I02.partition_all
+used	Zook.Char2.Capstone.Work.I02	Zook.Char2.Capstone.I02.pre
+used	Zook.Char2.Capstone.Work.I02	Zook.Char2.Capstone.I02.pre_cons_succ
+used	Zook.Char2.Capstone.Work.I02	Zook.Char2.Capstone.I02.pre_le_back
+used	Zook.Char2.Capstone.Work.I02	Zook.Char2.Capstone.I02.pre_length
+used	Zook.Char2.Capstone.Work.I02	Zook.Char2.Capstone.I02.pre_mono
+used	Zook.Char2.Capstone.Work.I02	Zook.Char2.Capstone.I02.pre_succ
+used	Zook.Char2.Capstone.Work.I02	Zook.Char2.Capstone.I02.pre_zero
+used	Zook.Char2.Capstone.Work.I02	Zook.Char2.Capstone.I02.roundKind_blind
+used	Zook.Char2.Capstone.Work.I02	Zook.Char2.Capstone.I02.roundKind_commitW2
+used	Zook.Char2.Capstone.Work.I02	Zook.Char2.Capstone.I02.roundKind_fold
+used	Zook.Char2.Capstone.Work.I02	Zook.Char2.Capstone.I02.roundKind_front
+used	Zook.Char2.Capstone.Work.I02	Zook.Char2.Capstone.I02.roundKind_gadget
+used	Zook.Char2.Capstone.Work.I02	Zook.Char2.Capstone.I02.roundKind_of_getElem?
+used	Zook.Char2.Capstone.Work.I02	Zook.Char2.Capstone.I02.roundKind_succ
+used	Zook.Char2.Capstone.Work.I02	Zook.Char2.Capstone.I02.roundKind_switch
+used	Zook.Char2.Capstone.Work.I02	Zook.Char2.Capstone.I02.roundKind_term
+used	Zook.Char2.Capstone.Work.I02	Zook.Char2.Capstone.I02.roundKind_two
+used	Zook.Char2.Capstone.Work.I02	Zook.Char2.Capstone.I02.schedule_back
+used	Zook.Char2.Capstone.Work.I02	Zook.Char2.Capstone.I02.schedule_eq
+used	Zook.Char2.Capstone.Work.I02	Zook.Char2.Capstone.I02.schedule_front
+used	Zook.Char2.Capstone.Work.I02	Zook.Char2.Capstone.I02.stageBase_eq
+used	Zook.Char2.Capstone.Work.I02	Zook.Char2.Capstone.I02.stageBase_succ
+used	Zook.Char2.Capstone.Work.I02	Zook.Char2.Capstone.I02.termIdx_eq
+# module	Zook.Char2.Capstone.Work.I03	8	14	20
+unused	Zook.Char2.Capstone.Work.I03	Zook.Char2.Capstone.I03.cellIdx	3
+unused	Zook.Char2.Capstone.Work.I03	Zook.Char2.Capstone.I03.cellIdxEquiv	3
+unused	Zook.Char2.Capstone.Work.I03	Zook.Char2.Capstone.I03.cellsEquiv	4
+unused	Zook.Char2.Capstone.Work.I03	Zook.Char2.Capstone.I03.len_blind	3
+used	Zook.Char2.Capstone.Work.I03	Zook.Char2.Capstone.I03.len_commitW2
+used	Zook.Char2.Capstone.Work.I03	Zook.Char2.Capstone.I03.len_eq
+used	Zook.Char2.Capstone.Work.I03	Zook.Char2.Capstone.I03.len_fold
+used	Zook.Char2.Capstone.Work.I03	Zook.Char2.Capstone.I03.len_front
+used	Zook.Char2.Capstone.Work.I03	Zook.Char2.Capstone.I03.len_gadget
+used	Zook.Char2.Capstone.Work.I03	Zook.Char2.Capstone.I03.len_maskSum
+used	Zook.Char2.Capstone.Work.I03	Zook.Char2.Capstone.I03.len_switch
+used	Zook.Char2.Capstone.Work.I03	Zook.Char2.Capstone.I03.len_term
+unused	Zook.Char2.Capstone.Work.I03	Zook.Char2.Capstone.I03.rowCells	3
+unused	Zook.Char2.Capstone.Work.I03	Zook.Char2.Capstone.I03.wordEquiv	4
+# module	Zook.Char2.Capstone.Work.I04	8	15	50
+unused	Zook.Char2.Capstone.Work.I04	Zook.Char2.Capstone.I04.access	6
+unused	Zook.Char2.Capstone.Work.I04	Zook.Char2.Capstone.I04.agree	7
+used	Zook.Char2.Capstone.Work.I04	Zook.Char2.Capstone.I04.agreeSet_eq_agreeRows
+unused	Zook.Char2.Capstone.Work.I04	Zook.Char2.Capstone.I04.agree_rs	10
+used	Zook.Char2.Capstone.Work.I04	Zook.Char2.Capstone.I04.close_iff_need_le
+used	Zook.Char2.Capstone.Work.I04	Zook.Char2.Capstone.I04.codeAt_U_of_levelCode
+used	Zook.Char2.Capstone.Work.I04	Zook.Char2.Capstone.I04.db_agree
+unused	Zook.Char2.Capstone.Work.I04	Zook.Char2.Capstone.I04.eb_contractType	13
+used	Zook.Char2.Capstone.Work.I04	Zook.Char2.Capstone.I04.extractCore_eq_decSpec
+used	Zook.Char2.Capstone.Work.I04	Zook.Char2.Capstone.I04.extractCore_of_decSpec_none
+used	Zook.Char2.Capstone.Work.I04	Zook.Char2.Capstone.I04.extractCore_of_decSpec_some
+unused	Zook.Char2.Capstone.Work.I04	Zook.Char2.Capstone.I04.level0_u_rs	4
+unused	Zook.Char2.Capstone.Work.I04	Zook.Char2.Capstone.I04.target	5
+unused	Zook.Char2.Capstone.Work.I04	Zook.Char2.Capstone.I04.target_rs	5
+used	Zook.Char2.Capstone.Work.I04	G06R2.extractCore.match_1.splitter
+# module	Zook.Char2.Capstone.Work.I05	1	4	29
+unused	Zook.Char2.Capstone.Work.I05	Zook.Char2.Capstone.I05.db_rs	8
+unused	Zook.Char2.Capstone.Work.I05	Zook.Char2.Capstone.I05.target	14
+unused	Zook.Char2.Capstone.Work.I05	Zook.Char2.Capstone.I05.target_chain	7
+used	Zook.Char2.Capstone.Work.I05	Zook.Char2.Capstone.I05.terminalLaw_chain
+# module	Zook.Char2.Capstone.Work.I06	83	116	287
+unused	Zook.Char2.Capstone.Work.I06	G06R2.I06.RoundStep.congr_simp	0
+unused	Zook.Char2.Capstone.Work.I06	G06R2.I06.Target.congr_simp	0
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.Agree
+unused	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.CA_card	4
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.D1_eq
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.D2_eq
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.DClaim_width
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.Dcl
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.Dcl_iff
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.FEnd_eq
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.PhiLam_congr
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.PhiLam_eq
+unused	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.PhiLam_zero	4
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.Qp_eq
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.W1w_eq
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.W2w_eq
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.agree_full
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.agree_prev
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.alpha_eq
+unused	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.bId	2
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.blindIdx_eq_last
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.blind_lt_rounds
+unused	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.caAll	2
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.caseSplit_nonneg
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.cast_seq
+unused	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.ceChal	12
+unused	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.cePf	3
+unused	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.ceRho	3
+unused	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.ce_front	2
+unused	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.ce_maskSum	2
+unused	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.cell_ce	3
+unused	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.cell_ce_two	9
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.cell_full
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.chain_term
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.chalAt_reidx_last
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.claim_of_Dcl
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.claim_of_Dcl'
+unused	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.codeHyps_shBad	12
+unused	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.codeId	22
+unused	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.codeK0	6
+unused	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.dc_shBad	4
+unused	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.decColBad	2
+unused	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.decSpec_zero	6
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.declared_nonneg
+unused	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.declared_switch_neg	15
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.dom_declared
+unused	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.ell_zero	1
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.eps_eq
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.fch_full
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.field_equiv
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.fixView
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.fmsg_eq
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.foldClaim_iff
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.foldIdx_mono
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.foldIdx_pos
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.foldMsg_eq
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.fold_lt_blind
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.foldsN_congr'
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.frontClaim_iff
+unused	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.frontMask_zero	2
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.frontR_eq
+unused	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.frontRun_ones	8
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.front_lt_rounds
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.gammaClaim_iff
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.i07_premises
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.kEnd_eq
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.kerAt_eq
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.lamClaim_iff
+unused	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.msgCell_zero	2
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.muT_eq
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.next_claim
+unused	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.not_adm_shBad	2
+unused	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.not_levelAdm_shBad	2
+unused	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.not_roundStep_lam_zero	73
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.not_stageEnd
+unused	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.not_target_declared_nonadm	65
+unused	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.not_target_zero	10
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.prev_not
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.prob_le_via
+unused	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.prob_pos_of	5
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.pub_eq
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.reidx
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.roundSteps_back
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.runAt_eq
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.runEnd_eq
+unused	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.shBad	4
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.stageBase_ge
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.stageBase_mono
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.stageIn_eq
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.stageIn_eq_of
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.start0_eq
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.step_eta
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.step_fold
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.step_gamma
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.step_lam
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.step_switch
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.step_term
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.swChal_eq
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.sw_full
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.switchIdx_eq
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.switchIdx_le_stageBase
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.switchIdx_pos
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.switchStep_eq
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.switch_equiv
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.target
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.target_of_dom
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.term_equiv
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.thetaList_eq
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.thetaVec_eq
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.theta_eq
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.trunc_sw
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.viewOf_reidx
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.wordAt_eq
+used	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.I06.σ2End_eq
+unused	Zook.Char2.Capstone.Work.I06	Zook.Char2.Capstone.R00.chain.congr_simp	0
+unused	Zook.Char2.Capstone.Work.I06	G06R2.kappaProfile.match_1.splitter	0
+# module	Zook.Char2.Capstone.Work.I07	1	2	5
+used	Zook.Char2.Capstone.Work.I07	Zook.Char2.Capstone.I07.instance_mk
+unused	Zook.Char2.Capstone.Work.I07	Zook.Char2.Capstone.I07.target	5
+# module	Zook.Char2.Capstone.Work.M01	36	47	79
+used	Zook.Char2.Capstone.Work.M01	Zook.Char2.Capstone.M01.bitB
+used	Zook.Char2.Capstone.Work.M01	Zook.Char2.Capstone.M01.bitPt
+unused	Zook.Char2.Capstone.Work.M01	Zook.Char2.Capstone.M01.coin_frontObsInv	3
+used	Zook.Char2.Capstone.Work.M01	Zook.Char2.Capstone.M01.coin_of_lt
+used	Zook.Char2.Capstone.Work.M01	Zook.Char2.Capstone.M01.coin_stageObsInv
+used	Zook.Char2.Capstone.Work.M01	Zook.Char2.Capstone.M01.frontA1_holds
+unused	Zook.Char2.Capstone.Work.M01	Zook.Char2.Capstone.M01.frontBij_holds	3
+unused	Zook.Char2.Capstone.Work.M01	Zook.Char2.Capstone.M01.frontInvN	8
+unused	Zook.Char2.Capstone.Work.M01	Zook.Char2.Capstone.M01.frontInvN_one	4
+unused	Zook.Char2.Capstone.Work.M01	Zook.Char2.Capstone.M01.frontInvN_succ	9
+unused	Zook.Char2.Capstone.Work.M01	Zook.Char2.Capstone.M01.frontInvN_two	5
+unused	Zook.Char2.Capstone.Work.M01	Zook.Char2.Capstone.M01.frontInvN_zero	5
+used	Zook.Char2.Capstone.Work.M01	Zook.Char2.Capstone.M01.frontObs
+unused	Zook.Char2.Capstone.Work.M01	Zook.Char2.Capstone.M01.frontObsInv	3
+unused	Zook.Char2.Capstone.Work.M01	Zook.Char2.Capstone.M01.frontObs_frontObsInv	29
+used	Zook.Char2.Capstone.Work.M01	Zook.Char2.Capstone.M01.frontObs_injective
+used	Zook.Char2.Capstone.Work.M01	Zook.Char2.Capstone.M01.frontS
+used	Zook.Char2.Capstone.Work.M01	Zook.Char2.Capstone.M01.frontS_zero
+used	Zook.Char2.Capstone.Work.M01	Zook.Char2.Capstone.M01.getD_append_single
+used	Zook.Char2.Capstone.Work.M01	Zook.Char2.Capstone.M01.maskCoeffEq_holds
+used	Zook.Char2.Capstone.Work.M01	Zook.Char2.Capstone.M01.maskCoeffN
+used	Zook.Char2.Capstone.Work.M01	Zook.Char2.Capstone.M01.maskCoeff_eq_N
+used	Zook.Char2.Capstone.Work.M01	Zook.Char2.Capstone.M01.obsAt
+used	Zook.Char2.Capstone.Work.M01	Zook.Char2.Capstone.M01.obsAt_of_lt
+used	Zook.Char2.Capstone.Work.M01	Zook.Char2.Capstone.M01.sm1_holds
+used	Zook.Char2.Capstone.Work.M01	Zook.Char2.Capstone.M01.sm23_algebra
+used	Zook.Char2.Capstone.Work.M01	Zook.Char2.Capstone.M01.sm23_holds
+unused	Zook.Char2.Capstone.Work.M01	Zook.Char2.Capstone.M01.sm3Bij_holds	3
+used	Zook.Char2.Capstone.Work.M01	Zook.Char2.Capstone.M01.stageInvN
+used	Zook.Char2.Capstone.Work.M01	Zook.Char2.Capstone.M01.stageInvN_even
+used	Zook.Char2.Capstone.Work.M01	Zook.Char2.Capstone.M01.stageInvN_odd
+used	Zook.Char2.Capstone.Work.M01	Zook.Char2.Capstone.M01.stageObsEquiv
+used	Zook.Char2.Capstone.Work.M01	Zook.Char2.Capstone.M01.stageObsInv
+used	Zook.Char2.Capstone.Work.M01	Zook.Char2.Capstone.M01.stageObsInv_stageObserve
+used	Zook.Char2.Capstone.Work.M01	Zook.Char2.Capstone.M01.stageObserve_injective
+used	Zook.Char2.Capstone.Work.M01	Zook.Char2.Capstone.M01.stageObserve_stageObsInv
+used	Zook.Char2.Capstone.Work.M01	Zook.Char2.Capstone.M01.stageStart_holds
+used	Zook.Char2.Capstone.Work.M01	Zook.Char2.Capstone.M01.stageUni_one_one
+used	Zook.Char2.Capstone.Work.M01	Zook.Char2.Capstone.M01.stageUni_zero
+used	Zook.Char2.Capstone.Work.M01	Zook.Char2.Capstone.M01.stageX_eq
+used	Zook.Char2.Capstone.Work.M01	Zook.Char2.Capstone.M01.stage_partial
+used	Zook.Char2.Capstone.Work.M01	Zook.Char2.Capstone.M01.sum_bitB
+used	Zook.Char2.Capstone.Work.M01	Zook.Char2.Capstone.M01.sum_bitFin2
+used	Zook.Char2.Capstone.Work.M01	Zook.Char2.Capstone.M01.sum_last_indicator
+used	Zook.Char2.Capstone.Work.M01	Zook.Char2.Capstone.M01.sum_prefix_split_nat
+used	Zook.Char2.Capstone.Work.M01	Zook.Char2.Capstone.M01.sum_range_pairs
+unused	Zook.Char2.Capstone.Work.M01	Zook.Char2.Capstone.M01.target	7
+# module	Zook.Char2.Capstone.Work.M02	82	129	181
+unused	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.Entry	5
+unused	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.Entry.ctorElimType	0
+unused	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.Entry.noConfusionType	0
+unused	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.LedgerRow	9
+unused	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.LedgerRow.noConfusionType	0
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.VCore
+unused	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.VCore.noConfusionType	0
+unused	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.agreeOn_fill	4
+unused	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.answersOfHistory	4
+unused	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.answersOfHistory_history	22
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.blindCell
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.canon
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.canon_coreOf
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.canon_idem
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.card_qSet_le
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.card_revealed_le_queries
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.card_rowsCells
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.card_s2Set_le
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.cellAt
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.cellAt_fin
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.cellAt_psiOf
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.cellAt_succ
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.cellD_fin
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.cell_front
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.cell_gadget
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.cell_mask
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.cell_oracle
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.chalAt
+unused	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.chalAt_val	3
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.coreKind
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.coreOf
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.coreView
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.coreView_cell
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.ell_add_six_le_roundsOf
+unused	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.entryAnswer	5
+unused	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.entryAnswer_some	10
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.fch
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.fch_eq_viewOf
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.fieldOfChal
+unused	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.fillOf	3
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.firstOcc
+unused	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.firstOcc.congr_simp	0
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.firstOcc_congr
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.firstOcc_idem
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.firstOcc_spec
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.firstSlot
+unused	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.firstSlot.congr_simp	0
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.firstSlot_at
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.fitQ
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.fitQ_self
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.fitV
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.foldIdx_lt
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.foldIdx_pos
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.foldMsg_coreView
+unused	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.hidden	2
+unused	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.histAnswers	4
+unused	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.history	6
+unused	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.history_length	7
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.honestOf
+unused	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.instDecidableEqLedgerRow	1
+unused	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.instDecidableEqLedgerRow.decEq	1
+unused	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.instReprLedgerRow	1
+unused	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.instReprLedgerRow.repr	1
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.last_get
+unused	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.length_roundEntries	3
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.level0_eq_levelAt
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.levelAt_get
+unused	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.mem_history_cell	11
+unused	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.mem_history_chal	8
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.mem_readList
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.mem_rowsCells
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.muPrime
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.mul_add_div
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.mul_add_lt
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.mul_add_mod
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.obsOf
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.obsOf_eq
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.oracleRound
+unused	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.projectView	5
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.psi
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.psiKind
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.psiOf
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.qOf
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.qOfChal
+unused	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.qOfChal_switch	5
+unused	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.qOfChal_terminal	5
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.qRound
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.qSet
+unused	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.qSpec_holds	26
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.qv
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.readList
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.readY
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.readY_row
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.readsOfKind
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.revealed
+unused	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.roundEntries	4
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.roundsOf_eq
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.rowsCells
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.run_congr
+unused	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.run_history	6
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.s2Of
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.s2OfChal
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.s2Set
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.s2Set_lt
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.s2v
+unused	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.simOf_eq_projectView	9
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.sw_viewOf_eq_coreView
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.switchIdx_lt
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.switchIdx_pos
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.tauOf
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.tauOfChal
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.tauOfChal_eq_fit
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.tauOf_eq_viewOf
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.termIdx_eq_rounds
+used	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.tscOf
+unused	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.view_eq_projectView	11
+unused	Zook.Char2.Capstone.Work.M02	G06R2.ChalView.asSwitch.match_1.splitter	0
+unused	Zook.Char2.Capstone.Work.M02	G06R2.ChalView.asTerminal.match_1.splitter	0
+unused	Zook.Char2.Capstone.Work.M02	IOPContract.Query.run.match_1.splitter	0
+unused	Zook.Char2.Capstone.Work.M02	IOPKnowledge.Query.ReadsWithin.match_1.splitter	0
+unused	Zook.Char2.Capstone.Work.M02	Zook.Char2.Bsm2.instReprRoundKind.repr.match_1.splitter	0
+unused	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.coreKind.match_1.splitter	0
+unused	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.entryAnswer.match_1.splitter	0
+unused	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.qOf.match_1.splitter	0
+unused	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.qOfChal.match_1.splitter	0
+unused	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.readY.match_1.splitter	0
+unused	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.readY.match_3.splitter	0
+unused	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.readsOfKind.match_1.splitter	0
+unused	Zook.Char2.Capstone.Work.M02	Zook.Char2.Capstone.M02.s2OfChal.match_1.splitter	0
+# module	Zook.Char2.Capstone.Work.M03	7	7	0
+used	Zook.Char2.Capstone.Work.M03	Zook.Char2.Capstone.M03.SimRand
+used	Zook.Char2.Capstone.Work.M03	Zook.Char2.Capstone.M03.SimView
+used	Zook.Char2.Capstone.Work.M03	Zook.Char2.Capstone.M03.instFintypeSimRand
+used	Zook.Char2.Capstone.Work.M03	Zook.Char2.Capstone.M03.instNonemptyChals
+used	Zook.Char2.Capstone.Work.M03	Zook.Char2.Capstone.M03.instNonemptySimCoins
+used	Zook.Char2.Capstone.Work.M03	Zook.Char2.Capstone.M03.instNonemptySimRand
+used	Zook.Char2.Capstone.Work.M03	Zook.Char2.Capstone.M03.sim
+# module	Zook.Char2.Capstone.Work.M04	10	19	51
+unused	Zook.Char2.Capstone.Work.M04	G06R2.P00.pads0.congr_simp	0
+unused	Zook.Char2.Capstone.Work.M04	Zook.Char2.Capstone.M04.DiagCoins	3
+unused	Zook.Char2.Capstone.Work.M04	Zook.Char2.Capstone.M04.PrefixObs	4
+unused	Zook.Char2.Capstone.Work.M04	Zook.Char2.Capstone.M04.RestCoins	4
+unused	Zook.Char2.Capstone.Work.M04	Zook.Char2.Capstone.M04.SimRest	4
+unused	Zook.Char2.Capstone.Work.M04	Zook.Char2.Capstone.M04.avg_comp_of_uniform	27
+used	Zook.Char2.Capstone.Work.M04	Zook.Char2.Capstone.M04.cellAt_honest
+used	Zook.Char2.Capstone.Work.M04	Zook.Char2.Capstone.M04.colsAt_congr
+used	Zook.Char2.Capstone.Work.M04	Zook.Char2.Capstone.M04.fcomp
+used	Zook.Char2.Capstone.Work.M04	Zook.Char2.Capstone.M04.fold_holds
+used	Zook.Char2.Capstone.Work.M04	Zook.Char2.Capstone.M04.fold_sub_eq
+used	Zook.Char2.Capstone.Work.M04	Zook.Char2.Capstone.M04.frontObsVec_cell
+used	Zook.Char2.Capstone.Work.M04	Zook.Char2.Capstone.M04.frontObsVec_injective
+used	Zook.Char2.Capstone.Work.M04	Zook.Char2.Capstone.M04.front_holds
+used	Zook.Char2.Capstone.Work.M04	Zook.Char2.Capstone.M04.gadget_holds
+unused	Zook.Char2.Capstone.Work.M04	Zook.Char2.Capstone.M04.not_front_zeroObs	9
+used	Zook.Char2.Capstone.Work.M04	Zook.Char2.Capstone.M04.tsc_sub_eq
+unused	Zook.Char2.Capstone.Work.M04	Zook.Char2.Capstone.P00.colsAt.match_1.splitter	0
+unused	Zook.Char2.Capstone.Work.M04	Zook.Char2.Capstone.P00.proverKind.match_1.splitter	0
+# module	Zook.Char2.Capstone.Work.M05	53	61	127
+used	Zook.Char2.Capstone.Work.M05	Zook.Char2.Capstone.M05.CanonSim
+used	Zook.Char2.Capstone.Work.M05	Zook.Char2.Capstone.M05.KerCoins
+unused	Zook.Char2.Capstone.Work.M05	Zook.Char2.Capstone.M05.asTerminal_cast	5
+used	Zook.Char2.Capstone.Work.M05	Zook.Char2.Capstone.M05.auxGenAt_eq_genN
+used	Zook.Char2.Capstone.Work.M05	Zook.Char2.Capstone.M05.canon_law
+used	Zook.Char2.Capstone.Work.M05	Zook.Char2.Capstone.M05.canon_rows
+used	Zook.Char2.Capstone.Work.M05	Zook.Char2.Capstone.M05.canon_w2
+used	Zook.Char2.Capstone.Work.M05	Zook.Char2.Capstone.M05.card_eq_of_injective_pair
+used	Zook.Char2.Capstone.Work.M05	Zook.Char2.Capstone.M05.cell_oracle
+used	Zook.Char2.Capstone.Work.M05	Zook.Char2.Capstone.M05.colsAt_nonpad
+used	Zook.Char2.Capstone.Work.M05	Zook.Char2.Capstone.M05.colsAt_pad
+unused	Zook.Char2.Capstone.Work.M05	Zook.Char2.Capstone.M05.constCode	2
+unused	Zook.Char2.Capstone.Work.M05	Zook.Char2.Capstone.M05.constCode_padHyps	10
+unused	Zook.Char2.Capstone.Work.M05	Zook.Char2.Capstone.M05.const_rows_eq	11
+unused	Zook.Char2.Capstone.Work.M05	Zook.Char2.Capstone.M05.exists_chal_last	23
+unused	Zook.Char2.Capstone.Work.M05	Zook.Char2.Capstone.M05.extra_row_leaks	32
+used	Zook.Char2.Capstone.Work.M05	Zook.Char2.Capstone.M05.f2H_nonpad
+used	Zook.Char2.Capstone.Work.M05	Zook.Char2.Capstone.M05.f2H_pad
+used	Zook.Char2.Capstone.Work.M05	Zook.Char2.Capstone.M05.genAt_eq_genN
+used	Zook.Char2.Capstone.Work.M05	Zook.Char2.Capstone.M05.genN
+used	Zook.Char2.Capstone.Work.M05	Zook.Char2.Capstone.M05.instFintypeCanonSim
+used	Zook.Char2.Capstone.Work.M05	Zook.Char2.Capstone.M05.instFintypeKerCoins
+used	Zook.Char2.Capstone.Work.M05	Zook.Char2.Capstone.M05.instNonemptyKerCoins
+used	Zook.Char2.Capstone.Work.M05	Zook.Char2.Capstone.M05.law_of_split
+used	Zook.Char2.Capstone.Work.M05	Zook.Char2.Capstone.M05.layoutCol_nonpad
+used	Zook.Char2.Capstone.Work.M05	Zook.Char2.Capstone.M05.natOf2_apply
+used	Zook.Char2.Capstone.Work.M05	Zook.Char2.Capstone.M05.natOf2_cast
+used	Zook.Char2.Capstone.Work.M05	Zook.Char2.Capstone.M05.natOf2_pads0
+used	Zook.Char2.Capstone.Work.M05	Zook.Char2.Capstone.M05.padMap
+used	Zook.Char2.Capstone.Work.M05	Zook.Char2.Capstone.M05.padMap_fo
+used	Zook.Char2.Capstone.Work.M05	Zook.Char2.Capstone.M05.padMap_section
+used	Zook.Char2.Capstone.Work.M05	Zook.Char2.Capstone.M05.padRows_surj
+unused	Zook.Char2.Capstone.Work.M05	Zook.Char2.Capstone.M05.pad_le_one	19
+used	Zook.Char2.Capstone.Work.M05	Zook.Char2.Capstone.M05.qOf_firstOcc
+used	Zook.Char2.Capstone.Work.M05	Zook.Char2.Capstone.M05.readBudget_of_adm
+used	Zook.Char2.Capstone.Work.M05	Zook.Char2.Capstone.M05.responses_holds
+used	Zook.Char2.Capstone.Work.M05	Zook.Char2.Capstone.M05.restN
+used	Zook.Char2.Capstone.Work.M05	Zook.Char2.Capstone.M05.rowN
+used	Zook.Char2.Capstone.Work.M05	Zook.Char2.Capstone.M05.rowN_split
+used	Zook.Char2.Capstone.Work.M05	Zook.Char2.Capstone.M05.rowN_sub_padRows
+used	Zook.Char2.Capstone.Work.M05	Zook.Char2.Capstone.M05.row_honest
+used	Zook.Char2.Capstone.Work.M05	Zook.Char2.Capstone.M05.rows_holds
+used	Zook.Char2.Capstone.Work.M05	Zook.Char2.Capstone.M05.rows_resp
+used	Zook.Char2.Capstone.Work.M05	Zook.Char2.Capstone.M05.s2Of_firstOcc
+used	Zook.Char2.Capstone.Work.M05	Zook.Char2.Capstone.M05.sum_range_split
+used	Zook.Char2.Capstone.Work.M05	Zook.Char2.Capstone.M05.term_cells
+used	Zook.Char2.Capstone.Work.M05	Zook.Char2.Capstone.M05.unif_at
+used	Zook.Char2.Capstone.Work.M05	Zook.Char2.Capstone.M05.unif_holds
+unused	Zook.Char2.Capstone.Work.M05	Zook.Char2.Capstone.M05.unif_needs_budget	25
+used	Zook.Char2.Capstone.Work.M05	Zook.Char2.Capstone.M05.unif_of
+used	Zook.Char2.Capstone.Work.M05	Zook.Char2.Capstone.M05.w2Map
+used	Zook.Char2.Capstone.Work.M05	Zook.Char2.Capstone.M05.w2Map_fo
+used	Zook.Char2.Capstone.Work.M05	Zook.Char2.Capstone.M05.w2Map_section
+used	Zook.Char2.Capstone.Work.M05	Zook.Char2.Capstone.M05.w2Pad
+used	Zook.Char2.Capstone.Work.M05	Zook.Char2.Capstone.M05.w2Pad_surj
+used	Zook.Char2.Capstone.Work.M05	Zook.Char2.Capstone.M05.w2Sum_sub
+used	Zook.Char2.Capstone.Work.M05	Zook.Char2.Capstone.M05.w2_cell
+used	Zook.Char2.Capstone.Work.M05	Zook.Char2.Capstone.M05.w2_holds
+used	Zook.Char2.Capstone.Work.M05	Zook.Char2.Capstone.M05.w2_resp
+used	Zook.Char2.Capstone.Work.M05	Zook.Char2.Capstone.M05.wordCell_encInter
+used	Zook.Char2.Capstone.Work.M05	Zook.Char2.Capstone.M05.recover_pad
+# module	Zook.Char2.Capstone.Work.M07	2	2	0
+used	Zook.Char2.Capstone.Work.M07	Zook.Char2.Capstone.M07.target
+used	Zook.Char2.Capstone.Work.M07	Zook.Char2.Capstone.M07.target_params
+# module	Zook.Char2.Capstone.Work.M08	6	6	0
+used	Zook.Char2.Capstone.Work.M08	Zook.Char2.Capstone.M08.of_m07
+used	Zook.Char2.Capstone.Work.M08	Zook.Char2.Capstone.M08.padHyps_of_codeHyps
+used	Zook.Char2.Capstone.Work.M08	Zook.Char2.Capstone.M08.privacyFor_of_with
+used	Zook.Char2.Capstone.Work.M08	Zook.Char2.Capstone.M08.privacyWithFor_iff
+used	Zook.Char2.Capstone.Work.M08	Zook.Char2.Capstone.M08.target
+used	Zook.Char2.Capstone.Work.M08	Zook.Char2.Capstone.M08.zeroKnowledgeWith_zero_iff
+# module	Zook.Char2.Capstone.Work.P00	49	63	45
+used	Zook.Char2.Capstone.Work.P00	Zook.Char2.Capstone.P00.aAt
+unused	Zook.Char2.Capstone.Work.P00	Zook.Char2.Capstone.P00.alpha_chv	8
+used	Zook.Char2.Capstone.Work.P00	Zook.Char2.Capstone.P00.auxOf_f2Of
+used	Zook.Char2.Capstone.Work.P00	Zook.Char2.Capstone.P00.bAt
+used	Zook.Char2.Capstone.Work.P00	Zook.Char2.Capstone.P00.blindCell
+unused	Zook.Char2.Capstone.Work.P00	Zook.Char2.Capstone.P00.card_coins	5
+used	Zook.Char2.Capstone.Work.P00	Zook.Char2.Capstone.P00.chv
+used	Zook.Char2.Capstone.Work.P00	Zook.Char2.Capstone.P00.chv_take
+unused	Zook.Char2.Capstone.Work.P00	Zook.Char2.Capstone.P00.coinDim	4
+unused	Zook.Char2.Capstone.Work.P00	Zook.Char2.Capstone.P00.coinsFinite	2
+unused	Zook.Char2.Capstone.Work.P00	Zook.Char2.Capstone.P00.coinsNonempty	2
+used	Zook.Char2.Capstone.Work.P00	Zook.Char2.Capstone.P00.colsAt
+used	Zook.Char2.Capstone.Work.P00	Zook.Char2.Capstone.P00.f2H
+used	Zook.Char2.Capstone.Work.P00	Zook.Char2.Capstone.P00.f2Of
+unused	Zook.Char2.Capstone.Work.P00	Zook.Char2.Capstone.P00.foldMaskCoins	3
+used	Zook.Char2.Capstone.Work.P00	Zook.Char2.Capstone.P00.foldMsgAt
+used	Zook.Char2.Capstone.Work.P00	Zook.Char2.Capstone.P00.foldMsgFn
+used	Zook.Char2.Capstone.Work.P00	Zook.Char2.Capstone.P00.foldMsgOf
+used	Zook.Char2.Capstone.Work.P00	Zook.Char2.Capstone.P00.foldObs
+used	Zook.Char2.Capstone.Work.P00	Zook.Char2.Capstone.P00.frontCubeSum
+unused	Zook.Char2.Capstone.Work.P00	Zook.Char2.Capstone.P00.frontMaskCoins	2
+used	Zook.Char2.Capstone.Work.P00	Zook.Char2.Capstone.P00.frontMsgAt
+used	Zook.Char2.Capstone.Work.P00	Zook.Char2.Capstone.P00.frontMsgOf
+used	Zook.Char2.Capstone.Work.P00	Zook.Char2.Capstone.P00.frontMsgOf_congr
+used	Zook.Char2.Capstone.Work.P00	Zook.Char2.Capstone.P00.frontMsgsFn
+used	Zook.Char2.Capstone.Work.P00	Zook.Char2.Capstone.P00.frontMsgsFn_causal
+used	Zook.Char2.Capstone.Work.P00	Zook.Char2.Capstone.P00.frontObsAt
+used	Zook.Char2.Capstone.Work.P00	Zook.Char2.Capstone.P00.frontPt
+used	Zook.Char2.Capstone.Work.P00	Zook.Char2.Capstone.P00.frontPt_congr
+unused	Zook.Char2.Capstone.Work.P00	Zook.Char2.Capstone.P00.g2Coins	2
+unused	Zook.Char2.Capstone.Work.P00	Zook.Char2.Capstone.P00.gaCoins	2
+used	Zook.Char2.Capstone.Work.P00	Zook.Char2.Capstone.P00.hiIdx
+used	Zook.Char2.Capstone.Work.P00	Zook.Char2.Capstone.P00.kLast
+used	Zook.Char2.Capstone.Work.P00	Zook.Char2.Capstone.P00.loIdx
+used	Zook.Char2.Capstone.Work.P00	Zook.Char2.Capstone.P00.maskCell
+used	Zook.Char2.Capstone.Work.P00	Zook.Char2.Capstone.P00.maskCell_at
+used	Zook.Char2.Capstone.Work.P00	Zook.Char2.Capstone.P00.maskOffset_eq
+used	Zook.Char2.Capstone.Work.P00	Zook.Char2.Capstone.P00.muPre
+used	Zook.Char2.Capstone.Work.P00	Zook.Char2.Capstone.P00.muPre_le_succ
+used	Zook.Char2.Capstone.Work.P00	Zook.Char2.Capstone.P00.muPre_length
+used	Zook.Char2.Capstone.Work.P00	Zook.Char2.Capstone.P00.muPre_mono
+used	Zook.Char2.Capstone.Work.P00	Zook.Char2.Capstone.P00.muPre_succ
+used	Zook.Char2.Capstone.Work.P00	Zook.Char2.Capstone.P00.muPrimeH
+used	Zook.Char2.Capstone.Work.P00	Zook.Char2.Capstone.P00.oracleCols
+unused	Zook.Char2.Capstone.Work.P00	Zook.Char2.Capstone.P00.p2Coins	2
+unused	Zook.Char2.Capstone.Work.P00	Zook.Char2.Capstone.P00.padCoins	3
+used	Zook.Char2.Capstone.Work.P00	Zook.Char2.Capstone.P00.padsL0
+used	Zook.Char2.Capstone.Work.P00	Zook.Char2.Capstone.P00.padsN
+used	Zook.Char2.Capstone.Work.P00	Zook.Char2.Capstone.P00.prover
+used	Zook.Char2.Capstone.Work.P00	Zook.Char2.Capstone.P00.proverKind
+unused	Zook.Char2.Capstone.Work.P00	Zook.Char2.Capstone.P00.prover_of_kind	6
+unused	Zook.Char2.Capstone.Work.P00	Zook.Char2.Capstone.P00.rho1	2
+unused	Zook.Char2.Capstone.Work.P00	Zook.Char2.Capstone.P00.rho2	2
+used	Zook.Char2.Capstone.Work.P00	Zook.Char2.Capstone.P00.stageMaskOf_f2Of
+used	Zook.Char2.Capstone.Work.P00	Zook.Char2.Capstone.P00.stageObsAt
+used	Zook.Char2.Capstone.Work.P00	Zook.Char2.Capstone.P00.termCell
+used	Zook.Char2.Capstone.Work.P00	Zook.Char2.Capstone.P00.vEnd
+used	Zook.Char2.Capstone.Work.P00	Zook.Char2.Capstone.P00.vLast
+used	Zook.Char2.Capstone.Work.P00	Zook.Char2.Capstone.P00.w1Cols
+used	Zook.Char2.Capstone.Work.P00	Zook.Char2.Capstone.P00.wordCell
+used	Zook.Char2.Capstone.Work.P00	Zook.Char2.Capstone.P00.wordCell_flat
+used	Zook.Char2.Capstone.Work.P00	Zook.Char2.Capstone.P00.zeroPf
+used	Zook.Char2.Capstone.Work.P00	Zook.Char2.Capstone.P00.σ2Last
+# module	Zook.Char2.Capstone.Work.P01	49	71	123
+used	Zook.Char2.Capstone.Work.P01	Zook.Char2.Capstone.P01.Agree
+used	Zook.Char2.Capstone.Work.P01	Zook.Char2.Capstone.P01.Agree.cell
+used	Zook.Char2.Capstone.Work.P01	Zook.Char2.Capstone.P01.Agree.fch
+used	Zook.Char2.Capstone.Work.P01	Zook.Char2.Capstone.P01.Agree.obs
+used	Zook.Char2.Capstone.Work.P01	Zook.Char2.Capstone.P01.Agree.rows
+used	Zook.Char2.Capstone.Work.P01	Zook.Char2.Capstone.P01.Agree.sw
+used	Zook.Char2.Capstone.Work.P01	Zook.Char2.Capstone.P01.Agree.tau
+used	Zook.Char2.Capstone.Work.P01	Zook.Char2.Capstone.P01.StageAgree
+unused	Zook.Char2.Capstone.Work.P01	Zook.Char2.Capstone.P01.blindIdx_lt_rounds	2
+unused	Zook.Char2.Capstone.Work.P01	Zook.Char2.Capstone.P01.blindIdx_pos	1
+used	Zook.Char2.Capstone.Work.P01	Zook.Char2.Capstone.P01.card_readList_le
+unused	Zook.Char2.Capstone.Work.P01	Zook.Char2.Capstone.P01.cell_muOnly_mu	9
+unused	Zook.Char2.Capstone.Work.P01	Zook.Char2.Capstone.P01.cell_muOnly_ne	8
+used	Zook.Char2.Capstone.Work.P01	Zook.Char2.Capstone.P01.decisionCore
+used	Zook.Char2.Capstone.Work.P01	Zook.Char2.Capstone.P01.decisionCore_congr
+used	Zook.Char2.Capstone.Work.P01	Zook.Char2.Capstone.P01.decisionCore_iff
+unused	Zook.Char2.Capstone.Work.P01	Zook.Char2.Capstone.P01.decisionCore_muOnly	35
+unused	Zook.Char2.Capstone.Work.P01	Zook.Char2.Capstone.P01.decisionCore_nonconst	11
+used	Zook.Char2.Capstone.Work.P01	Zook.Char2.Capstone.P01.decision_eq_decisionCore
+used	Zook.Char2.Capstone.Work.P01	Zook.Char2.Capstone.P01.fitSwitch_fst_val
+used	Zook.Char2.Capstone.Work.P01	Zook.Char2.Capstone.P01.foldIdx_lt_blind
+unused	Zook.Char2.Capstone.Work.P01	Zook.Char2.Capstone.P01.foldsN_zero	4
+unused	Zook.Char2.Capstone.Work.P01	Zook.Char2.Capstone.P01.gamma0	2
+used	Zook.Char2.Capstone.Work.P01	Zook.Char2.Capstone.P01.hypRP_holds
+unused	Zook.Char2.Capstone.Work.P01	Zook.Char2.Capstone.P01.jB	3
+used	Zook.Char2.Capstone.Work.P01	Zook.Char2.Capstone.P01.last_t_of_nil
+used	Zook.Char2.Capstone.Work.P01	Zook.Char2.Capstone.P01.lt_S_of_mu_pos
+used	Zook.Char2.Capstone.Work.P01	Zook.Char2.Capstone.P01.lt_blind_of_le
+used	Zook.Char2.Capstone.Work.P01	Zook.Char2.Capstone.P01.mem_s2Set
+unused	Zook.Char2.Capstone.Work.P01	Zook.Char2.Capstone.P01.muOnly	2
+unused	Zook.Char2.Capstone.Work.P01	Zook.Char2.Capstone.P01.muOnly_agree	5
+used	Zook.Char2.Capstone.Work.P01	Zook.Char2.Capstone.P01.perRound_holds
+unused	Zook.Char2.Capstone.Work.P01	Zook.Char2.Capstone.P01.posMu	5
+used	Zook.Char2.Capstone.Work.P01	Zook.Char2.Capstone.P01.qOfChal_val_congr
+used	Zook.Char2.Capstone.Work.P01	Zook.Char2.Capstone.P01.queriesFor_verifier
+used	Zook.Char2.Capstone.Work.P01	Zook.Char2.Capstone.P01.queryComplexity_verifier
+unused	Zook.Char2.Capstone.Work.P01	Zook.Char2.Capstone.P01.readList	2
+unused	Zook.Char2.Capstone.Work.P01	Zook.Char2.Capstone.P01.readSet_verifier	5
+used	Zook.Char2.Capstone.Work.P01	Zook.Char2.Capstone.P01.reads_holds
+used	Zook.Char2.Capstone.Work.P01	Zook.Char2.Capstone.P01.rev_W1
+used	Zook.Char2.Capstone.Work.P01	Zook.Char2.Capstone.P01.rev_blindMu
+used	Zook.Char2.Capstone.Work.P01	Zook.Char2.Capstone.P01.rev_blindQ
+used	Zook.Char2.Capstone.Work.P01	Zook.Char2.Capstone.P01.rev_blindS2
+used	Zook.Char2.Capstone.Work.P01	Zook.Char2.Capstone.P01.rev_commitW2
+used	Zook.Char2.Capstone.Work.P01	Zook.Char2.Capstone.P01.rev_fold
+used	Zook.Char2.Capstone.Work.P01	Zook.Char2.Capstone.P01.rev_front
+used	Zook.Char2.Capstone.Work.P01	Zook.Char2.Capstone.P01.rev_gadget
+used	Zook.Char2.Capstone.Work.P01	Zook.Char2.Capstone.P01.rev_mask
+used	Zook.Char2.Capstone.Work.P01	Zook.Char2.Capstone.P01.rev_switch
+used	Zook.Char2.Capstone.Work.P01	Zook.Char2.Capstone.P01.rev_term
+unused	Zook.Char2.Capstone.Work.P01	Zook.Char2.Capstone.P01.run0	3
+unused	Zook.Char2.Capstone.Work.P01	Zook.Char2.Capstone.P01.run_verifier_snd	6
+used	Zook.Char2.Capstone.Work.P01	Zook.Char2.Capstone.P01.stageIn_agree
+used	Zook.Char2.Capstone.Work.P01	Zook.Char2.Capstone.P01.swQ_mem
+used	Zook.Char2.Capstone.Work.P01	Zook.Char2.Capstone.P01.switchIdx_pos
+used	Zook.Char2.Capstone.Work.P01	Zook.Char2.Capstone.P01.termChecks_congr
+unused	Zook.Char2.Capstone.Work.P01	Zook.Char2.Capstone.P01.termIdx_eq_blind	2
+used	Zook.Char2.Capstone.Work.P01	Zook.Char2.Capstone.P01.termOK
+used	Zook.Char2.Capstone.Work.P01	Zook.Char2.Capstone.P01.termOK.decidable
+used	Zook.Char2.Capstone.Work.P01	Zook.Char2.Capstone.P01.termOK_congr
+used	Zook.Char2.Capstone.Work.P01	Zook.Char2.Capstone.P01.termQ
+used	Zook.Char2.Capstone.Work.P01	Zook.Char2.Capstone.P01.termQ_mem
+used	Zook.Char2.Capstone.Work.P01	Zook.Char2.Capstone.P01.termQ_val
+used	Zook.Char2.Capstone.Work.P01	Zook.Char2.Capstone.P01.verifier
+unused	Zook.Char2.Capstone.Work.P01	Zook.Char2.Capstone.P01.verifier_eq	2
+unused	Zook.Char2.Capstone.Work.P01	Zook.Char2.Capstone.P01.verifier_nonconst	6
+used	Zook.Char2.Capstone.Work.P01	Zook.Char2.Capstone.P01.viewOf_agree
+used	Zook.Char2.Capstone.Work.P01	Zook.Char2.Capstone.P01.viewOf_cell_congr
+unused	Zook.Char2.Capstone.Work.P01	Zook.Char2.Capstone.P01.word_muOnly	10
+unused	Zook.Char2.Capstone.Work.P01	Zook.Char2.Capstone.M02.qOf.match_1.splitter	0
+unused	Zook.Char2.Capstone.Work.P01	Zook.Char2.Capstone.R00.runAt.match_1.splitter	0
+# module	Zook.Char2.Capstone.Work.P02	75	78	0
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.AgrC
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.AgrC.symm
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.C1leaf_of_sat
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.FEnd_H
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.GV
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.HV
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.K_le_step
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.Qp_H
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.R_H
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.RunInv
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.StartAt
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.W1w_H
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.W2w_H
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.aAt_congr
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.agrC_HG
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.agrC_trunc
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.agrC_trunc_G
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.alpha_congr
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.alpha_eq
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.auxOf_f2H
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.bAt_congr
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.colsAt_congr
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.colsAt_congr_m
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.end_eq
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.eps_congr
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.eta_eq_H
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.f2H_congr
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.fmask_w1
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.fmsg_H
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.foldIdx_lt
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.foldMsgAt_congr
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.foldMsg_H
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.foldObs_eq
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.fold_cell
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.foldsN_congr
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.foldsN_lin
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.frontClaim_H
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.frontMsgAt_congr
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.gadget_cell
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.honest_cell
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.honest_cell'
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.hpf
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.hres_of_sat
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.kEnd_congr
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.ker_HG
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.levels_ne
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.msgCell_placeNext
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.muT_H
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.one_le_ell
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.oracleCols_congr
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.pair_placeNext
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.placeNext_eq_placeLevel0
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.roundsOf_eq
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.rounds_ge
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.runInv_of_start
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.sigma1_congr
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.sigma2Init_congr
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.stageBase_S
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.stageBase_ge
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.stageBase_mono
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.stageBase_succ_le
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.stageIn_kerσ_congr
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.stage_all
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.startAt_succ
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.startAt_zero
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.stepAdm_of_shape
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.sum_natOf2
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.switchIdx_lt
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.switch_alg
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.tau_congr
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.theta_congr
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.thetas_before
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.thetas_congr
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.word_H
+used	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P02.wpart_w1
+unused	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P00.colsAt.match_1.splitter	0
+unused	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.P00.proverKind.match_1.splitter	0
+unused	Zook.Char2.Capstone.Work.P02	Zook.Char2.Capstone.R00.runAt.match_1.splitter	0
+# module	Zook.Char2.Capstone.Work.P03	20	53	329
+unused	Zook.Char2.Capstone.Work.P03	Zook.Char2.Capstone.P03.Control.W2w_honest	13
+unused	Zook.Char2.Capstone.Work.P03	Zook.Char2.Capstone.P03.Control.alpha_subsingleton	2
+unused	Zook.Char2.Capstone.Work.P03	Zook.Char2.Capstone.P03.Control.asField_chalOf	3
+unused	Zook.Char2.Capstone.Work.P03	Zook.Char2.Capstone.P03.Control.blindIdx_shE	2
+unused	Zook.Char2.Capstone.Work.P03	Zook.Char2.Capstone.P03.Control.c0	2
+unused	Zook.Char2.Capstone.Work.P03	Zook.Char2.Capstone.P03.Control.cellD_prover	11
+unused	Zook.Char2.Capstone.Work.P03	Zook.Char2.Capstone.P03.Control.cell_honest	9
+unused	Zook.Char2.Capstone.Work.P03	Zook.Char2.Capstone.P03.Control.chalOf	12
+unused	Zook.Char2.Capstone.Work.P03	Zook.Char2.Capstone.P03.Control.ell_zero	1
+unused	Zook.Char2.Capstone.Work.P03	Zook.Char2.Capstone.P03.Control.enc_idCode	10
+unused	Zook.Char2.Capstone.Work.P03	Zook.Char2.Capstone.P03.Control.f2H_c0	7
+unused	Zook.Char2.Capstone.Work.P03	Zook.Char2.Capstone.P03.Control.fch_ρ0	7
+unused	Zook.Char2.Capstone.Work.P03	Zook.Char2.Capstone.P03.Control.fieldVal	6
+unused	Zook.Char2.Capstone.Work.P03	Zook.Char2.Capstone.P03.Control.fin0_eq	1
+unused	Zook.Char2.Capstone.Work.P03	Zook.Char2.Capstone.P03.Control.frontRun_len_zero	4
+unused	Zook.Char2.Capstone.Work.P03	Zook.Char2.Capstone.P03.Control.idCode	2
+unused	Zook.Char2.Capstone.Work.P03	Zook.Char2.Capstone.P03.Control.kind2	1
+unused	Zook.Char2.Capstone.Work.P03	Zook.Char2.Capstone.P03.Control.kind3	1
+unused	Zook.Char2.Capstone.Work.P03	Zook.Char2.Capstone.P03.Control.kind4	1
+unused	Zook.Char2.Capstone.Work.P03	Zook.Char2.Capstone.P03.Control.kind5	1
+unused	Zook.Char2.Capstone.Work.P03	Zook.Char2.Capstone.P03.Control.muBatch_honest	58
+unused	Zook.Char2.Capstone.Work.P03	Zook.Char2.Capstone.P03.Control.p02_preRepair_false	43
+unused	Zook.Char2.Capstone.Work.P03	Zook.Char2.Capstone.P03.Control.p02_target_iff_pre	5
+unused	Zook.Char2.Capstone.Work.P03	Zook.Char2.Capstone.P03.Control.p03_preRepair_false	77
+unused	Zook.Char2.Capstone.Work.P03	Zook.Char2.Capstone.P03.Control.preP02	7
+unused	Zook.Char2.Capstone.Work.P03	Zook.Char2.Capstone.P03.Control.preP03	7
+unused	Zook.Char2.Capstone.Work.P03	Zook.Char2.Capstone.P03.Control.rounds_shE	1
+unused	Zook.Char2.Capstone.Work.P03	Zook.Char2.Capstone.P03.Control.sat_zero	2
+unused	Zook.Char2.Capstone.Work.P03	Zook.Char2.Capstone.P03.Control.shE	2
+unused	Zook.Char2.Capstone.Work.P03	Zook.Char2.Capstone.P03.Control.shE_not_adm	2
+unused	Zook.Char2.Capstone.Work.P03	Zook.Char2.Capstone.P03.Control.target_iff_pre	4
+unused	Zook.Char2.Capstone.Work.P03	Zook.Char2.Capstone.P03.Control.uhyps_idCode	23
+unused	Zook.Char2.Capstone.Work.P03	Zook.Char2.Capstone.P03.Control.ρ0	2
+used	Zook.Char2.Capstone.Work.P03	Zook.Char2.Capstone.P03.FEnd_last
+used	Zook.Char2.Capstone.Work.P03	Zook.Char2.Capstone.P03.G2_H
+used	Zook.Char2.Capstone.Work.P03	Zook.Char2.Capstone.P03.Ga_H
+used	Zook.Char2.Capstone.Work.P03	Zook.Char2.Capstone.P03.S_pos
+used	Zook.Char2.Capstone.Work.P03	Zook.Char2.Capstone.P03.agrC_trans
+used	Zook.Char2.Capstone.Work.P03	Zook.Char2.Capstone.P03.agr_blind
+used	Zook.Char2.Capstone.Work.P03	Zook.Char2.Capstone.P03.agr_term
+used	Zook.Char2.Capstone.Work.P03	Zook.Char2.Capstone.P03.blind_cell
+used	Zook.Char2.Capstone.Work.P03	Zook.Char2.Capstone.P03.blind_succ
+used	Zook.Char2.Capstone.Work.P03	Zook.Char2.Capstone.P03.enc_lin
+used	Zook.Char2.Capstone.Work.P03	Zook.Char2.Capstone.P03.lastStage_end
+used	Zook.Char2.Capstone.Work.P03	Zook.Char2.Capstone.P03.mu'_H
+used	Zook.Char2.Capstone.Work.P03	Zook.Char2.Capstone.P03.run_last
+used	Zook.Char2.Capstone.Work.P03	Zook.Char2.Capstone.P03.termOK_H
+used	Zook.Char2.Capstone.Work.P03	Zook.Char2.Capstone.P03.term_cell
+used	Zook.Char2.Capstone.Work.P03	Zook.Char2.Capstone.P03.term_eq
+used	Zook.Char2.Capstone.Work.P03	Zook.Char2.Capstone.P03.term_parts
+used	Zook.Char2.Capstone.Work.P03	Zook.Char2.Capstone.P03.u2_H
+used	Zook.Char2.Capstone.Work.P03	Zook.Char2.Capstone.P03.ua_H
+used	Zook.Char2.Capstone.Work.P03	Zook.Char2.Capstone.P03.vH
+# module	Zook.Char2.Capstone.Work.P04	25	39	116
+unused	Zook.Char2.Capstone.Work.P04	Zook.Char2.Capstone.P04.Control.gamma_ρ0	2
+unused	Zook.Char2.Capstone.Work.P04	Zook.Char2.Capstone.P04.Control.honest_mu	14
+unused	Zook.Char2.Capstone.Work.P04	Zook.Char2.Capstone.P04.Control.honest_u2	12
+unused	Zook.Char2.Capstone.Work.P04	Zook.Char2.Capstone.P04.Control.kind6	1
+unused	Zook.Char2.Capstone.Work.P04	Zook.Char2.Capstone.P04.Control.p04_preRepair_false	25
+unused	Zook.Char2.Capstone.Work.P04	Zook.Char2.Capstone.P04.Control.preP04	11
+unused	Zook.Char2.Capstone.Work.P04	Zook.Char2.Capstone.P04.Control.psi_mu	33
+unused	Zook.Char2.Capstone.Work.P04	Zook.Char2.Capstone.P04.Control.target_iff_pre	7
+unused	Zook.Char2.Capstone.Work.P04	Zook.Char2.Capstone.P04.Control.view_cell	5
+used	Zook.Char2.Capstone.Work.P04	Zook.Char2.Capstone.P04.S_pos
+used	Zook.Char2.Capstone.Work.P04	Zook.Char2.Capstone.P04.blind_read
+used	Zook.Char2.Capstone.Work.P04	Zook.Char2.Capstone.P04.cellAt_eq
+used	Zook.Char2.Capstone.Work.P04	Zook.Char2.Capstone.P04.fold_eq
+used	Zook.Char2.Capstone.Work.P04	Zook.Char2.Capstone.P04.honest_agreeOn_psi
+used	Zook.Char2.Capstone.Work.P04	Zook.Char2.Capstone.P04.inQ_true
+used	Zook.Char2.Capstone.Work.P04	Zook.Char2.Capstone.P04.inS2_true
+used	Zook.Char2.Capstone.Work.P04	Zook.Char2.Capstone.P04.lt_S_of_mem_qSet
+used	Zook.Char2.Capstone.Work.P04	Zook.Char2.Capstone.P04.obsAgree
+used	Zook.Char2.Capstone.Work.P04	Zook.Char2.Capstone.P04.oracleRound_succ
+used	Zook.Char2.Capstone.Work.P04	Zook.Char2.Capstone.P04.oracleRound_zero
+used	Zook.Char2.Capstone.Work.P04	Zook.Char2.Capstone.P04.psiKind_read
+used	Zook.Char2.Capstone.Work.P04	Zook.Char2.Capstone.P04.psi_read
+used	Zook.Char2.Capstone.Work.P04	Zook.Char2.Capstone.P04.row_eq
+used	Zook.Char2.Capstone.Work.P04	Zook.Char2.Capstone.P04.rowsAgree
+used	Zook.Char2.Capstone.Work.P04	Zook.Char2.Capstone.P04.swQ_qSet
+used	Zook.Char2.Capstone.Work.P04	Zook.Char2.Capstone.P04.target
+unused	Zook.Char2.Capstone.Work.P04	Zook.Char2.Capstone.P04.target_params	6
+used	Zook.Char2.Capstone.Work.P04	Zook.Char2.Capstone.P04.termOK_honest
+used	Zook.Char2.Capstone.Work.P04	Zook.Char2.Capstone.P04.termQ_surj
+used	Zook.Char2.Capstone.Work.P04	Zook.Char2.Capstone.P04.tscOf_front
+used	Zook.Char2.Capstone.Work.P04	Zook.Char2.Capstone.P04.tsc_eq
+used	Zook.Char2.Capstone.Work.P04	Zook.Char2.Capstone.P04.u2_eq
+used	Zook.Char2.Capstone.Work.P04	Zook.Char2.Capstone.P04.ua_eq
+used	Zook.Char2.Capstone.Work.P04	Zook.Char2.Capstone.P04.view_eq_simOf
+used	Zook.Char2.Capstone.Work.P04	Zook.Char2.Capstone.P04.w2_eq
+unused	Zook.Char2.Capstone.Work.P04	Zook.Char2.Capstone.M02.psiKind.match_1.splitter	0
+unused	Zook.Char2.Capstone.Work.P04	Zook.Char2.Capstone.M02.qOf.match_1.splitter	0
+unused	Zook.Char2.Capstone.Work.P04	Zook.Char2.Capstone.M02.readY.match_1.splitter	0
+unused	Zook.Char2.Capstone.Work.P04	Zook.Char2.Capstone.M02.readY.match_3.splitter	0
+# module	Zook.Char2.Capstone.Work.P05	10	17	46
+unused	Zook.Char2.Capstone.Work.P05	Zook.Char2.Capstone.P05.h00_iff	15
+used	Zook.Char2.Capstone.Work.P05	Zook.Char2.Capstone.P05.instDecidableEqField128
+unused	Zook.Char2.Capstone.Work.P05	Zook.Char2.Capstone.P05.p04	7
+unused	Zook.Char2.Capstone.Work.P05	Zook.Char2.Capstone.P05.queriesFor	5
+unused	Zook.Char2.Capstone.Work.P05	Zook.Char2.Capstone.P05.s01_iff	4
+unused	Zook.Char2.Capstone.Work.P05	Zook.Char2.Capstone.P05.v01	4
+unused	Zook.Char2.Capstone.Work.P05	Zook.Char2.Capstone.P05.verifier_nonconst	8
+used	Zook.Char2.Capstone.Work.P05	Zook.Char2.Capstone.P05.zookChain
+used	Zook.Char2.Capstone.Work.P05	Zook.Char2.Capstone.P05.zookIOP
+unused	Zook.Char2.Capstone.Work.P05	Zook.Char2.Capstone.P05.zookLedger	3
+used	Zook.Char2.Capstone.Work.P05	Zook.Char2.Capstone.P05.zookLedgerCA
+used	Zook.Char2.Capstone.Work.P05	Zook.Char2.Capstone.P05.zookModel
+used	Zook.Char2.Capstone.Work.P05	Zook.Char2.Capstone.P05.zookModel128
+used	Zook.Char2.Capstone.Work.P05	Zook.Char2.Capstone.P05.zookModelCA
+used	Zook.Char2.Capstone.Work.P05	Zook.Char2.Capstone.P05.zookProver
+used	Zook.Char2.Capstone.Work.P05	Zook.Char2.Capstone.P05.zookSim
+used	Zook.Char2.Capstone.Work.P05	Zook.Char2.Capstone.P05.zookVerifier
+# module	Zook.Char2.Capstone.Work.R00	93	128	58
+unused	Zook.Char2.Capstone.Work.R00	Zook.Char2.Bsm2.Close.congr_simp	0
+unused	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.Access	11
+unused	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.Access.ctorElimType	0
+unused	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.Access.noConfusionType	0
+unused	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.Access.ofNat	0
+unused	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.Access.ofNat_ctorIdx	0
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.C1leaf_iff_mle
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.D1
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.D2
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.DClaim_r0
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.FEnd
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.FEnd_stageIn_congr
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.ObsAgree
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.ObsAgree.FEnd
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.ObsAgree.kEnd
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.ObsAgree.kerAt
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.ObsAgree.pub
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.ObsAgree.runAt
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.ObsAgree.runEnd
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.ObsAgree.swChal
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.ObsAgree.theta
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.ObsAgree.thetaVec
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.ObsAgree.σ2End
+unused	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.Oracle	7
+unused	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.Oracle.ctorElimType	0
+unused	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.Oracle.noConfusionType	0
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.PS_end
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.Qp
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.RowsAgree
+unused	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.Stage	12
+unused	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.Stage.ctorElimType	0
+unused	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.Stage.noConfusionType	0
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.StageAgree
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.StageIn
+unused	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.StageIn.noConfusionType	0
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.TView
+unused	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.TView.noConfusionType	0
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.TView.trunc
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.W1w
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.W1w_viewOf
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.W2w
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.alpha
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.chain
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.chain_last
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.chain_of_ne
+unused	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.chain_one_of_D1_none	10
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.claimAt
+unused	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.claimAt.congr_simp	0
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.claimAt_of_kind
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.claimOfKind
+unused	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.claimOfKind.congr_simp	0
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.eps
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.eta_of_start0
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.fch_viewOf
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.fitSwitch
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.fitSwitch_self
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.fitTau
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.fitTau_self
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.fmsg
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.foldClaim
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.foldClaim_end_iff
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.foldClaim_succ
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.foldMsg
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.foldN_eq_foldCols
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.foldN_eq_foldCols'
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.foldsN_congr_cols
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.frontRun_succ
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.frontSumAfter_congr
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.frontSumAfter_full
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.gammaClaim
+unused	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.instDecidableEqAccess	1
+unused	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.instDecidableEqOracle	1
+unused	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.instDecidableEqOracle.decEq	1
+unused	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.instDecidableEqStage	1
+unused	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.instDecidableEqStage.decEq	1
+unused	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.instReprAccess	1
+unused	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.instReprAccess.repr	1
+unused	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.instReprOracle	1
+unused	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.instReprOracle.repr	1
+unused	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.instReprStage	1
+unused	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.instReprStage.repr	1
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.kEnd
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.kerAt
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.levelAt_eq_get
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.levelAt_last
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.levelAt_zero
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.muT
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.one_lt_roundsOf
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.pub
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.runAt
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.runEnd
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.sigma2Next_inner
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.stageBase_succ
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.stageEnd_congr
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.stageEnd_of_gammaPre
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.stageIn
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.stageIn_congr
+unused	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.stageIn_congr_queried	6
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.stageX_end
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.start0
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.start0_agree
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.sum_block_reindex
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.swChal
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.sw_viewOf
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.switchClaim
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.switchClaim_iff_start
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.switchIdx_lt_blindIdx
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.switchStep
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.switchStep_agree
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.take_sum_le_sum
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.tau_viewOf
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.theta
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.thetaList
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.thetaList_getD
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.thetaList_prod
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.thetaList_succ
+unused	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.thetaList_zero	1
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.thetaVec
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.viewOf
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.viewOf_take
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.viewOf_take_snoc
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.wordAt
+used	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.σ2End
+unused	Zook.Char2.Capstone.Work.R00	G06R2.frontRun.match_1.splitter	0
+unused	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.claimOfKind.match_1.splitter	0
+unused	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.fitSwitch.match_1.splitter	0
+unused	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.fitTau.match_1.splitter	0
+unused	Zook.Char2.Capstone.Work.R00	Zook.Char2.Capstone.R00.runAt.match_1.splitter	0
+# module	Zook.Char2.Capstone.Work.R01	7	8	3
+used	Zook.Char2.Capstone.Work.R01	Zook.Char2.Capstone.R01.C1leaf_iff_mle_charTwo
+used	Zook.Char2.Capstone.Work.R01	Zook.Char2.Capstone.R01.eval_MLE_eq_mleEval
+used	Zook.Char2.Capstone.Work.R01	Zook.Char2.Capstone.R01.mleAgree
+used	Zook.Char2.Capstone.Work.R01	Zook.Char2.Capstone.R01.mulVec_pow2Witness
+used	Zook.Char2.Capstone.Work.R01	Zook.Char2.Capstone.R01.resTable
+used	Zook.Char2.Capstone.Work.R01	Zook.Char2.Capstone.R01.rowComb
+used	Zook.Char2.Capstone.Work.R01	Zook.Char2.Capstone.R01.satIff
+unused	Zook.Char2.Capstone.Work.R01	Zook.Char2.Capstone.R01.target	3
+# module	Zook.Char2.Capstone.Work.R02	8	8	0
+used	Zook.Char2.Capstone.Work.R02	Zook.Char2.Capstone.R02.SchwartzZippelFiber.card_event_ratio_le
+used	Zook.Char2.Capstone.Work.R02	Zook.Char2.Capstone.R02.SchwartzZippelFiber.card_roots_ratio_le
+used	Zook.Char2.Capstone.Work.R02	Zook.Char2.Capstone.R02.SchwartzZippelFiber.totalDegree_le_of_degreeOf_le_one
+used	Zook.Char2.Capstone.Work.R02	Zook.Char2.Capstone.R02.prob_eval_eq_zero_le
+used	Zook.Char2.Capstone.Work.R02	Zook.Char2.Capstone.R02.prob_le_of_root
+used	Zook.Char2.Capstone.Work.R02	Zook.Char2.Capstone.R02.prob_residual_le_of_not_sat
+used	Zook.Char2.Capstone.Work.R02	Zook.Char2.Capstone.R02.residualMLE_totalDegree_le
+used	Zook.Char2.Capstone.Work.R02	Zook.Char2.Capstone.R02.target
+# module	Zook.Char2.Capstone.Work.R03	20	22	7
+used	Zook.Char2.Capstone.Work.R03	Zook.Char2.Capstone.R03.bit_eq_bit
+unused	Zook.Char2.Capstone.Work.R03	Zook.Char2.Capstone.R03.degree3	4
+used	Zook.Char2.Capstone.Work.R03	Zook.Char2.Capstone.R03.eqPoly_bits
+used	Zook.Char2.Capstone.Work.R03	Zook.Char2.Capstone.R03.eqPoly_comm
+used	Zook.Char2.Capstone.Work.R03	Zook.Char2.Capstone.R03.eqPoly_deg1
+used	Zook.Char2.Capstone.Work.R03	Zook.Char2.Capstone.R03.frontMask_deg3
+used	Zook.Char2.Capstone.Work.R03	Zook.Char2.Capstone.R03.frontSumAfter_add
+used	Zook.Char2.Capstone.Work.R03	Zook.Char2.Capstone.R03.frontSumAfter_eq_prefixSum
+used	Zook.Char2.Capstone.Work.R03	Zook.Char2.Capstone.R03.frontSumAfter_update
+used	Zook.Char2.Capstone.Work.R03	Zook.Char2.Capstone.R03.frontSumAfter_zero
+used	Zook.Char2.Capstone.Work.R03	Zook.Char2.Capstone.R03.lineDeg
+used	Zook.Char2.Capstone.Work.R03	Zook.Char2.Capstone.R03.mleEval_bits
+used	Zook.Char2.Capstone.Work.R03	Zook.Char2.Capstone.R03.mleEval_deg1
+used	Zook.Char2.Capstone.Work.R03	Zook.Char2.Capstone.R03.partialSum
+used	Zook.Char2.Capstone.Work.R03	Zook.Char2.Capstone.R03.qfront_deg3
+used	Zook.Char2.Capstone.Work.R03	Zook.Char2.Capstone.R03.round_poly
+used	Zook.Char2.Capstone.Work.R03	Zook.Char2.Capstone.R03.sumQ
+used	Zook.Char2.Capstone.Work.R03	Zook.Char2.Capstone.R03.sum_eq_mleEval_comm
+used	Zook.Char2.Capstone.Work.R03	Zook.Char2.Capstone.R03.sum_frontMask
+used	Zook.Char2.Capstone.Work.R03	Zook.Char2.Capstone.R03.sum_lineDeg
+unused	Zook.Char2.Capstone.Work.R03	Zook.Char2.Capstone.R03.target	3
+used	Zook.Char2.Capstone.Work.R03	Zook.Char2.Capstone.R03.update_deg
+# module	Zook.Char2.Capstone.Work.R04	27	29	15
+used	Zook.Char2.Capstone.Work.R04	Zook.Char2.Capstone.R04.Aff
+used	Zook.Char2.Capstone.Work.R04	Zook.Char2.Capstone.R04.aff_eqPoly
+used	Zook.Char2.Capstone.Work.R04	Zook.Char2.Capstone.R04.aff_frontPt
+used	Zook.Char2.Capstone.Work.R04	Zook.Char2.Capstone.R04.aff_mleEval
+used	Zook.Char2.Capstone.Work.R04	Zook.Char2.Capstone.R04.eqPoly_update
+used	Zook.Char2.Capstone.Work.R04	Zook.Char2.Capstone.R04.fold
+used	Zook.Char2.Capstone.Work.R04	Zook.Char2.Capstone.R04.foldCols_apply
+used	Zook.Char2.Capstone.Work.R04	Zook.Char2.Capstone.R04.foldCols_one
+used	Zook.Char2.Capstone.Work.R04	Zook.Char2.Capstone.R04.foldCols_zero
+used	Zook.Char2.Capstone.Work.R04	Zook.Char2.Capstone.R04.foldStep_eq_decode
+used	Zook.Char2.Capstone.Work.R04	Zook.Char2.Capstone.R04.foldStep_of_rep
+used	Zook.Char2.Capstone.Work.R04	Zook.Char2.Capstone.R04.fold_of_rep
+used	Zook.Char2.Capstone.Work.R04	Zook.Char2.Capstone.R04.fold_partial
+used	Zook.Char2.Capstone.Work.R04	Zook.Char2.Capstone.R04.fold_rep
+used	Zook.Char2.Capstone.Work.R04	Zook.Char2.Capstone.R04.front
+used	Zook.Char2.Capstone.Work.R04	Zook.Char2.Capstone.R04.frontPt_update
+used	Zook.Char2.Capstone.Work.R04	Zook.Char2.Capstone.R04.frontRun_eq
+used	Zook.Char2.Capstone.Work.R04	Zook.Char2.Capstone.R04.frontStep_eq_decode
+used	Zook.Char2.Capstone.Work.R04	Zook.Char2.Capstone.R04.frontStep_of_rep
+unused	Zook.Char2.Capstone.Work.R04	Zook.Char2.Capstone.R04.frontSumAfter_full	4
+used	Zook.Char2.Capstone.Work.R04	Zook.Char2.Capstone.R04.frontSumAfter_pt
+used	Zook.Char2.Capstone.Work.R04	Zook.Char2.Capstone.R04.front_of_rep
+used	Zook.Char2.Capstone.Work.R04	Zook.Char2.Capstone.R04.front_rep
+unused	Zook.Char2.Capstone.Work.R04	Zook.Char2.Capstone.R04.front_terminal	11
+used	Zook.Char2.Capstone.Work.R04	Zook.Char2.Capstone.R04.getD_append_at
+used	Zook.Char2.Capstone.Work.R04	Zook.Char2.Capstone.R04.ip_fold
+used	Zook.Char2.Capstone.Work.R04	Zook.Char2.Capstone.R04.stageX_hi
+used	Zook.Char2.Capstone.Work.R04	Zook.Char2.Capstone.R04.stageX_lo
+used	Zook.Char2.Capstone.Work.R04	Zook.Char2.Capstone.R04.sum_pow_succ
+# module	Zook.Char2.Capstone.Work.R05	4	22	153
+unused	Zook.Char2.Capstone.Work.R05	Zook.Char2.Capstone.R05.bij_iff	3
+unused	Zook.Char2.Capstone.Work.R05	Zook.Char2.Capstone.R05.bij_of	3
+unused	Zook.Char2.Capstone.Work.R05	Zook.Char2.Capstone.R05.foldBij_iff	15
+unused	Zook.Char2.Capstone.Work.R05	Zook.Char2.Capstone.R05.foldBij_of	8
+unused	Zook.Char2.Capstone.Work.R05	Zook.Char2.Capstone.R05.foldHat_endpoints	2
+unused	Zook.Char2.Capstone.Work.R05	Zook.Char2.Capstone.R05.foldHat_inj	21
+used	Zook.Char2.Capstone.Work.R05	Zook.Char2.Capstone.R05.foldStep_endpoints
+unused	Zook.Char2.Capstone.Work.R05	Zook.Char2.Capstone.R05.foldStep_eq_coeffs	11
+used	Zook.Char2.Capstone.Work.R05	Zook.Char2.Capstone.R05.foldStep_poly
+unused	Zook.Char2.Capstone.Work.R05	Zook.Char2.Capstone.R05.fold_holds	3
+unused	Zook.Char2.Capstone.Work.R05	Zook.Char2.Capstone.R05.frontBij_iff	15
+unused	Zook.Char2.Capstone.Work.R05	Zook.Char2.Capstone.R05.frontBij_of	8
+unused	Zook.Char2.Capstone.Work.R05	Zook.Char2.Capstone.R05.frontHat_endpoints	2
+unused	Zook.Char2.Capstone.Work.R05	Zook.Char2.Capstone.R05.frontHat_inj	31
+used	Zook.Char2.Capstone.Work.R05	Zook.Char2.Capstone.R05.frontStep_endpoints
+unused	Zook.Char2.Capstone.Work.R05	Zook.Char2.Capstone.R05.frontStep_eq_coeffs	13
+used	Zook.Char2.Capstone.Work.R05	Zook.Char2.Capstone.R05.frontStep_poly
+unused	Zook.Char2.Capstone.Work.R05	Zook.Char2.Capstone.R05.front_holds	3
+unused	Zook.Char2.Capstone.Work.R05	Zook.Char2.Capstone.R05.target	3
+unused	Zook.Char2.Capstone.Work.R05	Zook.Char2.Capstone.R05.target_zmod2	2
+unused	Zook.Char2.Capstone.Work.R05	Zook.Char2.Capstone.R05.sq_add_self_of_small	9
+unused	Zook.Char2.Capstone.Work.R05	Zook.Char2.Capstone.R05.two_zero'	1
+# module	Zook.Char2.Capstone.Work.R06	4	9	52
+used	Zook.Char2.Capstone.Work.R06	Zook.Char2.Capstone.R06.alpha_holds
+used	Zook.Char2.Capstone.Work.R06	Zook.Char2.Capstone.R06.card_eps_le
+unused	Zook.Char2.Capstone.Work.R06	Zook.Char2.Capstone.R06.card_fold_le	16
+unused	Zook.Char2.Capstone.Work.R06	Zook.Char2.Capstone.R06.eps_holds	7
+unused	Zook.Char2.Capstone.Work.R06	Zook.Char2.Capstone.R06.foldRoot_holds	6
+used	Zook.Char2.Capstone.Work.R06	Zook.Char2.Capstone.R06.foldRound_poly
+used	Zook.Char2.Capstone.Work.R06	Zook.Char2.Capstone.R06.frontSum0_affine
+unused	Zook.Char2.Capstone.Work.R06	Zook.Char2.Capstone.R06.prob_eps_eq	19
+unused	Zook.Char2.Capstone.Work.R06	Zook.Char2.Capstone.R06.target	4
+# module	Zook.Char2.Capstone.Work.R07	30	34	47
+used	Zook.Char2.Capstone.Work.R07	Zook.Char2.Capstone.R07.I4_holds
+unused	Zook.Char2.Capstone.Work.R07	Zook.Char2.Capstone.R07.I5_holds	4
+used	Zook.Char2.Capstone.Work.R07	Zook.Char2.Capstone.R07.K_lt
+used	Zook.Char2.Capstone.Work.R07	Zook.Char2.Capstone.R07.comp_holds
+used	Zook.Char2.Capstone.Work.R07	Zook.Char2.Capstone.R07.div_mod_unique
+used	Zook.Char2.Capstone.Work.R07	Zook.Char2.Capstone.R07.div_of_mul_add
+used	Zook.Char2.Capstone.Work.R07	Zook.Char2.Capstone.R07.eL3_eq_PhiLam
+used	Zook.Char2.Capstone.Work.R07	Zook.Char2.Capstone.R07.mod_of_mul_add
+used	Zook.Char2.Capstone.Work.R07	Zook.Char2.Capstone.R07.msgCell_body
+used	Zook.Char2.Capstone.Work.R07	Zook.Char2.Capstone.R07.msgCell_car
+used	Zook.Char2.Capstone.Work.R07	Zook.Char2.Capstone.R07.msgCell_placeLevel0'
+used	Zook.Char2.Capstone.Work.R07	Zook.Char2.Capstone.R07.msgCell_pos
+used	Zook.Char2.Capstone.Work.R07	Zook.Char2.Capstone.R07.mul_add_lt
+unused	Zook.Char2.Capstone.Work.R07	Zook.Char2.Capstone.R07.pair0_holds	2
+used	Zook.Char2.Capstone.Work.R07	Zook.Char2.Capstone.R07.pair_placeLevel0
+used	Zook.Char2.Capstone.Work.R07	Zook.Char2.Capstone.R07.place_body
+used	Zook.Char2.Capstone.Work.R07	Zook.Char2.Capstone.R07.place_car
+used	Zook.Char2.Capstone.Work.R07	Zook.Char2.Capstone.R07.place_pad
+used	Zook.Char2.Capstone.Work.R07	Zook.Char2.Capstone.R07.place_pos
+used	Zook.Char2.Capstone.Work.R07	Zook.Char2.Capstone.R07.pos
+used	Zook.Char2.Capstone.Work.R07	Zook.Char2.Capstone.R07.pos_lt
+used	Zook.Char2.Capstone.Work.R07	Zook.Char2.Capstone.R07.sigma1Msg_mask
+used	Zook.Char2.Capstone.Work.R07	Zook.Char2.Capstone.R07.sigma1Msg_of_ge
+used	Zook.Char2.Capstone.Work.R07	Zook.Char2.Capstone.R07.sigma1Msg_tail
+used	Zook.Char2.Capstone.Work.R07	Zook.Char2.Capstone.R07.sigma1Msg_wit
+unused	Zook.Char2.Capstone.Work.R07	Zook.Char2.Capstone.R07.stageEnd_holds	36
+used	Zook.Char2.Capstone.Work.R07	Zook.Char2.Capstone.R07.sum_range_three
+used	Zook.Char2.Capstone.Work.R07	Zook.Char2.Capstone.R07.sum_sigma1
+used	Zook.Char2.Capstone.Work.R07	Zook.Char2.Capstone.R07.sum_sigma2Init
+unused	Zook.Char2.Capstone.Work.R07	Zook.Char2.Capstone.R07.target	5
+used	Zook.Char2.Capstone.Work.R07	Zook.Char2.Capstone.R07.termHonest_holds
+used	Zook.Char2.Capstone.Work.R07	Zook.Char2.Capstone.R07.zA_split
+used	Zook.Char2.Capstone.Work.R07	Zook.Char2.Capstone.R07.zB_split
+used	Zook.Char2.Capstone.Work.R07	Zook.Char2.Capstone.R07.zC_split
+# module	Zook.Char2.Capstone.Work.R08	27	29	14
+used	Zook.Char2.Capstone.Work.R08	Zook.Char2.Capstone.R08.BatchRoots.batchPoly
+used	Zook.Char2.Capstone.Work.R08	Zook.Char2.Capstone.R08.BatchRoots.batchPoly_coeff
+used	Zook.Char2.Capstone.Work.R08	Zook.Char2.Capstone.R08.BatchRoots.batchPoly_eval
+used	Zook.Char2.Capstone.Work.R08	Zook.Char2.Capstone.R08.BatchRoots.batchPoly_natDegree_le
+used	Zook.Char2.Capstone.Work.R08	Zook.Char2.Capstone.R08.BatchRoots.batchPoly_ne_zero
+unused	Zook.Char2.Capstone.Work.R08	Zook.Char2.Capstone.R08.BatchRoots.card_batch_le	9
+used	Zook.Char2.Capstone.Work.R08	Zook.Char2.Capstone.R08.BatchRoots.quadPoly
+used	Zook.Char2.Capstone.Work.R08	Zook.Char2.Capstone.R08.BatchRoots.quadPoly_eval
+used	Zook.Char2.Capstone.Work.R08	Zook.Char2.Capstone.R08.BatchRoots.quadPoly_natDegree_le
+used	Zook.Char2.Capstone.Work.R08	Zook.Char2.Capstone.R08.BatchRoots.quadPoly_ne_zero
+used	Zook.Char2.Capstone.Work.R08	Zook.Char2.Capstone.R08.batched_iff
+used	Zook.Char2.Capstone.Work.R08	Zook.Char2.Capstone.R08.card_eta_le
+used	Zook.Char2.Capstone.Work.R08	Zook.Char2.Capstone.R08.card_lam_le
+used	Zook.Char2.Capstone.Work.R08	Zook.Char2.Capstone.R08.eL_ne_zero
+used	Zook.Char2.Capstone.Work.R08	Zook.Char2.Capstone.R08.etaPoly
+used	Zook.Char2.Capstone.Work.R08	Zook.Char2.Capstone.R08.etaPoly_natDegree_le
+used	Zook.Char2.Capstone.Work.R08	Zook.Char2.Capstone.R08.etaPoly_ne_zero
+used	Zook.Char2.Capstone.Work.R08	Zook.Char2.Capstone.R08.eta_holds
+used	Zook.Char2.Capstone.Work.R08	Zook.Char2.Capstone.R08.lamC0
+used	Zook.Char2.Capstone.Work.R08	Zook.Char2.Capstone.R08.lamC1
+used	Zook.Char2.Capstone.Work.R08	Zook.Char2.Capstone.R08.lamC2
+used	Zook.Char2.Capstone.Work.R08	Zook.Char2.Capstone.R08.lamC2_eq
+used	Zook.Char2.Capstone.Work.R08	Zook.Char2.Capstone.R08.lamC2_ne_zero
+used	Zook.Char2.Capstone.Work.R08	Zook.Char2.Capstone.R08.lamPoly
+used	Zook.Char2.Capstone.Work.R08	Zook.Char2.Capstone.R08.lamPoly_eval
+used	Zook.Char2.Capstone.Work.R08	Zook.Char2.Capstone.R08.lamPoly_natDegree_le
+used	Zook.Char2.Capstone.Work.R08	Zook.Char2.Capstone.R08.lamPoly_ne_zero
+used	Zook.Char2.Capstone.Work.R08	Zook.Char2.Capstone.R08.lam_holds
+unused	Zook.Char2.Capstone.Work.R08	Zook.Char2.Capstone.R08.target	5
+# module	Zook.Char2.Capstone.Work.R09	2	9	38
+unused	Zook.Char2.Capstone.Work.R09	G06R2.agreeSet.congr_simp	0
+unused	Zook.Char2.Capstone.Work.R09	Zook.Char2.Capstone.R09.DB_eq_wpart	5
+unused	Zook.Char2.Capstone.Work.R09	Zook.Char2.Capstone.R09.EB_eq_wpart	7
+unused	Zook.Char2.Capstone.Work.R09	Zook.Char2.Capstone.R09.extractCore_wpart_range	13
+used	Zook.Char2.Capstone.Work.R09	Zook.Char2.Capstone.R09.prob_C1leaf_le_of_not_sat
+used	Zook.Char2.Capstone.Work.R09	Zook.Char2.Capstone.R09.prob_congr_iff
+unused	Zook.Char2.Capstone.Work.R09	Zook.Char2.Capstone.R09.sat_iff_original	7
+unused	Zook.Char2.Capstone.Work.R09	Zook.Char2.Capstone.R09.wpart_zero	6
+unused	Zook.Char2.Capstone.Work.R09	G06R2.extractCore.match_1.splitter	0
+# module	Zook.Char2.Capstone.Work.S01	4	7	14
+used	Zook.Char2.Capstone.Work.S01	Zook.Char2.Capstone.S01.completeness_of_forall
+unused	Zook.Char2.Capstone.Work.S01	Zook.Char2.Capstone.S01.completeness_zookModel	4
+unused	Zook.Char2.Capstone.Work.S01	Zook.Char2.Capstone.S01.completeness_zookModelCA	5
+used	Zook.Char2.Capstone.Work.S01	Zook.Char2.Capstone.S01.decision_honest
+used	Zook.Char2.Capstone.Work.S01	Zook.Char2.Capstone.S01.prob_eq_one_of_forall
+used	Zook.Char2.Capstone.Work.S01	Zook.Char2.Capstone.S01.target
+unused	Zook.Char2.Capstone.Work.S01	Zook.Char2.Capstone.S01.target_named	5
+# module	Zook.Char2.Capstone.Work.S02	27	30	43
+used	Zook.Char2.Capstone.Work.S02	Zook.Char2.Capstone.S02.D1_trunc
+used	Zook.Char2.Capstone.Work.S02	Zook.Char2.Capstone.S02.Qp_trunc
+used	Zook.Char2.Capstone.Work.S02	Zook.Char2.Capstone.S02.alpha_incl
+used	Zook.Char2.Capstone.Work.S02	Zook.Char2.Capstone.S02.alpha_update
+used	Zook.Char2.Capstone.Work.S02	Zook.Char2.Capstone.S02.asField_equiv
+used	Zook.Char2.Capstone.Work.S02	Zook.Char2.Capstone.S02.asTau_equiv
+used	Zook.Char2.Capstone.Work.S02	Zook.Char2.Capstone.S02.claimAt_front
+unused	Zook.Char2.Capstone.Work.S02	Zook.Char2.Capstone.S02.condProb_chainBad_le	23
+used	Zook.Char2.Capstone.Work.S02	Zook.Char2.Capstone.S02.eps_trunc
+used	Zook.Char2.Capstone.Work.S02	Zook.Char2.Capstone.S02.fch_fresh
+used	Zook.Char2.Capstone.Work.S02	Zook.Char2.Capstone.S02.frontClaim
+used	Zook.Char2.Capstone.Work.S02	Zook.Char2.Capstone.S02.frontRun_congr
+used	Zook.Char2.Capstone.Work.S02	Zook.Char2.Capstone.S02.lt_roundsOf
+used	Zook.Char2.Capstone.Work.S02	Zook.Char2.Capstone.S02.muT_trunc
+unused	Zook.Char2.Capstone.Work.S02	Zook.Char2.Capstone.S02.not_target_zero	20
+used	Zook.Char2.Capstone.Work.S02	Zook.Char2.Capstone.S02.pfCell
+used	Zook.Char2.Capstone.Work.S02	Zook.Char2.Capstone.S02.prob_le_from_acceptance
+used	Zook.Char2.Capstone.Work.S02	Zook.Char2.Capstone.S02.prob_le_of_decoded
+used	Zook.Char2.Capstone.Work.S02	Zook.Char2.Capstone.S02.round1
+used	Zook.Char2.Capstone.Work.S02	Zook.Char2.Capstone.S02.roundStep_alpha
+used	Zook.Char2.Capstone.Work.S02	Zook.Char2.Capstone.S02.roundStep_eps
+used	Zook.Char2.Capstone.Work.S02	Zook.Char2.Capstone.S02.roundSteps
+used	Zook.Char2.Capstone.Work.S02	Zook.Char2.Capstone.S02.s02_rounds
+used	Zook.Char2.Capstone.Work.S02	Zook.Char2.Capstone.S02.snoc_last
+used	Zook.Char2.Capstone.Work.S02	Zook.Char2.Capstone.S02.trunc_cell
+used	Zook.Char2.Capstone.Work.S02	Zook.Char2.Capstone.S02.trunc_fch
+used	Zook.Char2.Capstone.Work.S02	Zook.Char2.Capstone.S02.trunc_fch_gt
+used	Zook.Char2.Capstone.Work.S02	Zook.Char2.Capstone.S02.trunc_tau
+used	Zook.Char2.Capstone.Work.S02	Zook.Char2.Capstone.S02.viewOf_fch_gt
+unused	Zook.Char2.Capstone.Work.S02	IOPKnowledge.chainBad.match_1.splitter	0
+# module	Zook.Char2.Capstone.Work.S03	6	7	21
+used	Zook.Char2.Capstone.Work.S03	Zook.Char2.Capstone.S03.agree_pow_le
+used	Zook.Char2.Capstone.Work.S03	Zook.Char2.Capstone.S03.agree_ratio_le
+used	Zook.Char2.Capstone.Work.S03	Zook.Char2.Capstone.S03.caseSplit_le_profile
+unused	Zook.Char2.Capstone.Work.S03	Zook.Char2.Capstone.S03.lam_row_zero_false	21
+used	Zook.Char2.Capstone.Work.S03	Zook.Char2.Capstone.S03.levelAt_eq_get
+used	Zook.Char2.Capstone.Work.S03	Zook.Char2.Capstone.S03.levelAt_rad_lt
+used	Zook.Char2.Capstone.Work.S03	Zook.Char2.Capstone.S03.switchRow_le
+# module	Zook.Char2.Capstone.Work.S04	1	3	15
+unused	Zook.Char2.Capstone.Work.S04	Zook.Char2.Capstone.S04.lam_le_roundsOf	5
+unused	Zook.Char2.Capstone.Work.S04	Zook.Char2.Capstone.S04.not_target_zero	10
+used	Zook.Char2.Capstone.Work.S04	Zook.Char2.Capstone.S04.round_cases
+# module	Zook.Char2.Capstone.Work.S05	1	11	77
+unused	Zook.Char2.Capstone.Work.S05	Zook.Char2.Capstone.S05.acceptAll	2
+unused	Zook.Char2.Capstone.Work.S05	Zook.Char2.Capstone.S05.accept_EB	11
+unused	Zook.Char2.Capstone.Work.S05	Zook.Char2.Capstone.S05.accept_original	20
+unused	Zook.Char2.Capstone.Work.S05	Zook.Char2.Capstone.S05.chainBad_constFalse	4
+unused	Zook.Char2.Capstone.Work.S05	Zook.Char2.Capstone.S05.constFalse	2
+unused	Zook.Char2.Capstone.Work.S05	Zook.Char2.Capstone.S05.exists_not_target	9
+unused	Zook.Char2.Capstone.Work.S05	Zook.Char2.Capstone.S05.not_target_const_false	6
+used	Zook.Char2.Capstone.Work.S05	Zook.Char2.Capstone.S05.target
+unused	Zook.Char2.Capstone.Work.S05	Zook.Char2.Capstone.S05.target_false_of_unsat	13
+unused	Zook.Char2.Capstone.Work.S05	Zook.Char2.Capstone.S05.unsatCS	6
+unused	Zook.Char2.Capstone.Work.S05	Zook.Char2.Capstone.S05.unsatCS_unsat	4
+# module	Zook.Char2.Capstone.Work.S06	7	8	18
+used	Zook.Char2.Capstone.Work.S06	Zook.Char2.Capstone.S06.codeHyps_rs
+used	Zook.Char2.Capstone.Work.S06	Zook.Char2.Capstone.S06.knowledgeFor
+used	Zook.Char2.Capstone.Work.S06	Zook.Char2.Capstone.S06.knowledgeSound
+used	Zook.Char2.Capstone.Work.S06	Zook.Char2.Capstone.S06.rs_discharge
+used	Zook.Char2.Capstone.Work.S06	Zook.Char2.Capstone.S06.target
+used	Zook.Char2.Capstone.Work.S06	Zook.Char2.Capstone.S06.target_named
+unused	Zook.Char2.Capstone.Work.S06	Zook.Char2.Capstone.S06.target_rs	18
+used	Zook.Char2.Capstone.Work.S06	Zook.Char2.Capstone.S06.terminal
+# module	Zook.Char2.Capstone.Work.V00	1	5	7
+unused	Zook.Char2.Capstone.Work.V00	Zook.Char2.Capstone.V00.card	2
+unused	Zook.Char2.Capstone.Work.V00	Zook.Char2.Capstone.V00.lread	2
+unused	Zook.Char2.Capstone.Work.V00	Zook.Char2.Capstone.V00.mono	2
+used	Zook.Char2.Capstone.Work.V00	Zook.Char2.Capstone.V00.readsWithin_iff
+unused	Zook.Char2.Capstone.Work.V00	Zook.Char2.Capstone.V00.target	1
+# module	Zook.Char2.Capstone.Work.V01	1	26	152
+unused	Zook.Char2.Capstone.Work.V01	Zook.Char2.Capstone.V01.accepting_path_bounded	7
+unused	Zook.Char2.Capstone.Work.V01	Zook.Char2.Capstone.V01.level0_add_drop	8
+unused	Zook.Char2.Capstone.Work.V01	Zook.Char2.Capstone.V01.named_reads_smr16	7
+unused	Zook.Char2.Capstone.Work.V01	Zook.Char2.Capstone.V01.named_reads_smr20	6
+unused	Zook.Char2.Capstone.Work.V01	Zook.Char2.Capstone.V01.named_reads_smr24	6
+unused	Zook.Char2.Capstone.Work.V01	Zook.Char2.Capstone.V01.named_reads_smr24fb	6
+unused	Zook.Char2.Capstone.Work.V01	Zook.Char2.Capstone.V01.perRound	3
+unused	Zook.Char2.Capstone.Work.V01	Zook.Char2.Capstone.V01.readSet_card_le	9
+unused	Zook.Char2.Capstone.Work.V01	Zook.Char2.Capstone.V01.readSet_card_le_queries	5
+unused	Zook.Char2.Capstone.Work.V01	Zook.Char2.Capstone.V01.rejecting_path_bounded	8
+unused	Zook.Char2.Capstone.Work.V01	Zook.Char2.Capstone.V01.smr16_perRound	5
+unused	Zook.Char2.Capstone.Work.V01	Zook.Char2.Capstone.V01.smr16_sum'	3
+unused	Zook.Char2.Capstone.Work.V01	Zook.Char2.Capstone.V01.smr20_perRound	3
+unused	Zook.Char2.Capstone.Work.V01	Zook.Char2.Capstone.V01.smr20_sum'	2
+unused	Zook.Char2.Capstone.Work.V01	Zook.Char2.Capstone.V01.smr24_perRound	4
+unused	Zook.Char2.Capstone.Work.V01	Zook.Char2.Capstone.V01.smr24_sum'	2
+unused	Zook.Char2.Capstone.Work.V01	Zook.Char2.Capstone.V01.smr24fb_sum'	2
+unused	Zook.Char2.Capstone.Work.V01	Zook.Char2.Capstone.V01.sum_getD_eq	9
+unused	Zook.Char2.Capstone.Work.V01	Zook.Char2.Capstone.V01.sum_map_backRounds	19
+unused	Zook.Char2.Capstone.Work.V01	Zook.Char2.Capstone.V01.sum_map_foldsOf	4
+unused	Zook.Char2.Capstone.Work.V01	Zook.Char2.Capstone.V01.sum_map_frontRounds	8
+unused	Zook.Char2.Capstone.Work.V01	Zook.Char2.Capstone.V01.sum_queries	5
+unused	Zook.Char2.Capstone.Work.V01	Zook.Char2.Capstone.V01.sum_schedule_queriesOf	11
+used	Zook.Char2.Capstone.Work.V01	Zook.Char2.Capstone.V01.target
+unused	Zook.Char2.Capstone.Work.V01	Zook.Char2.Capstone.V01.total_reads_le	5
+unused	Zook.Char2.Capstone.Work.V01	Zook.Char2.Capstone.V01.total_reads_named	5
+# module	Zook.Char2.Capstone.Work.V02	9	13	25
+unused	Zook.Char2.Capstone.Work.V02	Zook.Char2.Capstone.V02.badShape	4
+unused	Zook.Char2.Capstone.Work.V02	Zook.Char2.Capstone.V02.dom_free_false	9
+used	Zook.Char2.Capstone.Work.V02	Zook.Char2.Capstone.V02.map_range_sum
+used	Zook.Char2.Capstone.Work.V02	Zook.Char2.Capstone.V02.nonneg
+unused	Zook.Char2.Capstone.Work.V02	Zook.Char2.Capstone.V02.not_target_zero	12
+used	Zook.Char2.Capstone.Work.V02	Zook.Char2.Capstone.V02.profile_nonneg
+used	Zook.Char2.Capstone.Work.V02	Zook.Char2.Capstone.V02.sumEq
+used	Zook.Char2.Capstone.Work.V02	Zook.Char2.Capstone.V02.sumEq_params
+used	Zook.Char2.Capstone.Work.V02	Zook.Char2.Capstone.V02.sum_range_getD
+unused	Zook.Char2.Capstone.Work.V02	G06R2.kappaProfile.match_1.splitter	0
+used	Zook.Char2.Capstone.Work.V02	Zook.Char2.Capstone.V02.back_sum
+used	Zook.Char2.Capstone.Work.V02	Zook.Char2.Capstone.V02.foldBlock
+used	Zook.Char2.Capstone.Work.V02	Zook.Char2.Capstone.V02.switchRow
+# module	Zook.Char2.Capstone.Work.V02a	4	9	27
+used	Zook.Char2.Capstone.Work.V02a	Zook.Char2.Bsm2.V02a.CACounts
+used	Zook.Char2.Capstone.Work.V02a	Zook.Char2.Bsm2.V02a.Ledger
+unused	Zook.Char2.Capstone.Work.V02a	Zook.Char2.Bsm2.V02a.agreeA	2
+unused	Zook.Char2.Capstone.Work.V02a	Zook.Char2.Bsm2.V02a.caColumnUnion	2
+unused	Zook.Char2.Capstone.Work.V02a	Zook.Char2.Bsm2.V02a.caFactor1	2
+used	Zook.Char2.Capstone.Work.V02a	Zook.Char2.Bsm2.V02a.declaredLedger
+unused	Zook.Char2.Capstone.Work.V02a	Zook.Char2.Bsm2.V02a.declaredLedger_stmt_indep	4
+unused	Zook.Char2.Capstone.Work.V02a	Zook.Char2.Bsm2.V02a.kappaCaseSplit	17
+used	Zook.Char2.Capstone.Work.V02a	Zook.Char2.Bsm2.V02a.kappaProfile
+# module	Zook.Char2.Capstone.Work.V03	9	18	78
+unused	Zook.Char2.Capstone.Work.V03	Zook.Char2.Capstone.V03.budgetHyp_iff_budgetsFor	14
+unused	Zook.Char2.Capstone.Work.V03	Zook.Char2.Capstone.V03.budgetHyp_of_V04profile	10
+used	Zook.Char2.Capstone.Work.V03	Zook.Char2.Capstone.V03.budgetHyp_of_V04shape
+used	Zook.Char2.Capstone.Work.V03	Zook.Char2.Capstone.V03.budgetHyp_of_card_ge
+unused	Zook.Char2.Capstone.Work.V03	Zook.Char2.Capstone.V03.budgetHyp_queryPart_le	8
+used	Zook.Char2.Capstone.Work.V03	Zook.Char2.Capstone.V03.budgets
+unused	Zook.Char2.Capstone.Work.V03	Zook.Char2.Capstone.V03.budgets128	11
+used	Zook.Char2.Capstone.Work.V03	Zook.Char2.Capstone.V03.closedForm_anti_card
+used	Zook.Char2.Capstone.Work.V03	Zook.Char2.Capstone.V03.closedForm_eq
+used	Zook.Char2.Capstone.Work.V03	Zook.Char2.Capstone.V03.closedForm_nonneg_params
+unused	Zook.Char2.Capstone.Work.V03	Zook.Char2.Capstone.V03.ell_two_pow	8
+used	Zook.Char2.Capstone.Work.V03	Zook.Char2.Capstone.V03.fieldNum
+unused	Zook.Char2.Capstone.Work.V03	Zook.Char2.Capstone.V03.not_budgetHyp_shapeN12	9
+unused	Zook.Char2.Capstone.Work.V03	Zook.Char2.Capstone.V03.not_budgetsFor_paramsGeneric	10
+unused	Zook.Char2.Capstone.Work.V03	Zook.Char2.Capstone.V03.one_sub_div_eq	5
+used	Zook.Char2.Capstone.Work.V03	Zook.Char2.Capstone.V03.queryPart
+unused	Zook.Char2.Capstone.Work.V03	Zook.Char2.Capstone.V03.queryPart_shapeN12	3
+used	Zook.Char2.Capstone.Work.V03	Zook.Char2.Capstone.V03.sum_declared_eq
+# module	Zook.Char2.Capstone.Work.V04	0	76	471
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.MarkerFree	5
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.TOK	3
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.TOK_iff	7
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.TOK_mono	5
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.TOK_succ	6
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.adm_table	2
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.admissibleN_smrAt_high	10
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.auxFix	9
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.auxFix_t	9
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.binSearch	8
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.binSearch_spec	17
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.budgetHyp128	6
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.budgetHyp_of_table	8
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.budgets_rsParams	9
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.costRow	4
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.cost_table	10
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.dom4	2
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.expSearch	5
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.expSearch_spec	19
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.expectedAdm	3
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.grid	9
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.h04_premises	7
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.instDecidableEqField128	1
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.instDecidableMarkerFree	1
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.instDecidableRSAdmissible	2
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.instDecidableTOK	1
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.lamGrid	2
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.lamOK	5
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.lamOf	2
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.lamOf_columnUnion	3
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.lamOf_factor1	4
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.lamOf_mem	10
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.lamOf_of_noShape	12
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.lamOf_of_not_mem	3
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.ledger	4
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.ledger_brackets	17
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.levelFix	13
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.levelFix_t	11
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.markerFree_rule	6
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.mem_smrExps	2
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.minT	4
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.minT_spec	9
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.mkLevel	4
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.mkLevel_t	4
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.named_reads	10
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.noShape	8
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.not_admissibleN_smrAt_high	6
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.not_v04general	12
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.not_v04profile_columnUnion_smrProfile	7
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.not_v04profile_readingC	7
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.not_v04shape_readingC	8
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.readBound_table	4
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.rsParams	12
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.rule_eq_table	5
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.smrAt	4
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.smrAt_t_spec	19
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.smrB0	2
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.smrC0	2
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.smrLevel0	2
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.smrRule	3
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.stagesFrom	8
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.stagesFrom_t	12
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.table	4
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.terminal_columnUnion	5
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.terminal_factor1	6
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.v04profile	2
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.v04profile_factor1_fb	4
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.v04profile_iff_terminal	9
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.v04profile_readingA	3
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.v04profile_readingB	6
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.v04profile_rule	7
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.v04shape_readingC_19_23	5
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.v04shape_table	6
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.binSearch.match_1.splitter	0
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.levelFix.match_1.splitter	0
+unused	Zook.Char2.Capstone.Work.V04	Zook.Char2.Capstone.V04.stagesFrom.match_1.splitter	0
+# module	Zook.Char2.Capstone.Work.V04All	16	106	498
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.AuxStopFacts	4
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.InBracket6	2
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.Out	7
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.Out.bind	5
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.Out.bind_ok	3
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.Out.ctorElimType	0
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.Out.getD	5
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.Out.noConfusionType	0
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.StopFacts	4
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.V04profileAll	4
+used	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.adm_allProfile
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.admissibleNAll	4
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.admissibleNAll_allRule	10
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.admissibleNAll_iff	4
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.admissibleN_allRule	3
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.allExps	2
+used	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.allProfile
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.allRule	6
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.allRule_below	2
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.allRule_eq_smrRule	6
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.allRule_of_noShape	12
+used	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.allTable
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.allTable_24_ne_smr24	1
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.allTable_eq_smrProfile	5
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.allTable_eq_smrProfileFb	4
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.allTable_eq_v04table	2
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.bracketTable	5
+used	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.budgetHyp128All
+used	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.budgetHyp_of_allProfile
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.budgets_rsParamsAll	10
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.cost_tableAll	15
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.expectedAll	4
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.fixAux	13
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.fixAux_ok	11
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.fixLevel	16
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.fixLevel_ok	12
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.genAt	6
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.genAt_ok	17
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.genAt_t_spec	14
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.gridAll	7
+used	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.h04_premisesAll
+used	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.instDecidableEqField128
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.instDecidableEqOut	1
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.instDecidableEqOut.decEq	1
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.instReprOut	1
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.instReprOut.repr	1
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.lamAll	2
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.lamAll_mem	6
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.lamAll_table	5
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.lamOKAll	8
+used	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.le_two_pow_24
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.ledger_bracketsAll	7
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.level0All	4
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.level0All_ok	9
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.mem_allExps	3
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.mkLevelOut	4
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.mkLevelOut_ok	12
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.mus_allTable	7
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.named_readsAll	9
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.noAbort	4
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.noShape	2
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.noShapeBelow	9
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.not_rsAdmissible_noShape	2
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.not_v04profileAll_readingC	8
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.padGrowth	5
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.padGrowth_allTable	5
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.pick	6
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.pick_ok	3
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.readingC_allTable	6
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.rsAdmissible_allTable	3
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.rsAdmissible_genAt	9
+used	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.rsParamsAll
+used	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.rsParamsAll_mode_indep
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.rsParamsAll_shape	2
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.rule_eq_allProfile	3
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.rule_eq_allTable	4
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.shape_of_ge16	9
+used	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.smr17
+used	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.smr18
+used	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.smr21
+used	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.smr22
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.smrExps_subset	1
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.stagesAll	7
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.stagesAll_ok	17
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.switchLevel	9
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.switchLevel_ok	21
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.terminal_allTable	7
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.v04profileAll	3
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.v04profileAll_iff_terminal	9
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.v04profileAll_readingA	3
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.v04profileAll_readingB	6
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.v04profileAll_rule	6
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.v04profile_allProfile	3
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.v04profile_of_all	6
+used	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.v04shape_allProfile
+used	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.v04shape_allTable
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.verdict	7
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.verdict_false	2
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.verdict_ne_abort	3
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.verdict_true	3
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.Out.bind.match_1.splitter	0
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.fixLevel.match_1.splitter	0
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.pick.match_1.splitter	0
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.stagesAll.match_1.splitter	0
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.switchLevel.match_1.splitter	0
+unused	Zook.Char2.Capstone.Work.V04All	Zook.Char2.Capstone.V04All.verdict.match_1.splitter	0
+# module	Zook.Char2.CommittedVerifier	23	28	3
+used	Zook.Char2.CommittedVerifier	Zook.Char2.Capstone.CommittedVerifier.Opening
+unused	Zook.Char2.CommittedVerifier	Zook.Char2.Capstone.CommittedVerifier.Opening.noConfusionType	0
+used	Zook.Char2.CommittedVerifier	Zook.Char2.Capstone.CommittedVerifier.Oracle
+used	Zook.Char2.CommittedVerifier	Zook.Char2.Capstone.CommittedVerifier.Oracle.ctorElimType
+used	Zook.Char2.CommittedVerifier	Zook.Char2.Capstone.CommittedVerifier.Oracle.noConfusionType
+used	Zook.Char2.CommittedVerifier	Zook.Char2.Capstone.CommittedVerifier.accepts_honest
+used	Zook.Char2.CommittedVerifier	Zook.Char2.Capstone.CommittedVerifier.batch
+unused	Zook.Char2.CommittedVerifier	Zook.Char2.Capstone.CommittedVerifier.batch.congr_simp	0
+used	Zook.Char2.CommittedVerifier	Zook.Char2.Capstone.CommittedVerifier.binding_break_of_verify
+used	Zook.Char2.CommittedVerifier	Zook.Char2.Capstone.CommittedVerifier.cells
+used	Zook.Char2.CommittedVerifier	Zook.Char2.Capstone.CommittedVerifier.checked_of_verify
+used	Zook.Char2.CommittedVerifier	Zook.Char2.Capstone.CommittedVerifier.claim
+used	Zook.Char2.CommittedVerifier	Zook.Char2.Capstone.CommittedVerifier.committed
+used	Zook.Char2.CommittedVerifier	Zook.Char2.Capstone.CommittedVerifier.disclosed
+used	Zook.Char2.CommittedVerifier	Zook.Char2.Capstone.CommittedVerifier.forestComplete
+used	Zook.Char2.CommittedVerifier	Zook.Char2.Capstone.CommittedVerifier.forestInstance
+used	Zook.Char2.CommittedVerifier	Zook.Char2.Capstone.CommittedVerifier.honestOpening
+unused	Zook.Char2.CommittedVerifier	Zook.Char2.Capstone.CommittedVerifier.instDecidableEqOracle	1
+unused	Zook.Char2.CommittedVerifier	Zook.Char2.Capstone.CommittedVerifier.instDecidableEqOracle.decEq	1
+used	Zook.Char2.CommittedVerifier	Zook.Char2.Capstone.CommittedVerifier.openedRow
+used	Zook.Char2.CommittedVerifier	Zook.Char2.Capstone.CommittedVerifier.openedRow_honest
+used	Zook.Char2.CommittedVerifier	Zook.Char2.Capstone.CommittedVerifier.oracles
+used	Zook.Char2.CommittedVerifier	Zook.Char2.Capstone.CommittedVerifier.requested
+used	Zook.Char2.CommittedVerifier	Zook.Char2.Capstone.CommittedVerifier.verify
+unused	Zook.Char2.CommittedVerifier	Zook.Char2.Capstone.CommittedVerifier.verifyForest	1
+used	Zook.Char2.CommittedVerifier	Zook.Char2.Capstone.CommittedVerifier.verify_honest
+used	Zook.Char2.CommittedVerifier	Zook.Char2.Capstone.CommittedVerifier.address
+used	Zook.Char2.CommittedVerifier	Zook.Char2.Capstone.CommittedVerifier.honest_values
+# module	Zook.Char2.Schedule	0	45	114
+unused	Zook.Char2.Schedule	Zook.Char2.Schedule.ChallengeKind	10
+unused	Zook.Char2.Schedule	Zook.Char2.Schedule.ChallengeKind.ctorElimType	0
+unused	Zook.Char2.Schedule	Zook.Char2.Schedule.ChallengeKind.noConfusionType	0
+unused	Zook.Char2.Schedule	Zook.Char2.Schedule.Parameters	10
+unused	Zook.Char2.Schedule	Zook.Char2.Schedule.Parameters.noConfusionType	0
+unused	Zook.Char2.Schedule	Zook.Char2.Schedule.Phase	13
+unused	Zook.Char2.Schedule	Zook.Char2.Schedule.Phase.ctorElimType	0
+unused	Zook.Char2.Schedule	Zook.Char2.Schedule.Phase.noConfusionType	0
+unused	Zook.Char2.Schedule	Zook.Char2.Schedule.challengeAfter	5
+unused	Zook.Char2.Schedule	Zook.Char2.Schedule.codewordOracleCount	4
+unused	Zook.Char2.Schedule	Zook.Char2.Schedule.codewordReads	1
+unused	Zook.Char2.Schedule	Zook.Char2.Schedule.codeword_reads_six	1
+unused	Zook.Char2.Schedule	Zook.Char2.Schedule.explicitFieldElements	2
+unused	Zook.Char2.Schedule	Zook.Char2.Schedule.instBEqChallengeKind	1
+unused	Zook.Char2.Schedule	Zook.Char2.Schedule.instBEqChallengeKind.beq	1
+unused	Zook.Char2.Schedule	Zook.Char2.Schedule.instBEqPhase	1
+unused	Zook.Char2.Schedule	Zook.Char2.Schedule.instBEqPhase.beq	1
+unused	Zook.Char2.Schedule	Zook.Char2.Schedule.instDecidableEqChallengeKind	1
+unused	Zook.Char2.Schedule	Zook.Char2.Schedule.instDecidableEqChallengeKind.decEq	1
+unused	Zook.Char2.Schedule	Zook.Char2.Schedule.instDecidableEqParameters	1
+unused	Zook.Char2.Schedule	Zook.Char2.Schedule.instDecidableEqParameters.decEq	1
+unused	Zook.Char2.Schedule	Zook.Char2.Schedule.instDecidableEqPhase	1
+unused	Zook.Char2.Schedule	Zook.Char2.Schedule.instDecidableEqPhase.decEq	1
+unused	Zook.Char2.Schedule	Zook.Char2.Schedule.instReprChallengeKind	1
+unused	Zook.Char2.Schedule	Zook.Char2.Schedule.instReprChallengeKind.repr	1
+unused	Zook.Char2.Schedule	Zook.Char2.Schedule.instReprParameters	1
+unused	Zook.Char2.Schedule	Zook.Char2.Schedule.instReprParameters.repr	1
+unused	Zook.Char2.Schedule	Zook.Char2.Schedule.instReprPhase	1
+unused	Zook.Char2.Schedule	Zook.Char2.Schedule.instReprPhase.repr	1
+unused	Zook.Char2.Schedule	Zook.Char2.Schedule.keccakExample	3
+unused	Zook.Char2.Schedule	Zook.Char2.Schedule.openingBytes	3
+unused	Zook.Char2.Schedule	Zook.Char2.Schedule.packedWords	1
+unused	Zook.Char2.Schedule	Zook.Char2.Schedule.productDegreeBound	1
+unused	Zook.Char2.Schedule	Zook.Char2.Schedule.productElements	1
+unused	Zook.Char2.Schedule	Zook.Char2.Schedule.proofBytes	8
+unused	Zook.Char2.Schedule	Zook.Char2.Schedule.responseCoefficients	4
+unused	Zook.Char2.Schedule	Zook.Char2.Schedule.scalarMessages	5
+unused	Zook.Char2.Schedule	Zook.Char2.Schedule.scalar_message_count	4
+unused	Zook.Char2.Schedule	Zook.Char2.Schedule.schedule	8
+unused	Zook.Char2.Schedule	Zook.Char2.Schedule.schedule_length	3
+unused	Zook.Char2.Schedule	Zook.Char2.Schedule.sourceDegreeBound	2
+unused	Zook.Char2.Schedule	Zook.Char2.Schedule.sourceElements	2
+unused	Zook.Char2.Schedule	Zook.Char2.Schedule.squareDegreeBound	1
+unused	Zook.Char2.Schedule	Zook.Char2.Schedule.squareElements	1
+unused	Zook.Char2.Schedule	Zook.Char2.Schedule.totalFieldSymbolsRead	5
+# total: headlines 8; PQ declarations used 1479 of 2485; lines of unused declarations 5412

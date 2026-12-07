@@ -1,0 +1,22 @@
+grind-s1    TOTAL A 160.05 B 158.75 d -1.30  L0 commit A 32.05 B 32.15 d +0.10  tail A 2.80 B 2.80 d +0.00  opening A 24.35 B 23.05 d -1.30  grind A 1.15 B 0.70 d -0.45
+grind-s2    TOTAL A 160.30 B 159.25 d -1.05  L0 commit A 32.15 B 32.40 d +0.25  tail A 2.80 B 2.80 d +0.00  opening A 24.30 B 23.15 d -1.15  grind A 1.65 B 0.80 d -0.85
+grind-s3    TOTAL A 160.15 B 159.55 d -0.60  L0 commit A 32.20 B 32.05 d -0.15  tail A 2.80 B 2.80 d +0.00  opening A 23.90 B 23.55 d -0.35  grind A 1.65 B 1.00 d -0.65
+grind-s4    TOTAL A 160.85 B 159.20 d -1.65  L0 commit A 32.15 B 31.95 d -0.20  tail A 2.80 B 2.90 d +0.10  opening A 24.50 B 23.10 d -1.40  grind A 1.55 B 0.85 d -0.70
+grind-s5    TOTAL A 159.60 B 159.30 d -0.30  L0 commit A 32.05 B 31.95 d -0.10  tail A 2.80 B 2.80 d +0.00  opening A 23.95 B 23.20 d -0.75  grind A 1.30 B 0.95 d -0.35
+grind-s6    TOTAL A 160.25 B 160.00 d -0.25  L0 commit A 32.30 B 32.00 d -0.30  tail A 2.80 B 2.85 d +0.05  opening A 23.85 B 22.70 d -1.15  grind A 1.50 B 0.75 d -0.75
+grind-s7    TOTAL A 160.40 B 159.10 d -1.30  L0 commit A 32.10 B 32.05 d -0.05  tail A 2.80 B 2.80 d +0.00  opening A 24.15 B 23.15 d -1.00  grind A 1.65 B 0.80 d -0.85
+grind-s8    TOTAL A 160.50 B 159.60 d -0.90  L0 commit A 32.25 B 32.45 d +0.20  tail A 2.80 B 2.80 d +0.00  opening A 24.15 B 22.90 d -1.25  grind A 1.55 B 0.75 d -0.80
+sessions 8; every timed proof verified: True; disturbed runs per log: ['0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0']
+proof bytes A 466808-473620  G 472516-479112
+  TOTAL         mean diff -0.919 ms  sd 0.504  se 0.178  range [-1.65, -0.25]
+  witness       mean diff +0.050 ms  sd 0.361  se 0.127  range [-0.40, +0.70]
+  L0 commit     mean diff -0.031 ms  sd 0.196  se 0.069  range [-0.30, +0.25]
+  transform     mean diff +0.006 ms  sd 0.140  se 0.049  range [-0.20, +0.15]
+  leaves+trees  mean diff -0.044 ms  sd 0.108  se 0.038  range [-0.20, +0.10]
+  front         mean diff +0.013 ms  sd 0.119  se 0.042  range [-0.15, +0.15]
+  zc            mean diff -0.038 ms  sd 0.095  se 0.034  range [-0.15, +0.10]
+  tail          mean diff +0.019 ms  sd 0.037  se 0.013  range [+0.00, +0.10]
+  opening       mean diff -1.044 ms  sd 0.344  se 0.122  range [-1.40, -0.35]
+  grind         mean diff -0.675 ms  sd 0.185  se 0.065  range [-0.85, -0.35]
+  verifier      mean diff +0.069 ms  sd 0.065  se 0.023  range [+0.00, +0.15]
+  vfront        mean diff +0.019 ms  sd 0.037  se 0.013  range [+0.00, +0.10]

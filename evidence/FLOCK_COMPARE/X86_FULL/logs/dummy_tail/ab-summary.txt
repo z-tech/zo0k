@@ -1,0 +1,35 @@
+ab-124532
+  A1 tot 0.1909 zc 48.0
+  B1 tot 0.2104 zc 68.5
+  B2 tot 0.1893 zc 46.7
+  A2 tot 0.2115 zc 68.5
+  ZA1 tot 0.2175 zc 74.3 n26 13.59 n23 2.71 r3+ 17.11
+  ZB1 tot 0.2146 zc 73.0 n26 12.65 n23 2.32 r3+ 15.85
+  ZB2 tot 0.2150 zc 71.3 n26 12.72 n23 2.36 r3+ 15.81
+  ZA2 tot 0.2171 zc 75.6 n26 13.55 n23 2.69 r3+ 16.97
+ab-124628
+  A1 tot 0.2099 zc 69.0
+  B1 tot 0.2105 zc 68.9
+  B2 tot 0.1809 zc 44.3
+  A2 tot 0.1818 zc 45.3
+  ZA1 tot 0.1833 zc 45.7 n26 13.15 n23 2.65 r3+ 16.59
+  ZB1 tot 0.1809 zc 44.5 n26 12.32 n23 2.25 r3+ 15.35
+  ZB2 tot 0.1797 zc 44.2 n26 12.31 n23 2.21 r3+ 15.27
+  ZA2 tot 0.1826 zc 45.8 n26 13.17 n23 2.66 r3+ 16.61
+ab-124705
+  A1 tot 0.1816 zc 45.4
+  B1 tot 0.1805 zc 44.2
+  B2 tot 0.1808 zc 44.3
+  A2 tot 0.1813 zc 45.2
+  ZA1 tot 0.1814 zc 45.7 n26 13.06 n23 2.66 r3+ 16.50
+  ZB1 tot 0.1810 zc 44.6 n26 12.33 n23 2.28 r3+ 15.36
+  ZB2 tot 0.1821 zc 44.5 n26 12.31 n23 2.25 r3+ 15.33
+  ZA2 tot 0.1824 zc 45.5 n26 13.12 n23 2.67 r3+ 16.53
+pooled A: n=126 median total 0.1865  median zc 47.0 ms  min total 0.1780
+pooled B: n=126 median total 0.1870  median zc 46.0 ms  min total 0.1750
+pooled ZA: n=66 median total 0.1840  median zc 46.0 ms  min total 0.1790
+pooled ZB: n=66 median total 0.1820  median zc 45.0 ms  min total 0.1770
+ZA {'n26': 13.21, 'n23': 2.67, 't': 16.64} n= 66
+ZB {'n26': 12.34, 'n23': 2.28, 't': 15.39} n= 66
+A: fast-mode runs (zc<55ms) 95/126, median total 0.1830
+B: fast-mode runs (zc<55ms) 86/126, median total 0.1820

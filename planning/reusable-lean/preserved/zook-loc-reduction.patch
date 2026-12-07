@@ -1,0 +1,911 @@
+diff --git a/Zook/Char2/Capstone/TargetsRev2.lean b/Zook/Char2/Capstone/TargetsRev2.lean
+--- a/Zook/Char2/Capstone/TargetsRev2.lean
++++ b/Zook/Char2/Capstone/TargetsRev2.lean
+@@ -1,3 +1,5 @@
++import IOPKnowledge.Security
++import IOPKnowledge.Query
+ import Zook.Char2.Capstone.InterfacesRev2
+ import Zook.Char2.Capstone.Field
+ import Zook.Char2.Capstone.Work.I01
+@@ -62,116 +64,9 @@
+ 
+ namespace G06R2
+ 
+-/-! ## 1. Named-extractor infrastructure (VERBATIM from `the design notes`
+-and `TargetForm.lean`; namespace renamed `G04Final` → `G06Draft`).  Producer of the repo copy:
+-G06 (coordinator), consumers S05/S06/I04/I05/I07. -/
+-
+-section Seq
+-variable {α : ℕ → Type}
+-
+-theorem snoc_apply_lt {i : ℕ} (s : Seq α i) (a : α (i + 1)) (j : Fin (i + 1)) (h : j.val < i) :
+-    s.snoc a j = s ⟨j.val, h⟩ := by
+-  simp only [Seq.snoc, Fin.snoc, h, dite_true, cast_eq]
+-  rfl
+-
+-theorem take_snoc_of_le {i m : ℕ} (s : Seq α i) (a : α (i + 1)) (hm : m ≤ i) :
+-    (s.snoc a).take m (Nat.le_succ_of_le hm) = s.take m hm := by
+-  funext j
+-  exact snoc_apply_lt s a _ (Nat.lt_of_lt_of_le j.isLt hm)
+-
+-end Seq
+-
+-section GenericIOP
+-variable {Stmt Wit Coins : Type} {Sym : ℕ → Type} {len : ℕ → ℕ} {Rand : ℕ → Type}
+-
+-section Native
+-variable (π : IOP Stmt Wit Sym len Rand Coins) (R : Stmt → Wit → Prop)
+-  [∀ x w, Decidable (R x w)] (D : Stmt → ProofString Sym len 1 → Wit)
+-  (bad : (j : ℕ) → Stmt → Seq (ProofString Sym len) (j + 1) → Seq Rand (j + 1) → Bool)
+-
+-def badBefore (x : Stmt) {p q : ℕ} (m : ℕ) (pf : Seq (ProofString Sym len) p) (ρ : Seq Rand q)
+-    (hp : m ≤ p) (hq : m ≤ q) : Bool :=
+-  decide (∃ j : Fin m, bad j.val x (pf.take (j.val + 1) (Nat.lt_of_lt_of_le j.isLt hp))
+-    (ρ.take (j.val + 1) (Nat.lt_of_lt_of_le j.isLt hq)) = true)
+-
+-def firstValid (x : Stmt) {i : ℕ} (pf : Seq (ProofString Sym len) i) (h : 0 < i) : Bool :=
+-  decide (R x (D x (pf ⟨0, h⟩)))
+-
+-/-- Terminal law consumed by `full` (S05's content). -/
+-def TerminalLaw (hk : 0 < π.rounds) : Prop :=
+-  ∀ x pf ρ, π.decision x pf ρ = true →
+-    R x (D x (pf ⟨0, hk⟩)) ∨
+-      ∃ j : Fin π.rounds, bad j.val x (pf.take (j.val + 1) j.isLt) (ρ.take (j.val + 1) j.isLt) = true
+-
+-/-- The native contract state (G04-D5). Structural fields are the G04_final proofs, verbatim. -/
+-def nativeState (hk : 0 < π.rounds) (hterm : TerminalLaw π R D bad hk) : π.StateFunction where
+-  afterVerifier x i pf ρ :=
+-    if h : 0 < i then firstValid R D x pf h || badBefore bad x i pf ρ le_rfl le_rfl else false
+-  afterProver x i pf ρ :=
+-    if h : 0 < i then
+-      firstValid R D x pf (Nat.succ_pos i) || badBefore bad x i pf ρ (Nat.le_succ i) le_rfl
+-    else false
+-  empty x pf ρ := by simp
+-  proverMoves x i pf ρ _ h s := by
+-    by_cases h0 : 0 < i
+-    · have hfirst : firstValid R D x (pf.snoc s) (Nat.succ_pos i) = firstValid R D x pf h0 := by
+-        simp only [firstValid, snoc_apply_lt pf s ⟨0, Nat.succ_pos i⟩ h0]
+-      have hbad : badBefore bad x i (pf.snoc s) ρ (Nat.le_succ i) le_rfl =
+-          badBefore bad x i pf ρ le_rfl le_rfl := by
+-        unfold badBefore
+-        congr 1
+-        apply propext
+-        refine exists_congr fun j => ?_
+-        rw [take_snoc_of_le pf s (Nat.lt_of_lt_of_le j.isLt le_rfl)]
+-      simp only [h0, dite_true] at h ⊢
+-      rw [hfirst, hbad]
+-      exact h
+-    · simp [h0]
+-  full x pf ρ h := by
+-    by_contra hdec
+-    have hacc : π.decision x pf ρ = true := by simpa using hdec
+-    apply absurd h
+-    simp only [hk, dite_true, Bool.or_eq_false_iff, not_and, Bool.not_eq_false]
+-    intro hv
+-    rcases hterm x pf ρ hacc with hR | ⟨j, hj⟩
+-    · simp [firstValid, hR] at hv
+-    · simp only [badBefore, decide_eq_true_eq]
+-      exact ⟨j, hj⟩
+-
+-end Native
+-
+-/-- Bad events of a claim chain: `bad 0 = C 1`, `bad (j+1) = ¬C (j+1) ∧ C (j+2)`. -/
+-def chainBad (C : (j : ℕ) → Stmt → Seq (ProofString Sym len) j → Seq Rand j → Bool) :
+-    (j : ℕ) → Stmt → Seq (ProofString Sym len) (j + 1) → Seq Rand (j + 1) → Bool
+-  | 0, x, pf, ρ => C 1 x pf ρ
+-  | j + 1, x, pf, ρ =>
+-      !(C (j + 1) x (pf.take (j + 1) (Nat.le_succ _)) (ρ.take (j + 1) (Nat.le_succ _))) &&
+-        C (j + 2) x pf ρ
+-
+-/-- **G04-D3 named target**: the body of `IOP.KnowledgeSound` for GIVEN coins `C`, extractor `E`
+-and state `S` (`IOP.KnowledgeSound ↔ ∃ C E S, KnowledgeSoundWith …` is `Iff.rfl`). -/
+-def KnowledgeSoundWith (π : IOP Stmt Wit Sym len Rand Coins) [∀ j, Fintype (Rand j)]
+-    (R : Stmt → Wit → Prop) [∀ x w, Decidable (R x w)] (κ : ℕ → Stmt → ℚ)
+-    (C : Type) [Fintype C] (E : Stmt → Seq (ProofString Sym len) π.rounds → C → Wit)
+-    (S : π.StateFunction) : Prop :=
+-  ∀ (x : Stmt) (n : ℕ), n < π.rounds →
+-    ∀ (T : Type) [Fintype T] [Nonempty T] (Aux : Type)
+-      (P₁ : T → Seq (ProofString Sym len) (n + 1) × Seq Rand n × Aux)
+-      (P₂ : Aux → Rand (n + 1) → (j : Fin π.rounds) → n + 1 ≤ j.val →
+-        ProofString Sym len (j.val + 1)),
+-      condProb (Ω := T × Rand (n + 1) × C)
+-        (fun ω =>
+-          !decide (R x (E x ((P₁ ω.1).1.glue (P₂ (P₁ ω.1).2.2 ω.2.1)) ω.2.2)) &&
+-            S.afterVerifier x (n + 1) (P₁ ω.1).1 ((P₁ ω.1).2.1.snoc ω.2.1))
+-        (fun ω => !S.afterProver x n (P₁ ω.1).1 (P₁ ω.1).2.1)
+-        ≤ κ (n + 1) x
+-
+-/-- The first-message extractor (reads only `Π₁`; coins `Unit`; no challenge in its type). -/
+-def firstMessageExtractor (π : IOP Stmt Wit Sym len Rand Coins) (D : Stmt → ProofString Sym len 1 → Wit)
+-    (hk : 0 < π.rounds) : Stmt → Seq (ProofString Sym len) π.rounds → Unit → Wit :=
+-  fun x pfs _ => D x (pfs ⟨0, hk⟩)
+-
+-end GenericIOP
++/-! The protocol-neutral named-extractor definitions live in z-lean. -/
++export IOPKnowledge (snoc_apply_lt take_snoc_of_le badBefore firstValid TerminalLaw nativeState
++  chainBad KnowledgeSoundWith firstMessageExtractor)
+ 
+ /-- G04_final `TargetForm.knowledgeWithFor` on the real capstone candidate. -/
+ def knowledgeWithFor {F : Type} [Field F] [CharP F 2] {p q : ℕ}
+@@ -355,20 +250,7 @@
+ 
+ end Cells
+ 
+-section QueryRead
+-variable {Sym : ℕ → Type} {len : ℕ → ℕ} {k : ℕ}
+-
+-/-- every path of the Query tree reads only positions in `R` (non-adaptive read list) -/
+-def ReadsWithin (R : (j : Fin k) → Finset (Fin (len (j.val + 1)))) : Query Sym len k → Prop
+-  | .done _ => True
+-  | .read j pos next => pos ∈ R j ∧ ∀ a, ReadsWithin R (next a)
+-
+-/-- two proof sequences agree on the cells of `R` -/
+-def AgreeOn (R : (j : Fin k) → Finset (Fin (len (j.val + 1))))
+-    (pf pf' : Seq (ProofString Sym len) k) : Prop :=
+-  ∀ j pos, pos ∈ R j → pf j pos = pf' j pos
+-
+-end QueryRead
++export IOPKnowledge.Query (ReadsWithin AgreeOn)
+ 
+ 
+ /-! ## 5. Code vocabulary (rev 2): the abstract record `LevelCode` with U/INJ/CA/PAD, and the
+diff --git a/Zook/Char2/Capstone/Work/F02.lean b/Zook/Char2/Capstone/Work/F02.lean
+--- a/Zook/Char2/Capstone/Work/F02.lean
++++ b/Zook/Char2/Capstone/Work/F02.lean
+@@ -24,12 +24,15 @@
+   the ArkLib relation on `toArkMatrices cs` holds iff
+   `cs.Sat (ofArkStatement x) (ofArkWitness wit)`.
+   Since the statement map is an `Equiv`, this is exact public-input binding.
+-* `relation_of_sat` (honest direction) and `sat_of_relation` (extraction, arbitrary witness).
+ * Padded version reusing ArkLib's `relation_embed_iff`, `pullbackWitness_embedWitness`,
+   `embed_preserves_relation` for any larger ArkLib size: `padded_relation_iff` (arbitrary target
+-  witness, no honest-padding assumption), `padded_relation_of_sat`, `unpadWitness_padWitness`,
+-  `unpadStatement_padStatement`.
+-* `Field128` specialisations at the capstone `ConstraintSystem`.
++  witness, no honest-padding assumption), `unpadWitness_padWitness`, `unpadStatement_padStatement`.
++
++All layouts are packaged by ONE contract, `RelEncoding` (statement map, witness encode/decode, exact
++decoding law for every enlarged witness, injective statement map). The honest direction, the
++extraction direction and the language-level equivalence are proved once from it
++(`RelEncoding.of_rel`, `.dec_rel`, `.exists_iff`); `squareEncoding` and `paddedEncoding` here, and
++`pow2Encoding` and `affineEncoding` in F03, are its instances.
+ 
+ Neither relation carries an implicit constant-one coordinate; affine constants must be encoded by
+ a public coordinate pinned to `1` (F03), and this bridge maps it unchanged.
+@@ -38,6 +41,39 @@
+ namespace Zook.Char2.Capstone.R1CSBridge
+ 
+ open Matrix
++
++/-! ## The relation-encoding contract -/
++
++/-- **Relation-encoding contract.** `R'`, the relation of an encoded (padded, reindexed or
++homogenised) instance, decides `R` on the decoded witness for EVERY witness `w'` of the encoded
++instance (no honest-encoding assumption); the statement map is injective, so the original public
++input is bound by the encoded one; `dec` inverts honest encoding. -/
++structure RelEncoding {S W S' W' : Type} (R : S → W → Prop) (R' : S' → W' → Prop) where
++  stmt : S → S'
++  enc : W → W'
++  dec : W' → W
++  stmt_inj : Function.Injective stmt
++  dec_enc : ∀ w, dec (enc w) = w
++  iff : ∀ x w', R' (stmt x) w' ↔ R x (dec w')
++
++namespace RelEncoding
++
++variable {S W S' W' : Type} {R : S → W → Prop} {R' : S' → W' → Prop} (e : RelEncoding R R')
++
++/-- Honest direction. -/
++theorem of_rel {x : S} {w : W} (h : R x w) : R' (e.stmt x) (e.enc w) :=
++  (e.iff x _).2 (by rwa [e.dec_enc])
++
++/-- Extraction direction: ANY witness of the encoded instance decodes to a witness of the original
++one for the SAME public input. -/
++theorem dec_rel {x : S} {w' : W'} (h : R' (e.stmt x) w') : R x (e.dec w') :=
++  (e.iff x w').1 h
++
++/-- Language level: the encoded instance is satisfiable iff the original is. -/
++theorem exists_iff (x : S) : (∃ w, R x w) ↔ ∃ w', R' (e.stmt x) w' :=
++  ⟨fun ⟨_, h⟩ => ⟨_, e.of_rel h⟩, fun ⟨_, h⟩ => ⟨_, e.dec_rel h⟩⟩
++
++end RelEncoding
+ 
+ /-! ## Generic facts about ArkLib's `𝕫` layout (any size, any coefficient type) -/
+ 
+@@ -193,26 +229,17 @@
+     funext j
+     simpa [Pi.mul_apply, selectMatrix] using h (finSumFinEquiv.symm j)
+ 
+-/-- Bridge on encoded public input and encoded witness. -/
+-theorem toArk_relation_iff (cs : Zook.R1CS F (Fin p) (Fin q)) (v : Fin p → F) (w : Fin q → F) :
+-    R1CS.relation F (squareSize p q) (toArkStatement v) (toArkMatrices cs) (toArkWitness w) ↔
+-      cs.Sat v w := by
+-  rw [relation_iff_sat]; simp
+-
+-/-- Honest direction. -/
+-theorem relation_of_sat (cs : Zook.R1CS F (Fin p) (Fin q)) (v : Fin p → F) (w : Fin q → F)
+-    (h : cs.Sat v w) :
+-    R1CS.relation F (squareSize p q) (toArkStatement v) (toArkMatrices cs) (toArkWitness w) :=
+-  (toArk_relation_iff cs v w).2 h
+-
+-/-- Extraction direction: ANY ArkLib witness satisfying the relation for the encoded public input
+-`v` decodes to a satisfying original witness for the SAME `v`. -/
+-theorem sat_of_relation (cs : Zook.R1CS F (Fin p) (Fin q)) (v : Fin p → F)
+-    (wit : R1CS.Witness F (squareSize p q))
+-    (h : R1CS.relation F (squareSize p q) (toArkStatement v) (toArkMatrices cs) wit) :
+-    cs.Sat v (ofArkWitness wit) := by
+-  have := (relation_iff_sat cs (toArkStatement v) wit).1 h
+-  simpa using this
++/-- The square layout as an instance of the contract (`stmt_inj` is the exact public binding
++`statementEquiv`). -/
++def squareEncoding (cs : Zook.R1CS F (Fin p) (Fin q)) :
++    RelEncoding cs.Sat
++      (fun x wit => R1CS.relation F (squareSize p q) x (toArkMatrices cs) wit) where
++  stmt := toArkStatement
++  enc := toArkWitness
++  dec := ofArkWitness
++  stmt_inj := (statementEquiv F p q).injective
++  dec_enc _ := rfl
++  iff _ _ := by rw [relation_iff_sat]; simp
+ 
+ end Relation
+ 
+@@ -275,14 +302,17 @@
+   simp [unpadStatement, padStatement, R1CS.embedStatement, ofArkStatement, toArkStatement,
+     Fin.rightpad]
+ 
++/-- The padded layout, at any enlarged size, as an instance of the contract. -/
++def paddedEncoding {p q : ℕ} (sz : R1CS.Size) (hm : p + q ≤ sz.m) (hx : p ≤ sz.n_x)
++    (hw : q ≤ sz.n_w) (cs : Zook.R1CS F (Fin p) (Fin q)) :
++    RelEncoding cs.Sat (fun x wit => R1CS.relation F sz x (padMatrices sz cs) wit) where
++  stmt := padStatement p q sz
++  enc := padWitness p q sz
++  dec := unpadWitness p q sz hw
++  stmt_inj a b h := by simpa using congrArg (unpadStatement p q sz hx) h
++  dec_enc := unpadWitness_padWitness sz hw
++  iff := padded_relation_iff sz hm hx hw cs
++
+ end Padded
+ 
+-/-! ## Capstone field specialisations -/
+-
+-section Capstone
+-
+-variable {p q : ℕ}
+-
+-end Capstone
+-
+ end Zook.Char2.Capstone.R1CSBridge
+diff --git a/Zook/Char2/Capstone/Work/F03.lean b/Zook/Char2/Capstone/Work/F03.lean
+--- a/Zook/Char2/Capstone/Work/F03.lean
++++ b/Zook/Char2/Capstone/Work/F03.lean
+@@ -261,10 +261,11 @@
+       cs.Sat v (pow2Unpad wit) :=
+   padded_relation_iff _ (pow2_hm p q) (pow2_hx p q) (pow2_hw p q) cs v wit
+ 
+-theorem pow2_relation_of_sat (cs : Zook.R1CS F (Fin p) (Fin q)) (v : Fin p → F)
+-    (w : Fin q → F) (h : cs.Sat v w) :
+-    R1CS.relation F (pow2Size p q) (pow2Statement v) (pow2Matrices cs) (pow2Witness w) := by
+-  rw [pow2_relation_iff, pow2Unpad_pow2Witness]; exact h
++/-- The power-of-two layout is the padded instance of the contract at `pow2Size`. -/
++def pow2Encoding (cs : Zook.R1CS F (Fin p) (Fin q)) :
++    RelEncoding cs.Sat
++      (fun x wit => R1CS.relation F (pow2Size p q) x (pow2Matrices cs) wit) :=
++  paddedEncoding _ (pow2_hm p q) (pow2_hx p q) (pow2_hw p q) cs
+ 
+ end Pow2
+ 
+@@ -428,6 +429,17 @@
+     (w : Fin q → F) :
+     S.toR1CS.Sat (withOne v) w ↔ S.Sat v w := by
+   rw [sat_withOne_iff, AffineR1CS.ofR1CS_toR1CS]
++
++/-- The pinned constant coordinate as an instance of the contract: the affine relation at `v` is
++the homogenized relation at `withOne v`, and `withOne` is injective (the public input is bound). -/
++def affineEncoding (S : AffineR1CS F (Fin (p + 1) ⊕ Fin q) p q) :
++    RelEncoding S.Sat S.toR1CS.Sat where
++  stmt := withOne
++  enc := id
++  dec := id
++  stmt_inj a b h := by simpa [withOne] using congrArg Fin.tail h
++  dec_enc _ := rfl
++  iff := toR1CS_sat_iff S
+ 
+ /-- Any public input whose coordinate `0` is `1` is read affinely. -/
+ theorem sat_of_pinned_iff (cs : Zook.R1CS F (Fin (p + 1)) (Fin q)) (u : Fin (p + 1) → F)
+@@ -479,12 +491,4 @@
+ 
+ end Const
+ 
+-/-! ## 8. Capstone field specialisations -/
+-
+-section Capstone
+-
+-variable {p q : ℕ}
+-
+-end Capstone
+-
+ end Zook.Char2.Capstone.R1CSIndex
+diff --git a/Zook/Char2/Capstone/Work/F05.lean b/Zook/Char2/Capstone/Work/F05.lean
+--- a/Zook/Char2/Capstone/Work/F05.lean
++++ b/Zook/Char2/Capstone/Work/F05.lean
+@@ -99,10 +99,4 @@
+   simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hg
+   exact ⟨g, hg.1, hg.2⟩
+ 
+-section Capstone
+-
+-/-- The example as a target-relation constraint system. -/
+-noncomputable abbrev exTarget : ConstraintSystem 2 2 := exSys Field128
+-
+-end Capstone
+ end Zook.Char2.Capstone.R1CSExamples
+diff --git a/Zook/Char2/Capstone/Work/F07.lean b/Zook/Char2/Capstone/Work/F07.lean
+--- a/Zook/Char2/Capstone/Work/F07.lean
++++ b/Zook/Char2/Capstone/Work/F07.lean
+@@ -4,29 +4,21 @@
+ /-!
+ # F07: generic-parameter lifts of the foundational adapters
+ 
+-Audit companion: `the design notes`.
+-
+ The main target (`Zook.Char2.Capstone.Generic`, F06) is parameterized over a field `F` with
+ `[CharP F 2]`; GF(2^128) (`Field128`) is a concrete corollary. This module
+ 
+-1. records the GF128 target layer as a *definitional* instance of the generic layer
+-   (`constraintSystem_eq_generic`, `candidate_eq_generic`, the six `*For_eq_generic`);
+-2. restates every `capstone_*` relation bridge of F02/F03 at `Generic.ConstraintSystem F p q`
+-   (`generic_*`, hypotheses `[Field F]` only: F02/F03 proofs are reused, nothing re-proved),
+-   and proves each concrete `capstone_*` theorem is the generic theorem at `Field128`
+-   (`capstone_*_eq_generic : @capstone_x = @generic_x Field128 _ := rfl`; the `rfl` succeeds
+-   only because the two statements are definitionally the same proposition);
+-3. lifts F05's GF128-only acceptance/binding examples to an arbitrary field, exposing the one
+-   genuine field-size hypothesis (`2 < Fintype.card F`, i.e. `F ≠ GF(2)` in characteristic two)
+-   and proving it is necessary (`zmod_two_rejects_nonboolean`);
+-4. provides a generic IOP/Model transport along a statement map and witness encode/decode
+-   (`pullbackIOP`, `pullbackModel`) and instantiates it to turn a `ProofTargets.Model` for
+-   ArkLib's square, padded, or power-of-two R1CS relation into a `Generic.Candidate F cs`
+-   with ALL five target predicates (and `Capstone`) transferred, with identical errors,
+-   query bounds, rounds, alphabets, lengths and coin spaces.
++1. lifts F05's acceptance/binding examples to an arbitrary field, exposing the one genuine
++   field-size hypothesis (`2 < Fintype.card F`, i.e. `F ≠ GF(2)` in characteristic two) and proving
++   it is necessary (`zmod_two_rejects_nonboolean`), and routes the square-layout examples through
++   the F02 relation-encoding contract (`squareEncoding`, `RelEncoding.of_rel`, `.dec_rel`);
++2. provides a generic IOP/Model transport along a statement map and witness encode/decode
++   (`pullbackIOP`, `pullbackModel`) whose two relation premises are exactly
++   `RelEncoding.of_rel` and `RelEncoding.dec_rel`, bundled as `capstone_pullbackModel_of_encoding`
++   (valid for `squareEncoding`, `paddedEncoding`, `pow2Encoding` and `affineEncoding`; no
++   per-layout copy exists); `affineModelOfCandidate` instantiates it with `affineEncoding` (F03).
+ 
+ No security theorem is claimed: every transfer theorem takes the source model's property as
+-a premise. The probability modules I00/I01/M00/M06 need no lift (see AUDIT.md).
++a premise. The probability modules I00/I01/M00/M06 need no lift.
+ -/
+ 
+ namespace Zook.Char2.Capstone.F07
+@@ -34,44 +26,7 @@
+ open IOPContract Zook.Char2.Capstone.R1CSBridge Zook.Char2.Capstone.R1CSIndex
+   Zook.Char2.Capstone.R1CSExamples
+ 
+-/-! ## 1. GF128 target layer is the generic layer at `Field128` -/
+-
+-section TargetBridge
+-
+-variable {p q : ℕ}
+-
+-end TargetBridge
+-
+-/-! ## 2. Generic versions of the F02/F03 `capstone_*` bridges, and specialization bridges
+-
+-All F02/F03 core theorems are already stated for `{F} [Field F]` (or weaker); the only
+-GF128-specific statements are the `capstone_*` wrappers. The `generic_*` names below restate
+-them at the generic target's `Generic.ConstraintSystem F p q`. Their hypotheses are `[Field F]`
+-only; in particular they apply verbatim under `[CharP F 2]`. -/
+-
+-section RelationBridges
+-
+-variable {F : Type} [Field F] {p q : ℕ}
+-
+-/-- Language-level form of the power-of-two bridge: the set of accepted public inputs is the
+-same for the target relation and for ArkLib's padded relation (arbitrary padded witnesses). -/
+-theorem generic_pow2_language_iff (cs : Generic.ConstraintSystem F p q) (v : Fin p → F) :
+-    (∃ w, cs.Sat v w) ↔
+-      ∃ wit, R1CS.relation F (pow2Size p q) (pow2Statement v) (pow2Matrices cs) wit :=
+-  ⟨fun ⟨w, h⟩ => ⟨pow2Witness w, pow2_relation_of_sat cs v w h⟩,
+-    fun ⟨wit, h⟩ => ⟨pow2Unpad wit, (pow2_relation_iff cs v wit).1 h⟩⟩
+-
+-end RelationBridges
+-
+-/-! ### Specialization bridges: each GF128 `capstone_*` theorem IS the generic one at
+-`Field128`. These are equalities of proofs; they elaborate only because the two statements
+-are definitionally equal propositions (checked by the kernel). -/
+-
+-section RelationSpecialization
+-
+-end RelationSpecialization
+-
+-/-! ## 3. F05 lifts: field-size hypothesis made explicit -/
++/-! ## 1. F05 lifts: field-size hypothesis made explicit -/
+ 
+ section NonBit
+ 
+@@ -115,7 +70,7 @@
+         (toArkStatement (withOne (fun _ : Fin 1 => g))) (toArkMatrices (exSys F))
+         (toArkWitness ![0, g]) := by
+   obtain ⟨g, h0, h1, h⟩ := generic_target_accepts_nonboolean_witness F hcard
+-  exact ⟨g, h0, h1, relation_of_sat (exSys F) _ _ h⟩
++  exact ⟨g, h0, h1, (squareEncoding (exSys F)).of_rel h⟩
+ 
+ /-- Generic form of F05 `pow2_relation_accepts_nonboolean_witness`. -/
+ theorem generic_pow2_relation_accepts_nonboolean_witness [Fintype F]
+@@ -141,7 +96,7 @@
+     ¬ R1CS.relation F (squareSize 2 2)
+         (toArkStatement (withOne (fun _ : Fin 1 => x'))) (toArkMatrices (exSys F))
+         (toArkWitness ![0, x]) := fun h =>
+-  (generic_target_public_binding F x x' hne).2 (sat_of_relation (exSys F) _ _ h)
++  (generic_target_public_binding F x x' hne).2 ((squareEncoding (exSys F)).dec_rel h)
+ 
+ /-- Generic form of F05 `target_unpinned_accepts_wrong`. -/
+ theorem generic_target_unpinned_accepts_wrong (x : F) (hx : x ≠ 0) :
+@@ -160,11 +115,7 @@
+       (exSys (ZMod 2)).Sat (withOne (fun _ : Fin 1 => g)) ![0, g] := fun h =>
+   zmod_two_no_non_bit ((accepts_nonboolean_witness_iff (ZMod 2)).1 h)
+ 
+-section ExampleSpecialization
+-
+-end ExampleSpecialization
+-
+-/-! ## 4. Generic IOP / Model transport along statement and witness maps -/
++/-! ## 2. Generic IOP / Model transport along statement and witness maps -/
+ 
+ /-- Conditional probability is monotone in the event (same conditioning event). -/
+ theorem condProb_mono {Ω : Type} [Fintype Ω] {e e' c : Ω → Bool}
+@@ -310,53 +261,20 @@
+     (queryBound_pullbackModel m R s enc hq)
+     (boundsValid_pullbackModel m R s enc hb)
+ 
++/-- All-five-predicates transfer along any `RelEncoding`: one theorem for the square, padded,
++power-of-two and pinned-affine layouts. -/
++theorem capstone_pullbackModel_of_encoding (e : RelEncoding R R') (h : m.Capstone) :
++    (pullbackModel m R e.stmt e.enc).Capstone :=
++  capstone_pullbackModel m R e.stmt e.enc e.dec (fun _ _ h => e.of_rel h)
++    (fun _ _ h => e.dec_rel h) h
++
+ end ModelTransport
+ 
+-/-! ## 5. Generic Candidate adapters for the F02/F03 relation bridges -/
++/-! ## 3. Affine model from a generic Candidate (the pinned-constant instance) -/
+ 
+ section CandidateAdapters
+ 
+-variable {F : Type} [Field F] {p q : ℕ}
+-
+-/-- ArkLib's power-of-two R1CS relation, at the verifier-computed padded statement. -/
+-def pow2Rel (cs : Generic.ConstraintSystem F p q) :
+-    (Fin p → F) → R1CS.Witness F (pow2Size p q) → Prop :=
+-  fun v wit => R1CS.relation F (pow2Size p q) (pow2Statement v) (pow2Matrices cs) wit
+-
+-/-- ArkLib's relation for an arbitrary padded size `sz`, on ArkLib statements. -/
+-def paddedRel (sz : R1CS.Size) (cs : Generic.ConstraintSystem F p q) :
+-    R1CS.Statement F sz → R1CS.Witness F sz → Prop :=
+-  fun x wit => R1CS.relation F sz x (padMatrices sz cs) wit
+-
+-/-- ArkLib's relation for the unpadded square layout, on ArkLib statements. -/
+-def squareRel (cs : Generic.ConstraintSystem F p q) :
+-    R1CS.Statement F (squareSize p q) → R1CS.Witness F (squareSize p q) → Prop :=
+-  fun x wit => R1CS.relation F (squareSize p q) x (toArkMatrices cs) wit
+-
+-variable [CharP F 2]
+-
+-section Pow2Candidate
+-
+-variable (cs : Generic.ConstraintSystem F p q)
+-  (m : ProofTargets.Model F (Fin p → F) (R1CS.Witness F (pow2Size p q)) (pow2Rel cs))
+-
+-end Pow2Candidate
+-
+-section PaddedCandidate
+-
+-variable (sz : R1CS.Size) (hm : p + q ≤ sz.m) (hx : p ≤ sz.n_x) (hw : q ≤ sz.n_w)
+-  (cs : Generic.ConstraintSystem F p q)
+-  (m : ProofTargets.Model F (R1CS.Statement F sz) (R1CS.Witness F sz) (paddedRel sz cs))
+-
+-end PaddedCandidate
+-
+-section SquareCandidate
+-
+-variable (cs : Generic.ConstraintSystem F p q)
+-  (m : ProofTargets.Model F (R1CS.Statement F (squareSize p q))
+-    (R1CS.Witness F (squareSize p q)) (squareRel cs))
+-
+-end SquareCandidate
++variable {F : Type} [Field F] {p q : ℕ} [CharP F 2]
+ 
+ section AffineFromCandidate
+ 
+@@ -375,19 +293,10 @@
+ 
+ theorem capstone_affineModelOfCandidate (h : Generic.Targets.capstoneFor m) :
+     (affineModelOfCandidate S m).Capstone :=
+-  capstone_pullbackModel m S.Sat withOne id id (fun v w h => (toR1CS_sat_iff S v w).2 h)
+-    (fun v w h => (toR1CS_sat_iff S v w).1 h) h
++  capstone_pullbackModel_of_encoding m S.Sat (affineEncoding S) h
+ 
+ end AffineFromCandidate
+ 
+ end CandidateAdapters
+ 
+-/-! ### GF128 instance of the Candidate adapter (a corollary, not a separate proof) -/
+-
+-section CandidateSpecialization
+-
+-variable {p q : ℕ}
+-
+-end CandidateSpecialization
+-
+ end Zook.Char2.Capstone.F07
+diff --git a/Zook/Char2/Capstone/Work/I07.lean b/Zook/Char2/Capstone/Work/I07.lean
+--- a/Zook/Char2/Capstone/Work/I07.lean
++++ b/Zook/Char2/Capstone/Work/I07.lean
+@@ -71,45 +71,8 @@
+ section Generic
+ variable {Stmt Wit Coins : Type} {Sym : ℕ → Type} {len : ℕ → ℕ} {Rand : ℕ → Type}
+ 
+-/-- **The generic lift, for EVERY terminal-law witness.** Thin wrapper over z-lean's
+-`IOPKnowledge.ClaimChain.knowledgeSoundWith_of_claimChain_of_terminal`: ledger nonnegativity, the
+-round-1 extraction bound and the local step bounds give the NAMED knowledge-soundness target for
+-the first-message extractor (coins `Unit`) and the native chain state. The library theorem is
+-stated over the `IOPKnowledge` copies of the generic security definitions; those are definitionally
+-equal to the frozen `G06R2` ones (identical `def` bodies over the shared `IOPContract` interface,
+-`StateFunction` fields closed under proof irrelevance), so the transport is by `rfl`. -/
+-theorem knowledgeSoundWith_of_claimChain_of_terminal [∀ j, Fintype (Rand j)]
+-    (π : IOP Stmt Wit Sym len Rand Coins) (R : Stmt → Wit → Prop) [∀ x w, Decidable (R x w)]
+-    (D : Stmt → ProofString Sym len 1 → Wit) (hk : 0 < π.rounds)
+-    (C : (j : ℕ) → Stmt → Seq (ProofString Sym len) j → Seq Rand j → Bool) (κ : ℕ → Stmt → ℚ)
+-    (hterm : TerminalLaw π R D (chainBad C) hk)
+-    (hκ : ∀ x n, n < π.rounds → 0 ≤ κ (n + 1) x)
+-    (h1 : ∀ x (pf : Seq (ProofString Sym len) 1) (ρ : Seq Rand 0),
+-      ¬ R x (D x (pf ⟨0, Nat.succ_pos 0⟩)) → prob (fun r : Rand 1 => C 1 x pf (ρ.snoc r)) ≤ κ 1 x)
+-    (hstep : ∀ x n, n + 1 < π.rounds → ∀ (pf : Seq (ProofString Sym len) (n + 2)) (ρ : Seq Rand (n + 1)),
+-      C (n + 1) x (pf.take (n + 1) (Nat.le_succ _)) ρ = false →
+-        prob (fun r : Rand (n + 2) => C (n + 2) x pf (ρ.snoc r)) ≤ κ (n + 2) x) :
+-    KnowledgeSoundWith π R κ Unit (firstMessageExtractor π D hk)
+-      (nativeState π R D (chainBad C) hk hterm) :=
+-  IOPKnowledge.ClaimChain.knowledgeSoundWith_of_claimChain_of_terminal
+-    π R D hk C κ hterm hκ h1 hstep
+-
+-/-- **The generic lift** at the canonical terminal-law witness of a claim chain whose last claim is
+-the decision bit (I05 `terminalLaw_of_chain`). -/
+-theorem knowledgeSoundWith_of_claimChain [∀ j, Fintype (Rand j)]
+-    (π : IOP Stmt Wit Sym len Rand Coins) (R : Stmt → Wit → Prop) [∀ x w, Decidable (R x w)]
+-    (D : Stmt → ProofString Sym len 1 → Wit) (hk : 0 < π.rounds)
+-    (C : (j : ℕ) → Stmt → Seq (ProofString Sym len) j → Seq Rand j → Bool) (κ : ℕ → Stmt → ℚ)
+-    (hlast : ∀ x pf ρ, C π.rounds x pf ρ = π.decision x pf ρ)
+-    (hκ : ∀ x n, n < π.rounds → 0 ≤ κ (n + 1) x)
+-    (h1 : ∀ x (pf : Seq (ProofString Sym len) 1) (ρ : Seq Rand 0),
+-      ¬ R x (D x (pf ⟨0, Nat.succ_pos 0⟩)) → prob (fun r : Rand 1 => C 1 x pf (ρ.snoc r)) ≤ κ 1 x)
+-    (hstep : ∀ x n, n + 1 < π.rounds → ∀ (pf : Seq (ProofString Sym len) (n + 2)) (ρ : Seq Rand (n + 1)),
+-      C (n + 1) x (pf.take (n + 1) (Nat.le_succ _)) ρ = false →
+-        prob (fun r : Rand (n + 2) => C (n + 2) x pf (ρ.snoc r)) ≤ κ (n + 2) x) :
+-    KnowledgeSoundWith π R κ Unit (firstMessageExtractor π D hk)
+-      (nativeState π R D (chainBad C) hk (I05.terminalLaw_of_chain π R D hk C hlast)) :=
+-  knowledgeSoundWith_of_claimChain_of_terminal π R D hk C κ _ hκ h1 hstep
++export IOPKnowledge.ClaimChain
++  (knowledgeSoundWith_of_claimChain_of_terminal knowledgeSoundWith_of_claimChain)
+ 
+ /-- **I07 (frozen `G06R2.I07.Target`, rev 7).** -/
+ theorem target : G06R2.I07.Target := by
+diff --git a/Zook/Char2/Capstone/Work/P01.lean b/Zook/Char2/Capstone/Work/P01.lean
+--- a/Zook/Char2/Capstone/Work/P01.lean
++++ b/Zook/Char2/Capstone/Work/P01.lean
+@@ -30,7 +30,7 @@
+    the SPEC §7.2 read list (a function of `ρ` only), then the decision. **SLOT `readList`** =
+    `M02.readList` (integrated M02; SPEC §7.2 list).
+ 4. **Locality** (§3): `decisionCore_congr` — the decision core reads only the cells of
+-   `M02.readList ρ` (stage-by-stage agreement `stageIn_agree`, fold locality `foldsN_congr`, and
++   `M02.readList ρ` (stage-by-stage agreement `stageIn_agree`, fold locality `R00.foldsN_congr_cols`, and
+    the switch/terminal query tuples lie in `M02.qSet`).
+ 5. **The frozen target** (§4): `reads_holds`, `hypRP_holds`, **`target`**
+    `: G06R2.P01.Target (verifier b cs) M02.readList (decisionCore b cs)` for every field, shape,
+@@ -62,43 +62,11 @@
+ 
+ /-! ## 1. A generic non-adaptive read program -/
+ 
+-section ReadProgram
+-variable {F : Type} {len : ℕ → ℕ} {k : ℕ}
+-
+--- The generic non-adaptive read program now lives in z-lean's `IOPKnowledge.Query`; its public
+--- names stay here. The four lemmas whose statements mention the frozen `G06R2.ReadsWithin` /
+--- `G06R2.AgreeOn` are thin theorems through `V00.readsWithin_iff`.
+ export IOPKnowledge.Query
+   (Pos setCell readAll overlay run_readAll_fst InL seq_apply_congr overlay_of_InL
+     mem_readSet_readAll posList mem_posList InL_posList readThenDecide readSet_readThenDecide
+-    run_readThenDecide_snd)
+-
+-/-- every read of `readAll` is inside `R` when the cells of `L` are -/
+-theorem readsWithin_readAll (R : (j : Fin k) → Finset (Fin (len (j.val + 1))))
+-    (cont : Seq (ProofString (fun _ => F) len) k → Bool) (L : List (Pos len k))
+-    (hL : ∀ e ∈ L, e.2 ∈ R e.1) (A : Seq (ProofString (fun _ => F) len) k) :
+-    ReadsWithin R (readAll cont L A) :=
+-  (V00.readsWithin_iff _).2 (IOPKnowledge.Query.readsWithin_readAll R cont L hL A)
+-
+-theorem agreeOn_overlay (R : (j : Fin k) → Finset (Fin (len (j.val + 1))))
+-    (pf A : Seq (ProofString (fun _ => F) len) k) : AgreeOn R (overlay pf (posList R) A) pf :=
+-  IOPKnowledge.Query.agreeOn_overlay R pf A
+-
+-variable [Zero F]
+-
+-theorem readsWithin_readThenDecide (R : (j : Fin k) → Finset (Fin (len (j.val + 1))))
+-    (dec : Seq (ProofString (fun _ => F) len) k → Bool) : ReadsWithin R (readThenDecide R dec) :=
+-  (V00.readsWithin_iff _).2 (IOPKnowledge.Query.readsWithin_readThenDecide R dec)
+-
+-/-- **decision bit**: on an ARBITRARY proof sequence, a `dec` that only depends on the cells of
+-`R` is computed exactly -/
+-theorem run_readThenDecide_fst (R : (j : Fin k) → Finset (Fin (len (j.val + 1))))
+-    (dec : Seq (ProofString (fun _ => F) len) k → Bool)
+-    (hloc : ∀ pf pf', AgreeOn R pf pf' → dec pf = dec pf')
+-    (pf : Seq (ProofString (fun _ => F) len) k) : ((readThenDecide R dec).run pf).1 = dec pf :=
+-  IOPKnowledge.Query.run_readThenDecide_fst R dec hloc pf
+-
+-end ReadProgram
++    run_readThenDecide_snd readsWithin_readAll agreeOn_overlay
++    readsWithin_readThenDecide run_readThenDecide_fst)
+ 
+ /-! ## 2. The decision core (SPEC §7.2) on R00's stage machine, and the verifier -/
+ 
+@@ -350,33 +318,6 @@
+     Agree ρ (R00.viewOf pf ρ) (R00.viewOf pf' ρ) :=
+   ⟨rfl, rfl, rfl, fun _ _ hi _ => viewOf_cell_congr h hi⟩
+ 
+-theorem theta_congr (h : Agree ρ V V') : R00.theta V = R00.theta V' := by
+-  funext s j; simp only [R00.theta, h.fch]
+-
+-theorem pub_congr (h : Agree ρ V V') (x : Fin p → F) : R00.pub V x = R00.pub V' x := by
+-  have hmu : R00.muT V = R00.muT V' := h.cell (rev_mask ρ) (lt_blind_of_le (by omega))
+-  have hfm : R00.fmsg V = R00.fmsg V' := by
+-    funext i
+-    have hl : i.val + 3 < blindIdx (ell p q) sh := lt_blind_of_le (by have := i.isLt; omega)
+-    simp only [R00.fmsg]
+-    rw [h.cell (rev_front ρ i (by norm_num : 0 < 3)) hl, h.cell (rev_front ρ i (by norm_num : 1 < 3)) hl,
+-      h.cell (rev_front ρ i (by norm_num : 2 < 3)) hl]
+-  have hT := h.cell (rev_gadget ρ (by norm_num : 0 < 2)) (lt_blind_of_le le_rfl)
+-  have hU := h.cell (rev_gadget ρ (by norm_num : 1 < 2)) (lt_blind_of_le le_rfl)
+-  unfold R00.pub R00.eps R00.alpha
+-  rw [hmu, hfm, h.fch, h.tau, hT, hU]
+-
+-/-- one top-bit fold sequence reads only the first `2^μ` columns -/
+-theorem foldsN_congr (μ : ℕ) (θ : ℕ → F) {g g' : ℕ → F} (hg : ∀ c < 2 ^ μ, g c = g' c) :
+-    ∀ j, j ≤ μ → ∀ c, c < 2 ^ (μ - j) → R00.foldsN μ θ j g c = R00.foldsN μ θ j g' c
+-  | 0, _, c, hc => hg c (by simpa using hc)
+-  | j + 1, hj, c, hc => by
+-    have h2 : 2 ^ (μ - j) = 2 * 2 ^ (μ - (j + 1)) := by
+-      rw [show μ - j = (μ - (j + 1)) + 1 by omega, pow_succ]; ring
+-    simp only [R00.foldsN, R00.foldN]
+-    rw [foldsN_congr μ θ hg j (by omega) c (by omega),
+-      foldsN_congr μ θ hg j (by omega) (c + 2 ^ (μ - (j + 1))) (by omega)]
+-
+ theorem lt_S_of_mu_pos {s : ℕ} (h : 0 < (sh.levelAt s).μ) : s < sh.S := by
+   by_contra hs
+   have hd : sh.levelAt s = default := by
+@@ -385,89 +326,48 @@
+   rw [hd] at h
+   exact absurd h (by decide)
+ 
++/-- the read-list agreement is an instance of R00's observed-cell agreement: challenges, front
++cells, `(T, U)` and the fold messages are all revealed and before the blinder round -/
++theorem Agree.obs (h : Agree ρ V V') : R00.ObsAgree V V' where
++  fch := fun r => congrFun h.fch r
++  tau := h.tau
++  sw := fun r t n => congrFun (congrFun (congrFun h.sw r) t) n
++  muT := h.cell (rev_mask ρ) (lt_blind_of_le (by omega))
++  front := fun i => by
++    have hl : i.val + 3 < blindIdx (ell p q) sh := lt_blind_of_le (by have := i.isLt; omega)
++    simp only [R00.fmsg]
++    rw [h.cell (rev_front ρ i (by norm_num : 0 < 3)) hl, h.cell (rev_front ρ i (by norm_num : 1 < 3)) hl,
++      h.cell (rev_front ρ i (by norm_num : 2 < 3)) hl]
++  tu0 := h.cell (rev_gadget ρ (by norm_num : 0 < 2)) (lt_blind_of_le le_rfl)
++  tu1 := h.cell (rev_gadget ρ (by norm_num : 1 < 2)) (lt_blind_of_le le_rfl)
++  fold := fun s j h1 h2 => by
++    have hs : s < sh.S := lt_S_of_mu_pos (by omega)
++    have hl := foldIdx_lt_blind (p := p) (q := q) hs h1 h2
++    simp only [R00.foldMsg]
++    rw [h.cell (rev_fold ρ hs h1 h2 (by norm_num : 0 < 2)) hl,
++      h.cell (rev_fold ρ hs h1 h2 (by norm_num : 1 < 2)) hl]
++
++/-- ... and the oracle rows of the read set `set Q_s` (revealed in the commit/switch rounds) agree -/
++theorem Agree.rows (h : Agree ρ V V') : R00.RowsAgree V V' fun s y => y ∈ M02.qSet ρ s := by
++  refine ⟨fun y hy c hc => ?_, fun s y hy c hc => ?_⟩
++  · rw [R00.levelAt_zero] at hc ⊢
++    exact h.cell (rev_W1 ρ hy hc) (lt_blind_of_le (by omega))
++  · have hs : s + 1 < sh.S := by
++      by_contra hs; simp [M02.qSet, hs] at hy
++    exact h.cell (rev_switch ρ hs hy hc) (R00.switchIdx_lt_blindIdx _ _ _ hs)
++
+ /-- stage-`s` inputs agree: kernel, `σ2`, claim, and the oracle on the read rows `set Q_s` -/
+-def StageAgree (ρ : Chals F p q sh) (s : ℕ) (st st' : R00.StageIn F sh.K2) : Prop :=
+-  st.ker = st'.ker ∧ st.σ2 = st'.σ2 ∧ st.run = st'.run ∧
+-    ∀ y ∈ M02.qSet ρ s, ∀ c < (sh.levelAt s).m, st.word y c = st'.word y c
+-
+-theorem runAt_congr (h : Agree ρ V V') {s : ℕ} {st st' : R00.StageIn F sh.K2}
+-    (hrun : st.run = st'.run) : ∀ j, j ≤ (sh.levelAt s).μ → R00.runAt V st s j = R00.runAt V' st' s j
+-  | 0, _ => hrun
+-  | j + 1, hj => by
+-    have hs : s < sh.S := lt_S_of_mu_pos (by omega)
+-    have hm : R00.foldMsg V s (j + 1) = R00.foldMsg V' s (j + 1) := by
+-      simp only [R00.foldMsg]
+-      have hl := foldIdx_lt_blind (p := p) (q := q) hs (by omega : 1 ≤ j + 1) hj
+-      rw [h.cell (rev_fold ρ hs (by omega) hj (by norm_num : 0 < 2)) hl,
+-        h.cell (rev_fold ρ hs (by omega) hj (by norm_num : 1 < 2)) hl]
+-    simp only [R00.runAt]
+-    rw [runAt_congr h hrun j (by omega), hm, theta_congr h]
+-
+-theorem kerAt_congr (h : Agree ρ V V') {s : ℕ} {st st' : R00.StageIn F sh.K2}
+-    (hk : st.ker = st'.ker) (j : ℕ) : R00.kerAt V st s j = R00.kerAt V' st' s j := by
+-  simp only [R00.kerAt, hk, theta_congr h]
+-
+-theorem kEnd_congr (h : Agree ρ V V') {s : ℕ} {st st' : R00.StageIn F sh.K2}
+-    (hk : st.ker = st'.ker) (l : LevelShape) : R00.kEnd V st l s = R00.kEnd V' st' l s := by
+-  funext i; simp only [R00.kEnd, kerAt_congr h hk]
+-
+-theorem σ2End_congr (h : Agree ρ V V') {s : ℕ} {st st' : R00.StageIn F sh.K2}
+-    (hσ : st.σ2 = st'.σ2) : R00.σ2End V st s = R00.σ2End V' st' s := by
+-  have ht : R00.thetaVec V s = R00.thetaVec V' s := by
+-    unfold R00.thetaVec; rw [theta_congr h]
+-  simp only [R00.σ2End, hσ, ht]
+-
+-theorem runEnd_congr (h : Agree ρ V V') {s : ℕ} {st st' : R00.StageIn F sh.K2}
+-    (hrun : st.run = st'.run) : R00.runEnd V st s = R00.runEnd V' st' s :=
+-  runAt_congr h hrun _ le_rfl
+-
+-theorem FEnd_congr (h : Agree ρ V V') {s : ℕ} {st st' : R00.StageIn F sh.K2}
+-    (hw : ∀ y ∈ M02.qSet ρ s, ∀ c < (sh.levelAt s).m, st.word y c = st'.word y c)
+-    (l : LevelShape) (y : Fin l.n) (hy : y.val ∈ M02.qSet ρ s) :
+-    R00.FEnd V st l s y = R00.FEnd V' st' l s y := by
+-  simp only [R00.FEnd, R00.wordAt]
+-  rw [theta_congr h]
+-  exact foldsN_congr _ _ (fun c hc => hw _ hy c hc) _ le_rfl 0 (by simp)
++abbrev StageAgree (ρ : Chals F p q sh) (s : ℕ) (st st' : R00.StageIn F sh.K2) : Prop :=
++  R00.StageAgree (fun s y => y ∈ M02.qSet ρ s) s st st'
+ 
+ variable (b : CodeFam F) (cs : Zook.Char2.Capstone.Generic.ConstraintSystem F p q) (x : Fin p → F)
+ 
+-theorem start0_agree (h : Agree ρ V V') :
+-    StageAgree ρ 0 (R00.start0 V cs x) (R00.start0 V' cs x) := by
+-  have hp := pub_congr h x
+-  refine ⟨?_, ?_, ?_, ?_⟩
+-  · simp only [R00.start0, hp]
+-  · simp only [R00.start0, hp]
+-  · simp only [R00.start0, hp]
+-  · intro y hy c hc
+-    rw [R00.levelAt_zero] at hc
+-    exact h.cell (rev_W1 ρ hy hc) (lt_blind_of_le (by omega))
+-
+-theorem switchStep_agree (h : Agree ρ V V') {s : ℕ} (hs : s + 1 < sh.S)
+-    (hQ : ∀ u, ((R00.swChal V s).1 u).val ∈ M02.qSet ρ s) {st st' : R00.StageIn F sh.K2}
+-    (hst : StageAgree ρ s st st') :
+-    StageAgree ρ (s + 1) (R00.switchStep V st b s) (R00.switchStep V' st' b s) := by
+-  obtain ⟨hk, hσ, hr, hw⟩ := hst
+-  have hsw : R00.swChal V s = R00.swChal V' s := by simp only [R00.swChal, h.sw]
+-  refine ⟨?_, ?_, ?_, ?_⟩
+-  · simp only [R00.switchStep, kEnd_congr h hk, hsw]
+-  · simp only [R00.switchStep, σ2End_congr h hσ]
+-  · simp only [R00.switchStep]
+-    rw [← hsw, runEnd_congr h hr]
+-    congr 1
+-    refine Finset.sum_congr rfl fun u _ => ?_
+-    rw [FEnd_congr h hw _ _ (hQ u)]
+-  · intro y hy c hc
+-    simp only [R00.switchStep]
+-    exact h.cell (rev_switch ρ hs hy hc) (R00.switchIdx_lt_blindIdx _ _ _ hs)
+-
++/-- the stage congruence law of R00 at the read-list agreement (one instantiation) -/
+ theorem stageIn_agree (h : Agree ρ V V')
+     (hQ : ∀ s, s + 1 < sh.S → ∀ u, ((R00.swChal V s).1 u).val ∈ M02.qSet ρ s) :
+     ∀ s, (s = 0 ∨ s < sh.S) →
+-      StageAgree ρ s (R00.stageIn V cs b x s) (R00.stageIn V' cs b x s)
+-  | 0, _ => start0_agree cs x h
+-  | s + 1, hs => by
+-    have hs' : s + 1 < sh.S := by omega
+-    exact switchStep_agree b h hs' (hQ s hs') (stageIn_agree h hQ s (Or.inr (by omega)))
++      StageAgree ρ s (R00.stageIn V cs b x s) (R00.stageIn V' cs b x s) :=
++  fun s hs => R00.stageIn_congr cs b x h.obs h.rows s fun s' hs' u => hQ s' (by omega) u
+ 
+ /-- `TermChecks` only looks at `G_a, F, G2, W2` at the query positions -/
+ theorem termChecks_congr {la : LevelShape} {n2 : ℕ+} {K2 : ℕ}
+@@ -495,14 +395,14 @@
+   unfold termOK
+   apply termChecks_congr b
+   · intro i; exact hB _ (rev_blindQ ρ (termQ_mem ρ i))
+-  · intro i; exact FEnd_congr h hw _ _ (termQ_mem ρ i)
++  · intro i; exact h.obs.FEnd _ _ (hw _ (termQ_mem ρ i))
+   · intro i; exact hB _ (rev_blindS2 ρ i)
+   · intro i; exact h.cell (rev_commitW2 ρ i) (lt_blind_of_le (by omega))
+-  · exact kEnd_congr h hk _
+-  · exact σ2End_congr h hσ
++  · exact h.obs.kEnd hk _
++  · exact h.obs.σ2End hσ
+   · exact hB _ (rev_blindMu ρ)
+   · rw [h.fch]
+-  · exact runEnd_congr h hr
++  · exact h.obs.runEnd hr
+   · funext i
+     exact hT _ (rev_term ρ (by have := i.isLt; simp only [Shape.NS]; omega))
+   · funext i
+@@ -668,7 +568,7 @@
+     (fun _ hs u => swQ_mem (muOnly v) ρ hs u) (sh.S - 1) (by omega)
+   have hrun : R00.runEnd (R00.viewOf (muOnly v) ρ)
+       (R00.stageIn (R00.viewOf (muOnly v) ρ) cs b x (sh.S - 1)) (sh.S - 1) = run0 b cs x ρ :=
+-    runEnd_congr (muOnly_agree v 0 ρ) hr
++    (muOnly_agree v 0 ρ).obs.runEnd hr
+   have hua : ∀ i : ℕ, (R00.viewOf (muOnly v) ρ).cell (termIdx (ell p q) sh) i = 0 :=
+     fun i => cell_muOnly_ne v ρ (fun h => by omega)
+   have hGa : ∀ i : Fin sh.last.t,
+diff --git a/Zook/Char2/Capstone/Work/V00.lean b/Zook/Char2/Capstone/Work/V00.lean
+--- a/Zook/Char2/Capstone/Work/V00.lean
++++ b/Zook/Char2/Capstone/Work/V00.lean
+@@ -52,59 +52,13 @@
+     readSet_done readSet_read_self readSet_read_of_ne card_readSet_read_self_le run_snd_eq_none_or
+     run_snd_eq numReads sum_card_readSet_le_numReads bind readVec)
+ 
+-section QueryLemmas
+-variable {Sym : ℕ → Type} {len : ℕ → ℕ} {k : ℕ}
++export IOPKnowledge.Query
++  (readSet_subset_of_readsWithin card_readSet_le run_eq_of_agreeOn readsWithin_mono
++    readsWithin_union_right queryComplexity_of_readsWithin)
+ 
+-/-- the frozen `G06R2.ReadsWithin` is the library's `IOPKnowledge.Query.ReadsWithin` -/
+-theorem readsWithin_iff {R : (j : Fin k) → Finset (Fin (len (j.val + 1)))} (Q : Query Sym len k) :
+-    ReadsWithin R Q ↔ IOPKnowledge.Query.ReadsWithin R Q := by
+-  induction Q with
+-  | done b => exact Iff.rfl
+-  | read j p next ih =>
+-    exact and_congr Iff.rfl (forall_congr' fun a => ih a)
+-
+-/-! ## `ReadsWithin` bounds the read set on every path -/
+-
+-theorem readSet_subset_of_readsWithin {R : (j : Fin k) → Finset (Fin (len (j.val + 1)))}
+-    {Q : Query Sym len k} (hQ : ReadsWithin R Q) (pf : Seq (ProofString Sym len) k) (j : Fin k) :
+-    readSet pf Q j ⊆ R j :=
+-  IOPKnowledge.Query.readSet_subset_of_readsWithin ((readsWithin_iff Q).1 hQ) pf j
+-
+-theorem card_readSet_le {R : (j : Fin k) → Finset (Fin (len (j.val + 1)))}
+-    {Q : Query Sym len k} (hQ : ReadsWithin R Q) (pf : Seq (ProofString Sym len) k) (j : Fin k) :
+-    (readSet pf Q j).card ≤ (R j).card :=
+-  IOPKnowledge.Query.card_readSet_le ((readsWithin_iff Q).1 hQ) pf j
+-
+-/-! ## The frozen components -/
+-
+-/-- V00.1 (L-READ) -/
+-theorem run_eq_of_agreeOn {R : (j : Fin k) → Finset (Fin (len (j.val + 1)))}
+-    {Q : Query Sym len k} {pf pf' : Seq (ProofString Sym len) k} (hQ : ReadsWithin R Q)
+-    (hA : AgreeOn R pf pf') : Q.run pf = Q.run pf' :=
+-  IOPKnowledge.Query.run_eq_of_agreeOn ((readsWithin_iff Q).1 hQ) hA
+-
+-/-- V00.3 -/
+-theorem readsWithin_mono {R R' : (j : Fin k) → Finset (Fin (len (j.val + 1)))}
+-    {Q : Query Sym len k} (hQ : ReadsWithin R Q) (hR : ∀ j, R j ⊆ R' j) : ReadsWithin R' Q :=
+-  (readsWithin_iff Q).2 (IOPKnowledge.Query.readsWithin_mono ((readsWithin_iff Q).1 hQ) hR)
+-
+-theorem readsWithin_union_right (R : (j : Fin k) → Finset (Fin (len (j.val + 1))))
+-    {R' : (j : Fin k) → Finset (Fin (len (j.val + 1)))} {Q : Query Sym len k}
+-    (hQ : ReadsWithin R' Q) : ReadsWithin (fun j => R j ∪ R' j) Q :=
+-  readsWithin_mono hQ fun _ => Finset.subset_union_right
+-
+-end QueryLemmas
+-
+-/-! ## Contract bridge -/
+-
+-/-- read lists of card `≤ q` give the contract's `QueryComplexity q` -/
+-theorem queryComplexity_of_readsWithin {Stmt Wit Coins : Type} {Sym : ℕ → Type} {len : ℕ → ℕ}
+-    {Rand : ℕ → Type} (π : IOP Stmt Wit Sym len Rand Coins)
+-    (L : Stmt → Seq Rand π.rounds → (j : Fin π.rounds) → Finset (Fin (len (j.val + 1))))
+-    (hL : ∀ x ρ, ReadsWithin (L x ρ) (π.verifier x ρ)) (q : ℕ → Stmt → ℕ)
+-    (hq : ∀ x ρ j, (L x ρ j).card ≤ q (j.val + 1) x) : π.QueryComplexity q :=
+-  IOPKnowledge.Query.queryComplexity_of_readsWithin π L (fun x ρ => (readsWithin_iff _).1 (hL x ρ))
+-    q hq
++theorem readsWithin_iff {Sym : ℕ → Type} {len : ℕ → ℕ} {k : ℕ}
++    {R : (j : Fin k) → Finset (Fin (len (j.val + 1)))} (Q : Query Sym len k) :
++    ReadsWithin R Q ↔ IOPKnowledge.Query.ReadsWithin R Q := Iff.rfl
+ 
+ /-! ## The frozen target -/
+ 

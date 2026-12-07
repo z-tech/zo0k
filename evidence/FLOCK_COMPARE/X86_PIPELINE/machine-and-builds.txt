@@ -1,0 +1,6 @@
+e8ccdf211a73e751fc8cd0b407b46e46f361e170913f6134bb7b73f36059cda2  /home/ec2-user/zx3/final-bin
+8254b296ea1fb29b9a6900e97985437e9ea35c2e7300afdd1eb62786f619c5c8  /home/ec2-user/zx-reassess/tree/target/challenge/examples/qe2e_rate_compact
+be7d5df76ac49ab318ba5cc86ae672d789ac089e5b79506c7f0ad2e8a12510a9  /home/ec2-user/zx3/final.proof
+4e7f729f5db6af0ef4f66f4c02e55496667a7f72
+rustc 1.97.0 (2d8144b78 2026-07-07)
+Sun Nov 29 21:39:24 UTC 2026

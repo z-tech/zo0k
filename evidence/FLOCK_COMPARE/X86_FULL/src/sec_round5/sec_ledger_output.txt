@@ -1,0 +1,36 @@
+profile: [(1179648, 786761, 320, 320), (131072, 49329, 156, 156), (16384, 3198, 114, 114), (2048, 367, 111, 111)] W2 (2048, 265, 102)
+  front end (model numerator 247 + 4096 + 19)                    2^-115.909
+  L0 fold round 1                                                2^-103.830
+  L0 fold round 2                                                2^-104.830
+  L0 fold round 3                                                2^-105.830
+  L0 fold round 4                                                2^-106.830
+  L0 fold round 5                                                2^-107.830
+  L0 query round (t=320, /2^19)                                  2^-103.094
+  L0 zeta batching                                               2^-128.000
+  L1 fold round 1                                                2^-108.000
+  L1 fold round 2                                                2^-109.000
+  L1 fold round 3                                                2^-110.000
+  L1 fold round 4                                                2^-111.000
+  L1 query round (t=156, /2^19)                                  2^-103.106
+  L1 zeta batching                                               2^-128.000
+  L2 fold round 1                                                2^-111.000
+  L2 fold round 2                                                2^-112.000
+  L2 fold round 3                                                2^-113.000
+  L2 fold round 4                                                2^-114.000
+  L2 query round (t=114, /2^19)                                  2^-103.675
+  L2 zeta batching                                               2^-128.000
+  L3 fold round 1                                                2^-114.000
+  L3 fold round 2                                                2^-115.000
+  L3 fold round 3                                                2^-115.999
+  L3 fold round 4                                                2^-116.999
+  terminal (gamma, base)                                         2^-116.000
+  terminal query round (max(L3 t=111, W2 t=102), /2^19)          2^-103.030
+  SUM (per-query error of the IOP, model convention)             2^-100.789  -> 100.7894 bits
+AG round exact certificate term 2248/n (n >= 2^128 - 2^92): 2^-116.866 (model uses 2^12/2^128 = 2^-116)
+L0 query-index modulo bias: multiplicative factor on the L0 query term <= 1.000e+00 - 1 = 2^-35.51
+AG sampler exhaustion (completeness only): (31/32)^4096 = 2^-187.6
+leaves in all trees N = 1331200 = 2^20.344; honest prover node/leaf compressions about 12,697,594 = 2^23.60
+  q = 2^64 : IOP q*eps = 2^  -36.79   Merkle binding 4q^2/2^224 = 2^  -94.00   ZK salt-guess qN/2^128 = 2^ -43.66   ratio binding/IOP = 2^ -57.21
+  q = 2^80 : IOP q*eps = 2^  -20.79   Merkle binding 4q^2/2^224 = 2^  -62.00   ZK salt-guess qN/2^128 = 2^ -27.66   ratio binding/IOP = 2^ -41.21
+  q = 2^100: IOP q*eps = 2^   -0.79   Merkle binding 4q^2/2^224 = 2^  -22.00   ZK salt-guess qN/2^128 = 2^  -7.66   ratio binding/IOP = 2^ -21.21
+  q = 2^112: IOP q*eps = 2^   11.21   Merkle binding 4q^2/2^224 = 2^    2.00   ZK salt-guess qN/2^128 = 2^   4.34   ratio binding/IOP = 2^  -9.21

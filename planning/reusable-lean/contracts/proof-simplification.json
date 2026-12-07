@@ -1,0 +1,33 @@
+{
+ "task": "U03",
+ "owner": "lead",
+ "candidate": "round-degree combinators + hypercube round telescoping as one shared composition theorem",
+ "evidence": [
+  "Zook R03 lines ~143-330: `Deg n f := \u2203 p, natDegree \u2264 n \u2227 \u2200 Y, f Y = p.eval Y` with const/id/mono/add/sub/mul/const_mul/pow/sum/prod/ite/coeffs3, line_deg, sum_split_bit, partialSum (~150 code lines) \u2014 generic except qfront/frontMask instances",
+  "H01 (held-out) spent ~100 of 148 client-math code lines proving the same facts for its own round polynomial (degree via natDegree_aeval, cube split, telescoping, last-round value) and asked for exactly this API",
+  "IOPKnowledge.PartialReduction's honest-structure hypotheses (hdeg, hsum) and RoundReduction's (hh, hg) are stated in the `Deg` shape already"
+ ],
+ "proposal": {
+  "module": "z-lean IOPKnowledge/RoundDegree.lean (Mathlib-only, {F : Type*})",
+  "content": [
+   "`Deg` predicate and its combinators (moved from R03; Zook R03 keeps exports)",
+   "hypercube round function `roundFn (G : (Fin n \u2192 F) \u2192 F) (j : \u2115) (r : Fin n \u2192 F) (Y : F) := \u03a3_{b \u2208 suffix cube after j} G(r_{<j}, Y, b)` and its laws: `roundFn_deg` (if G is Deg d in every coordinate line then roundFn j r is Deg d), `roundFn_endpoints` (j = 0: hypercube sum; j > 0: telescopes to roundFn (j-1) r (r (j-1))), `roundFn_last` (value at the last challenge = G r), `roundFn_causal`",
+   "`honest_structure`: the hsum/hdeg/Causal hypotheses of PartialReduction.adaptive_soundness for tr := roundFn G, so a client supplies only `\u2200 line, Deg d (G on the line)`"
+  ],
+  "consumers": [
+   "Zook R03 (front true round function; replace its Deg library and sum_split_bit/partialSum bodies)",
+   "H01-type clients (measure by re-solving H01 against the new API in a separate file; H01 remains frozen and its first-attempt data stays recorded)"
+  ],
+  "target_preservation": "Zook R03 frozen targets (degree3, partialSum, sumQ, Target) keep their statements; capstone fingerprint must stay identical",
+  "accounting": "library growth vs Zook R03 removal is relocation; the reduction claim is the next-client residual (H01 re-solve size vs 253 code lines)"
+ },
+ "ticket": {
+  "id": "S08",
+  "title": "Round-degree combinators and hypercube round-function package",
+  "depends_on": [
+   "U03"
+  ],
+  "role": "bounded-worker"
+ },
+ "U04": "U04 (formal deps U02 etc.) re-measures after S08 lands; if S08 is accepted with both consumers, U04 records it as the implemented simplification."
+}

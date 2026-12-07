@@ -1,0 +1,6 @@
+{"domains": [1179648, 131072, 16384, 2048], "queries": [320, 156, 114, 111], "modeled_bits_excluding_hash_change": 100.78939145706126, "max32_bytes": 517856, "max28_bytes": 489884, "l0_cells": 37748736, "later_cells": 2392064, "total_cells": 40140800}
+{"domains": [1146880, 262144, 16384, 2048], "queries": [341, 112, 114, 111], "modeled_bits_excluding_hash_change": 100.77760808341029, "max32_bytes": 515024, "max28_bytes": 487296, "l0_cells": 36700160, "later_cells": 4489216, "total_cells": 41189376}
+{"domains": [1179648, 262144, 8192, 2048], "queries": [320, 112, 162, 111], "modeled_bits_excluding_hash_change": 100.67779083931886, "max32_bytes": 513696, "max28_bytes": 486380, "l0_cells": 37748736, "later_cells": 4358144, "total_cells": 42106880}
+{"domains": [1179648, 262144, 16384, 1024], "queries": [320, 112, 114, 168], "modeled_bits_excluding_hash_change": 100.7836491850585, "max32_bytes": 513840, "max28_bytes": 487040, "l0_cells": 37748736, "later_cells": 4472832, "total_cells": 42221568}
+{"domains": [1179648, 262144, 16384, 2048], "queries": [320, 112, 114, 111], "modeled_bits_excluding_hash_change": 100.78443644806057, "max32_bytes": 497696, "max28_bytes": 470748, "l0_cells": 37748736, "later_cells": 4489216, "total_cells": 42237952}
+# 36 profiles evaluated, 5 fit with 28-byte nodes

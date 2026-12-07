@@ -1,0 +1,24 @@
+{
+ "task": "U01",
+ "note": "whole-command line ranges outside any declaration range that name a deleted declaration; apply after (or together with) U02a-names.txt; line numbers refer to the unmodified 7f03234 sources, so delete bottom-up per file",
+ "entries": [
+  {
+   "file": "Zook/Char2/Capstone/TargetsRev2.lean",
+   "start_line": 2364,
+   "end_line": 2364,
+   "reason": "sanity example elaborating frozen G06R2.P00.Target (deleted card)"
+  },
+  {
+   "file": "Zook/Char2/Capstone/TargetsRev2.lean",
+   "start_line": 2367,
+   "end_line": 2367,
+   "reason": "sanity example elaborating frozen G06R2.V03.Target (deleted card)"
+  },
+  {
+   "file": "Zook/Char2/Capstone/TargetsRev2.lean",
+   "start_line": 2375,
+   "end_line": 2375,
+   "reason": "sanity example elaborating frozen G06R2.I02.Target (deleted card)"
+  }
+ ]
+}

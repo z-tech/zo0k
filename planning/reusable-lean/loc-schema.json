@@ -1,0 +1,33 @@
+{
+  "tool": "tools/loc.py",
+  "counts": {
+    "physical": "number of lines in the file; split on '\\n', a trailing newline adds no line. physical == code + blank + comment_only for every file and every aggregate.",
+    "blank": "lines that are whitespace-only in the source (including blank lines inside block comments or strings).",
+    "comment_only": "non-blank source lines that are whitespace after comment removal: whole-line '--' comments, and every line of /- -/, /-- -/ and /-! -/ blocks (nested) that carries no code.",
+    "code": "every other line: any line with a token outside a comment, including lines with a trailing comment and lines inside multi-line string literals."
+  },
+  "lexer": [
+    "block comments /-, /--, /-! nest and end at the matching -/",
+    "'--' starts a line comment unless inside a string or char literal",
+    "strings \"...\" with backslash escapes, and raw strings r\"...\" / r#\"...\"#, are opaque",
+    "char literals ('\"', '-', '\\n', '\\'', '\\x41', '\\u{..}') are opaque; a quote directly after an identifier character is a prime, not a char literal"
+  ],
+  "fixes_vs_component_map_7f03234": "char literals, raw strings and identifier primes added; Zook totals at 7f03234 are unchanged (33,280 / 22,411) because no file exercised the old gaps.",
+  "groupings": {
+    "zook_component": "14 components, copied verbatim from component_map_7f03234.py (zook_groups in loc.py); unlisted files fall in '14 Barrels, checks and descriptive schedule'.",
+    "z-lean_component": "first path component (library directory; '(root)' for top-level files); IOPKnowledge/* is itemized per module as 'IOPKnowledge/<Module>'."
+  },
+  "buckets": {
+    "library": "all z-lean .lean files (default)",
+    "client": "all Zook .lean files (default)",
+    "adapter": "only via --overrides",
+    "example": "only via --overrides",
+    "override_file": "JSON object {path | directory-prefix | fnmatch glob : bucket}; the longest matching key wins; overrides apply in either repo."
+  },
+  "spans": {
+    "input": "declaration-metadata.json (F02a): top-level list of objects (a summary object without 'name' is ignored) or a dict with a 'declarations'/'constants'/'items' list. Used fields: repo, file, name, generated, range{start_line (1-based), end_line}.",
+    "allocation": "each physical line goes to the user (generated == false, range != null) declaration of that file with the smallest line range containing it (ties: lexicographically smaller name); lines in no range go to '<nondeclaration overhead>' (imports, namespace/section/open/variable, module docs, blank lines between declarations). Each line is counted once; per file sum(declarations)+overhead == physical.",
+    "caveat": "declaration ranges are whole-line granular: a line shared by two declarations goes to the innermost/smaller one."
+  },
+  "diff": "per-repo and combined deltas (physical, code, blank, comment_only) per bucket against --base-zook/--base-zlean via git show; current side is the working tree (tracked files) unless --head-zook/--head-zlean given."
+}

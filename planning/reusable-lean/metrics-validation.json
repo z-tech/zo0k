@@ -1,0 +1,44 @@
+{
+ "task": "F02",
+ "inputs": [
+  "declaration-metadata.json (F02a)",
+  "tools/loc.py (F02b)"
+ ],
+ "zook_7f03234": {
+  "total": {
+   "physical": 33280,
+   "code": 22411
+  },
+  "in_user_declarations": {
+   "physical": 23144,
+   "code": 20132
+  },
+  "nondeclaration_overhead": {
+   "physical": 10136,
+   "code": 2279
+  },
+  "overhead_code_composition": "end 478, variable (+continuation lines ~60) 364, section 316, import 248, open 217, namespace 162, omit 137, example 92, #print/#eval 26, export 13, scripts' run_cmd bodies; no declaration bodies found in overhead (sampled per-token)"
+ },
+ "z_lean_3fe5c10": {
+  "total": {
+   "physical": 29984,
+   "code": 19286
+  },
+  "in_user_declarations": {
+   "physical": 6565,
+   "code": 5576
+  },
+  "note": "metadata covers only z-lean modules transitively imported by Zook; LinearCodes.Research, PCP, Kilian, VectorCommitment and tests are overhead in this view. Use loc.py files for whole-repo totals."
+ },
+ "rules_checked": [
+  "every line allocated once (innermost user declaration, else per-file overhead); invariant physical = code+blank+comment_only holds for all files",
+  "generated constants folded into parents (not double-counted)",
+  "docstrings belong to their declaration span",
+  "nested comments, char literals, raw strings handled (F02b fixture)",
+  "no regex-based deletion tooling: deletion uses metadata ranges (U01/U02)"
+ ],
+ "known_gaps": [
+  "`import Zook` (root lib) fails against the checked-in stale Zook.olean that references a deleted CredentialPolicy module; Zook is not a default target. Pre-existing; record, rebuild only if needed.",
+  "local attributes (`attribute [local simp]`) are not visible in the environment; U01 must grep-check them before deleting a lemma"
+ ]
+}

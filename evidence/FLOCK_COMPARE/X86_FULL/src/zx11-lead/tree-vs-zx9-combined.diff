@@ -1,0 +1,18 @@
+diff -ruN -x target -x scratch zx9-combined/tree/crates/flock-core/src/zerocheck.rs zx11-lead/tree/crates/flock-core/src/zerocheck.rs
+--- zx9-combined/tree/crates/flock-core/src/zerocheck.rs	2026-12-06 20:28:53.000000000 +0000
++++ zx11-lead/tree/crates/flock-core/src/zerocheck.rs	2026-12-07 11:17:47.812882677 +0000
+@@ -959,6 +959,14 @@
+     crate::gaptime::mark("zc: round1 observed + z sampled");
+     crate::rstrace::ev("r1:sampled", 0);
+     let _hot_pool = early_hot.take().or_else(crate::hot_pool::HotPool::start);
++    if zc_timing {
++        eprintln!(
++            "[zc-timing] zx11-lead route: packed rows {}; round two and rounds 3-5 readers: {}; live quarters {}",
++            if octa_blocks.is_some() { "octa-major" } else { "canonical" },
++            if octa_blocks.is_some() && !octa_r2_canon { "octa (leader kernels)" } else { "canonical-row (control kernels)" },
++            crate::ZOOK_LIVE_QUARTERS.load(core::sync::atomic::Ordering::Relaxed),
++        );
++    }
+     // zx9-lead diagnostic (Round 7 leader port; printed only under FLOCK_ZC_TIMING): does the leader's team scheduling engage?
+     if zc_timing {
+         eprintln!(

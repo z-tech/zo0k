@@ -1,0 +1,16 @@
+{
+ "task": "O00",
+ "owner": "lead",
+ "finding": "R00 (TView of a real prefix) and M02 (challenges rho + observed VCore) each define the stage recurrence: theta/thetaVec/fch/tau/sw readers, StageIn, runAt, kerAt, sigma2End, kEnd, runEnd, switchStep, start0, stageIn (+ R00.FEnd vs M02.zAt). P04 lines ~69-305 (fch_eq, tau_eq, theta_eq, thetaVec_eq, swAt_eq, fmsg_eq, pub_eq, StageRel, kerAt_eq, kEnd_eq, sigma2End_eq, runAt_eq, runEnd_eq, zAt_eq, stage_eq) exist only to relate the copies; row_eq/w2_eq/fold_eq/ua_eq/u2_eq/inQ_true/inS2_true are genuine observed-cell refinement obligations.",
+ "canonical": "R00's recurrence over TView is canonical (it is what the claim chain C, the extractor state and the frozen R00 targets use).",
+ "shared_evaluator": {
+  "step1_O01": "Define in M02 a total view of the observed core, `coreView (\u03c1) (V : VCore F) : R00.TView F p q sh`, whose cells at oracle rounds are V.row (rows outside the query set read 0), fold rounds V.fold, T_sc/(T,U)/W2/u_a/u2 cells from V, the blind cell a fixed placeholder 0, and fch/tau/sw from \u03c1 via the existing M02 readers. Prove: M02.fch \u03c1 = (coreView \u03c1 V).fch, M02.tauOf \u03c1 = (coreView \u03c1 V).tau, swAt = R00.swChal (coreView \u03c1 V) (ideally by rfl).",
+  "step2_O02": "One congruence law in R00: R00.stageIn V cs b x s depends on V only through (fch, tau, sw, the front/fold message cells) and the oracle rows at queried positions (swChal s).1 u and never reads the blind round; formally: if two views agree on those inputs then stageIn, runEnd, kEnd, sigma2End agree.",
+  "step3_O03": "Redefine M02's stage objects as R00's applied to coreView (delete M02.StageIn/runAt/kerAt/zAt/sigma2End/kEnd/runEnd/switchStep/start0/stageIn); muPrime uses R00.stageIn (coreView \u03c1 V). Then P04's reader/stage bridges become the congruence law plus the observed-cell obligations (row_eq etc.); delete the duplicated bridge bodies.",
+  "simulator_preservation": "P05.zookSim (via M02.psi/muPrime) is part of the capstone statement. A redefinition must come with a checked proof that the new simulator equals the baseline simulator as a function (funext), done in a verification file planning/reusable-lean/checks/O03SimEq.lean that contains a frozen copy of the baseline M02 recurrence; SpecFingerprint changes must be confined to M02/P05 simulator internals and each covered by that equality. No change to the simulator's coins, output type or distribution."
+ },
+ "no_whole_oracle_equality": "Observed-cell agreement never implies whole-oracle equality; only queried rows are compared (row_eq requires y \u2208 qSet).",
+ "dependency_direction": "M02 imports R00 (already). No R00 \u2192 M02 import.",
+ "out_of_range": "Preserve total semantics: rows outside the query set and out-of-range rounds read 0, as today.",
+ "O06": "Schedule index arithmetic/kind table is a separate ticket after O01-O03 (avoid mixing)."
+}

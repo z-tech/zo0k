@@ -1,0 +1,326 @@
+REUSABLE LEAN COMPONENTS: SWARM TASK LIST
+Created 2026-11-29; planning only. No task below is reported as implemented.
+
+93 entries: 65 core, 22 extension entries, 6 research gates.
+backlog.json is the detailed manifest: scope, dependencies, deliverable, acceptance and non-goals.
+component-map.json records the source-size baseline. validation.json checks the manifest DAG.
+
+DISPATCH
+Start F00. Then F01/F02a/F02b can run in parallel. F02 reconciles the tools; F03-F08 are six independent inventory shards.
+Only assign a proof worker after the appropriate design gate provides exact Lean statements, paths, allowed dependencies and named consumers.
+Run independent ready tasks in separate worktrees. Enforce BOTH path ownership and resource locks.
+Lead owns design/research gates; integrator owns shared files, dependency pins and full-build checkpoints.
+Continue through R02 for the first complete milestone. Open compiler expansion after R02.
+H03, X15 and D01-D06 generate additional proof leaves; decomposition is not proof completion.
+Do not weaken statements, add sorry/axioms, drop negative controls, or count relocation as compression.
+For every accepted change: targeted builds, actual consumers, axiom audit, statement/bound check and combined LOC accounting.
+No push or merge is authorized by this list.
+
+COMPLETION REPORT PER WORKER
+Task ID; patch/commit; statements/hypotheses changed; actual consumer; old bodies removed; commands/results; axioms; library/client/combined LOC delta; remaining blockers.
+
+0. Establish the baseline, classify the proof and fix interfaces
+  F00 [bounded-worker] Capture reproducible baseline and preserve existing work
+      Depends on: none
+      Result: Record exact revisions, dirty/untracked work, dependencies, public capstone types, bounds, named algorithms, axiom sets, existing examples and build results. Inspect applicable instructions and actual remote branches.
+  F01 [lead/reviewer] Freeze client family, contracts and held-out evaluation
+      Depends on: F00
+      Result: Name clients and required properties: current Zook ideal IOP; packed frontend as a related-client extension; existing non-Zook inner-product sumcheck as a development client; a separate development privacy fixture; independent held-out round and masked-query clients; later full-table MLE opening. Reserve distinct compatible held-out protocols or obligations before design, with exact specifications and independent assignment.
+  F02a [bounded-worker] Extract Lean declaration spans and semantic dependencies
+      Depends on: F00
+      Result: Reuse Lean command ranges, environment metadata and elaborated expressions to record declarations, generated constants and type/proof references without text-based deletion.
+  F02b [bounded-worker] Implement consistent source-line accounting
+      Depends on: F00
+      Result: Count tracked physical, code-only, blank and comment-only lines; allocate overlapping source spans once and keep nondeclaration overhead explicit.
+  F02 [integrator] Reconcile declaration metadata and LOC accounting
+      Depends on: F02a, F02b
+      Result: Combine Lean source/dependency metadata with consistent physical/code-only LOC accounting; freeze the inventory schema used by all six shards.
+  F03 [bounded-worker] Inventory relation bridges and specification machinery
+      Depends on: F02
+      Result: Classify declarations in Review;Targets*.lean;InterfacesRev2.lean;F02/F03/F05/F07. Read statements and proof bodies; identify repeated constructions, actual mathematical obligations and live consumers.
+  F04 [bounded-worker] Inventory code implementations and local code reductions
+      Depends on: F02
+      Result: Classify declarations in C00-C09;NovelBasis*;InterleavedDistance;CodeSampling;F04. Read statements and proof bodies; identify repeated constructions, actual mathematical obligations and live consumers.
+  F05 [bounded-worker] Inventory sumcheck, masking and polynomial reductions
+      Depends on: F02
+      Result: Classify declarations in R01-R09 except R00;M01;SuffixMask;Folding;SumcheckAgreement. Read statements and proof bodies; identify repeated constructions, actual mathematical obligations and live consumers.
+  F06 [bounded-worker] Inventory execution, observations and completeness
+      Depends on: F02
+      Result: Classify declarations in R00;M02;P00-P05;I02/I03;S01. Read statements and proof bodies; identify repeated constructions, actual mathematical obligations and live consumers.
+  F07 [bounded-worker] Inventory knowledge composition, queries and parameter verification
+      Depends on: F02
+      Result: Classify declarations in I00/I01/I04-I07;S02-S06;V00-V04All;H00/H04/H04All;Schedule;remaining barrels/checks. Read statements and proof bodies; identify repeated constructions, actual mathematical obligations and live consumers.
+  F08 [bounded-worker] Inventory privacy and simulation arguments
+      Depends on: F02
+      Result: Classify declarations in M00/M03/M04/M05/M07/M08;UniformMask. Read statements and proof bodies; identify repeated constructions, actual mathematical obligations and live consumers.
+  F09 [lead/reviewer] Reconcile inventory and rank missing contracts
+      Depends on: F03, F04, F05, F06, F07, F08
+      Result: Merge shards; reconcile shared declarations and gaps against all tracked files; group repeated obligations by cause. Give each planned replacement one owner and one accounting bucket.
+  F10 [lead/reviewer] Set semantic ownership and spec migration policy
+      Depends on: F01, F09
+      Result: Choose IOPKnowledge.Contract as current ideal-IOP security boundary; retain independent algebra/probability layers. Define when PublicCoinProtocol/ArkLib bridges are needed and which public aliases/spec definitions may be canonicalized.
+  F11 [lead/reviewer] Publish component registry and worker interface packets
+      Depends on: F09, F10
+      Result: Allocate public module names, precise signatures, definition owners, intended consumers, status experimental/stable, and per-ticket declaration/file ownership. Freeze interfaces before parallel proof work.
+
+1. Sumcheck and algebraic reductions
+  S00 [lead/reviewer] Freeze round, message and residual-claim signatures
+      Depends on: F11
+      Result: Design minimal round agreement, decode/degree/endpoints/reconstruction and residual relation signatures against both Zook round types and canonical sumcheck.
+  S01 [bounded-worker] Isolate agreement core and representation adapters
+      Depends on: S00
+      Result: Move existing agreement proof to a lower layer; separate Mathlib semantics from CompPoly conversion and transcript consumers.
+  S02 [bounded-worker] Prove quadratic compressed-message certificate
+      Depends on: S01
+      Result: Extract degree<=2, endpoint identity and honest reconstruction for the compressed quadratic message.
+  S03 [bounded-worker] Prove cubic compressed-message certificate
+      Depends on: S01
+      Result: Extract degree<=3, endpoint identity and honest reconstruction for the compressed cubic message.
+  S04 [bounded-worker] Prove shared honest-running-claim induction
+      Depends on: S02, S03
+      Result: Package causal true-round representation into all-round honest claim preservation and final residual evaluation.
+  S05 [integrator] Integrate codecs and remove duplicate reconstruction proofs
+      Depends on: S04
+      Result: Replace generic reconstruction bodies with applications; connect canonical sumcheck to the public round API.
+  S06a [bounded-worker] Expose residual-claim semantics for partial sumcheck
+      Depends on: S04
+      Result: Adapt existing partial-run machinery to a canonical residual claim, with semantic transport and honest preservation.
+  S06b [bounded-worker] Compose adaptive local-error bounds for partial sumcheck
+      Depends on: S06a
+      Result: Prove the reviewed sum-of-local-errors theorem for arbitrary causal provers using existing finite conditioning.
+  S06 [integrator] Integrate partial claim reduction into the development client
+      Depends on: S06a, S06b
+      Result: Instantiate the accepted residual-claim semantics and adaptive transition theorem in the existing inner-product development client; remove its duplicate composition where present.
+  S07 [bounded-worker] Publish generic folding and characteristic-two suffix masks
+      Depends on: S00
+      Result: Move existing generic operations and cube identities with compatibility exports and a characteristic-independent core.
+
+2. Execution, observations and security composition
+  O00 [lead/reviewer] Freeze shared evaluator and observation relation
+      Depends on: F11
+      Result: Choose shared readers/state recurrence covering R00/M02 and exact observed-cell agreement; identify genuine refinement obligations.
+  O01 [bounded-worker] Canonicalize challenge and message readers
+      Depends on: O00
+      Result: Unify readers behind P04 fch/tau/theta/swAt/fmsg bridges and prove exact compatibility.
+  O02 [bounded-worker] Prove one pure stage recurrence and congruence law
+      Depends on: O01
+      Result: Factor kernel/running-claim folds and stage transitions over accessors; prove congruence on inputs actually read.
+  O03 [integrator] Integrate shared state and simplify observation conformance
+      Depends on: O02
+      Result: Replace duplicate recurrences and connecting proof bodies with common evaluator plus exact refinement adapters.
+  O04 [bounded-worker] Derive prefix dependence from shared evaluator
+      Depends on: O03
+      Result: Refactor derived-state agreement to use shared congruence and explicit causal support.
+  O05 [bounded-worker] Compose stage certificates into existing claim-chain premise
+      Depends on: O04, S05, S06, L05
+      Result: Package repeated local transition, boundary and ledger transport into a small certificate used by I07.
+
+3. Proved code capabilities and implementations
+  C01 [bounded-worker] Implement minimal proved code capabilities
+      Depends on: F11
+      Result: Reuse existing submodules, linear maps, generators and distances; expose optional restriction-surjectivity, encoder agreement and needed distance guarantees.
+  C02 [bounded-worker] Canonicalize novel basis and degree proofs
+      Depends on: F11
+      Result: Reconcile untracked local basis source then publish one canonical definition and existing degree results.
+  C03 [bounded-worker] Publish forward-transform correctness
+      Depends on: C02
+      Result: Migrate transform/evaluation/encoding equality and zero-extension/domain-address lemmas.
+  C04 [bounded-worker] Prove rank and padding capability instances
+      Depends on: C01, C03
+      Result: Publish prefix evaluation surjectivity, high-pad factor and affine nonvanishing and instantiate C01.
+  C05 [bounded-worker] Separate generic interleaved distance from FFT specialization
+      Depends on: C01, C03
+      Result: Publish row-distance and unique-decoding results under minimum required evaluation assumptions.
+  C06 [integrator] Integrate proved code family and remove local duplicates
+      Depends on: C04, C05
+      Result: Discharge existing code hypotheses through library capabilities and one implementation adapter.
+
+4. Sampling, masking and privacy
+  P00 [bounded-worker] Publish uniform-law module and event bridges
+      Depends on: F11
+      Result: Relocate uniform masking laws without unnecessary MCA imports; bridge existing Bool/Prop probability definitions.
+  P01 [bounded-worker] Publish repeated-query sampling contract
+      Depends on: C01
+      Result: Expose exists_shift/exists_sample using restriction-surjectivity capability.
+  P02 [bounded-worker] Prove one padded-query privacy theorem and integrate C08
+      Depends on: P00, P01, C04
+      Result: Show restricted linear pad surjectivity gives source-independent joint answers, including repeated positions/interleaving.
+  P03 [bounded-worker] Replace M05 pad plumbing with linear-map laws
+      Depends on: P02
+      Result: Unify add/sub/zero and sampling-section arguments for ordinary and W2 pads.
+  P04 [bounded-worker] Prove generic triangular observation law
+      Depends on: P00
+      Result: Prove joint uniformity for an ordered family of surjective additive maps with prefix-dependent shifts and needed kernel coordinates.
+  P05 [bounded-worker] Instantiate triangular law in whole-core simulation
+      Depends on: P03, P04
+      Result: Replace manual blockwise reconstruction with P04 and concrete M04 dependency identities.
+  P06 [bounded-worker] Unify fiber-to-joint and postprocessing proofs
+      Depends on: P00
+      Result: Consolidate Bool/Prop fiberwise proofs and derive history/run/view laws by shared postprocessing.
+  P07 [bounded-worker] Publish perfect-HVZK assembly and integrate M08
+      Depends on: P05, P06
+      Result: Derive perfect HVZK from witness-free joint observation simulation and deterministic view projection. Its development fixture is distinct from H02.
+
+5. Code testing, layout and claim linking
+  L00 [lead/reviewer] Freeze code-test and claim-link composition contracts
+      Depends on: F11, C01
+      Result: Review C04/C05/C06/C09/R07/R08 and assign exact generic versus Zook-specific obligations. Freeze local contracts for joint sampling, linear layout/pairing, deterministic inclusions and per-phase error composition.
+  L01 [bounded-worker] Publish shared-query and affine sampling laws
+      Depends on: L00, P00, P01
+      Result: Reuse the P01 sampling foundation for joint events under one repeated query tuple and exact affine-challenge bounds; migrate C04 consumers.
+  L02 [bounded-worker] Canonicalize polynomial aggregation root bounds
+      Depends on: L00, S01
+      Result: Find any already staged/upstream BatchRoots implementation, retain one generic definition/proof family and adapt the lambda/eta consumers.
+  L03 [bounded-worker] Factor layout pairing and encoding linearity
+      Depends on: L00, C01, T01
+      Result: Express reviewed reshape/placement pairing and encoding-fold identities through shared linear maps or equivalences; retain the concrete Zook layout adapter.
+  L04 [bounded-worker] Share deterministic code-response inclusions
+      Depends on: L03, C06
+      Result: Use canonical code and pairing contracts for closeness preservation, unique-decoding consequences and terminal bad-event inclusions; prove each chosen generic family once.
+  L05 [integrator] Compose code-phase error bounds and conditioning
+      Depends on: L01, L02, L04, S05
+      Result: Recompose fixed-prefix fold/switch/gamma/terminal bounds from shared deterministic inclusions and sampling laws; reuse the existing conditioning API.
+
+6. Relations, specifications and completeness
+  T01 [bounded-worker] Canonical relation encoding and padding transport
+      Depends on: F11
+      Result: From audited duplicates choose one relation-equivalence/encoding contract and prove preservation under reindexing/padding for arbitrary enlarged witnesses.
+  T02 [bounded-worker] Remove duplicated generic/GF128 specialization wrappers
+      Depends on: T01
+      Result: Use canonical relation transport and generic statements to consolidate repetitive field specializations.
+  T03 [bounded-worker] Publish generic query interpreter and read-set laws
+      Depends on: F11
+      Result: Unify readThenDecide/readAll overlay and read-set correctness on the existing Query semantics.
+  T04 [integrator] Canonicalize duplicated specification vocabulary
+      Depends on: F10, F11, S05, O03, C06, P07, T02
+      Result: Migrate only declarations approved by the semantic owner to canonical library vocabulary; simplify repeated target/slot wrappers.
+  K01 [bounded-worker] Reuse prefix agreement in honest algebraic completeness
+      Depends on: O04, S05, T03
+      Result: Replace repeated prefix congruence and stage bookkeeping with shared reader/evaluator and codec completeness laws.
+  K02 [bounded-worker] Compose encoding/switch/terminal completeness
+      Depends on: K01, C06, L03
+      Result: Use certified encoding/stage components for remaining honest-execution steps and final perfect completeness.
+  K03 [bounded-worker] Consolidate ledger summation and profile verification
+      Depends on: F11, O05
+      Result: Choose audited repetitions: derive schedule sums/nonnegativity once and use a proved exact checker for existing concrete profiles where applicable.
+
+7. Actual minimization and independent evaluation
+  U01 [bounded-worker] Review semantic unused-declaration candidates
+      Depends on: F09
+      Result: Use F02 metadata to identify unused private/obsolete declarations and review implicit uses, API roots and planned consumers. Produce an explicit safe deletion list.
+  U02 [integrator] Remove approved unused declarations in checked batches
+      Depends on: U01, S05, O05, C06, P07, T04, K02, K03, L05
+      Result: Apply Lean-aware source-range deletions while preserving enclosing commands; revalidate candidates after integrated refactors, build named consumers per batch and remove only confirmed dead bodies.
+  U03 [lead/reviewer] Choose a cross-module proof simplification experiment
+      Depends on: F09, F11
+      Result: Select a measured repeated proof chain, unfold intermediate abstractions conceptually, and propose one shorter argument or shared composition theorem with the exact original target. Issue a bounded proof ticket, or document why no credible candidate was identified.
+  U04 [bounded-worker] Implement and evaluate the approved shorter proof
+      Depends on: U03, S05, O05, C06, P07, T04, K02, K03, L05, U02
+      Result: Implement the approved simplification, restore useful component boundaries, replace the old consumer proof, and compare combined source size. If U03 found no credible candidate, record not-applicable rather than inventing a deletion claim.
+  H01 [bounded-worker] Held-out round/reduction client integration
+      Depends on: F01, S05, S06
+      Result: Independent worker solves frozen non-Zook round/reduction obligations using public APIs only.
+  H02 [bounded-worker] Held-out complete masked-query client integration
+      Depends on: F01, P07, T03
+      Result: Prove the fixed independent client complete and its full observed distribution simulatable using shared laws.
+  R01 [integrator] Close core integration and deletion checkpoint
+      Depends on: S05, S06, S07, O05, C06, P07, T04, K02, K03, H01, H02, L05, U02, U04
+      Result: Integrate owned changes sequentially; remove superseded implementations; build both repos; compare statements/bounds/axioms; check proof dependencies and imports.
+  R02 [integrator] Measure marginal client cost and admit/version APIs
+      Depends on: R01
+      Result: Compare baseline and held-out instantiation/glue costs, source size, semantic audit surface and observed agent effort; promote only qualifying components. Pin published commit when available.
+
+8. Related packed frontend: decompose before assigning proofs
+  H03 [lead/reviewer] Packed-frontend integration as related client
+      Depends on: F01, T02, K02, P07
+      Result: Inspect N1–N12 and emit exact bounded leaf tickets for relation/encoding correspondence and remaining packed-frontend obligations. Record dependencies, required security properties and a completion ledger; proof work belongs to those children.
+
+9. Functional opening, VC and compiler components
+  X00 [lead/reviewer] Freeze opening/VC/channel contracts and one-backend scope
+      Depends on: R02
+      Result: Choose exact branch semantics, two-phase query behavior, single/batch opening relations, existing VC adapter, one concrete backend and functional compiler goals.
+  X01 [bounded-worker] Oracle observation accessors
+      Depends on: X00
+      Result: Typed handle lookup, restriction and repeated-read equality.
+  X02 [bounded-worker] Read/query trace laws
+      Depends on: X00
+      Result: Legal trace append and phase-transition laws.
+  X03 [bounded-worker] Distinct-query accounting
+      Depends on: X01, X02
+      Result: Per-handle union/concatenation bounds and repeated-read idempotence.
+  X04 [bounded-worker] Held-out full-table MLE opening
+      Depends on: F01, X03
+      Result: Independent fixed ideal-oracle opening with exact evaluation relation.
+  X05 [bounded-worker] PerClaim execution factorization
+      Depends on: X02
+      Result: Sequential factorization with threaded state for empty/singleton/general batches.
+  X06 [bounded-worker] PerClaim layout reindexing
+      Depends on: X03, X05
+      Result: Retain one shared source and remap legal per-claim handles.
+  X07 [bounded-worker] Batch opening completeness
+      Depends on: X04, X06
+      Result: Derive batch acceptance from single-opening correctness.
+  X08 [bounded-worker] Existing VC compatibility adapter
+      Depends on: X00
+      Result: Relate existing Lean VC operations to chosen role/type/shape interface.
+  X09 [bounded-worker] VC batch correctness
+      Depends on: X08
+      Result: Ordered open/check iteration and honest batch acceptance.
+  X10 [bounded-worker] One-oracle IBCS honest replay
+      Depends on: X03, X09
+      Result: Prove honest committed/revealed/query replay matches ideal answers.
+  X11 [bounded-worker] Multi-oracle replay induction
+      Depends on: X10
+      Result: Lift replay through legal oracle rounds with handle and budget invariants.
+  X12 [bounded-worker] Plain IBCS completeness
+      Depends on: X11
+      Result: IOP completeness and VC correctness imply compiled argument completeness.
+  X13 [bounded-worker] DSFS framing properties
+      Depends on: X00
+      Result: Model chosen tagged length-delimited encoding and prove uniqueness/prefix properties.
+  X14 [bounded-worker] DSFS replay and exact consumption
+      Depends on: X13
+      Result: Prove replay, codec round trips and expected proof-byte consumption for one chosen role.
+  X15 [lead/reviewer] First real opening backend correctness
+      Depends on: X07, C06
+      Result: Complete the single opening backend chosen at X00 through its generated bounded proof tickets. This parent is not itself a small-worker assignment; acceptance waits for all required child proofs.
+  X16a [bounded-worker] Prove compiler execution transport
+      Depends on: X07, X15
+      Result: Prove the fixed execution correspondence through the generic opening compiler.
+  X16b [bounded-worker] Prove compiler observation transport
+      Depends on: X16a
+      Result: Prove the observed query/view correspondence consumed by compiler completeness.
+  X16c [bounded-worker] Prove generic compiler completeness
+      Depends on: X16b
+      Result: Combine execution and observation transport with opening completeness to preserve honest acceptance.
+  X16 [integrator] Integrate two consumers of compiler completeness
+      Depends on: X16c
+      Result: Instantiate the accepted compiler completeness theorem in the application backend and independently fixed full-table opening client; measure residual glue.
+  R03 [integrator] Close functional compiler integration
+      Depends on: X12, X14, X16
+      Result: Build functional stack and independent clients; inspect statement/axiom closures and scope claims.
+
+10. Security and refinement programs: lead-owned research gates
+  D01 [lead/reviewer] Define operational VC extraction/hiding games
+      Depends on: X00
+      Result: Explicit extractor, timing, adversary, trace, check relation, failure event and bound; audit current abstract classes and ROM holes.
+  D02 [lead/reviewer] Specify and decompose IBCS knowledge/security transfer
+      Depends on: D01, X12
+      Result: Freeze exact supported IOP notion, reduction/extractor and quantitative theorem; break proof into leaf obligations.
+  D03 [lead/reviewer] Specify shared-source batch soundness and privacy
+      Depends on: X07, P07
+      Result: Define conditional local bounds and joint-law obligations for reused source/masks; generate separate proof tasks.
+  D04 [lead/reviewer] Concrete ROM Merkle extraction/hiding proof program
+      Depends on: D01
+      Result: Define real extractor and bad-event reductions; inventory reusable collision/structural facts; create bounded leaf tasks.
+  D05 [lead/reviewer] Specify DSFS cryptographic security program
+      Depends on: D02, X14
+      Result: Fix sponge/ROM model, adversary budget and protocol class, then generate proof decomposition and fresh estimates.
+  D06 [lead/reviewer] Choose and decompose one Rust refinement slice
+      Depends on: R02
+      Result: Pick extracted fold/encoder/query implementation and prove correspondence to a mathematical component via bounded tasks.
+
+SOURCE-SIZE ACCOUNTING
+Baseline: 33,280 physical / 22,411 code-only Zook Lean lines at 7f03234; recheck in F00.
+Earlier 2,100-3,300-line bounded extraction estimate is not a ceiling for redesign. Re-estimate after F09.
+Report deletion, relocation, new reusable mathematics, client adapters/examples and combined net change separately.

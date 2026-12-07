@@ -1,0 +1,1715 @@
+[gap] ======== blake3 prove_fast ========
+[gap] +    0.040 ms  @    0.040 ms  witness: pool entered
+[gap] +   51.526 ms  @   51.567 ms  witness: work done (incl. prefault)
+[gap] +    0.023 ms  @   51.590 ms  witness: pool exited
+[gap] +    0.013 ms  @   51.602 ms  lc_circuit built
+[gap] +    0.011 ms  @   51.613 ms  inner: enter
+[gap] +    2.481 ms  @   54.094 ms  core: padding built
+[gap] +    0.009 ms  @   54.103 ms  core: gpu prewire spawned
+[gap] +    0.009 ms  @   54.112 ms  commit: pool entered
+[gap] +   30.288 ms  @   84.400 ms  ntt: seed+top fused pass done
+[gap] +   45.623 ms  @  130.023 ms  ntt: deep pass done
+[gap] +    0.054 ms  @  130.077 ms  commit: work done
+[gap] +    0.009 ms  @  130.086 ms  commit: pool exited
+[gap] +  306.945 ms  @  437.031 ms  bind_statement done
+[gap] +    0.264 ms  @  437.295 ms  zerocheck: pool entered
+[gap] +    0.016 ms  @  437.311 ms  zerocheck: views built
+[gap] +   22.906 ms  @  460.217 ms  r1: C closure end
+[gap] +    0.024 ms  @  460.241 ms  r1: AB closure end
+[gap] +    0.012 ms  @  460.253 ms  zc: round1 done (URM + C_s restore)
+[gap] +    0.015 ms  @  460.268 ms  zc: round1 observed + z sampled
+[gap] +    0.110 ms  @  460.378 ms  zc: fold_table built
+[gap] +   21.694 ms  @  482.072 ms  zc: round2 fused fold done
+[gap] +    0.027 ms  @  482.099 ms  zc: tail ping-pong buffers taken
+[gap] +   19.398 ms  @  501.497 ms  zc: rounds 3+4 composed fold done
+[gap] +    8.585 ms  @  510.082 ms  zc: tail rounds done
+[gap] +    0.013 ms  @  510.094 ms  zc: tail buffers recycled
+[gap] +    0.010 ms  @  510.104 ms  zerocheck: work done
+[gap] +    0.036 ms  @  510.140 ms  zerocheck: pool exited
+[gap] +    0.027 ms  @  510.167 ms  a/b recycled to scratch pool
+[gap] +    0.009 ms  @  510.176 ms  x_ab built
+[gap] +    6.728 ms  @  516.904 ms  lincheck: done
+[gap] +    0.025 ms  @  516.930 ms  s_hat_v_ab built (core exit)
+[gap] +    0.014 ms  @  516.944 ms  core: returned
+[gap] +    0.010 ms  @  516.954 ms  open: begin
+[gap] +    0.030 ms  @  516.983 ms  open: fold arena ready
+[gap] +    0.298 ms  @  517.282 ms  open: ring_switch done
+[gap] +    0.010 ms  @  517.292 ms  open: b_combined taken
+[gap] +    0.008 ms  @  517.300 ms  open: combine kernel done
+[gap] +    0.010 ms  @  517.309 ms  open: combined basis + target done
+[gap] +   19.457 ms  @  536.767 ms  open: ligerito recursive prover done
+[gap] +    0.052 ms  @  536.819 ms  open: returned
+[gap] +    0.018 ms  @  536.837 ms  proof assembled
+[gap] +    0.012 ms  @  536.849 ms  s_hat_v dropped
+[gap] +    0.017 ms  @  536.866 ms  prover_data dropped
+[gap] ======== blake3 prove_fast ========
+[gap] +    0.004 ms  @    0.004 ms  witness: pool entered
+[gap] +   49.124 ms  @   49.127 ms  ntt: seed+top fused pass done
+[gap] +   44.883 ms  @   94.010 ms  ntt: deep pass done
+[gap] +    0.040 ms  @   94.050 ms  witness: work done (incl. prefault)
+[gap] +    0.009 ms  @   94.059 ms  witness: pool exited
+[gap] +    0.009 ms  @   94.067 ms  lc_circuit built
+[gap] +    0.010 ms  @   94.078 ms  inner: enter
+[gap] +    0.010 ms  @   94.088 ms  core: padding built
+[gap] +    0.009 ms  @   94.097 ms  core: gpu prewire spawned
+[gap] +    0.009 ms  @   94.105 ms  commit: pool entered
+[gap] +    0.008 ms  @   94.113 ms  commit: work done
+[gap] +    0.008 ms  @   94.121 ms  commit: pool exited
+[gap] +    0.010 ms  @   94.131 ms  bind_statement done
+[gap] +    0.028 ms  @   94.159 ms  zerocheck: pool entered
+[gap] +    0.023 ms  @   94.182 ms  zerocheck: views built
+[gap] +   11.497 ms  @  105.679 ms  r1: AB closure end
+[gap] +    0.161 ms  @  105.840 ms  r1: C closure end
+[gap] +    0.039 ms  @  105.879 ms  zc: round1 done (URM + C_s restore)
+[gap] +    0.018 ms  @  105.897 ms  zc: round1 observed + z sampled
+[gap] +    0.018 ms  @  105.914 ms  zc: fold_table built
+[gap] +   23.614 ms  @  129.528 ms  zc: round2 fused fold done
+[gap] +    0.027 ms  @  129.555 ms  zc: tail ping-pong buffers taken
+[gap] +   17.588 ms  @  147.143 ms  zc: rounds 3+4 composed fold done
+[gap] +    3.516 ms  @  150.659 ms  zc: tail rounds done
+[gap] +    0.016 ms  @  150.675 ms  zc: tail buffers recycled
+[gap] +    0.026 ms  @  150.701 ms  zerocheck: work done
+[gap] +    0.222 ms  @  150.923 ms  zerocheck: pool exited
+[gap] +    0.019 ms  @  150.941 ms  a/b recycled to scratch pool
+[gap] +    0.011 ms  @  150.952 ms  x_ab built
+[gap] +    6.297 ms  @  157.249 ms  lincheck: done
+[gap] +    0.026 ms  @  157.275 ms  s_hat_v_ab built (core exit)
+[gap] +    0.013 ms  @  157.288 ms  core: returned
+[gap] +    0.010 ms  @  157.298 ms  open: begin
+[gap] +    0.027 ms  @  157.325 ms  open: fold arena ready
+[gap] +    0.095 ms  @  157.420 ms  open: ring_switch done
+[gap] +    0.011 ms  @  157.431 ms  open: b_combined taken
+[gap] +    0.010 ms  @  157.440 ms  open: combine kernel done
+[gap] +    0.013 ms  @  157.453 ms  open: combined basis + target done
+[gap] +   12.780 ms  @  170.234 ms  open: ligerito recursive prover done
+[gap] +    0.228 ms  @  170.461 ms  open: returned
+[gap] +    0.020 ms  @  170.481 ms  proof assembled
+[gap] +    0.012 ms  @  170.493 ms  s_hat_v dropped
+[gap] +    0.011 ms  @  170.504 ms  prover_data dropped
+[gap] ======== blake3 prove_fast ========
+[gap] +    0.003 ms  @    0.003 ms  witness: pool entered
+[gap] +   50.604 ms  @   50.607 ms  ntt: seed+top fused pass done
+[gap] +   46.018 ms  @   96.625 ms  ntt: deep pass done
+[gap] +    0.054 ms  @   96.679 ms  witness: work done (incl. prefault)
+[gap] +    0.011 ms  @   96.690 ms  witness: pool exited
+[gap] +    0.009 ms  @   96.700 ms  lc_circuit built
+[gap] +    0.009 ms  @   96.709 ms  inner: enter
+[gap] +    0.009 ms  @   96.718 ms  core: padding built
+[gap] +    0.008 ms  @   96.726 ms  core: gpu prewire spawned
+[gap] +    0.008 ms  @   96.734 ms  commit: pool entered
+[gap] +    0.008 ms  @   96.742 ms  commit: work done
+[gap] +    0.008 ms  @   96.751 ms  commit: pool exited
+[gap] +    0.010 ms  @   96.761 ms  bind_statement done
+[gap] +    0.031 ms  @   96.792 ms  zerocheck: pool entered
+[gap] +    0.018 ms  @   96.811 ms  zerocheck: views built
+[gap] +    5.977 ms  @  102.788 ms  r1: C closure end
+[gap] +    5.697 ms  @  108.485 ms  r1: AB closure end
+[gap] +    0.037 ms  @  108.522 ms  zc: round1 done (URM + C_s restore)
+[gap] +    0.019 ms  @  108.540 ms  zc: round1 observed + z sampled
+[gap] +    0.020 ms  @  108.561 ms  zc: fold_table built
+[gap] +   23.702 ms  @  132.263 ms  zc: round2 fused fold done
+[gap] +    0.025 ms  @  132.288 ms  zc: tail ping-pong buffers taken
+[gap] +   17.484 ms  @  149.772 ms  zc: rounds 3+4 composed fold done
+[gap] +    4.202 ms  @  153.974 ms  zc: tail rounds done
+[gap] +    0.025 ms  @  153.999 ms  zc: tail buffers recycled
+[gap] +    0.011 ms  @  154.010 ms  zerocheck: work done
+[gap] +    0.233 ms  @  154.243 ms  zerocheck: pool exited
+[gap] +    0.022 ms  @  154.265 ms  a/b recycled to scratch pool
+[gap] +    0.012 ms  @  154.277 ms  x_ab built
+[gap] +    6.251 ms  @  160.528 ms  lincheck: done
+[gap] +    0.017 ms  @  160.545 ms  s_hat_v_ab built (core exit)
+[gap] +    0.010 ms  @  160.555 ms  core: returned
+[gap] +    0.008 ms  @  160.563 ms  open: begin
+[gap] +    0.019 ms  @  160.582 ms  open: fold arena ready
+[gap] +    0.147 ms  @  160.730 ms  open: ring_switch done
+[gap] +    0.010 ms  @  160.740 ms  open: b_combined taken
+[gap] +    0.008 ms  @  160.748 ms  open: combine kernel done
+[gap] +    0.010 ms  @  160.758 ms  open: combined basis + target done
+[gap] +   13.044 ms  @  173.802 ms  open: ligerito recursive prover done
+[gap] +    0.213 ms  @  174.015 ms  open: returned
+[gap] +    0.019 ms  @  174.034 ms  proof assembled
+[gap] +    0.011 ms  @  174.045 ms  s_hat_v dropped
+[gap] +    0.011 ms  @  174.056 ms  prover_data dropped
+[gap] ======== blake3 prove_fast ========
+[gap] +    0.004 ms  @    0.004 ms  witness: pool entered
+[gap] +   52.017 ms  @   52.021 ms  ntt: seed+top fused pass done
+[gap] +   45.304 ms  @   97.325 ms  ntt: deep pass done
+[gap] +    0.054 ms  @   97.379 ms  witness: work done (incl. prefault)
+[gap] +    0.009 ms  @   97.388 ms  witness: pool exited
+[gap] +    0.009 ms  @   97.397 ms  lc_circuit built
+[gap] +    0.010 ms  @   97.407 ms  inner: enter
+[gap] +    0.009 ms  @   97.416 ms  core: padding built
+[gap] +    0.021 ms  @   97.437 ms  core: gpu prewire spawned
+[gap] +    0.008 ms  @   97.446 ms  commit: pool entered
+[gap] +    0.008 ms  @   97.454 ms  commit: work done
+[gap] +    0.008 ms  @   97.462 ms  commit: pool exited
+[gap] +    0.010 ms  @   97.472 ms  bind_statement done
+[gap] +    0.028 ms  @   97.500 ms  zerocheck: pool entered
+[gap] +    0.023 ms  @   97.522 ms  zerocheck: views built
+[gap] +   12.063 ms  @  109.585 ms  r1: AB closure end
+[gap] +    0.167 ms  @  109.752 ms  r1: C closure end
+[gap] +    0.158 ms  @  109.910 ms  zc: round1 done (URM + C_s restore)
+[gap] +    0.036 ms  @  109.946 ms  zc: round1 observed + z sampled
+[gap] +    0.021 ms  @  109.967 ms  zc: fold_table built
+[gap] +   23.658 ms  @  133.624 ms  zc: round2 fused fold done
+[gap] +    0.032 ms  @  133.656 ms  zc: tail ping-pong buffers taken
+[gap] +   17.708 ms  @  151.364 ms  zc: rounds 3+4 composed fold done
+[gap] +    3.921 ms  @  155.285 ms  zc: tail rounds done
+[gap] +    0.014 ms  @  155.298 ms  zc: tail buffers recycled
+[gap] +    0.011 ms  @  155.310 ms  zerocheck: work done
+[gap] +    0.296 ms  @  155.606 ms  zerocheck: pool exited
+[gap] +    0.018 ms  @  155.623 ms  a/b recycled to scratch pool
+[gap] +    0.012 ms  @  155.635 ms  x_ab built
+[gap] +    6.390 ms  @  162.025 ms  lincheck: done
+[gap] +    0.023 ms  @  162.048 ms  s_hat_v_ab built (core exit)
+[gap] +    0.012 ms  @  162.060 ms  core: returned
+[gap] +    0.009 ms  @  162.069 ms  open: begin
+[gap] +    0.022 ms  @  162.091 ms  open: fold arena ready
+[gap] +    0.156 ms  @  162.248 ms  open: ring_switch done
+[gap] +    0.011 ms  @  162.259 ms  open: b_combined taken
+[gap] +    0.009 ms  @  162.268 ms  open: combine kernel done
+[gap] +    0.011 ms  @  162.279 ms  open: combined basis + target done
+[gap] +   13.913 ms  @  176.192 ms  open: ligerito recursive prover done
+[gap] +    0.082 ms  @  176.274 ms  open: returned
+[gap] +    0.019 ms  @  176.293 ms  proof assembled
+[gap] +    0.009 ms  @  176.303 ms  s_hat_v dropped
+[gap] +    0.009 ms  @  176.312 ms  prover_data dropped
+[gap] ======== blake3 prove_fast ========
+[gap] +    0.003 ms  @    0.003 ms  witness: pool entered
+[gap] +   51.212 ms  @   51.215 ms  ntt: seed+top fused pass done
+[gap] +   46.152 ms  @   97.368 ms  ntt: deep pass done
+[gap] +    0.052 ms  @   97.420 ms  witness: work done (incl. prefault)
+[gap] +    0.009 ms  @   97.429 ms  witness: pool exited
+[gap] +    0.009 ms  @   97.438 ms  lc_circuit built
+[gap] +    0.009 ms  @   97.447 ms  inner: enter
+[gap] +    0.011 ms  @   97.458 ms  core: padding built
+[gap] +    0.008 ms  @   97.466 ms  core: gpu prewire spawned
+[gap] +    0.008 ms  @   97.474 ms  commit: pool entered
+[gap] +    0.008 ms  @   97.482 ms  commit: work done
+[gap] +    0.009 ms  @   97.491 ms  commit: pool exited
+[gap] +    0.010 ms  @   97.501 ms  bind_statement done
+[gap] +    0.028 ms  @   97.529 ms  zerocheck: pool entered
+[gap] +    0.018 ms  @   97.547 ms  zerocheck: views built
+[gap] +    5.985 ms  @  103.532 ms  r1: C closure end
+[gap] +    5.617 ms  @  109.149 ms  r1: AB closure end
+[gap] +    0.032 ms  @  109.181 ms  zc: round1 done (URM + C_s restore)
+[gap] +    0.021 ms  @  109.202 ms  zc: round1 observed + z sampled
+[gap] +    0.022 ms  @  109.224 ms  zc: fold_table built
+[gap] +   23.710 ms  @  132.934 ms  zc: round2 fused fold done
+[gap] +    0.030 ms  @  132.965 ms  zc: tail ping-pong buffers taken
+[gap] +   17.765 ms  @  150.730 ms  zc: rounds 3+4 composed fold done
+[gap] +    3.584 ms  @  154.313 ms  zc: tail rounds done
+[gap] +    0.024 ms  @  154.337 ms  zc: tail buffers recycled
+[gap] +    0.014 ms  @  154.352 ms  zerocheck: work done
+[gap] +    0.224 ms  @  154.576 ms  zerocheck: pool exited
+[gap] +    0.017 ms  @  154.592 ms  a/b recycled to scratch pool
+[gap] +    0.012 ms  @  154.604 ms  x_ab built
+[gap] +    6.302 ms  @  160.906 ms  lincheck: done
+[gap] +    0.017 ms  @  160.923 ms  s_hat_v_ab built (core exit)
+[gap] +    0.013 ms  @  160.935 ms  core: returned
+[gap] +    0.010 ms  @  160.945 ms  open: begin
+[gap] +    0.071 ms  @  161.015 ms  open: fold arena ready
+[gap] +    0.106 ms  @  161.121 ms  open: ring_switch done
+[gap] +    0.009 ms  @  161.130 ms  open: b_combined taken
+[gap] +    0.008 ms  @  161.139 ms  open: combine kernel done
+[gap] +    0.011 ms  @  161.150 ms  open: combined basis + target done
+[gap] +   13.928 ms  @  175.078 ms  open: ligerito recursive prover done
+[gap] +    0.230 ms  @  175.308 ms  open: returned
+[gap] +    0.018 ms  @  175.326 ms  proof assembled
+[gap] +    0.013 ms  @  175.339 ms  s_hat_v dropped
+[gap] +    0.013 ms  @  175.352 ms  prover_data dropped
+[gap] ======== blake3 prove_fast ========
+[gap] +    0.003 ms  @    0.003 ms  witness: pool entered
+[gap] +   49.701 ms  @   49.704 ms  ntt: seed+top fused pass done
+[gap] +   44.483 ms  @   94.187 ms  ntt: deep pass done
+[gap] +    0.036 ms  @   94.223 ms  witness: work done (incl. prefault)
+[gap] +    0.009 ms  @   94.232 ms  witness: pool exited
+[gap] +    0.009 ms  @   94.242 ms  lc_circuit built
+[gap] +    0.011 ms  @   94.253 ms  inner: enter
+[gap] +    0.010 ms  @   94.262 ms  core: padding built
+[gap] +    0.008 ms  @   94.271 ms  core: gpu prewire spawned
+[gap] +    0.009 ms  @   94.279 ms  commit: pool entered
+[gap] +    0.008 ms  @   94.288 ms  commit: work done
+[gap] +    0.008 ms  @   94.296 ms  commit: pool exited
+[gap] +    0.010 ms  @   94.306 ms  bind_statement done
+[gap] +    0.029 ms  @   94.336 ms  zerocheck: pool entered
+[gap] +    0.025 ms  @   94.360 ms  zerocheck: views built
+[gap] +   11.512 ms  @  105.872 ms  r1: AB closure end
+[gap] +    0.169 ms  @  106.041 ms  r1: C closure end
+[gap] +    0.047 ms  @  106.088 ms  zc: round1 done (URM + C_s restore)
+[gap] +    0.024 ms  @  106.113 ms  zc: round1 observed + z sampled
+[gap] +    0.020 ms  @  106.133 ms  zc: fold_table built
+[gap] +   23.680 ms  @  129.813 ms  zc: round2 fused fold done
+[gap] +    0.032 ms  @  129.845 ms  zc: tail ping-pong buffers taken
+[gap] +   17.718 ms  @  147.563 ms  zc: rounds 3+4 composed fold done
+[gap] +    3.489 ms  @  151.051 ms  zc: tail rounds done
+[gap] +    0.016 ms  @  151.068 ms  zc: tail buffers recycled
+[gap] +    0.011 ms  @  151.078 ms  zerocheck: work done
+[gap] +    0.033 ms  @  151.112 ms  zerocheck: pool exited
+[gap] +    0.019 ms  @  151.131 ms  a/b recycled to scratch pool
+[gap] +    0.009 ms  @  151.140 ms  x_ab built
+[gap] +    6.485 ms  @  157.625 ms  lincheck: done
+[gap] +    0.025 ms  @  157.650 ms  s_hat_v_ab built (core exit)
+[gap] +    0.011 ms  @  157.661 ms  core: returned
+[gap] +    0.009 ms  @  157.670 ms  open: begin
+[gap] +    0.047 ms  @  157.716 ms  open: fold arena ready
+[gap] +    0.150 ms  @  157.867 ms  open: ring_switch done
+[gap] +    0.010 ms  @  157.877 ms  open: b_combined taken
+[gap] +    0.008 ms  @  157.885 ms  open: combine kernel done
+[gap] +    0.010 ms  @  157.895 ms  open: combined basis + target done
+[gap] +   13.528 ms  @  171.423 ms  open: ligerito recursive prover done
+[gap] +    0.282 ms  @  171.705 ms  open: returned
+[gap] +    0.017 ms  @  171.722 ms  proof assembled
+[gap] +    0.010 ms  @  171.732 ms  s_hat_v dropped
+[gap] +    0.011 ms  @  171.743 ms  prover_data dropped
+[gap] ======== blake3 prove_fast ========
+[gap] +    0.004 ms  @    0.004 ms  witness: pool entered
+[gap] +   51.649 ms  @   51.653 ms  ntt: seed+top fused pass done
+[gap] +   45.415 ms  @   97.068 ms  ntt: deep pass done
+[gap] +    0.051 ms  @   97.119 ms  witness: work done (incl. prefault)
+[gap] +    0.011 ms  @   97.129 ms  witness: pool exited
+[gap] +    0.009 ms  @   97.139 ms  lc_circuit built
+[gap] +    0.009 ms  @   97.148 ms  inner: enter
+[gap] +    0.010 ms  @   97.157 ms  core: padding built
+[gap] +    0.008 ms  @   97.166 ms  core: gpu prewire spawned
+[gap] +    0.008 ms  @   97.174 ms  commit: pool entered
+[gap] +    0.008 ms  @   97.182 ms  commit: work done
+[gap] +    0.008 ms  @   97.190 ms  commit: pool exited
+[gap] +    0.010 ms  @   97.200 ms  bind_statement done
+[gap] +    0.027 ms  @   97.227 ms  zerocheck: pool entered
+[gap] +    0.019 ms  @   97.246 ms  zerocheck: views built
+[gap] +   12.370 ms  @  109.617 ms  r1: AB closure end
+[gap] +    0.139 ms  @  109.755 ms  r1: C closure end
+[gap] +    0.059 ms  @  109.815 ms  zc: round1 done (URM + C_s restore)
+[gap] +    0.017 ms  @  109.831 ms  zc: round1 observed + z sampled
+[gap] +    0.019 ms  @  109.850 ms  zc: fold_table built
+[gap] +   23.726 ms  @  133.575 ms  zc: round2 fused fold done
+[gap] +    0.024 ms  @  133.600 ms  zc: tail ping-pong buffers taken
+[gap] +   17.534 ms  @  151.134 ms  zc: rounds 3+4 composed fold done
+[gap] +    3.541 ms  @  154.675 ms  zc: tail rounds done
+[gap] +    0.014 ms  @  154.690 ms  zc: tail buffers recycled
+[gap] +    0.011 ms  @  154.701 ms  zerocheck: work done
+[gap] +    0.023 ms  @  154.724 ms  zerocheck: pool exited
+[gap] +    0.019 ms  @  154.743 ms  a/b recycled to scratch pool
+[gap] +    0.009 ms  @  154.752 ms  x_ab built
+[gap] +    6.159 ms  @  160.911 ms  lincheck: done
+[gap] +    0.023 ms  @  160.934 ms  s_hat_v_ab built (core exit)
+[gap] +    0.012 ms  @  160.946 ms  core: returned
+[gap] +    0.010 ms  @  160.956 ms  open: begin
+[gap] +    0.022 ms  @  160.978 ms  open: fold arena ready
+[gap] +    0.085 ms  @  161.064 ms  open: ring_switch done
+[gap] +    0.010 ms  @  161.074 ms  open: b_combined taken
+[gap] +    0.008 ms  @  161.082 ms  open: combine kernel done
+[gap] +    0.012 ms  @  161.094 ms  open: combined basis + target done
+[gap] +   13.018 ms  @  174.111 ms  open: ligerito recursive prover done
+[gap] +    0.273 ms  @  174.385 ms  open: returned
+[gap] +    0.017 ms  @  174.402 ms  proof assembled
+[gap] +    0.011 ms  @  174.413 ms  s_hat_v dropped
+[gap] +    0.012 ms  @  174.425 ms  prover_data dropped
+[gap] ======== blake3 prove_fast ========
+[gap] +    0.003 ms  @    0.003 ms  witness: pool entered
+[gap] +   50.444 ms  @   50.448 ms  ntt: seed+top fused pass done
+[gap] +   45.078 ms  @   95.525 ms  ntt: deep pass done
+[gap] +    0.056 ms  @   95.581 ms  witness: work done (incl. prefault)
+[gap] +    0.009 ms  @   95.590 ms  witness: pool exited
+[gap] +    0.009 ms  @   95.599 ms  lc_circuit built
+[gap] +    0.009 ms  @   95.608 ms  inner: enter
+[gap] +    0.010 ms  @   95.618 ms  core: padding built
+[gap] +    0.008 ms  @   95.626 ms  core: gpu prewire spawned
+[gap] +    0.008 ms  @   95.634 ms  commit: pool entered
+[gap] +    0.008 ms  @   95.642 ms  commit: work done
+[gap] +    0.008 ms  @   95.650 ms  commit: pool exited
+[gap] +    0.010 ms  @   95.660 ms  bind_statement done
+[gap] +    0.028 ms  @   95.689 ms  zerocheck: pool entered
+[gap] +    0.015 ms  @   95.704 ms  zerocheck: views built
+[gap] +   12.428 ms  @  108.132 ms  r1: AB closure end
+[gap] +    0.167 ms  @  108.299 ms  r1: C closure end
+[gap] +    0.049 ms  @  108.348 ms  zc: round1 done (URM + C_s restore)
+[gap] +    0.015 ms  @  108.363 ms  zc: round1 observed + z sampled
+[gap] +    0.020 ms  @  108.383 ms  zc: fold_table built
+[gap] +   23.709 ms  @  132.092 ms  zc: round2 fused fold done
+[gap] +    0.033 ms  @  132.125 ms  zc: tail ping-pong buffers taken
+[gap] +   17.740 ms  @  149.866 ms  zc: rounds 3+4 composed fold done
+[gap] +    3.585 ms  @  153.450 ms  zc: tail rounds done
+[gap] +    0.021 ms  @  153.471 ms  zc: tail buffers recycled
+[gap] +    0.012 ms  @  153.483 ms  zerocheck: work done
+[gap] +    0.256 ms  @  153.738 ms  zerocheck: pool exited
+[gap] +    0.019 ms  @  153.758 ms  a/b recycled to scratch pool
+[gap] +    0.011 ms  @  153.768 ms  x_ab built
+[gap] +    6.286 ms  @  160.054 ms  lincheck: done
+[gap] +    0.019 ms  @  160.074 ms  s_hat_v_ab built (core exit)
+[gap] +    0.013 ms  @  160.087 ms  core: returned
+[gap] +    0.009 ms  @  160.096 ms  open: begin
+[gap] +    0.019 ms  @  160.115 ms  open: fold arena ready
+[gap] +    0.117 ms  @  160.232 ms  open: ring_switch done
+[gap] +    0.009 ms  @  160.241 ms  open: b_combined taken
+[gap] +    0.010 ms  @  160.251 ms  open: combine kernel done
+[gap] +    0.010 ms  @  160.261 ms  open: combined basis + target done
+[gap] +   14.090 ms  @  174.351 ms  open: ligerito recursive prover done
+[gap] +    0.171 ms  @  174.521 ms  open: returned
+[gap] +    0.019 ms  @  174.540 ms  proof assembled
+[gap] +    0.025 ms  @  174.565 ms  s_hat_v dropped
+[gap] +    0.013 ms  @  174.578 ms  prover_data dropped
+[gap] ======== blake3 prove_fast ========
+[gap] +    0.003 ms  @    0.003 ms  witness: pool entered
+[gap] +   49.600 ms  @   49.603 ms  ntt: seed+top fused pass done
+[gap] +   45.359 ms  @   94.962 ms  ntt: deep pass done
+[gap] +    0.053 ms  @   95.015 ms  witness: work done (incl. prefault)
+[gap] +    0.009 ms  @   95.024 ms  witness: pool exited
+[gap] +    0.009 ms  @   95.033 ms  lc_circuit built
+[gap] +    0.009 ms  @   95.042 ms  inner: enter
+[gap] +    0.011 ms  @   95.053 ms  core: padding built
+[gap] +    0.009 ms  @   95.062 ms  core: gpu prewire spawned
+[gap] +    0.008 ms  @   95.070 ms  commit: pool entered
+[gap] +    0.008 ms  @   95.078 ms  commit: work done
+[gap] +    0.008 ms  @   95.086 ms  commit: pool exited
+[gap] +    0.011 ms  @   95.097 ms  bind_statement done
+[gap] +    0.171 ms  @   95.268 ms  zerocheck: pool entered
+[gap] +    0.017 ms  @   95.285 ms  zerocheck: views built
+[gap] +    5.984 ms  @  101.269 ms  r1: C closure end
+[gap] +    5.757 ms  @  107.025 ms  r1: AB closure end
+[gap] +    0.036 ms  @  107.061 ms  zc: round1 done (URM + C_s restore)
+[gap] +    0.017 ms  @  107.079 ms  zc: round1 observed + z sampled
+[gap] +    0.021 ms  @  107.100 ms  zc: fold_table built
+[gap] +   23.756 ms  @  130.855 ms  zc: round2 fused fold done
+[gap] +    0.031 ms  @  130.887 ms  zc: tail ping-pong buffers taken
+[gap] +   17.744 ms  @  148.630 ms  zc: rounds 3+4 composed fold done
+[gap] +    3.729 ms  @  152.359 ms  zc: tail rounds done
+[gap] +    0.015 ms  @  152.374 ms  zc: tail buffers recycled
+[gap] +    0.013 ms  @  152.387 ms  zerocheck: work done
+[gap] +    0.301 ms  @  152.688 ms  zerocheck: pool exited
+[gap] +    0.020 ms  @  152.707 ms  a/b recycled to scratch pool
+[gap] +    0.012 ms  @  152.719 ms  x_ab built
+[gap] +    6.370 ms  @  159.089 ms  lincheck: done
+[gap] +    0.024 ms  @  159.112 ms  s_hat_v_ab built (core exit)
+[gap] +    0.013 ms  @  159.125 ms  core: returned
+[gap] +    0.009 ms  @  159.134 ms  open: begin
+[gap] +    0.143 ms  @  159.277 ms  open: fold arena ready
+[gap] +    0.118 ms  @  159.395 ms  open: ring_switch done
+[gap] +    0.010 ms  @  159.405 ms  open: b_combined taken
+[gap] +    0.008 ms  @  159.414 ms  open: combine kernel done
+[gap] +    0.010 ms  @  159.424 ms  open: combined basis + target done
+[gap] +   15.577 ms  @  175.001 ms  open: ligerito recursive prover done
+[gap] +    0.121 ms  @  175.122 ms  open: returned
+[gap] +    0.017 ms  @  175.139 ms  proof assembled
+[gap] +    0.015 ms  @  175.153 ms  s_hat_v dropped
+[gap] +    0.010 ms  @  175.163 ms  prover_data dropped
+[gap] ======== blake3 prove_fast ========
+[gap] +    0.003 ms  @    0.003 ms  witness: pool entered
+[gap] +   50.406 ms  @   50.409 ms  ntt: seed+top fused pass done
+[gap] +   45.793 ms  @   96.201 ms  ntt: deep pass done
+[gap] +    0.054 ms  @   96.256 ms  witness: work done (incl. prefault)
+[gap] +    0.009 ms  @   96.265 ms  witness: pool exited
+[gap] +    0.009 ms  @   96.274 ms  lc_circuit built
+[gap] +    0.009 ms  @   96.283 ms  inner: enter
+[gap] +    0.010 ms  @   96.293 ms  core: padding built
+[gap] +    0.009 ms  @   96.301 ms  core: gpu prewire spawned
+[gap] +    0.008 ms  @   96.310 ms  commit: pool entered
+[gap] +    0.008 ms  @   96.318 ms  commit: work done
+[gap] +    0.008 ms  @   96.326 ms  commit: pool exited
+[gap] +    0.011 ms  @   96.337 ms  bind_statement done
+[gap] +    0.157 ms  @   96.494 ms  zerocheck: pool entered
+[gap] +    0.016 ms  @   96.511 ms  zerocheck: views built
+[gap] +   12.329 ms  @  108.840 ms  r1: AB closure end
+[gap] +    0.187 ms  @  109.027 ms  r1: C closure end
+[gap] +    0.185 ms  @  109.212 ms  zc: round1 done (URM + C_s restore)
+[gap] +    0.026 ms  @  109.237 ms  zc: round1 observed + z sampled
+[gap] +    0.022 ms  @  109.260 ms  zc: fold_table built
+[gap] +   23.737 ms  @  132.997 ms  zc: round2 fused fold done
+[gap] +    0.026 ms  @  133.023 ms  zc: tail ping-pong buffers taken
+[gap] +   17.732 ms  @  150.754 ms  zc: rounds 3+4 composed fold done
+[gap] +    3.750 ms  @  154.504 ms  zc: tail rounds done
+[gap] +    0.019 ms  @  154.523 ms  zc: tail buffers recycled
+[gap] +    0.012 ms  @  154.535 ms  zerocheck: work done
+[gap] +    0.233 ms  @  154.768 ms  zerocheck: pool exited
+[gap] +    0.018 ms  @  154.786 ms  a/b recycled to scratch pool
+[gap] +    0.011 ms  @  154.796 ms  x_ab built
+[gap] +    6.370 ms  @  161.166 ms  lincheck: done
+[gap] +    0.025 ms  @  161.191 ms  s_hat_v_ab built (core exit)
+[gap] +    0.012 ms  @  161.203 ms  core: returned
+[gap] +    0.010 ms  @  161.213 ms  open: begin
+[gap] +    0.142 ms  @  161.355 ms  open: fold arena ready
+[gap] +    0.173 ms  @  161.528 ms  open: ring_switch done
+[gap] +    0.012 ms  @  161.540 ms  open: b_combined taken
+[gap] +    0.011 ms  @  161.552 ms  open: combine kernel done
+[gap] +    0.011 ms  @  161.562 ms  open: combined basis + target done
+[gap] +   14.873 ms  @  176.436 ms  open: ligerito recursive prover done
+[gap] +    0.283 ms  @  176.718 ms  open: returned
+[gap] +    0.018 ms  @  176.737 ms  proof assembled
+[gap] +    0.012 ms  @  176.748 ms  s_hat_v dropped
+[gap] +    0.010 ms  @  176.758 ms  prover_data dropped
+[gap] ======== blake3 prove_fast ========
+[gap] +    0.003 ms  @    0.003 ms  witness: pool entered
+[gap] +   50.900 ms  @   50.903 ms  ntt: seed+top fused pass done
+[gap] +   46.173 ms  @   97.076 ms  ntt: deep pass done
+[gap] +    0.054 ms  @   97.129 ms  witness: work done (incl. prefault)
+[gap] +    0.011 ms  @   97.141 ms  witness: pool exited
+[gap] +    0.009 ms  @   97.150 ms  lc_circuit built
+[gap] +    0.009 ms  @   97.159 ms  inner: enter
+[gap] +    0.009 ms  @   97.168 ms  core: padding built
+[gap] +    0.008 ms  @   97.176 ms  core: gpu prewire spawned
+[gap] +    0.008 ms  @   97.185 ms  commit: pool entered
+[gap] +    0.008 ms  @   97.193 ms  commit: work done
+[gap] +    0.008 ms  @   97.201 ms  commit: pool exited
+[gap] +    0.010 ms  @   97.212 ms  bind_statement done
+[gap] +    0.181 ms  @   97.392 ms  zerocheck: pool entered
+[gap] +    0.016 ms  @   97.408 ms  zerocheck: views built
+[gap] +   12.221 ms  @  109.630 ms  r1: AB closure end
+[gap] +    0.193 ms  @  109.823 ms  r1: C closure end
+[gap] +    0.165 ms  @  109.987 ms  zc: round1 done (URM + C_s restore)
+[gap] +    0.023 ms  @  110.010 ms  zc: round1 observed + z sampled
+[gap] +    0.018 ms  @  110.028 ms  zc: fold_table built
+[gap] +   23.679 ms  @  133.707 ms  zc: round2 fused fold done
+[gap] +    0.025 ms  @  133.731 ms  zc: tail ping-pong buffers taken
+[gap] +   17.492 ms  @  151.223 ms  zc: rounds 3+4 composed fold done
+[gap] +    3.532 ms  @  154.755 ms  zc: tail rounds done
+[gap] +    0.023 ms  @  154.778 ms  zc: tail buffers recycled
+[gap] +    0.011 ms  @  154.789 ms  zerocheck: work done
+[gap] +    0.303 ms  @  155.092 ms  zerocheck: pool exited
+[gap] +    0.017 ms  @  155.109 ms  a/b recycled to scratch pool
+[gap] +    0.011 ms  @  155.120 ms  x_ab built
+[gap] +    6.372 ms  @  161.492 ms  lincheck: done
+[gap] +    0.018 ms  @  161.509 ms  s_hat_v_ab built (core exit)
+[gap] +    0.013 ms  @  161.522 ms  core: returned
+[gap] +    0.009 ms  @  161.531 ms  open: begin
+[gap] +    0.129 ms  @  161.660 ms  open: fold arena ready
+[gap] +    0.158 ms  @  161.818 ms  open: ring_switch done
+[gap] +    0.011 ms  @  161.829 ms  open: b_combined taken
+[gap] +    0.009 ms  @  161.839 ms  open: combine kernel done
+[gap] +    0.011 ms  @  161.849 ms  open: combined basis + target done
+[gap] +   12.970 ms  @  174.820 ms  open: ligerito recursive prover done
+[gap] +    0.063 ms  @  174.883 ms  open: returned
+[gap] +    0.020 ms  @  174.903 ms  proof assembled
+[gap] +    0.010 ms  @  174.913 ms  s_hat_v dropped
+[gap] +    0.010 ms  @  174.923 ms  prover_data dropped
+[gap] ======== blake3 prove_fast ========
+[gap] +    0.003 ms  @    0.003 ms  witness: pool entered
+[gap] +   43.784 ms  @   43.787 ms  witness: work done (incl. prefault)
+[gap] +    0.027 ms  @   43.814 ms  witness: pool exited
+[gap] +    0.013 ms  @   43.827 ms  lc_circuit built
+[gap] +    0.010 ms  @   43.837 ms  inner: enter
+[gap] +    0.019 ms  @   43.857 ms  core: padding built
+[gap] +    0.011 ms  @   43.867 ms  core: gpu prewire spawned
+[gap] +    0.012 ms  @   43.879 ms  commit: pool entered
+[gap] +   23.964 ms  @   67.843 ms  ntt: seed+top fused pass done
+[gap] +   45.578 ms  @  113.421 ms  ntt: deep pass done
+[gap] +    0.049 ms  @  113.471 ms  commit: work done
+[gap] +    0.011 ms  @  113.481 ms  commit: pool exited
+[gap] +    0.010 ms  @  113.492 ms  bind_statement done
+[gap] +    0.166 ms  @  113.658 ms  zerocheck: pool entered
+[gap] +    0.022 ms  @  113.680 ms  zerocheck: views built
+[gap] +   18.314 ms  @  131.993 ms  r1: C closure end
+[gap] +    0.025 ms  @  132.019 ms  r1: AB closure end
+[gap] +    0.020 ms  @  132.039 ms  zc: round1 done (URM + C_s restore)
+[gap] +    0.016 ms  @  132.054 ms  zc: round1 observed + z sampled
+[gap] +    0.018 ms  @  132.072 ms  zc: fold_table built
+[gap] +   23.683 ms  @  155.756 ms  zc: round2 fused fold done
+[gap] +    0.034 ms  @  155.790 ms  zc: tail ping-pong buffers taken
+[gap] +   17.723 ms  @  173.513 ms  zc: rounds 3+4 composed fold done
+[gap] +    3.678 ms  @  177.191 ms  zc: tail rounds done
+[gap] +    0.017 ms  @  177.208 ms  zc: tail buffers recycled
+[gap] +    0.013 ms  @  177.221 ms  zerocheck: work done
+[gap] +    0.300 ms  @  177.521 ms  zerocheck: pool exited
+[gap] +    0.017 ms  @  177.538 ms  a/b recycled to scratch pool
+[gap] +    0.011 ms  @  177.549 ms  x_ab built
+[gap] +    6.812 ms  @  184.360 ms  lincheck: done
+[gap] +    0.025 ms  @  184.385 ms  s_hat_v_ab built (core exit)
+[gap] +    0.012 ms  @  184.397 ms  core: returned
+[gap] +    0.008 ms  @  184.405 ms  open: begin
+[gap] +    0.167 ms  @  184.572 ms  open: fold arena ready
+[gap] +    0.163 ms  @  184.735 ms  open: ring_switch done
+[gap] +    0.014 ms  @  184.749 ms  open: b_combined taken
+[gap] +    0.011 ms  @  184.760 ms  open: combine kernel done
+[gap] +    0.010 ms  @  184.770 ms  open: combined basis + target done
+[gap] +   15.471 ms  @  200.241 ms  open: ligerito recursive prover done
+[gap] +    0.214 ms  @  200.455 ms  open: returned
+[gap] +    0.016 ms  @  200.472 ms  proof assembled
+[gap] +    0.011 ms  @  200.483 ms  s_hat_v dropped
+[gap] +    0.011 ms  @  200.493 ms  prover_data dropped
+[gap] ======== blake3 prove_fast ========
+[gap] +    0.008 ms  @    0.008 ms  witness: pool entered
+[gap] +   51.635 ms  @   51.643 ms  ntt: seed+top fused pass done
+[gap] +   45.290 ms  @   96.934 ms  ntt: deep pass done
+[gap] +    0.054 ms  @   96.987 ms  witness: work done (incl. prefault)
+[gap] +    0.009 ms  @   96.997 ms  witness: pool exited
+[gap] +    0.011 ms  @   97.007 ms  lc_circuit built
+[gap] +    0.009 ms  @   97.016 ms  inner: enter
+[gap] +    0.009 ms  @   97.025 ms  core: padding built
+[gap] +    0.009 ms  @   97.034 ms  core: gpu prewire spawned
+[gap] +    0.008 ms  @   97.042 ms  commit: pool entered
+[gap] +    0.008 ms  @   97.050 ms  commit: work done
+[gap] +    0.008 ms  @   97.059 ms  commit: pool exited
+[gap] +    0.010 ms  @   97.069 ms  bind_statement done
+[gap] +    0.035 ms  @   97.104 ms  zerocheck: pool entered
+[gap] +    0.017 ms  @   97.121 ms  zerocheck: views built
+[gap] +   11.737 ms  @  108.858 ms  r1: C closure end
+[gap] +    0.022 ms  @  108.879 ms  r1: AB closure end
+[gap] +    0.032 ms  @  108.911 ms  zc: round1 done (URM + C_s restore)
+[gap] +    0.016 ms  @  108.928 ms  zc: round1 observed + z sampled
+[gap] +    0.018 ms  @  108.946 ms  zc: fold_table built
+[gap] +   23.700 ms  @  132.645 ms  zc: round2 fused fold done
+[gap] +    0.031 ms  @  132.677 ms  zc: tail ping-pong buffers taken
+[gap] +   17.658 ms  @  150.335 ms  zc: rounds 3+4 composed fold done
+[gap] +    3.974 ms  @  154.309 ms  zc: tail rounds done
+[gap] +    0.015 ms  @  154.324 ms  zc: tail buffers recycled
+[gap] +    0.012 ms  @  154.336 ms  zerocheck: work done
+[gap] +    0.227 ms  @  154.562 ms  zerocheck: pool exited
+[gap] +    0.017 ms  @  154.579 ms  a/b recycled to scratch pool
+[gap] +    0.011 ms  @  154.591 ms  x_ab built
+[gap] +    6.227 ms  @  160.817 ms  lincheck: done
+[gap] +    0.024 ms  @  160.841 ms  s_hat_v_ab built (core exit)
+[gap] +    0.018 ms  @  160.860 ms  core: returned
+[gap] +    0.009 ms  @  160.869 ms  open: begin
+[gap] +    0.028 ms  @  160.896 ms  open: fold arena ready
+[gap] +    0.100 ms  @  160.996 ms  open: ring_switch done
+[gap] +    0.009 ms  @  161.005 ms  open: b_combined taken
+[gap] +    0.008 ms  @  161.013 ms  open: combine kernel done
+[gap] +    0.010 ms  @  161.023 ms  open: combined basis + target done
+[gap] +   14.604 ms  @  175.627 ms  open: ligerito recursive prover done
+[gap] +    0.489 ms  @  176.116 ms  open: returned
+[gap] +    0.023 ms  @  176.139 ms  proof assembled
+[gap] +    0.011 ms  @  176.150 ms  s_hat_v dropped
+[gap] +    0.011 ms  @  176.161 ms  prover_data dropped
+[gap] ======== blake3 prove_fast ========
+[gap] +    0.002 ms  @    0.002 ms  witness: pool entered
+[gap] +   51.404 ms  @   51.406 ms  ntt: seed+top fused pass done
+[gap] +   45.206 ms  @   96.612 ms  ntt: deep pass done
+[gap] +    0.053 ms  @   96.665 ms  witness: work done (incl. prefault)
+[gap] +    0.009 ms  @   96.674 ms  witness: pool exited
+[gap] +    0.009 ms  @   96.683 ms  lc_circuit built
+[gap] +    0.008 ms  @   96.691 ms  inner: enter
+[gap] +    0.012 ms  @   96.703 ms  core: padding built
+[gap] +    0.018 ms  @   96.721 ms  core: gpu prewire spawned
+[gap] +    0.010 ms  @   96.732 ms  commit: pool entered
+[gap] +    0.009 ms  @   96.740 ms  commit: work done
+[gap] +    0.009 ms  @   96.749 ms  commit: pool exited
+[gap] +    0.010 ms  @   96.760 ms  bind_statement done
+[gap] +    0.028 ms  @   96.787 ms  zerocheck: pool entered
+[gap] +    0.019 ms  @   96.806 ms  zerocheck: views built
+[gap] +    6.005 ms  @  102.811 ms  r1: C closure end
+[gap] +    5.724 ms  @  108.535 ms  r1: AB closure end
+[gap] +    0.030 ms  @  108.565 ms  zc: round1 done (URM + C_s restore)
+[gap] +    0.018 ms  @  108.584 ms  zc: round1 observed + z sampled
+[gap] +    0.022 ms  @  108.606 ms  zc: fold_table built
+[gap] +   23.759 ms  @  132.365 ms  zc: round2 fused fold done
+[gap] +    0.029 ms  @  132.394 ms  zc: tail ping-pong buffers taken
+[gap] +   17.669 ms  @  150.063 ms  zc: rounds 3+4 composed fold done
+[gap] +    4.112 ms  @  154.175 ms  zc: tail rounds done
+[gap] +    0.017 ms  @  154.193 ms  zc: tail buffers recycled
+[gap] +    0.012 ms  @  154.204 ms  zerocheck: work done
+[gap] +    0.227 ms  @  154.431 ms  zerocheck: pool exited
+[gap] +    0.022 ms  @  154.453 ms  a/b recycled to scratch pool
+[gap] +    0.012 ms  @  154.465 ms  x_ab built
+[gap] +    6.231 ms  @  160.696 ms  lincheck: done
+[gap] +    0.029 ms  @  160.725 ms  s_hat_v_ab built (core exit)
+[gap] +    0.011 ms  @  160.736 ms  core: returned
+[gap] +    0.008 ms  @  160.744 ms  open: begin
+[gap] +    0.028 ms  @  160.772 ms  open: fold arena ready
+[gap] +    0.119 ms  @  160.890 ms  open: ring_switch done
+[gap] +    0.009 ms  @  160.899 ms  open: b_combined taken
+[gap] +    0.008 ms  @  160.907 ms  open: combine kernel done
+[gap] +    0.010 ms  @  160.918 ms  open: combined basis + target done
+[gap] +   14.808 ms  @  175.725 ms  open: ligerito recursive prover done
+[gap] +    0.454 ms  @  176.179 ms  open: returned
+[gap] +    0.018 ms  @  176.196 ms  proof assembled
+[gap] +    0.011 ms  @  176.208 ms  s_hat_v dropped
+[gap] +    0.011 ms  @  176.219 ms  prover_data dropped
+[gap] ======== blake3 prove_fast ========
+[gap] +    0.002 ms  @    0.002 ms  witness: pool entered
+[gap] +   51.776 ms  @   51.779 ms  ntt: seed+top fused pass done
+[gap] +   45.518 ms  @   97.297 ms  ntt: deep pass done
+[gap] +    0.051 ms  @   97.348 ms  witness: work done (incl. prefault)
+[gap] +    0.009 ms  @   97.357 ms  witness: pool exited
+[gap] +    0.009 ms  @   97.366 ms  lc_circuit built
+[gap] +    0.008 ms  @   97.374 ms  inner: enter
+[gap] +    0.011 ms  @   97.386 ms  core: padding built
+[gap] +    0.008 ms  @   97.394 ms  core: gpu prewire spawned
+[gap] +    0.008 ms  @   97.402 ms  commit: pool entered
+[gap] +    0.008 ms  @   97.410 ms  commit: work done
+[gap] +    0.008 ms  @   97.419 ms  commit: pool exited
+[gap] +    0.010 ms  @   97.429 ms  bind_statement done
+[gap] +    0.041 ms  @   97.470 ms  zerocheck: pool entered
+[gap] +    0.020 ms  @   97.490 ms  zerocheck: views built
+[gap] +    5.903 ms  @  103.393 ms  r1: C closure end
+[gap] +    5.756 ms  @  109.149 ms  r1: AB closure end
+[gap] +    0.037 ms  @  109.185 ms  zc: round1 done (URM + C_s restore)
+[gap] +    0.019 ms  @  109.204 ms  zc: round1 observed + z sampled
+[gap] +    0.023 ms  @  109.227 ms  zc: fold_table built
+[gap] +   23.707 ms  @  132.934 ms  zc: round2 fused fold done
+[gap] +    0.039 ms  @  132.973 ms  zc: tail ping-pong buffers taken
+[gap] +   17.716 ms  @  150.689 ms  zc: rounds 3+4 composed fold done
+[gap] +    3.515 ms  @  154.205 ms  zc: tail rounds done
+[gap] +    0.015 ms  @  154.220 ms  zc: tail buffers recycled
+[gap] +    0.012 ms  @  154.232 ms  zerocheck: work done
+[gap] +    0.252 ms  @  154.484 ms  zerocheck: pool exited
+[gap] +    0.021 ms  @  154.505 ms  a/b recycled to scratch pool
+[gap] +    0.011 ms  @  154.516 ms  x_ab built
+[gap] +    6.337 ms  @  160.853 ms  lincheck: done
+[gap] +    0.024 ms  @  160.877 ms  s_hat_v_ab built (core exit)
+[gap] +    0.013 ms  @  160.889 ms  core: returned
+[gap] +    0.010 ms  @  160.899 ms  open: begin
+[gap] +    0.025 ms  @  160.924 ms  open: fold arena ready
+[gap] +    0.109 ms  @  161.034 ms  open: ring_switch done
+[gap] +    0.011 ms  @  161.044 ms  open: b_combined taken
+[gap] +    0.009 ms  @  161.053 ms  open: combine kernel done
+[gap] +    0.013 ms  @  161.066 ms  open: combined basis + target done
+[gap] +   15.141 ms  @  176.207 ms  open: ligerito recursive prover done
+[gap] +    0.048 ms  @  176.255 ms  open: returned
+[gap] +    0.021 ms  @  176.275 ms  proof assembled
+[gap] +    0.010 ms  @  176.286 ms  s_hat_v dropped
+[gap] +    0.011 ms  @  176.297 ms  prover_data dropped
+[gap] ======== blake3 prove_fast ========
+[gap] +    0.002 ms  @    0.002 ms  witness: pool entered
+[gap] +   49.488 ms  @   49.490 ms  ntt: seed+top fused pass done
+[gap] +   46.064 ms  @   95.555 ms  ntt: deep pass done
+[gap] +    0.054 ms  @   95.609 ms  witness: work done (incl. prefault)
+[gap] +    0.011 ms  @   95.620 ms  witness: pool exited
+[gap] +    0.009 ms  @   95.629 ms  lc_circuit built
+[gap] +    0.009 ms  @   95.638 ms  inner: enter
+[gap] +    0.010 ms  @   95.647 ms  core: padding built
+[gap] +    0.008 ms  @   95.656 ms  core: gpu prewire spawned
+[gap] +    0.008 ms  @   95.664 ms  commit: pool entered
+[gap] +    0.009 ms  @   95.673 ms  commit: work done
+[gap] +    0.009 ms  @   95.681 ms  commit: pool exited
+[gap] +    0.010 ms  @   95.692 ms  bind_statement done
+[gap] +    0.026 ms  @   95.718 ms  zerocheck: pool entered
+[gap] +    0.018 ms  @   95.736 ms  zerocheck: views built
+[gap] +   11.729 ms  @  107.464 ms  r1: C closure end
+[gap] +    0.023 ms  @  107.487 ms  r1: AB closure end
+[gap] +    0.019 ms  @  107.506 ms  zc: round1 done (URM + C_s restore)
+[gap] +    0.014 ms  @  107.520 ms  zc: round1 observed + z sampled
+[gap] +    0.018 ms  @  107.538 ms  zc: fold_table built
+[gap] +   23.778 ms  @  131.316 ms  zc: round2 fused fold done
+[gap] +    0.036 ms  @  131.352 ms  zc: tail ping-pong buffers taken
+[gap] +   17.727 ms  @  149.079 ms  zc: rounds 3+4 composed fold done
+[gap] +    3.544 ms  @  152.623 ms  zc: tail rounds done
+[gap] +    0.024 ms  @  152.646 ms  zc: tail buffers recycled
+[gap] +    0.013 ms  @  152.659 ms  zerocheck: work done
+[gap] +    0.238 ms  @  152.897 ms  zerocheck: pool exited
+[gap] +    0.021 ms  @  152.918 ms  a/b recycled to scratch pool
+[gap] +    0.011 ms  @  152.929 ms  x_ab built
+[gap] +    6.152 ms  @  159.081 ms  lincheck: done
+[gap] +    0.017 ms  @  159.098 ms  s_hat_v_ab built (core exit)
+[gap] +    0.010 ms  @  159.108 ms  core: returned
+[gap] +    0.010 ms  @  159.119 ms  open: begin
+[gap] +    0.026 ms  @  159.144 ms  open: fold arena ready
+[gap] +    0.090 ms  @  159.234 ms  open: ring_switch done
+[gap] +    0.010 ms  @  159.244 ms  open: b_combined taken
+[gap] +    0.009 ms  @  159.253 ms  open: combine kernel done
+[gap] +    0.013 ms  @  159.266 ms  open: combined basis + target done
+[gap] +   16.257 ms  @  175.523 ms  open: ligerito recursive prover done
+[gap] +    0.063 ms  @  175.586 ms  open: returned
+[gap] +    0.018 ms  @  175.604 ms  proof assembled
+[gap] +    0.011 ms  @  175.614 ms  s_hat_v dropped
+[gap] +    0.011 ms  @  175.626 ms  prover_data dropped
+[gap] ======== blake3 prove_fast ========
+[gap] +    0.002 ms  @    0.002 ms  witness: pool entered
+[gap] +   51.201 ms  @   51.203 ms  ntt: seed+top fused pass done
+[gap] +   45.005 ms  @   96.208 ms  ntt: deep pass done
+[gap] +    0.040 ms  @   96.248 ms  witness: work done (incl. prefault)
+[gap] +    0.009 ms  @   96.257 ms  witness: pool exited
+[gap] +    0.009 ms  @   96.266 ms  lc_circuit built
+[gap] +    0.009 ms  @   96.274 ms  inner: enter
+[gap] +    0.009 ms  @   96.283 ms  core: padding built
+[gap] +    0.009 ms  @   96.292 ms  core: gpu prewire spawned
+[gap] +    0.008 ms  @   96.300 ms  commit: pool entered
+[gap] +    0.008 ms  @   96.309 ms  commit: work done
+[gap] +    0.008 ms  @   96.317 ms  commit: pool exited
+[gap] +    0.010 ms  @   96.327 ms  bind_statement done
+[gap] +    0.123 ms  @   96.450 ms  zerocheck: pool entered
+[gap] +    0.033 ms  @   96.483 ms  zerocheck: views built
+[gap] +    5.890 ms  @  102.373 ms  r1: C closure end
+[gap] +    5.659 ms  @  108.032 ms  r1: AB closure end
+[gap] +    0.043 ms  @  108.074 ms  zc: round1 done (URM + C_s restore)
+[gap] +    0.020 ms  @  108.094 ms  zc: round1 observed + z sampled
+[gap] +    0.019 ms  @  108.113 ms  zc: fold_table built
+[gap] +   23.671 ms  @  131.784 ms  zc: round2 fused fold done
+[gap] +    0.031 ms  @  131.816 ms  zc: tail ping-pong buffers taken
+[gap] +   17.686 ms  @  149.501 ms  zc: rounds 3+4 composed fold done
+[gap] +    4.177 ms  @  153.678 ms  zc: tail rounds done
+[gap] +    0.018 ms  @  153.696 ms  zc: tail buffers recycled
+[gap] +    0.016 ms  @  153.713 ms  zerocheck: work done
+[gap] +    0.027 ms  @  153.740 ms  zerocheck: pool exited
+[gap] +    0.014 ms  @  153.754 ms  a/b recycled to scratch pool
+[gap] +    0.009 ms  @  153.764 ms  x_ab built
+[gap] +    5.982 ms  @  159.746 ms  lincheck: done
+[gap] +    0.015 ms  @  159.760 ms  s_hat_v_ab built (core exit)
+[gap] +    0.010 ms  @  159.770 ms  core: returned
+[gap] +    0.009 ms  @  159.779 ms  open: begin
+[gap] +    0.128 ms  @  159.907 ms  open: fold arena ready
+[gap] +    0.119 ms  @  160.026 ms  open: ring_switch done
+[gap] +    0.013 ms  @  160.039 ms  open: b_combined taken
+[gap] +    0.011 ms  @  160.050 ms  open: combine kernel done
+[gap] +    0.013 ms  @  160.063 ms  open: combined basis + target done
+[gap] +   15.792 ms  @  175.855 ms  open: ligerito recursive prover done
+[gap] +    0.223 ms  @  176.078 ms  open: returned
+[gap] +    0.019 ms  @  176.097 ms  proof assembled
+[gap] +    0.010 ms  @  176.108 ms  s_hat_v dropped
+[gap] +    0.010 ms  @  176.118 ms  prover_data dropped
+[gap] ======== blake3 prove_fast ========
+[gap] +    0.003 ms  @    0.003 ms  witness: pool entered
+[gap] +   50.166 ms  @   50.169 ms  ntt: seed+top fused pass done
+[gap] +   45.900 ms  @   96.069 ms  ntt: deep pass done
+[gap] +    0.055 ms  @   96.124 ms  witness: work done (incl. prefault)
+[gap] +    0.009 ms  @   96.133 ms  witness: pool exited
+[gap] +    0.010 ms  @   96.143 ms  lc_circuit built
+[gap] +    0.009 ms  @   96.152 ms  inner: enter
+[gap] +    0.009 ms  @   96.161 ms  core: padding built
+[gap] +    0.008 ms  @   96.169 ms  core: gpu prewire spawned
+[gap] +    0.008 ms  @   96.177 ms  commit: pool entered
+[gap] +    0.008 ms  @   96.186 ms  commit: work done
+[gap] +    0.008 ms  @   96.194 ms  commit: pool exited
+[gap] +    0.010 ms  @   96.204 ms  bind_statement done
+[gap] +    0.025 ms  @   96.229 ms  zerocheck: pool entered
+[gap] +    0.040 ms  @   96.270 ms  zerocheck: views built
+[gap] +   12.062 ms  @  108.332 ms  r1: AB closure end
+[gap] +    0.177 ms  @  108.509 ms  r1: C closure end
+[gap] +    0.148 ms  @  108.657 ms  zc: round1 done (URM + C_s restore)
+[gap] +    0.029 ms  @  108.686 ms  zc: round1 observed + z sampled
+[gap] +    0.022 ms  @  108.708 ms  zc: fold_table built
+[gap] +   23.726 ms  @  132.433 ms  zc: round2 fused fold done
+[gap] +    0.064 ms  @  132.497 ms  zc: tail ping-pong buffers taken
+[gap] +   17.718 ms  @  150.216 ms  zc: rounds 3+4 composed fold done
+[gap] +    3.642 ms  @  153.858 ms  zc: tail rounds done
+[gap] +    0.015 ms  @  153.873 ms  zc: tail buffers recycled
+[gap] +    0.013 ms  @  153.886 ms  zerocheck: work done
+[gap] +    0.025 ms  @  153.911 ms  zerocheck: pool exited
+[gap] +    0.015 ms  @  153.925 ms  a/b recycled to scratch pool
+[gap] +    0.012 ms  @  153.937 ms  x_ab built
+[gap] +    6.145 ms  @  160.082 ms  lincheck: done
+[gap] +    0.018 ms  @  160.100 ms  s_hat_v_ab built (core exit)
+[gap] +    0.009 ms  @  160.109 ms  core: returned
+[gap] +    0.009 ms  @  160.118 ms  open: begin
+[gap] +    0.020 ms  @  160.138 ms  open: fold arena ready
+[gap] +    0.108 ms  @  160.245 ms  open: ring_switch done
+[gap] +    0.010 ms  @  160.255 ms  open: b_combined taken
+[gap] +    0.008 ms  @  160.263 ms  open: combine kernel done
+[gap] +    0.010 ms  @  160.273 ms  open: combined basis + target done
+[gap] +   13.884 ms  @  174.157 ms  open: ligerito recursive prover done
+[gap] +    0.042 ms  @  174.199 ms  open: returned
+[gap] +    0.015 ms  @  174.213 ms  proof assembled
+[gap] +    0.012 ms  @  174.225 ms  s_hat_v dropped
+[gap] +    0.011 ms  @  174.236 ms  prover_data dropped
+[gap] ======== blake3 prove_fast ========
+[gap] +    0.002 ms  @    0.002 ms  witness: pool entered
+[gap] +   49.122 ms  @   49.124 ms  ntt: seed+top fused pass done
+[gap] +   44.861 ms  @   93.985 ms  ntt: deep pass done
+[gap] +    0.056 ms  @   94.041 ms  witness: work done (incl. prefault)
+[gap] +    0.012 ms  @   94.053 ms  witness: pool exited
+[gap] +    0.011 ms  @   94.064 ms  lc_circuit built
+[gap] +    0.010 ms  @   94.074 ms  inner: enter
+[gap] +    0.012 ms  @   94.086 ms  core: padding built
+[gap] +    0.011 ms  @   94.096 ms  core: gpu prewire spawned
+[gap] +    0.014 ms  @   94.110 ms  commit: pool entered
+[gap] +    0.011 ms  @   94.121 ms  commit: work done
+[gap] +    0.010 ms  @   94.131 ms  commit: pool exited
+[gap] +    0.013 ms  @   94.143 ms  bind_statement done
+[gap] +    0.153 ms  @   94.297 ms  zerocheck: pool entered
+[gap] +    0.017 ms  @   94.314 ms  zerocheck: views built
+[gap] +    5.878 ms  @  100.192 ms  r1: C closure end
+[gap] +    5.673 ms  @  105.865 ms  r1: AB closure end
+[gap] +    0.037 ms  @  105.902 ms  zc: round1 done (URM + C_s restore)
+[gap] +    0.022 ms  @  105.924 ms  zc: round1 observed + z sampled
+[gap] +    0.035 ms  @  105.959 ms  zc: fold_table built
+[gap] +   23.662 ms  @  129.621 ms  zc: round2 fused fold done
+[gap] +    0.020 ms  @  129.641 ms  zc: tail ping-pong buffers taken
+[gap] +   17.551 ms  @  147.192 ms  zc: rounds 3+4 composed fold done
+[gap] +    3.508 ms  @  150.700 ms  zc: tail rounds done
+[gap] +    0.013 ms  @  150.713 ms  zc: tail buffers recycled
+[gap] +    0.011 ms  @  150.724 ms  zerocheck: work done
+[gap] +    0.031 ms  @  150.755 ms  zerocheck: pool exited
+[gap] +    0.020 ms  @  150.775 ms  a/b recycled to scratch pool
+[gap] +    0.011 ms  @  150.785 ms  x_ab built
+[gap] +    6.149 ms  @  156.935 ms  lincheck: done
+[gap] +    0.016 ms  @  156.951 ms  s_hat_v_ab built (core exit)
+[gap] +    0.012 ms  @  156.963 ms  core: returned
+[gap] +    0.010 ms  @  156.973 ms  open: begin
+[gap] +    0.199 ms  @  157.173 ms  open: fold arena ready
+[gap] +    0.143 ms  @  157.316 ms  open: ring_switch done
+[gap] +    0.011 ms  @  157.327 ms  open: b_combined taken
+[gap] +    0.010 ms  @  157.337 ms  open: combine kernel done
+[gap] +    0.013 ms  @  157.350 ms  open: combined basis + target done
+[gap] +   14.908 ms  @  172.258 ms  open: ligerito recursive prover done
+[gap] +    0.045 ms  @  172.302 ms  open: returned
+[gap] +    0.019 ms  @  172.322 ms  proof assembled
+[gap] +    0.011 ms  @  172.333 ms  s_hat_v dropped
+[gap] +    0.011 ms  @  172.344 ms  prover_data dropped
+[gap] ======== blake3 prove_fast ========
+[gap] +    0.002 ms  @    0.002 ms  witness: pool entered
+[gap] +   50.512 ms  @   50.514 ms  ntt: seed+top fused pass done
+[gap] +   45.063 ms  @   95.577 ms  ntt: deep pass done
+[gap] +    0.067 ms  @   95.644 ms  witness: work done (incl. prefault)
+[gap] +    0.009 ms  @   95.653 ms  witness: pool exited
+[gap] +    0.009 ms  @   95.662 ms  lc_circuit built
+[gap] +    0.009 ms  @   95.671 ms  inner: enter
+[gap] +    0.010 ms  @   95.681 ms  core: padding built
+[gap] +    0.008 ms  @   95.689 ms  core: gpu prewire spawned
+[gap] +    0.008 ms  @   95.697 ms  commit: pool entered
+[gap] +    0.008 ms  @   95.705 ms  commit: work done
+[gap] +    0.008 ms  @   95.714 ms  commit: pool exited
+[gap] +    0.011 ms  @   95.725 ms  bind_statement done
+[gap] +    0.144 ms  @   95.869 ms  zerocheck: pool entered
+[gap] +    0.019 ms  @   95.888 ms  zerocheck: views built
+[gap] +   12.220 ms  @  108.108 ms  r1: AB closure end
+[gap] +    0.191 ms  @  108.299 ms  r1: C closure end
+[gap] +    0.148 ms  @  108.447 ms  zc: round1 done (URM + C_s restore)
+[gap] +    0.042 ms  @  108.488 ms  zc: round1 observed + z sampled
+[gap] +    0.027 ms  @  108.516 ms  zc: fold_table built
+[gap] +   23.758 ms  @  132.274 ms  zc: round2 fused fold done
+[gap] +    0.043 ms  @  132.317 ms  zc: tail ping-pong buffers taken
+[gap] +   17.718 ms  @  150.035 ms  zc: rounds 3+4 composed fold done
+[gap] +    3.583 ms  @  153.618 ms  zc: tail rounds done
+[gap] +    0.017 ms  @  153.635 ms  zc: tail buffers recycled
+[gap] +    0.011 ms  @  153.646 ms  zerocheck: work done
+[gap] +    0.241 ms  @  153.887 ms  zerocheck: pool exited
+[gap] +    0.018 ms  @  153.905 ms  a/b recycled to scratch pool
+[gap] +    0.011 ms  @  153.915 ms  x_ab built
+[gap] +    6.341 ms  @  160.256 ms  lincheck: done
+[gap] +    0.019 ms  @  160.275 ms  s_hat_v_ab built (core exit)
+[gap] +    0.013 ms  @  160.288 ms  core: returned
+[gap] +    0.009 ms  @  160.297 ms  open: begin
+[gap] +    0.026 ms  @  160.323 ms  open: fold arena ready
+[gap] +    0.153 ms  @  160.476 ms  open: ring_switch done
+[gap] +    0.012 ms  @  160.488 ms  open: b_combined taken
+[gap] +    0.009 ms  @  160.497 ms  open: combine kernel done
+[gap] +    0.013 ms  @  160.511 ms  open: combined basis + target done
+[gap] +   14.516 ms  @  175.027 ms  open: ligerito recursive prover done
+[gap] +    0.102 ms  @  175.129 ms  open: returned
+[gap] +    0.022 ms  @  175.150 ms  proof assembled
+[gap] +    0.012 ms  @  175.162 ms  s_hat_v dropped
+[gap] +    0.011 ms  @  175.173 ms  prover_data dropped
+[gap] ======== blake3 prove_fast ========
+[gap] +    0.002 ms  @    0.002 ms  witness: pool entered
+[gap] +   52.076 ms  @   52.078 ms  ntt: seed+top fused pass done
+[gap] +   45.521 ms  @   97.600 ms  ntt: deep pass done
+[gap] +    0.056 ms  @   97.656 ms  witness: work done (incl. prefault)
+[gap] +    0.009 ms  @   97.665 ms  witness: pool exited
+[gap] +    0.009 ms  @   97.674 ms  lc_circuit built
+[gap] +    0.009 ms  @   97.683 ms  inner: enter
+[gap] +    0.010 ms  @   97.692 ms  core: padding built
+[gap] +    0.008 ms  @   97.701 ms  core: gpu prewire spawned
+[gap] +    0.008 ms  @   97.709 ms  commit: pool entered
+[gap] +    0.008 ms  @   97.717 ms  commit: work done
+[gap] +    0.008 ms  @   97.725 ms  commit: pool exited
+[gap] +    0.010 ms  @   97.736 ms  bind_statement done
+[gap] +    0.244 ms  @   97.979 ms  zerocheck: pool entered
+[gap] +    0.019 ms  @   97.998 ms  zerocheck: views built
+[gap] +   11.736 ms  @  109.735 ms  r1: C closure end
+[gap] +    0.022 ms  @  109.757 ms  r1: AB closure end
+[gap] +    0.021 ms  @  109.778 ms  zc: round1 done (URM + C_s restore)
+[gap] +    0.018 ms  @  109.796 ms  zc: round1 observed + z sampled
+[gap] +    0.019 ms  @  109.815 ms  zc: fold_table built
+[gap] +   23.761 ms  @  133.576 ms  zc: round2 fused fold done
+[gap] +    0.049 ms  @  133.625 ms  zc: tail ping-pong buffers taken
+[gap] +   17.768 ms  @  151.393 ms  zc: rounds 3+4 composed fold done
+[gap] +    3.495 ms  @  154.888 ms  zc: tail rounds done
+[gap] +    0.017 ms  @  154.905 ms  zc: tail buffers recycled
+[gap] +    0.012 ms  @  154.917 ms  zerocheck: work done
+[gap] +    0.282 ms  @  155.199 ms  zerocheck: pool exited
+[gap] +    0.018 ms  @  155.217 ms  a/b recycled to scratch pool
+[gap] +    0.024 ms  @  155.241 ms  x_ab built
+[gap] +    6.407 ms  @  161.648 ms  lincheck: done
+[gap] +    0.024 ms  @  161.672 ms  s_hat_v_ab built (core exit)
+[gap] +    0.011 ms  @  161.683 ms  core: returned
+[gap] +    0.011 ms  @  161.694 ms  open: begin
+[gap] +    0.153 ms  @  161.847 ms  open: fold arena ready
+[gap] +    0.146 ms  @  161.993 ms  open: ring_switch done
+[gap] +    0.012 ms  @  162.005 ms  open: b_combined taken
+[gap] +    0.009 ms  @  162.015 ms  open: combine kernel done
+[gap] +    0.010 ms  @  162.025 ms  open: combined basis + target done
+[gap] +   14.590 ms  @  176.615 ms  open: ligerito recursive prover done
+[gap] +    0.215 ms  @  176.831 ms  open: returned
+[gap] +    0.018 ms  @  176.849 ms  proof assembled
+[gap] +    0.011 ms  @  176.860 ms  s_hat_v dropped
+[gap] +    0.011 ms  @  176.871 ms  prover_data dropped
+[gap] ======== blake3 prove_fast ========
+[gap] +    0.002 ms  @    0.002 ms  witness: pool entered
+[gap] +   50.773 ms  @   50.775 ms  ntt: seed+top fused pass done
+[gap] +   45.187 ms  @   95.962 ms  ntt: deep pass done
+[gap] +    0.041 ms  @   96.003 ms  witness: work done (incl. prefault)
+[gap] +    0.010 ms  @   96.013 ms  witness: pool exited
+[gap] +    0.009 ms  @   96.022 ms  lc_circuit built
+[gap] +    0.009 ms  @   96.031 ms  inner: enter
+[gap] +    0.009 ms  @   96.040 ms  core: padding built
+[gap] +    0.008 ms  @   96.048 ms  core: gpu prewire spawned
+[gap] +    0.008 ms  @   96.056 ms  commit: pool entered
+[gap] +    0.009 ms  @   96.065 ms  commit: work done
+[gap] +    0.008 ms  @   96.073 ms  commit: pool exited
+[gap] +    0.010 ms  @   96.084 ms  bind_statement done
+[gap] +    0.030 ms  @   96.114 ms  zerocheck: pool entered
+[gap] +    0.028 ms  @   96.141 ms  zerocheck: views built
+[gap] +    5.880 ms  @  102.021 ms  r1: C closure end
+[gap] +    5.900 ms  @  107.921 ms  r1: AB closure end
+[gap] +    0.028 ms  @  107.949 ms  zc: round1 done (URM + C_s restore)
+[gap] +    0.020 ms  @  107.969 ms  zc: round1 observed + z sampled
+[gap] +    0.023 ms  @  107.992 ms  zc: fold_table built
+[gap] +   23.657 ms  @  131.650 ms  zc: round2 fused fold done
+[gap] +    0.026 ms  @  131.676 ms  zc: tail ping-pong buffers taken
+[gap] +   17.515 ms  @  149.191 ms  zc: rounds 3+4 composed fold done
+[gap] +    3.516 ms  @  152.707 ms  zc: tail rounds done
+[gap] +    0.016 ms  @  152.722 ms  zc: tail buffers recycled
+[gap] +    0.013 ms  @  152.736 ms  zerocheck: work done
+[gap] +    0.031 ms  @  152.766 ms  zerocheck: pool exited
+[gap] +    0.016 ms  @  152.782 ms  a/b recycled to scratch pool
+[gap] +    0.011 ms  @  152.793 ms  x_ab built
+[gap] +    6.361 ms  @  159.154 ms  lincheck: done
+[gap] +    0.023 ms  @  159.177 ms  s_hat_v_ab built (core exit)
+[gap] +    0.011 ms  @  159.188 ms  core: returned
+[gap] +    0.008 ms  @  159.196 ms  open: begin
+[gap] +    0.148 ms  @  159.344 ms  open: fold arena ready
+[gap] +    0.147 ms  @  159.491 ms  open: ring_switch done
+[gap] +    0.011 ms  @  159.502 ms  open: b_combined taken
+[gap] +    0.010 ms  @  159.512 ms  open: combine kernel done
+[gap] +    0.013 ms  @  159.525 ms  open: combined basis + target done
+[gap] +   14.812 ms  @  174.338 ms  open: ligerito recursive prover done
+[gap] +    0.113 ms  @  174.451 ms  open: returned
+[gap] +    0.022 ms  @  174.473 ms  proof assembled
+[gap] +    0.011 ms  @  174.484 ms  s_hat_v dropped
+[gap] +    0.011 ms  @  174.495 ms  prover_data dropped
+[gap] ======== blake3 prove_fast ========
+[gap] +    0.002 ms  @    0.002 ms  witness: pool entered
+[gap] +   49.985 ms  @   49.988 ms  ntt: seed+top fused pass done
+[gap] +   45.410 ms  @   95.398 ms  ntt: deep pass done
+[gap] +    0.052 ms  @   95.450 ms  witness: work done (incl. prefault)
+[gap] +    0.009 ms  @   95.459 ms  witness: pool exited
+[gap] +    0.009 ms  @   95.468 ms  lc_circuit built
+[gap] +    0.008 ms  @   95.477 ms  inner: enter
+[gap] +    0.011 ms  @   95.488 ms  core: padding built
+[gap] +    0.008 ms  @   95.496 ms  core: gpu prewire spawned
+[gap] +    0.008 ms  @   95.504 ms  commit: pool entered
+[gap] +    0.008 ms  @   95.512 ms  commit: work done
+[gap] +    0.021 ms  @   95.533 ms  commit: pool exited
+[gap] +    0.010 ms  @   95.543 ms  bind_statement done
+[gap] +    0.027 ms  @   95.570 ms  zerocheck: pool entered
+[gap] +    0.021 ms  @   95.591 ms  zerocheck: views built
+[gap] +   11.285 ms  @  106.876 ms  r1: AB closure end
+[gap] +    0.070 ms  @  106.946 ms  r1: C closure end
+[gap] +    0.053 ms  @  106.998 ms  zc: round1 done (URM + C_s restore)
+[gap] +    0.022 ms  @  107.021 ms  zc: round1 observed + z sampled
+[gap] +    0.021 ms  @  107.041 ms  zc: fold_table built
+[gap] +   23.681 ms  @  130.722 ms  zc: round2 fused fold done
+[gap] +    0.021 ms  @  130.743 ms  zc: tail ping-pong buffers taken
+[gap] +   17.511 ms  @  148.255 ms  zc: rounds 3+4 composed fold done
+[gap] +    3.535 ms  @  151.790 ms  zc: tail rounds done
+[gap] +    0.014 ms  @  151.804 ms  zc: tail buffers recycled
+[gap] +    0.012 ms  @  151.816 ms  zerocheck: work done
+[gap] +    0.033 ms  @  151.849 ms  zerocheck: pool exited
+[gap] +    0.018 ms  @  151.867 ms  a/b recycled to scratch pool
+[gap] +    0.010 ms  @  151.877 ms  x_ab built
+[gap] +    6.008 ms  @  157.885 ms  lincheck: done
+[gap] +    0.021 ms  @  157.906 ms  s_hat_v_ab built (core exit)
+[gap] +    0.011 ms  @  157.917 ms  core: returned
+[gap] +    0.009 ms  @  157.927 ms  open: begin
+[gap] +    0.024 ms  @  157.950 ms  open: fold arena ready
+[gap] +    0.103 ms  @  158.053 ms  open: ring_switch done
+[gap] +    0.010 ms  @  158.063 ms  open: b_combined taken
+[gap] +    0.010 ms  @  158.073 ms  open: combine kernel done
+[gap] +    0.011 ms  @  158.084 ms  open: combined basis + target done
+[gap] +   13.188 ms  @  171.273 ms  open: ligerito recursive prover done
+[gap] +    0.041 ms  @  171.313 ms  open: returned
+[gap] +    0.014 ms  @  171.328 ms  proof assembled
+[gap] +    0.011 ms  @  171.339 ms  s_hat_v dropped
+[gap] +    0.011 ms  @  171.350 ms  prover_data dropped
+[gap] ======== blake3 prove_fast ========
+[gap] +    0.002 ms  @    0.002 ms  witness: pool entered
+[gap] +   49.030 ms  @   49.032 ms  ntt: seed+top fused pass done
+[gap] +   45.203 ms  @   94.235 ms  ntt: deep pass done
+[gap] +    0.042 ms  @   94.276 ms  witness: work done (incl. prefault)
+[gap] +    0.011 ms  @   94.287 ms  witness: pool exited
+[gap] +    0.011 ms  @   94.298 ms  lc_circuit built
+[gap] +    0.010 ms  @   94.308 ms  inner: enter
+[gap] +    0.010 ms  @   94.318 ms  core: padding built
+[gap] +    0.010 ms  @   94.328 ms  core: gpu prewire spawned
+[gap] +    0.011 ms  @   94.339 ms  commit: pool entered
+[gap] +    0.010 ms  @   94.349 ms  commit: work done
+[gap] +    0.010 ms  @   94.358 ms  commit: pool exited
+[gap] +    0.011 ms  @   94.370 ms  bind_statement done
+[gap] +    0.031 ms  @   94.401 ms  zerocheck: pool entered
+[gap] +    0.022 ms  @   94.422 ms  zerocheck: views built
+[gap] +    5.869 ms  @  100.292 ms  r1: C closure end
+[gap] +    5.667 ms  @  105.958 ms  r1: AB closure end
+[gap] +    0.035 ms  @  105.994 ms  zc: round1 done (URM + C_s restore)
+[gap] +    0.018 ms  @  106.012 ms  zc: round1 observed + z sampled
+[gap] +    0.024 ms  @  106.036 ms  zc: fold_table built
+[gap] +   23.709 ms  @  129.746 ms  zc: round2 fused fold done
+[gap] +    0.024 ms  @  129.769 ms  zc: tail ping-pong buffers taken
+[gap] +   17.520 ms  @  147.289 ms  zc: rounds 3+4 composed fold done
+[gap] +    3.526 ms  @  150.815 ms  zc: tail rounds done
+[gap] +    0.013 ms  @  150.828 ms  zc: tail buffers recycled
+[gap] +    0.011 ms  @  150.838 ms  zerocheck: work done
+[gap] +    0.029 ms  @  150.867 ms  zerocheck: pool exited
+[gap] +    0.017 ms  @  150.885 ms  a/b recycled to scratch pool
+[gap] +    0.009 ms  @  150.894 ms  x_ab built
+[gap] +    6.205 ms  @  157.099 ms  lincheck: done
+[gap] +    0.017 ms  @  157.116 ms  s_hat_v_ab built (core exit)
+[gap] +    0.010 ms  @  157.127 ms  core: returned
+[gap] +    0.011 ms  @  157.138 ms  open: begin
+[gap] +    0.020 ms  @  157.158 ms  open: fold arena ready
+[gap] +    0.090 ms  @  157.248 ms  open: ring_switch done
+[gap] +    0.011 ms  @  157.260 ms  open: b_combined taken
+[gap] +    0.010 ms  @  157.269 ms  open: combine kernel done
+[gap] +    0.024 ms  @  157.293 ms  open: combined basis + target done
+[gap] +   13.053 ms  @  170.346 ms  open: ligerito recursive prover done
+[gap] +    0.044 ms  @  170.390 ms  open: returned
+[gap] +    0.015 ms  @  170.405 ms  proof assembled
+[gap] +    0.010 ms  @  170.415 ms  s_hat_v dropped
+[gap] +    0.011 ms  @  170.426 ms  prover_data dropped
+[gap] ======== blake3 prove_fast ========
+[gap] +    0.003 ms  @    0.003 ms  witness: pool entered
+[gap] +   48.859 ms  @   48.862 ms  ntt: seed+top fused pass done
+[gap] +   44.779 ms  @   93.641 ms  ntt: deep pass done
+[gap] +    0.043 ms  @   93.684 ms  witness: work done (incl. prefault)
+[gap] +    0.010 ms  @   93.694 ms  witness: pool exited
+[gap] +    0.009 ms  @   93.703 ms  lc_circuit built
+[gap] +    0.009 ms  @   93.711 ms  inner: enter
+[gap] +    0.009 ms  @   93.720 ms  core: padding built
+[gap] +    0.008 ms  @   93.728 ms  core: gpu prewire spawned
+[gap] +    0.009 ms  @   93.737 ms  commit: pool entered
+[gap] +    0.008 ms  @   93.745 ms  commit: work done
+[gap] +    0.008 ms  @   93.754 ms  commit: pool exited
+[gap] +    0.012 ms  @   93.765 ms  bind_statement done
+[gap] +    0.029 ms  @   93.794 ms  zerocheck: pool entered
+[gap] +    0.022 ms  @   93.816 ms  zerocheck: views built
+[gap] +    5.876 ms  @   99.692 ms  r1: C closure end
+[gap] +    5.883 ms  @  105.575 ms  r1: AB closure end
+[gap] +    0.035 ms  @  105.610 ms  zc: round1 done (URM + C_s restore)
+[gap] +    0.019 ms  @  105.629 ms  zc: round1 observed + z sampled
+[gap] +    0.026 ms  @  105.654 ms  zc: fold_table built
+[gap] +   23.628 ms  @  129.282 ms  zc: round2 fused fold done
+[gap] +    0.036 ms  @  129.318 ms  zc: tail ping-pong buffers taken
+[gap] +   17.770 ms  @  147.087 ms  zc: rounds 3+4 composed fold done
+[gap] +    3.632 ms  @  150.719 ms  zc: tail rounds done
+[gap] +    0.016 ms  @  150.735 ms  zc: tail buffers recycled
+[gap] +    0.014 ms  @  150.749 ms  zerocheck: work done
+[gap] +    0.035 ms  @  150.784 ms  zerocheck: pool exited
+[gap] +    0.017 ms  @  150.801 ms  a/b recycled to scratch pool
+[gap] +    0.010 ms  @  150.811 ms  x_ab built
+[gap] +    6.349 ms  @  157.160 ms  lincheck: done
+[gap] +    0.017 ms  @  157.177 ms  s_hat_v_ab built (core exit)
+[gap] +    0.011 ms  @  157.188 ms  core: returned
+[gap] +    0.009 ms  @  157.197 ms  open: begin
+[gap] +    0.193 ms  @  157.390 ms  open: fold arena ready
+[gap] +    0.121 ms  @  157.511 ms  open: ring_switch done
+[gap] +    0.010 ms  @  157.521 ms  open: b_combined taken
+[gap] +    0.009 ms  @  157.530 ms  open: combine kernel done
+[gap] +    0.012 ms  @  157.542 ms  open: combined basis + target done
+[gap] +   14.159 ms  @  171.701 ms  open: ligerito recursive prover done
+[gap] +    0.051 ms  @  171.752 ms  open: returned
+[gap] +    0.015 ms  @  171.767 ms  proof assembled
+[gap] +    0.011 ms  @  171.778 ms  s_hat_v dropped
+[gap] +    0.011 ms  @  171.789 ms  prover_data dropped
+[gap] ======== blake3 prove_fast ========
+[gap] +    0.002 ms  @    0.002 ms  witness: pool entered
+[gap] +   50.034 ms  @   50.036 ms  ntt: seed+top fused pass done
+[gap] +   45.562 ms  @   95.598 ms  ntt: deep pass done
+[gap] +    0.054 ms  @   95.652 ms  witness: work done (incl. prefault)
+[gap] +    0.009 ms  @   95.661 ms  witness: pool exited
+[gap] +    0.009 ms  @   95.670 ms  lc_circuit built
+[gap] +    0.009 ms  @   95.679 ms  inner: enter
+[gap] +    0.009 ms  @   95.688 ms  core: padding built
+[gap] +    0.008 ms  @   95.696 ms  core: gpu prewire spawned
+[gap] +    0.008 ms  @   95.704 ms  commit: pool entered
+[gap] +    0.008 ms  @   95.713 ms  commit: work done
+[gap] +    0.010 ms  @   95.723 ms  commit: pool exited
+[gap] +    0.011 ms  @   95.733 ms  bind_statement done
+[gap] +    0.024 ms  @   95.757 ms  zerocheck: pool entered
+[gap] +    0.019 ms  @   95.776 ms  zerocheck: views built
+[gap] +    5.945 ms  @  101.721 ms  r1: C closure end
+[gap] +    5.768 ms  @  107.489 ms  r1: AB closure end
+[gap] +    0.032 ms  @  107.521 ms  zc: round1 done (URM + C_s restore)
+[gap] +    0.017 ms  @  107.538 ms  zc: round1 observed + z sampled
+[gap] +    0.037 ms  @  107.575 ms  zc: fold_table built
+[gap] +   24.088 ms  @  131.664 ms  zc: round2 fused fold done
+[gap] +    0.037 ms  @  131.701 ms  zc: tail ping-pong buffers taken
+[gap] +   17.699 ms  @  149.400 ms  zc: rounds 3+4 composed fold done
+[gap] +    3.546 ms  @  152.946 ms  zc: tail rounds done
+[gap] +    0.017 ms  @  152.963 ms  zc: tail buffers recycled
+[gap] +    0.012 ms  @  152.975 ms  zerocheck: work done
+[gap] +    0.033 ms  @  153.008 ms  zerocheck: pool exited
+[gap] +    0.019 ms  @  153.027 ms  a/b recycled to scratch pool
+[gap] +    0.013 ms  @  153.040 ms  x_ab built
+[gap] +    6.147 ms  @  159.187 ms  lincheck: done
+[gap] +    0.019 ms  @  159.206 ms  s_hat_v_ab built (core exit)
+[gap] +    0.013 ms  @  159.219 ms  core: returned
+[gap] +    0.010 ms  @  159.228 ms  open: begin
+[gap] +    0.026 ms  @  159.255 ms  open: fold arena ready
+[gap] +    0.148 ms  @  159.403 ms  open: ring_switch done
+[gap] +    0.011 ms  @  159.414 ms  open: b_combined taken
+[gap] +    0.010 ms  @  159.423 ms  open: combine kernel done
+[gap] +    0.012 ms  @  159.436 ms  open: combined basis + target done
+[gap] +   15.042 ms  @  174.477 ms  open: ligerito recursive prover done
+[gap] +    0.074 ms  @  174.551 ms  open: returned
+[gap] +    0.019 ms  @  174.570 ms  proof assembled
+[gap] +    0.011 ms  @  174.581 ms  s_hat_v dropped
+[gap] +    0.011 ms  @  174.592 ms  prover_data dropped
+[gap] ======== blake3 prove_fast ========
+[gap] +    0.002 ms  @    0.002 ms  witness: pool entered
+[gap] +   53.469 ms  @   53.471 ms  ntt: seed+top fused pass done
+[gap] +   51.411 ms  @  104.883 ms  ntt: deep pass done
+[gap] +    0.053 ms  @  104.936 ms  witness: work done (incl. prefault)
+[gap] +    0.009 ms  @  104.944 ms  witness: pool exited
+[gap] +    0.009 ms  @  104.953 ms  lc_circuit built
+[gap] +    0.009 ms  @  104.961 ms  inner: enter
+[gap] +    0.009 ms  @  104.971 ms  core: padding built
+[gap] +    0.008 ms  @  104.979 ms  core: gpu prewire spawned
+[gap] +    0.008 ms  @  104.987 ms  commit: pool entered
+[gap] +    0.008 ms  @  104.994 ms  commit: work done
+[gap] +    0.008 ms  @  105.002 ms  commit: pool exited
+[gap] +    0.010 ms  @  105.013 ms  bind_statement done
+[gap] +    0.030 ms  @  105.043 ms  zerocheck: pool entered
+[gap] +    0.022 ms  @  105.065 ms  zerocheck: views built
+[gap] +   13.447 ms  @  118.513 ms  r1: AB closure end
+[gap] +    0.161 ms  @  118.673 ms  r1: C closure end
+[gap] +    0.044 ms  @  118.717 ms  zc: round1 done (URM + C_s restore)
+[gap] +    0.018 ms  @  118.734 ms  zc: round1 observed + z sampled
+[gap] +    0.022 ms  @  118.756 ms  zc: fold_table built
+[gap] +   24.561 ms  @  143.317 ms  zc: round2 fused fold done
+[gap] +    0.033 ms  @  143.349 ms  zc: tail ping-pong buffers taken
+[gap] +   17.731 ms  @  161.080 ms  zc: rounds 3+4 composed fold done
+[gap] +    3.775 ms  @  164.856 ms  zc: tail rounds done
+[gap] +    0.017 ms  @  164.872 ms  zc: tail buffers recycled
+[gap] +    0.013 ms  @  164.885 ms  zerocheck: work done
+[gap] +    0.216 ms  @  165.100 ms  zerocheck: pool exited
+[gap] +    0.020 ms  @  165.120 ms  a/b recycled to scratch pool
+[gap] +    0.012 ms  @  165.131 ms  x_ab built
+[gap] +    6.337 ms  @  171.468 ms  lincheck: done
+[gap] +    0.024 ms  @  171.492 ms  s_hat_v_ab built (core exit)
+[gap] +    0.011 ms  @  171.503 ms  core: returned
+[gap] +    0.010 ms  @  171.513 ms  open: begin
+[gap] +    0.144 ms  @  171.657 ms  open: fold arena ready
+[gap] +    0.115 ms  @  171.772 ms  open: ring_switch done
+[gap] +    0.010 ms  @  171.782 ms  open: b_combined taken
+[gap] +    0.008 ms  @  171.790 ms  open: combine kernel done
+[gap] +    0.010 ms  @  171.800 ms  open: combined basis + target done
+[gap] +   14.007 ms  @  185.808 ms  open: ligerito recursive prover done
+[gap] +    0.042 ms  @  185.850 ms  open: returned
+[gap] +    0.049 ms  @  185.899 ms  proof assembled
+[gap] +    0.011 ms  @  185.910 ms  s_hat_v dropped
+[gap] +    0.010 ms  @  185.920 ms  prover_data dropped
+[gap] ======== blake3 prove_fast ========
+[gap] +    0.002 ms  @    0.002 ms  witness: pool entered
+[gap] +   49.573 ms  @   49.575 ms  ntt: seed+top fused pass done
+[gap] +   46.104 ms  @   95.680 ms  ntt: deep pass done
+[gap] +    0.054 ms  @   95.734 ms  witness: work done (incl. prefault)
+[gap] +    0.009 ms  @   95.743 ms  witness: pool exited
+[gap] +    0.009 ms  @   95.752 ms  lc_circuit built
+[gap] +    0.009 ms  @   95.761 ms  inner: enter
+[gap] +    0.009 ms  @   95.770 ms  core: padding built
+[gap] +    0.008 ms  @   95.778 ms  core: gpu prewire spawned
+[gap] +    0.008 ms  @   95.787 ms  commit: pool entered
+[gap] +    0.009 ms  @   95.795 ms  commit: work done
+[gap] +    0.008 ms  @   95.803 ms  commit: pool exited
+[gap] +    0.011 ms  @   95.814 ms  bind_statement done
+[gap] +    0.182 ms  @   95.996 ms  zerocheck: pool entered
+[gap] +    0.020 ms  @   96.016 ms  zerocheck: views built
+[gap] +    5.947 ms  @  101.963 ms  r1: C closure end
+[gap] +    5.755 ms  @  107.719 ms  r1: AB closure end
+[gap] +    0.025 ms  @  107.744 ms  zc: round1 done (URM + C_s restore)
+[gap] +    0.016 ms  @  107.759 ms  zc: round1 observed + z sampled
+[gap] +    0.021 ms  @  107.780 ms  zc: fold_table built
+[gap] +   23.770 ms  @  131.551 ms  zc: round2 fused fold done
+[gap] +    0.036 ms  @  131.587 ms  zc: tail ping-pong buffers taken
+[gap] +   17.760 ms  @  149.348 ms  zc: rounds 3+4 composed fold done
+[gap] +    3.528 ms  @  152.876 ms  zc: tail rounds done
+[gap] +    0.018 ms  @  152.894 ms  zc: tail buffers recycled
+[gap] +    0.012 ms  @  152.906 ms  zerocheck: work done
+[gap] +    0.247 ms  @  153.153 ms  zerocheck: pool exited
+[gap] +    0.020 ms  @  153.173 ms  a/b recycled to scratch pool
+[gap] +    0.011 ms  @  153.184 ms  x_ab built
+[gap] +    6.296 ms  @  159.480 ms  lincheck: done
+[gap] +    0.018 ms  @  159.498 ms  s_hat_v_ab built (core exit)
+[gap] +    0.012 ms  @  159.510 ms  core: returned
+[gap] +    0.010 ms  @  159.520 ms  open: begin
+[gap] +    0.023 ms  @  159.543 ms  open: fold arena ready
+[gap] +    0.160 ms  @  159.704 ms  open: ring_switch done
+[gap] +    0.010 ms  @  159.714 ms  open: b_combined taken
+[gap] +    0.010 ms  @  159.723 ms  open: combine kernel done
+[gap] +    0.016 ms  @  159.739 ms  open: combined basis + target done
+[gap] +   15.584 ms  @  175.323 ms  open: ligerito recursive prover done
+[gap] +    0.325 ms  @  175.647 ms  open: returned
+[gap] +    0.019 ms  @  175.666 ms  proof assembled
+[gap] +    0.013 ms  @  175.680 ms  s_hat_v dropped
+[gap] +    0.011 ms  @  175.691 ms  prover_data dropped
+[gap] ======== blake3 prove_fast ========
+[gap] +    0.002 ms  @    0.002 ms  witness: pool entered
+[gap] +   51.164 ms  @   51.166 ms  ntt: seed+top fused pass done
+[gap] +   45.455 ms  @   96.621 ms  ntt: deep pass done
+[gap] +    0.052 ms  @   96.673 ms  witness: work done (incl. prefault)
+[gap] +    0.009 ms  @   96.682 ms  witness: pool exited
+[gap] +    0.010 ms  @   96.693 ms  lc_circuit built
+[gap] +    0.009 ms  @   96.702 ms  inner: enter
+[gap] +    0.009 ms  @   96.711 ms  core: padding built
+[gap] +    0.008 ms  @   96.719 ms  core: gpu prewire spawned
+[gap] +    0.022 ms  @   96.742 ms  commit: pool entered
+[gap] +    0.009 ms  @   96.751 ms  commit: work done
+[gap] +    0.008 ms  @   96.759 ms  commit: pool exited
+[gap] +    0.010 ms  @   96.769 ms  bind_statement done
+[gap] +    0.056 ms  @   96.826 ms  zerocheck: pool entered
+[gap] +    0.018 ms  @   96.844 ms  zerocheck: views built
+[gap] +    5.993 ms  @  102.837 ms  r1: C closure end
+[gap] +    5.734 ms  @  108.571 ms  r1: AB closure end
+[gap] +    0.034 ms  @  108.605 ms  zc: round1 done (URM + C_s restore)
+[gap] +    0.018 ms  @  108.622 ms  zc: round1 observed + z sampled
+[gap] +    0.023 ms  @  108.645 ms  zc: fold_table built
+[gap] +   23.665 ms  @  132.310 ms  zc: round2 fused fold done
+[gap] +    0.035 ms  @  132.345 ms  zc: tail ping-pong buffers taken
+[gap] +   17.684 ms  @  150.029 ms  zc: rounds 3+4 composed fold done
+[gap] +    3.538 ms  @  153.567 ms  zc: tail rounds done
+[gap] +    0.014 ms  @  153.582 ms  zc: tail buffers recycled
+[gap] +    0.012 ms  @  153.593 ms  zerocheck: work done
+[gap] +    0.036 ms  @  153.629 ms  zerocheck: pool exited
+[gap] +    0.021 ms  @  153.650 ms  a/b recycled to scratch pool
+[gap] +    0.012 ms  @  153.661 ms  x_ab built
+[gap] +    6.197 ms  @  159.858 ms  lincheck: done
+[gap] +    0.024 ms  @  159.882 ms  s_hat_v_ab built (core exit)
+[gap] +    0.012 ms  @  159.894 ms  core: returned
+[gap] +    0.010 ms  @  159.904 ms  open: begin
+[gap] +    0.025 ms  @  159.929 ms  open: fold arena ready
+[gap] +    0.109 ms  @  160.039 ms  open: ring_switch done
+[gap] +    0.011 ms  @  160.049 ms  open: b_combined taken
+[gap] +    0.011 ms  @  160.060 ms  open: combine kernel done
+[gap] +    0.018 ms  @  160.079 ms  open: combined basis + target done
+[gap] +   13.930 ms  @  174.008 ms  open: ligerito recursive prover done
+[gap] +    0.051 ms  @  174.059 ms  open: returned
+[gap] +    0.019 ms  @  174.078 ms  proof assembled
+[gap] +    0.011 ms  @  174.089 ms  s_hat_v dropped
+[gap] +    0.011 ms  @  174.100 ms  prover_data dropped
+[gap] ======== blake3 prove_fast ========
+[gap] +    0.008 ms  @    0.008 ms  witness: pool entered
+[gap] +   49.449 ms  @   49.457 ms  ntt: seed+top fused pass done
+[gap] +   45.711 ms  @   95.168 ms  ntt: deep pass done
+[gap] +    0.051 ms  @   95.219 ms  witness: work done (incl. prefault)
+[gap] +    0.011 ms  @   95.230 ms  witness: pool exited
+[gap] +    0.009 ms  @   95.239 ms  lc_circuit built
+[gap] +    0.009 ms  @   95.248 ms  inner: enter
+[gap] +    0.009 ms  @   95.257 ms  core: padding built
+[gap] +    0.008 ms  @   95.265 ms  core: gpu prewire spawned
+[gap] +    0.008 ms  @   95.273 ms  commit: pool entered
+[gap] +    0.008 ms  @   95.282 ms  commit: work done
+[gap] +    0.010 ms  @   95.291 ms  commit: pool exited
+[gap] +    0.010 ms  @   95.301 ms  bind_statement done
+[gap] +    0.029 ms  @   95.330 ms  zerocheck: pool entered
+[gap] +    0.020 ms  @   95.349 ms  zerocheck: views built
+[gap] +    5.978 ms  @  101.327 ms  r1: C closure end
+[gap] +    5.827 ms  @  107.154 ms  r1: AB closure end
+[gap] +    0.029 ms  @  107.183 ms  zc: round1 done (URM + C_s restore)
+[gap] +    0.022 ms  @  107.205 ms  zc: round1 observed + z sampled
+[gap] +    0.024 ms  @  107.229 ms  zc: fold_table built
+[gap] +   23.804 ms  @  131.034 ms  zc: round2 fused fold done
+[gap] +    0.038 ms  @  131.071 ms  zc: tail ping-pong buffers taken
+[gap] +   17.691 ms  @  148.762 ms  zc: rounds 3+4 composed fold done
+[gap] +    3.549 ms  @  152.311 ms  zc: tail rounds done
+[gap] +    0.017 ms  @  152.328 ms  zc: tail buffers recycled
+[gap] +    0.014 ms  @  152.342 ms  zerocheck: work done
+[gap] +    0.300 ms  @  152.642 ms  zerocheck: pool exited
+[gap] +    0.017 ms  @  152.659 ms  a/b recycled to scratch pool
+[gap] +    0.010 ms  @  152.669 ms  x_ab built
+[gap] +    6.239 ms  @  158.908 ms  lincheck: done
+[gap] +    0.018 ms  @  158.926 ms  s_hat_v_ab built (core exit)
+[gap] +    0.014 ms  @  158.940 ms  core: returned
+[gap] +    0.008 ms  @  158.948 ms  open: begin
+[gap] +    0.139 ms  @  159.087 ms  open: fold arena ready
+[gap] +    0.125 ms  @  159.211 ms  open: ring_switch done
+[gap] +    0.011 ms  @  159.222 ms  open: b_combined taken
+[gap] +    0.011 ms  @  159.233 ms  open: combine kernel done
+[gap] +    0.013 ms  @  159.245 ms  open: combined basis + target done
+[gap] +   14.781 ms  @  174.027 ms  open: ligerito recursive prover done
+[gap] +    0.054 ms  @  174.080 ms  open: returned
+[gap] +    0.023 ms  @  174.103 ms  proof assembled
+[gap] +    0.012 ms  @  174.115 ms  s_hat_v dropped
+[gap] +    0.011 ms  @  174.126 ms  prover_data dropped
+[gap] ======== blake3 prove_fast ========
+[gap] +    0.003 ms  @    0.003 ms  witness: pool entered
+[gap] +   50.529 ms  @   50.531 ms  ntt: seed+top fused pass done
+[gap] +   44.997 ms  @   95.529 ms  ntt: deep pass done
+[gap] +    0.052 ms  @   95.580 ms  witness: work done (incl. prefault)
+[gap] +    0.011 ms  @   95.591 ms  witness: pool exited
+[gap] +    0.009 ms  @   95.600 ms  lc_circuit built
+[gap] +    0.009 ms  @   95.608 ms  inner: enter
+[gap] +    0.010 ms  @   95.619 ms  core: padding built
+[gap] +    0.009 ms  @   95.627 ms  core: gpu prewire spawned
+[gap] +    0.019 ms  @   95.646 ms  commit: pool entered
+[gap] +    0.008 ms  @   95.654 ms  commit: work done
+[gap] +    0.008 ms  @   95.662 ms  commit: pool exited
+[gap] +    0.010 ms  @   95.672 ms  bind_statement done
+[gap] +    0.033 ms  @   95.705 ms  zerocheck: pool entered
+[gap] +    0.035 ms  @   95.740 ms  zerocheck: views built
+[gap] +   11.715 ms  @  107.455 ms  r1: AB closure end
+[gap] +    0.171 ms  @  107.625 ms  r1: C closure end
+[gap] +    0.038 ms  @  107.663 ms  zc: round1 done (URM + C_s restore)
+[gap] +    0.020 ms  @  107.683 ms  zc: round1 observed + z sampled
+[gap] +    0.020 ms  @  107.703 ms  zc: fold_table built
+[gap] +   23.775 ms  @  131.478 ms  zc: round2 fused fold done
+[gap] +    0.031 ms  @  131.508 ms  zc: tail ping-pong buffers taken
+[gap] +   17.799 ms  @  149.308 ms  zc: rounds 3+4 composed fold done
+[gap] +    3.582 ms  @  152.890 ms  zc: tail rounds done
+[gap] +    0.017 ms  @  152.907 ms  zc: tail buffers recycled
+[gap] +    0.012 ms  @  152.919 ms  zerocheck: work done
+[gap] +    0.298 ms  @  153.217 ms  zerocheck: pool exited
+[gap] +    0.017 ms  @  153.234 ms  a/b recycled to scratch pool
+[gap] +    0.011 ms  @  153.245 ms  x_ab built
+[gap] +    6.319 ms  @  159.564 ms  lincheck: done
+[gap] +    0.026 ms  @  159.590 ms  s_hat_v_ab built (core exit)
+[gap] +    0.011 ms  @  159.601 ms  core: returned
+[gap] +    0.009 ms  @  159.610 ms  open: begin
+[gap] +    0.156 ms  @  159.766 ms  open: fold arena ready
+[gap] +    0.157 ms  @  159.923 ms  open: ring_switch done
+[gap] +    0.010 ms  @  159.933 ms  open: b_combined taken
+[gap] +    0.010 ms  @  159.943 ms  open: combine kernel done
+[gap] +    0.010 ms  @  159.953 ms  open: combined basis + target done
+[gap] +   15.539 ms  @  175.492 ms  open: ligerito recursive prover done
+[gap] +    0.054 ms  @  175.546 ms  open: returned
+[gap] +    0.019 ms  @  175.565 ms  proof assembled
+[gap] +    0.015 ms  @  175.579 ms  s_hat_v dropped
+[gap] +    0.011 ms  @  175.590 ms  prover_data dropped
+[gap] ======== blake3 prove_fast ========
+[gap] +    0.003 ms  @    0.003 ms  witness: pool entered
+[gap] +   49.596 ms  @   49.599 ms  ntt: seed+top fused pass done
+[gap] +   45.638 ms  @   95.237 ms  ntt: deep pass done
+[gap] +    0.058 ms  @   95.294 ms  witness: work done (incl. prefault)
+[gap] +    0.010 ms  @   95.305 ms  witness: pool exited
+[gap] +    0.013 ms  @   95.318 ms  lc_circuit built
+[gap] +    0.010 ms  @   95.328 ms  inner: enter
+[gap] +    0.009 ms  @   95.337 ms  core: padding built
+[gap] +    0.009 ms  @   95.346 ms  core: gpu prewire spawned
+[gap] +    0.008 ms  @   95.354 ms  commit: pool entered
+[gap] +    0.009 ms  @   95.363 ms  commit: work done
+[gap] +    0.009 ms  @   95.372 ms  commit: pool exited
+[gap] +    0.011 ms  @   95.384 ms  bind_statement done
+[gap] +    0.209 ms  @   95.593 ms  zerocheck: pool entered
+[gap] +    0.017 ms  @   95.610 ms  zerocheck: views built
+[gap] +   11.819 ms  @  107.429 ms  r1: C closure end
+[gap] +    0.020 ms  @  107.449 ms  r1: AB closure end
+[gap] +    0.019 ms  @  107.468 ms  zc: round1 done (URM + C_s restore)
+[gap] +    0.016 ms  @  107.484 ms  zc: round1 observed + z sampled
+[gap] +    0.017 ms  @  107.501 ms  zc: fold_table built
+[gap] +   23.782 ms  @  131.283 ms  zc: round2 fused fold done
+[gap] +    0.034 ms  @  131.317 ms  zc: tail ping-pong buffers taken
+[gap] +   17.748 ms  @  149.065 ms  zc: rounds 3+4 composed fold done
+[gap] +    3.514 ms  @  152.579 ms  zc: tail rounds done
+[gap] +    0.015 ms  @  152.594 ms  zc: tail buffers recycled
+[gap] +    0.012 ms  @  152.606 ms  zerocheck: work done
+[gap] +    0.028 ms  @  152.634 ms  zerocheck: pool exited
+[gap] +    0.021 ms  @  152.655 ms  a/b recycled to scratch pool
+[gap] +    0.011 ms  @  152.666 ms  x_ab built
+[gap] +    6.166 ms  @  158.832 ms  lincheck: done
+[gap] +    0.018 ms  @  158.850 ms  s_hat_v_ab built (core exit)
+[gap] +    0.013 ms  @  158.863 ms  core: returned
+[gap] +    0.010 ms  @  158.873 ms  open: begin
+[gap] +    0.025 ms  @  158.898 ms  open: fold arena ready
+[gap] +    0.117 ms  @  159.014 ms  open: ring_switch done
+[gap] +    0.011 ms  @  159.026 ms  open: b_combined taken
+[gap] +    0.009 ms  @  159.035 ms  open: combine kernel done
+[gap] +    0.014 ms  @  159.049 ms  open: combined basis + target done
+[gap] +   13.556 ms  @  172.605 ms  open: ligerito recursive prover done
+[gap] +    0.045 ms  @  172.650 ms  open: returned
+[gap] +    0.018 ms  @  172.668 ms  proof assembled
+[gap] +    0.011 ms  @  172.679 ms  s_hat_v dropped
+[gap] +    0.012 ms  @  172.691 ms  prover_data dropped
+[gap] ======== blake3 prove_fast ========
+[gap] +    0.002 ms  @    0.002 ms  witness: pool entered
+[gap] +   51.224 ms  @   51.226 ms  ntt: seed+top fused pass done
+[gap] +   45.730 ms  @   96.956 ms  ntt: deep pass done
+[gap] +    0.052 ms  @   97.008 ms  witness: work done (incl. prefault)
+[gap] +    0.009 ms  @   97.017 ms  witness: pool exited
+[gap] +    0.009 ms  @   97.026 ms  lc_circuit built
+[gap] +    0.009 ms  @   97.034 ms  inner: enter
+[gap] +    0.012 ms  @   97.046 ms  core: padding built
+[gap] +    0.008 ms  @   97.054 ms  core: gpu prewire spawned
+[gap] +    0.008 ms  @   97.062 ms  commit: pool entered
+[gap] +    0.009 ms  @   97.071 ms  commit: work done
+[gap] +    0.008 ms  @   97.079 ms  commit: pool exited
+[gap] +    0.010 ms  @   97.089 ms  bind_statement done
+[gap] +    0.033 ms  @   97.122 ms  zerocheck: pool entered
+[gap] +    0.037 ms  @   97.160 ms  zerocheck: views built
+[gap] +    5.890 ms  @  103.050 ms  r1: C closure end
+[gap] +    5.869 ms  @  108.919 ms  r1: AB closure end
+[gap] +    0.037 ms  @  108.956 ms  zc: round1 done (URM + C_s restore)
+[gap] +    0.020 ms  @  108.976 ms  zc: round1 observed + z sampled
+[gap] +    0.022 ms  @  108.998 ms  zc: fold_table built
+[gap] +   23.810 ms  @  132.808 ms  zc: round2 fused fold done
+[gap] +    0.033 ms  @  132.841 ms  zc: tail ping-pong buffers taken
+[gap] +   17.731 ms  @  150.572 ms  zc: rounds 3+4 composed fold done
+[gap] +    3.496 ms  @  154.067 ms  zc: tail rounds done
+[gap] +    0.016 ms  @  154.084 ms  zc: tail buffers recycled
+[gap] +    0.012 ms  @  154.095 ms  zerocheck: work done
+[gap] +    0.268 ms  @  154.364 ms  zerocheck: pool exited
+[gap] +    0.019 ms  @  154.383 ms  a/b recycled to scratch pool
+[gap] +    0.012 ms  @  154.394 ms  x_ab built
+[gap] +    6.286 ms  @  160.680 ms  lincheck: done
+[gap] +    0.023 ms  @  160.703 ms  s_hat_v_ab built (core exit)
+[gap] +    0.011 ms  @  160.715 ms  core: returned
+[gap] +    0.008 ms  @  160.723 ms  open: begin
+[gap] +    0.022 ms  @  160.745 ms  open: fold arena ready
+[gap] +    0.142 ms  @  160.887 ms  open: ring_switch done
+[gap] +    0.010 ms  @  160.897 ms  open: b_combined taken
+[gap] +    0.010 ms  @  160.907 ms  open: combine kernel done
+[gap] +    0.010 ms  @  160.916 ms  open: combined basis + target done
+[gap] +   14.805 ms  @  175.721 ms  open: ligerito recursive prover done
+[gap] +    0.214 ms  @  175.934 ms  open: returned
+[gap] +    0.029 ms  @  175.963 ms  proof assembled
+[gap] +    0.011 ms  @  175.974 ms  s_hat_v dropped
+[gap] +    0.011 ms  @  175.985 ms  prover_data dropped
+[gap] ======== blake3 prove_fast ========
+[gap] +    0.002 ms  @    0.002 ms  witness: pool entered
+[gap] +   50.851 ms  @   50.853 ms  ntt: seed+top fused pass done
+[gap] +   46.076 ms  @   96.929 ms  ntt: deep pass done
+[gap] +    0.053 ms  @   96.982 ms  witness: work done (incl. prefault)
+[gap] +    0.009 ms  @   96.992 ms  witness: pool exited
+[gap] +    0.011 ms  @   97.003 ms  lc_circuit built
+[gap] +    0.009 ms  @   97.011 ms  inner: enter
+[gap] +    0.009 ms  @   97.020 ms  core: padding built
+[gap] +    0.008 ms  @   97.029 ms  core: gpu prewire spawned
+[gap] +    0.008 ms  @   97.037 ms  commit: pool entered
+[gap] +    0.008 ms  @   97.045 ms  commit: work done
+[gap] +    0.008 ms  @   97.053 ms  commit: pool exited
+[gap] +    0.010 ms  @   97.063 ms  bind_statement done
+[gap] +    0.030 ms  @   97.093 ms  zerocheck: pool entered
+[gap] +    0.018 ms  @   97.111 ms  zerocheck: views built
+[gap] +   12.219 ms  @  109.331 ms  r1: AB closure end
+[gap] +    0.179 ms  @  109.509 ms  r1: C closure end
+[gap] +    0.055 ms  @  109.564 ms  zc: round1 done (URM + C_s restore)
+[gap] +    0.019 ms  @  109.584 ms  zc: round1 observed + z sampled
+[gap] +    0.023 ms  @  109.607 ms  zc: fold_table built
+[gap] +   23.775 ms  @  133.382 ms  zc: round2 fused fold done
+[gap] +    0.047 ms  @  133.429 ms  zc: tail ping-pong buffers taken
+[gap] +   17.672 ms  @  151.100 ms  zc: rounds 3+4 composed fold done
+[gap] +    4.310 ms  @  155.410 ms  zc: tail rounds done
+[gap] +    0.025 ms  @  155.435 ms  zc: tail buffers recycled
+[gap] +    0.010 ms  @  155.446 ms  zerocheck: work done
+[gap] +    0.034 ms  @  155.480 ms  zerocheck: pool exited
+[gap] +    0.017 ms  @  155.497 ms  a/b recycled to scratch pool
+[gap] +    0.010 ms  @  155.508 ms  x_ab built
+[gap] +    6.493 ms  @  162.001 ms  lincheck: done
+[gap] +    0.022 ms  @  162.023 ms  s_hat_v_ab built (core exit)
+[gap] +    0.010 ms  @  162.033 ms  core: returned
+[gap] +    0.008 ms  @  162.041 ms  open: begin
+[gap] +    0.159 ms  @  162.200 ms  open: fold arena ready
+[gap] +    0.157 ms  @  162.357 ms  open: ring_switch done
+[gap] +    0.010 ms  @  162.367 ms  open: b_combined taken
+[gap] +    0.008 ms  @  162.375 ms  open: combine kernel done
+[gap] +    0.009 ms  @  162.384 ms  open: combined basis + target done
+[gap] +   16.548 ms  @  178.932 ms  open: ligerito recursive prover done
+[gap] +    0.205 ms  @  179.138 ms  open: returned
+[gap] +    0.020 ms  @  179.157 ms  proof assembled
+[gap] +    0.012 ms  @  179.169 ms  s_hat_v dropped
+[gap] +    0.011 ms  @  179.180 ms  prover_data dropped
+[gap] ======== blake3 prove_fast ========
+[gap] +    0.003 ms  @    0.003 ms  witness: pool entered
+[gap] +   51.737 ms  @   51.739 ms  ntt: seed+top fused pass done
+[gap] +   45.605 ms  @   97.344 ms  ntt: deep pass done
+[gap] +    0.057 ms  @   97.401 ms  witness: work done (incl. prefault)
+[gap] +    0.010 ms  @   97.411 ms  witness: pool exited
+[gap] +    0.011 ms  @   97.422 ms  lc_circuit built
+[gap] +    0.008 ms  @   97.430 ms  inner: enter
+[gap] +    0.009 ms  @   97.440 ms  core: padding built
+[gap] +    0.008 ms  @   97.448 ms  core: gpu prewire spawned
+[gap] +    0.008 ms  @   97.456 ms  commit: pool entered
+[gap] +    0.009 ms  @   97.465 ms  commit: work done
+[gap] +    0.008 ms  @   97.473 ms  commit: pool exited
+[gap] +    0.010 ms  @   97.483 ms  bind_statement done
+[gap] +    0.058 ms  @   97.541 ms  zerocheck: pool entered
+[gap] +    0.018 ms  @   97.559 ms  zerocheck: views built
+[gap] +   12.415 ms  @  109.974 ms  r1: AB closure end
+[gap] +    0.195 ms  @  110.169 ms  r1: C closure end
+[gap] +    0.171 ms  @  110.340 ms  zc: round1 done (URM + C_s restore)
+[gap] +    0.023 ms  @  110.364 ms  zc: round1 observed + z sampled
+[gap] +    0.018 ms  @  110.382 ms  zc: fold_table built
+[gap] +   23.569 ms  @  133.951 ms  zc: round2 fused fold done
+[gap] +    0.037 ms  @  133.988 ms  zc: tail ping-pong buffers taken
+[gap] +   17.679 ms  @  151.667 ms  zc: rounds 3+4 composed fold done
+[gap] +    3.607 ms  @  155.274 ms  zc: tail rounds done
+[gap] +    0.016 ms  @  155.290 ms  zc: tail buffers recycled
+[gap] +    0.011 ms  @  155.301 ms  zerocheck: work done
+[gap] +    0.215 ms  @  155.516 ms  zerocheck: pool exited
+[gap] +    0.021 ms  @  155.536 ms  a/b recycled to scratch pool
+[gap] +    0.011 ms  @  155.547 ms  x_ab built
+[gap] +    6.158 ms  @  161.705 ms  lincheck: done
+[gap] +    0.018 ms  @  161.723 ms  s_hat_v_ab built (core exit)
+[gap] +    0.011 ms  @  161.734 ms  core: returned
+[gap] +    0.012 ms  @  161.746 ms  open: begin
+[gap] +    0.024 ms  @  161.770 ms  open: fold arena ready
+[gap] +    0.112 ms  @  161.882 ms  open: ring_switch done
+[gap] +    0.009 ms  @  161.892 ms  open: b_combined taken
+[gap] +    0.010 ms  @  161.902 ms  open: combine kernel done
+[gap] +    0.011 ms  @  161.913 ms  open: combined basis + target done
+[gap] +   13.918 ms  @  175.830 ms  open: ligerito recursive prover done
+[gap] +    0.068 ms  @  175.898 ms  open: returned
+[gap] +    0.023 ms  @  175.921 ms  proof assembled
+[gap] +    0.013 ms  @  175.934 ms  s_hat_v dropped
+[gap] +    0.022 ms  @  175.956 ms  prover_data dropped
+[gap] ======== blake3 prove_fast ========
+[gap] +    0.002 ms  @    0.002 ms  witness: pool entered
+[gap] +   51.419 ms  @   51.421 ms  ntt: seed+top fused pass done
+[gap] +   44.342 ms  @   95.763 ms  ntt: deep pass done
+[gap] +    0.052 ms  @   95.814 ms  witness: work done (incl. prefault)
+[gap] +    0.009 ms  @   95.824 ms  witness: pool exited
+[gap] +    0.011 ms  @   95.835 ms  lc_circuit built
+[gap] +    0.009 ms  @   95.844 ms  inner: enter
+[gap] +    0.010 ms  @   95.854 ms  core: padding built
+[gap] +    0.009 ms  @   95.862 ms  core: gpu prewire spawned
+[gap] +    0.008 ms  @   95.870 ms  commit: pool entered
+[gap] +    0.009 ms  @   95.879 ms  commit: work done
+[gap] +    0.008 ms  @   95.887 ms  commit: pool exited
+[gap] +    0.011 ms  @   95.898 ms  bind_statement done
+[gap] +    0.034 ms  @   95.933 ms  zerocheck: pool entered
+[gap] +    0.044 ms  @   95.976 ms  zerocheck: views built
+[gap] +    5.916 ms  @  101.892 ms  r1: C closure end
+[gap] +    5.779 ms  @  107.671 ms  r1: AB closure end
+[gap] +    0.043 ms  @  107.714 ms  zc: round1 done (URM + C_s restore)
+[gap] +    0.019 ms  @  107.733 ms  zc: round1 observed + z sampled
+[gap] +    0.020 ms  @  107.753 ms  zc: fold_table built
+[gap] +   23.768 ms  @  131.522 ms  zc: round2 fused fold done
+[gap] +    0.038 ms  @  131.560 ms  zc: tail ping-pong buffers taken
+[gap] +   17.755 ms  @  149.315 ms  zc: rounds 3+4 composed fold done
+[gap] +    3.444 ms  @  152.759 ms  zc: tail rounds done
+[gap] +    0.016 ms  @  152.776 ms  zc: tail buffers recycled
+[gap] +    0.011 ms  @  152.787 ms  zerocheck: work done
+[gap] +    0.254 ms  @  153.040 ms  zerocheck: pool exited
+[gap] +    0.018 ms  @  153.058 ms  a/b recycled to scratch pool
+[gap] +    0.011 ms  @  153.069 ms  x_ab built
+[gap] +    6.389 ms  @  159.458 ms  lincheck: done
+[gap] +    0.023 ms  @  159.481 ms  s_hat_v_ab built (core exit)
+[gap] +    0.011 ms  @  159.492 ms  core: returned
+[gap] +    0.009 ms  @  159.501 ms  open: begin
+[gap] +    0.156 ms  @  159.657 ms  open: fold arena ready
+[gap] +    0.169 ms  @  159.827 ms  open: ring_switch done
+[gap] +    0.011 ms  @  159.838 ms  open: b_combined taken
+[gap] +    0.009 ms  @  159.848 ms  open: combine kernel done
+[gap] +    0.011 ms  @  159.858 ms  open: combined basis + target done
+[gap] +   14.749 ms  @  174.608 ms  open: ligerito recursive prover done
+[gap] +    0.042 ms  @  174.650 ms  open: returned
+[gap] +    0.018 ms  @  174.667 ms  proof assembled
+[gap] +    0.012 ms  @  174.680 ms  s_hat_v dropped
+[gap] +    0.010 ms  @  174.690 ms  prover_data dropped
+[gap] ======== blake3 prove_fast ========
+[gap] +    0.002 ms  @    0.002 ms  witness: pool entered
+[gap] +   49.639 ms  @   49.641 ms  ntt: seed+top fused pass done
+[gap] +   45.087 ms  @   94.728 ms  ntt: deep pass done
+[gap] +    0.053 ms  @   94.781 ms  witness: work done (incl. prefault)
+[gap] +    0.009 ms  @   94.790 ms  witness: pool exited
+[gap] +    0.009 ms  @   94.799 ms  lc_circuit built
+[gap] +    0.008 ms  @   94.807 ms  inner: enter
+[gap] +    0.009 ms  @   94.816 ms  core: padding built
+[gap] +    0.008 ms  @   94.824 ms  core: gpu prewire spawned
+[gap] +    0.008 ms  @   94.832 ms  commit: pool entered
+[gap] +    0.008 ms  @   94.840 ms  commit: work done
+[gap] +    0.008 ms  @   94.848 ms  commit: pool exited
+[gap] +    0.010 ms  @   94.858 ms  bind_statement done
+[gap] +    0.026 ms  @   94.885 ms  zerocheck: pool entered
+[gap] +    0.025 ms  @   94.910 ms  zerocheck: views built
+[gap] +    5.905 ms  @  100.815 ms  r1: C closure end
+[gap] +    5.934 ms  @  106.749 ms  r1: AB closure end
+[gap] +    0.037 ms  @  106.785 ms  zc: round1 done (URM + C_s restore)
+[gap] +    0.020 ms  @  106.805 ms  zc: round1 observed + z sampled
+[gap] +    0.023 ms  @  106.828 ms  zc: fold_table built
+[gap] +   23.552 ms  @  130.380 ms  zc: round2 fused fold done
+[gap] +    0.027 ms  @  130.408 ms  zc: tail ping-pong buffers taken
+[gap] +   17.697 ms  @  148.104 ms  zc: rounds 3+4 composed fold done
+[gap] +    3.995 ms  @  152.099 ms  zc: tail rounds done
+[gap] +    0.056 ms  @  152.155 ms  zc: tail buffers recycled
+[gap] +    0.012 ms  @  152.167 ms  zerocheck: work done
+[gap] +    0.248 ms  @  152.415 ms  zerocheck: pool exited
+[gap] +    0.017 ms  @  152.431 ms  a/b recycled to scratch pool
+[gap] +    0.012 ms  @  152.444 ms  x_ab built
+[gap] +    6.084 ms  @  158.528 ms  lincheck: done
+[gap] +    0.018 ms  @  158.546 ms  s_hat_v_ab built (core exit)
+[gap] +    0.010 ms  @  158.556 ms  core: returned
+[gap] +    0.008 ms  @  158.564 ms  open: begin
+[gap] +    0.019 ms  @  158.584 ms  open: fold arena ready
+[gap] +    0.121 ms  @  158.705 ms  open: ring_switch done
+[gap] +    0.009 ms  @  158.714 ms  open: b_combined taken
+[gap] +    0.008 ms  @  158.722 ms  open: combine kernel done
+[gap] +    0.011 ms  @  158.733 ms  open: combined basis + target done
+[gap] +   15.017 ms  @  173.751 ms  open: ligerito recursive prover done
+[gap] +    0.374 ms  @  174.125 ms  open: returned
+[gap] +    0.019 ms  @  174.144 ms  proof assembled
+[gap] +    0.017 ms  @  174.160 ms  s_hat_v dropped
+[gap] +    0.012 ms  @  174.172 ms  prover_data dropped
+[gap] ======== blake3 prove_fast ========
+[gap] +    0.003 ms  @    0.003 ms  witness: pool entered
+[gap] +   50.512 ms  @   50.514 ms  ntt: seed+top fused pass done
+[gap] +   48.304 ms  @   98.818 ms  ntt: deep pass done
+[gap] +    0.052 ms  @   98.870 ms  witness: work done (incl. prefault)
+[gap] +    0.009 ms  @   98.879 ms  witness: pool exited
+[gap] +    0.011 ms  @   98.889 ms  lc_circuit built
+[gap] +    0.008 ms  @   98.898 ms  inner: enter
+[gap] +    0.009 ms  @   98.907 ms  core: padding built
+[gap] +    0.008 ms  @   98.916 ms  core: gpu prewire spawned
+[gap] +    0.008 ms  @   98.924 ms  commit: pool entered
+[gap] +    0.008 ms  @   98.932 ms  commit: work done
+[gap] +    0.008 ms  @   98.940 ms  commit: pool exited
+[gap] +    0.010 ms  @   98.950 ms  bind_statement done
+[gap] +    0.138 ms  @   99.088 ms  zerocheck: pool entered
+[gap] +    0.017 ms  @   99.106 ms  zerocheck: views built
+[gap] +   13.285 ms  @  112.391 ms  r1: C closure end
+[gap] +    0.021 ms  @  112.413 ms  r1: AB closure end
+[gap] +    0.019 ms  @  112.432 ms  zc: round1 done (URM + C_s restore)
+[gap] +    0.014 ms  @  112.446 ms  zc: round1 observed + z sampled
+[gap] +    0.016 ms  @  112.462 ms  zc: fold_table built
+[gap] +   26.755 ms  @  139.217 ms  zc: round2 fused fold done
+[gap] +    0.029 ms  @  139.246 ms  zc: tail ping-pong buffers taken
+[gap] +   20.041 ms  @  159.287 ms  zc: rounds 3+4 composed fold done
+[gap] +    3.902 ms  @  163.190 ms  zc: tail rounds done
+[gap] +    0.014 ms  @  163.204 ms  zc: tail buffers recycled
+[gap] +    0.014 ms  @  163.218 ms  zerocheck: work done
+[gap] +    0.174 ms  @  163.392 ms  zerocheck: pool exited
+[gap] +    0.018 ms  @  163.410 ms  a/b recycled to scratch pool
+[gap] +    0.010 ms  @  163.419 ms  x_ab built
+[gap] +    6.840 ms  @  170.259 ms  lincheck: done
+[gap] +    0.024 ms  @  170.283 ms  s_hat_v_ab built (core exit)
+[gap] +    0.010 ms  @  170.293 ms  core: returned
+[gap] +    0.008 ms  @  170.301 ms  open: begin
+[gap] +    0.142 ms  @  170.443 ms  open: fold arena ready
+[gap] +    0.119 ms  @  170.562 ms  open: ring_switch done
+[gap] +    0.010 ms  @  170.572 ms  open: b_combined taken
+[gap] +    0.009 ms  @  170.581 ms  open: combine kernel done
+[gap] +    0.012 ms  @  170.592 ms  open: combined basis + target done
+[gap] +   15.633 ms  @  186.226 ms  open: ligerito recursive prover done
+[gap] +    0.042 ms  @  186.267 ms  open: returned
+[gap] +    0.024 ms  @  186.291 ms  proof assembled
+[gap] +    0.011 ms  @  186.302 ms  s_hat_v dropped
+[gap] +    0.010 ms  @  186.312 ms  prover_data dropped
+[gap] ======== blake3 prove_fast ========
+[gap] +    0.018 ms  @    0.018 ms  witness: pool entered
+[gap] +   51.087 ms  @   51.105 ms  ntt: seed+top fused pass done
+[gap] +   45.697 ms  @   96.801 ms  ntt: deep pass done
+[gap] +    0.056 ms  @   96.857 ms  witness: work done (incl. prefault)
+[gap] +    0.009 ms  @   96.867 ms  witness: pool exited
+[gap] +    0.009 ms  @   96.876 ms  lc_circuit built
+[gap] +    0.029 ms  @   96.905 ms  inner: enter
+[gap] +    0.009 ms  @   96.914 ms  core: padding built
+[gap] +    0.008 ms  @   96.922 ms  core: gpu prewire spawned
+[gap] +    0.008 ms  @   96.930 ms  commit: pool entered
+[gap] +    0.008 ms  @   96.938 ms  commit: work done
+[gap] +    0.008 ms  @   96.946 ms  commit: pool exited
+[gap] +    0.010 ms  @   96.956 ms  bind_statement done
+[gap] +    0.140 ms  @   97.096 ms  zerocheck: pool entered
+[gap] +    0.019 ms  @   97.115 ms  zerocheck: views built
+[gap] +    5.957 ms  @  103.072 ms  r1: C closure end
+[gap] +    5.791 ms  @  108.863 ms  r1: AB closure end
+[gap] +    0.040 ms  @  108.903 ms  zc: round1 done (URM + C_s restore)
+[gap] +    0.019 ms  @  108.922 ms  zc: round1 observed + z sampled
+[gap] +    0.022 ms  @  108.944 ms  zc: fold_table built
+[gap] +   23.783 ms  @  132.727 ms  zc: round2 fused fold done
+[gap] +    0.027 ms  @  132.754 ms  zc: tail ping-pong buffers taken
+[gap] +   17.799 ms  @  150.553 ms  zc: rounds 3+4 composed fold done
+[gap] +    4.062 ms  @  154.615 ms  zc: tail rounds done
+[gap] +    0.019 ms  @  154.634 ms  zc: tail buffers recycled
+[gap] +    0.014 ms  @  154.648 ms  zerocheck: work done
+[gap] +    0.229 ms  @  154.877 ms  zerocheck: pool exited
+[gap] +    0.017 ms  @  154.894 ms  a/b recycled to scratch pool
+[gap] +    0.013 ms  @  154.907 ms  x_ab built
+[gap] +    6.319 ms  @  161.225 ms  lincheck: done
+[gap] +    0.024 ms  @  161.250 ms  s_hat_v_ab built (core exit)
+[gap] +    0.010 ms  @  161.260 ms  core: returned
+[gap] +    0.008 ms  @  161.268 ms  open: begin
+[gap] +    0.158 ms  @  161.426 ms  open: fold arena ready
+[gap] +    0.122 ms  @  161.549 ms  open: ring_switch done
+[gap] +    0.011 ms  @  161.560 ms  open: b_combined taken
+[gap] +    0.009 ms  @  161.569 ms  open: combine kernel done
+[gap] +    0.011 ms  @  161.581 ms  open: combined basis + target done
+[gap] +   15.753 ms  @  177.334 ms  open: ligerito recursive prover done
+[gap] +    0.052 ms  @  177.385 ms  open: returned
+[gap] +    0.026 ms  @  177.411 ms  proof assembled
+Error: "missing seed on stdin"

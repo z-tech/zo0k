@@ -1,0 +1,616 @@
+//! qopen_fold: the masked column-fold sumcheck stage of the opening (SPEC section 5) for Design Q.
+//! UNPROVED prototype.
+//!
+//! * `stage_mask`, `mask_coeffs`, `mask_eval`: the fold masks M_s of SPEC section 5 (SM2/SM3 transmitted coefficients, sigma2 update).
+//! * `DenseStage`: the literal stage on dense columns (used for levels s >= 1 and for the carried rows of level 0).
+//! * `stage0`: level 0 from FRONT-END STATISTICS (route of OPENSIDE_DESIGN.md, as corrected by REVIEW_OPENSIDE.md): the level-0 kernel is
+//!   one F2-linear map of the block tensor per committed cell, `sigma1[k][blk][j] = XOR_{t : bit t of e_blk} g[k][j][t]`; with the
+//!   bit-slice statistics `A[k][j][t] = sum_blk eps_t(e_blk) Z[k][blk][j]` every round message is a quadratic form in the column
+//!   weights with the Gram matrices `G[h][c][c'] = sum_{iota,k,t} g[k][h m + c'][t] A[k][h m + c][t]`; the witness is then streamed ONCE
+//!   with the final fixed weights, and the folded kernel is 16 byte-table lookups per (claim, sub-instance, block).
+//! * `lay_dp`: SPEC section 3.3 layout of a folded vector (or kernel) as the next level's columns.
+use crate::open_stat::{DotAcc, Prep, bit, dot, fold_rows_fixed, fold_rows_fixed_par, fold_weight};
+use crate::qopen_code::{F, beta, xor};
+use crate::qopen_params::{L0Geom, LevelShape, OpenShape};
+use std::time::Instant;
+
+// ---------------------------------------------------------------------------------------------------------------------------
+// masks (SPEC section 5)
+// ---------------------------------------------------------------------------------------------------------------------------
+
+/// Additions to the transmitted `(c0, c2)` of every round of a stage (SM3): round j (1-based) gets `c0 += s_{j+1}(1)` (`tail` for
+/// `j = mu`) and `c2 += m_1` (`j = 1`) or `m_{j,2}`. Coins are `(m_1, m_{2,1}, m_{2,2}, ..., m_{mu,1}, m_{mu,2}, tail)`.
+#[derive(Clone, Debug)]
+pub struct StageMask { pub c0: Vec<F>, pub c2: Vec<F> }
+
+pub fn stage_mask(mu: usize, coins: &[F]) -> StageMask {
+    assert_eq!(coins.len(), 2 * mu);
+    let (mut c0, mut c2) = (vec![F::ZERO; mu], vec![F::ZERO; mu]);
+    for j in 1..=mu {
+        c0[j - 1] = if j < mu { xor(coins[2 * (j + 1) - 3], coins[2 * (j + 1) - 2]) } else { coins[2 * mu - 1] };
+        c2[j - 1] = if j == 1 { coins[0] } else { coins[2 * j - 2] };
+    }
+    StageMask { c0, c2 }
+}
+
+/// Coefficient of each coin in `M_s(theta)`: `m_1 -> (th_1^2 + th_1) prod_{l>1} th_l`, `m_{j,1} -> th_j prod_{l>j} th_l`,
+/// `m_{j,2} -> th_j^2 prod_{l>j} th_l`, `tail -> 1` (the sigma2 update of SPEC section 5).
+pub fn mask_coeffs(mu: usize, theta: &[F]) -> Vec<F> {
+    assert_eq!(theta.len(), mu);
+    let mut suf = vec![F::ONE; mu + 2]; // suf[j] = prod_{l >= j} theta_l (1-based), suf[mu+1] = 1
+    for j in (1..=mu).rev() { suf[j] = suf[j + 1] * theta[j - 1]; }
+    let mut out = vec![F::ZERO; 2 * mu];
+    out[0] = (theta[0] * theta[0] + theta[0]) * suf[2];
+    for j in 2..=mu {
+        out[2 * j - 3] = theta[j - 1] * suf[j + 1];
+        out[2 * j - 2] = theta[j - 1] * theta[j - 1] * suf[j + 1];
+    }
+    out[2 * mu - 1] = F::ONE;
+    out
+}
+
+pub fn mask_eval(mu: usize, coins: &[F], theta: &[F]) -> F { dot(coins, &mask_coeffs(mu, theta)) }
+
+// ---------------------------------------------------------------------------------------------------------------------------
+// dense stage
+// ---------------------------------------------------------------------------------------------------------------------------
+
+/// Dense columns `f`, `k` (`rows x m`, row-major) folded top bit first (`fold_theta(cols)[i] = cols[i] + theta (cols[i] + cols[i+m/2])`).
+pub struct DenseStage { pub rows: usize, pub m: usize, pub f: Vec<F>, pub k: Vec<F> }
+
+impl DenseStage {
+    pub fn new(f: Vec<F>, k: Vec<F>, rows: usize, m: usize) -> Self {
+        assert!(m.is_power_of_two() && f.len() == rows * m && k.len() == rows * m);
+        Self { rows, m, f, k }
+    }
+    /// unmasked `(c0, c2)` of the next round: `c0 = sum F_i K_i`, `c2 = sum (F_i + F_{i+m/2}) (K_i + K_{i+m/2})`, i < m/2
+    pub fn round_msg(&self) -> (F, F) {
+        let (m, half) = (self.m, self.m / 2);
+        if self.rows * m >= (1 << 14) {
+            // x86 port: rows in parallel; the two sums are additive over row chunks
+            use rayon::prelude::*;
+            return self.f.par_chunks(m * 512).zip(self.k.par_chunks(m * 512)).map(|(fc, kc)| {
+                let (mut a0, mut a2) = (DotAcc::zero(), DotAcc::zero());
+                for (fr, kr) in fc.chunks(m).zip(kc.chunks(m)) {
+                    for i in 0..half {
+                        a0.mac(&fr[i], &kr[i]);
+                        a2.mac(&xor(fr[i], fr[i + half]), &xor(kr[i], kr[i + half]));
+                    }
+                }
+                (a0.finish(), a2.finish())
+            }).reduce(|| (F::ZERO, F::ZERO), |x, y| (xor(x.0, y.0), xor(x.1, y.1)));
+        }
+        let (mut a0, mut a2) = (DotAcc::zero(), DotAcc::zero());
+        for r in 0..self.rows {
+            let (fr, kr) = (&self.f[r * m..(r + 1) * m], &self.k[r * m..(r + 1) * m]);
+            for i in 0..half {
+                a0.mac(&fr[i], &kr[i]);
+                a2.mac(&xor(fr[i], fr[i + half]), &xor(kr[i], kr[i + half]));
+            }
+        }
+        (a0.finish(), a2.finish())
+    }
+    pub fn fold(&mut self, theta: F) {
+        let (m, half) = (self.m, self.m / 2);
+        let tp = Prep::new(theta);
+        if self.rows * m >= (1 << 14) {
+            // x86 port: rows in parallel into fresh (recycled) buffers
+            use rayon::prelude::*;
+            let one = |src: &[F]| -> Vec<F> {
+                let mut dst = crate::zc::uninit_cells(self.rows * half);
+                dst.par_chunks_mut(half * 512).zip(src.par_chunks(m * 512)).for_each(|(dc, sc)| {
+                    for (d, r) in dc.chunks_mut(half).zip(sc.chunks(m)) {
+                        for i in 0..half {
+                            let (a, b) = (r[i], r[i + half]);
+                            let mut x = DotAcc::zero(); x.mac_prep(&xor(a, b), &tp);
+                            d[i] = xor(a, x.finish());
+                        }
+                    }
+                });
+                dst
+            };
+            let (nf, nk) = (one(&self.f), one(&self.k));
+            self.f = nf; self.k = nk; self.m = half;
+            return;
+        }
+        for r in 0..self.rows {
+            for i in 0..half {
+                let (a, b) = (self.f[r * m + i], self.f[r * m + i + half]);
+                let (c, d) = (self.k[r * m + i], self.k[r * m + i + half]);
+                let mut x = DotAcc::zero(); x.mac_prep(&xor(a, b), &tp);
+                let mut y = DotAcc::zero(); y.mac_prep(&xor(c, d), &tp);
+                self.f[r * half + i] = xor(a, x.finish());
+                self.k[r * half + i] = xor(c, y.finish());
+            }
+        }
+        self.f.truncate(self.rows * half);
+        self.k.truncate(self.rows * half);
+        self.m = half;
+    }
+    /// `(v, k')` once the width is 1
+    pub fn finish(self) -> (Vec<F>, Vec<F>) { assert_eq!(self.m, 1); (self.f, self.k) }
+}
+
+/// Run a full dense stage: `ask(round, c0, c2)` receives the MASKED message and returns the challenge.
+pub fn run_dense_stage(mut st: DenseStage, mu: usize, mask: &StageMask, ask: &mut dyn FnMut(usize, F, F) -> F) -> (Vec<F>, Vec<F>, Vec<F>) {
+    assert_eq!(st.m, 1 << mu);
+    let mut theta = Vec::with_capacity(mu);
+    for r in 0..mu {
+        let (c0, c2) = st.round_msg();
+        let th = ask(r, xor(c0, mask.c0[r]), xor(c2, mask.c2[r]));
+        st.fold(th);
+        theta.push(th);
+    }
+    let (v, k) = st.finish();
+    (v, k, theta)
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------
+// level 0 from lane-bank statistics (INTERFACES.md sections 3 and 7, steps 14 to 17)
+// ---------------------------------------------------------------------------------------------------------------------------
+
+/// One link claim `iota` of the level-0 kernel (INTERFACES section 3.1). On the body cell `(c, i, k')` (lane `c mod m0`, `c_hi = c div m0`,
+/// row `R = (k' * nblk + i) * hrows + c_hi`) the kernel is `Lambda_iota( eq_lane[lane] * eq_chi[c_hi] * eq_i[i] * eq_k[k'] )`, with
+/// `Lambda_iota` the F2-linear map given by its 128 images `lam[b] = Lambda_iota(beta_b)`. `s[lane * 128 + v]` is the prover's lane-bank
+/// statistic `S[lane][v] = sum_R eq_chi[c_hi(R)] eq_i[i(R)] eq_k[k'(R)] * bit_v(M0[R][lane])` (from the front end's captures).
+#[derive(Clone)]
+pub struct L0Claim { pub lam: Vec<F>, pub eq_lane: Vec<F>, pub eq_chi: Vec<F>, pub eq_i: Vec<F>, pub eq_k: Vec<F>, pub s: Vec<F> }
+
+/// The level-0 kernel: claims on the body rows, plus the dense kernel on the carried rows (`C0 x m0`, may be empty). The kernel is zero on pads.
+#[derive(Clone)]
+pub struct L0Kernel { pub claims: Vec<L0Claim>, pub carried: Vec<F> }
+
+#[inline]
+pub fn apply_lam(lam: &[F], y: F) -> F {
+    let mut a = F::ZERO;
+    let (mut lo, mut hi) = (y.lo, y.hi);
+    while lo != 0 { let t = lo.trailing_zeros() as usize; a = xor(a, lam[t]); lo &= lo - 1; }
+    while hi != 0 { let t = hi.trailing_zeros() as usize; a = xor(a, lam[64 + t]); hi &= hi - 1; }
+    a
+}
+
+/// `Lambda_iota` images from the coefficient form of INTERFACES section 3.1 are the front end's job; this builds a claim from the
+/// cell point `x = (x_c[7], x_i[16], x_k[2])` (c bits low first: lane = bits 0..5, c_hi = bits 5..7) and the 128 images.
+pub fn claim_from_point(geom: &L0Geom, m0: usize, x: &[F], lam: Vec<F>, s: Vec<F>) -> L0Claim {
+    use crate::open_sigma::eq_table;
+    let lane_bits = m0.trailing_zeros() as usize;
+    let chi_bits = geom.hrows.trailing_zeros() as usize;
+    assert_eq!(x.len(), lane_bits + chi_bits + geom.log_blocks + 2);
+    let eq_k = eq_table(&x[lane_bits + chi_bits + geom.log_blocks..])[..geom.nsub].to_vec();
+    L0Claim { lam, eq_lane: eq_table(&x[..lane_bits]), eq_chi: eq_table(&x[lane_bits..lane_bits + chi_bits]), eq_i: eq_table(&x[lane_bits + chi_bits..lane_bits + chi_bits + geom.log_blocks]), eq_k, s }
+}
+
+/// row weight `eq_chi[h] eq_i[i] eq_k[k']` of body row `R`
+#[inline]
+pub fn l0_row_weight(cl: &L0Claim, geom: &L0Geom, r: usize) -> F {
+    let (h, blk, k) = (r % geom.hrows, (r / geom.hrows) % geom.nblk(), r / (geom.hrows * geom.nblk()));
+    cl.eq_chi[h] * cl.eq_i[blk] * cl.eq_k[k]
+}
+
+/// kernel entry of one body row/lane, naive
+pub fn l0_sigma_entry(kernel: &L0Kernel, geom: &L0Geom, m0: usize, r: usize, c: usize) -> F {
+    let mut a = F::ZERO;
+    for cl in &kernel.claims { a = xor(a, apply_lam(&cl.lam, cl.eq_lane[c] * l0_row_weight(cl, geom, r))); }
+    a
+}
+
+/// 128x128 bit transpose of a K-vector: `Y[v] = sum_b coord_v(X[b]) beta_b` (an involution). `S[lane] = T(A[.][lane])`.
+pub fn bit_transpose(x: &[F]) -> Vec<F> {
+    assert_eq!(x.len(), 128);
+    let mut y = vec![F::ZERO; 128];
+    for b in 0..128 {
+        let bb = beta(b);
+        for v in 0..128 { if bit(x[b], v) { y[v] = xor(y[v], bb); } }
+    }
+    y
+}
+
+/// bit-slice statistic `A[lane * 128 + b] = sum_R eps_b(w_R) M0[R][lane]` (four-Russians pass over all body cells; this is the standalone
+/// cost the front end avoids when it captures `S`). `S[lane] = T(A[lane])`.
+pub fn l0_stat_a_mfr(geom: &L0Geom, m0: usize, msg: &[F], cl_weights: &[F]) -> Vec<F> {
+    crate::open_stat::stat_a_mfr(m0, &msg[..geom.body_rows() * m0], cl_weights)
+}
+pub fn l0_row_weights(cl: &L0Claim, geom: &L0Geom) -> Vec<F> { (0..geom.body_rows()).map(|r| l0_row_weight(cl, geom, r)).collect() }
+
+pub fn l0_s_from_a(m0: usize, a: &[F]) -> Vec<F> {
+    let mut s = Vec::with_capacity(m0 * 128);
+    for l in 0..m0 { s.extend(bit_transpose(&a[l * 128..(l + 1) * 128])); }
+    s
+}
+
+/// naive lane-bank statistic from the definition (reduced sizes)
+pub fn l0_stats_naive(geom: &L0Geom, m0: usize, msg: &[F], cl: &L0Claim) -> Vec<F> {
+    let mut s = vec![F::ZERO; m0 * 128];
+    for r in 0..geom.body_rows() {
+        let w = l0_row_weight(cl, geom, r);
+        for l in 0..m0 { for v in 0..128 { if bit(msg[r * m0 + l], v) { s[l * 128 + v] = xor(s[l * 128 + v], w); } } }
+    }
+    s
+}
+
+/// Gram matrix `G[l * m0 + l'] = sum_R M0[R][l] sigma1[R][l']  = sum_iota sum_b A_iota[b][l] * Lambda_iota(beta_b eq_lane[l'])`
+/// (`A = T(S)`; this is `Pi^iota[l][l']` of INTERFACES step 14, summed over claims).
+pub fn l0_gram(m0: usize, kernel: &L0Kernel) -> Vec<F> {
+    use rayon::prelude::*;
+    let mut g = vec![F::ZERO; m0 * m0];
+    for cl in &kernel.claims {
+        // W[l'][b] = Lambda(beta_b eq_lane[l'])   (x86 port: rows in parallel)
+        let w: Vec<F> = (0..m0 * 128).into_par_iter().with_min_len(64).map(|i| apply_lam(&cl.lam, beta(i % 128) * cl.eq_lane[i / 128])).collect();
+        let rows: Vec<Vec<F>> = (0..m0).into_par_iter().map(|l| {
+            let a = bit_transpose(&cl.s[l * 128..(l + 1) * 128]);
+            (0..m0).map(|l2| dot(&a, &w[l2 * 128..(l2 + 1) * 128])).collect()
+        }).collect();
+        for l in 0..m0 { for l2 in 0..m0 { g[l * m0 + l2] = xor(g[l * m0 + l2], rows[l][l2]); } }
+    }
+    g
+}
+
+/// unmasked `(c0, c2)` of round `theta_pre.len() + 1` from the Gram matrix (`mu = log2 m0`, column `c` sits at fold position `c`)
+pub fn l0_round_msg(mu: usize, m0: usize, gm: &[F], theta_pre: &[F]) -> (F, F) {
+    let r = theta_pre.len() + 1;
+    let pre: Vec<F> = (0..m0).map(|c| fold_weight(mu, c, theta_pre)).collect();
+    let ybit = |p: usize| (p >> (mu - r)) & 1;
+    let low = |p: usize| p & ((1usize << (mu - r)) - 1);
+    let (mut c0, mut c2) = (F::ZERO, F::ZERO);
+    for c in 0..m0 { for d in 0..m0 {
+        if low(c) != low(d) { continue; }
+        let term = pre[c] * pre[d] * gm[c * m0 + d];
+        c2 = xor(c2, term);
+        if ybit(c) == 0 && ybit(d) == 0 { c0 = xor(c0, term); }
+    } }
+    (c0, c2)
+}
+
+/// Folded kernel of the body rows by the final lane weights `w`: `out[R] = sum_lane w[lane] sigma1[R][lane]`. For each claim and each
+/// `c_hi` the map `E -> sum_lane w[lane] Lambda(eq_lane eq_chi E)` is F2-linear (generators `ghat[h][t]`); byte tables
+/// `[byte position][byte][h]`, 16 lookups per (claim, row group), with `E = eq_k[k'] eq_i[i]`.
+pub fn l0_kernel_fold_body(geom: &L0Geom, m0: usize, kernel: &L0Kernel, w: &[F], out: &mut [F]) {
+    assert!(out.len() == geom.body_rows());
+    match geom.hrows {
+        1 => kernel_fold_h::<1>(geom, m0, kernel, w, out),
+        2 => kernel_fold_h::<2>(geom, m0, kernel, w, out),
+        4 => kernel_fold_h::<4>(geom, m0, kernel, w, out),
+        8 => kernel_fold_h::<8>(geom, m0, kernel, w, out),
+        h => panic!("hrows = {h} not supported (1, 2, 4 or 8)"),
+    }
+}
+
+fn kernel_fold_h<const H: usize>(geom: &L0Geom, m0: usize, kernel: &L0Kernel, w: &[F], out: &mut [F]) {
+    let nblk = geom.nblk();
+    let ncl = kernel.claims.len();
+    let mut tables: Vec<Vec<F>> = (0..ncl).map(|_| vec![F::ZERO; 16 * 256 * H]).collect();
+    for (ci, cl) in kernel.claims.iter().enumerate() {
+        let table = &mut tables[ci];
+        let gh: Vec<F> = { use rayon::prelude::*; (0..H * 128).into_par_iter().with_min_len(16).map(|i| {
+            let (h, t) = (i / 128, i % 128);
+            let mut acc = F::ZERO;
+            for l in 0..m0 { acc = xor(acc, w[l] * apply_lam(&cl.lam, beta(t) * (cl.eq_lane[l] * cl.eq_chi[h]))); }
+            acc
+        }).collect() };
+        for j in 0..16 { for v in 1..256usize {
+            let lb = v.trailing_zeros() as usize;
+            let prev = v & (v - 1);
+            for h in 0..H { table[(j * 256 + v) * H + h] = xor(table[(j * 256 + prev) * H + h], gh[h * 128 + j * 8 + lb]); }
+        } }
+    }
+    #[cfg(not(target_arch = "aarch64"))]
+    {
+        use rayon::prelude::*;
+        for k in 0..geom.nsub {
+            let o = &mut out[k * nblk * H..(k + 1) * nblk * H];
+            o.par_chunks_mut(H).enumerate().with_min_len(256).for_each(|(blk, ob)| {
+                let mut acc = [F::ZERO; H];
+                for (ci, cl) in kernel.claims.iter().enumerate() {
+                    let e = cl.eq_k[k] * cl.eq_i[blk];
+                    let (lo, hi) = (e.lo.to_le_bytes(), e.hi.to_le_bytes());
+                    for j in 0..16 {
+                        let byte = if j < 8 { lo[j] } else { hi[j - 8] } as usize;
+                        for h in 0..H { acc[h] = xor(acc[h], tables[ci][(j * 256 + byte) * H + h]); }
+                    }
+                }
+                ob.copy_from_slice(&acc);
+            });
+        }
+        return;
+    }
+    #[allow(unreachable_code)]
+    let mut es = vec![F::ZERO; ncl];
+    for k in 0..geom.nsub {
+        let o = &mut out[k * nblk * H..(k + 1) * nblk * H];
+        for blk in 0..nblk {
+            for (ci, cl) in kernel.claims.iter().enumerate() { es[ci] = cl.eq_k[k] * cl.eq_i[blk]; }
+            #[cfg(target_arch = "aarch64")]
+            {
+                use core::arch::aarch64::*;
+                // SAFETY: table indices are < 16 * 256 * H cells; `o` holds H cells per block; F128 is two u64.
+                unsafe {
+                    let mut acc = [vdupq_n_u64(0); H];
+                    for ci in 0..ncl {
+                        let e = es[ci];
+                        let (lo, hi) = (e.lo.to_le_bytes(), e.hi.to_le_bytes());
+                        let tp = tables[ci].as_ptr() as *const u64;
+                        for j in 0..16 {
+                            let byte = if j < 8 { lo[j] } else { hi[j - 8] } as usize;
+                            let base = tp.add((j * 256 + byte) * H * 2);
+                            for h in 0..H { acc[h] = veorq_u64(acc[h], vld1q_u64(base.add(2 * h))); }
+                        }
+                    }
+                    let op = o.as_mut_ptr().add(blk * H) as *mut u64;
+                    for h in 0..H { vst1q_u64(op.add(2 * h), acc[h]); }
+                }
+            }
+            #[cfg(not(target_arch = "aarch64"))]
+            {
+                let mut acc = [F::ZERO; H];
+                for ci in 0..ncl {
+                    let e = es[ci];
+                    let (lo, hi) = (e.lo.to_le_bytes(), e.hi.to_le_bytes());
+                    for j in 0..16 {
+                        let byte = if j < 8 { lo[j] } else { hi[j - 8] } as usize;
+                        for h in 0..H { acc[h] = xor(acc[h], tables[ci][(j * 256 + byte) * H + h]); }
+                    }
+                }
+                for h in 0..H { o[blk * H + h] = acc[h]; }
+            }
+        }
+    }
+}
+
+pub struct Stage0Out {
+    /// folded witness `v` (`K0` entries: body, pad images, carried)
+    pub v: Vec<F>,
+    /// folded kernel `k'` (`K0` entries, zero on pads)
+    pub kfold: Vec<F>,
+    pub theta: Vec<F>,
+}
+
+/// Level-0 stage. `msg` is the level-0 message (`K0 x m0`, row-major: body rows, then pad rows, then carried rows). `ask(round, c0, c2)`
+/// receives the masked message of round `round` (0-based) and returns the challenge. Phase timings are appended to `tm`.
+pub fn stage0(shape: &OpenShape, msg: &[F], msg_tail: &[F], kernel: &L0Kernel, mask: &StageMask, ask: &mut dyn FnMut(usize, F, F) -> F, tm: &mut Vec<(String, f64)>) -> Stage0Out {
+    let l0 = &shape.levels[0];
+    let (m0, mu, geom) = (l0.m(), l0.mu, shape.geom);
+    let k0 = l0.k();
+    // the level-0 message is `msg || msg_tail`; the carried rows (and everything from row `split`) may live in the tail
+    assert_eq!(msg.len() + msg_tail.len(), k0 * m0);
+    assert!(msg.len() % m0 == 0);
+    let split = msg.len() / m0;
+    assert!(kernel.carried.len() == l0.c * m0);
+    let t = Instant::now();
+    let gm = l0_gram(m0, kernel);
+    tm.push(("L0 Gram matrices".to_string(), t.elapsed().as_secs_f64()));
+
+    let t = Instant::now();
+    let car0 = l0.carried_at();
+    let carried_rows: Vec<F> = if msg_tail.is_empty() { msg[car0 * m0..k0 * m0].to_vec() } else { assert!(car0 >= split); msg_tail[(car0 - split) * m0..(k0 - split) * m0].to_vec() };
+    let mut dense = if l0.c > 0 { Some(DenseStage::new(carried_rows, kernel.carried.clone(), l0.c, m0)) } else { None };
+    let mut theta: Vec<F> = Vec::with_capacity(mu);
+    for r in 0..mu {
+        let (mut c0, mut c2) = l0_round_msg(mu, m0, &gm, &theta);
+        if let Some(d) = &dense { let (a, b) = d.round_msg(); c0 = xor(c0, a); c2 = xor(c2, b); }
+        let th = ask(r, xor(c0, mask.c0[r]), xor(c2, mask.c2[r]));
+        if let Some(d) = &mut dense { d.fold(th); }
+        theta.push(th);
+    }
+    tm.push(("L0 round messages + challenges".to_string(), t.elapsed().as_secs_f64()));
+
+    let w: Vec<F> = (0..m0).map(|c| fold_weight(mu, c, &theta)).collect();
+    let t = Instant::now();
+    let mut v = crate::zc::uninit_cells(k0);
+    {
+        let (v_a, v_b) = v.split_at_mut(split);
+        fold_rows_fixed_par(msg, m0, &w, v_a);
+        fold_rows_fixed(msg_tail, m0, &w, v_b);
+    }
+    tm.push(("L0 witness fold (v), K0 x m0 mul-adds".to_string(), t.elapsed().as_secs_f64()));
+
+    let t = Instant::now();
+    let mut kfold = crate::zc::uninit_cells(k0);
+    kfold[l0.b..].fill(F::ZERO);
+    l0_kernel_fold_body(&geom, m0, kernel, &w, &mut kfold[..l0.b]);
+    if let Some(d) = dense { let (_, kc) = d.finish(); kfold[car0..].copy_from_slice(&kc); }
+    tm.push(("L0 folded kernel (byte tables)".to_string(), t.elapsed().as_secs_f64()));
+    Stage0Out { v, kfold, theta }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------
+// LAY-DP
+// ---------------------------------------------------------------------------------------------------------------------------
+
+/// Columns of level `nx` from the folded vector `v` of the previous level `pv` (INTERFACES section 6, reshape map). With
+/// `B_(s-1) = top * 2^x` (`top` 3 or 1), body index `i = top_digit 2^x + col 2^(x-mu) + low` goes to column `col`, row
+/// `top_digit 2^(x-mu) + low`; `rest[e] = v[B_(s-1) + e]` goes to column `e div C`, row `carried_at + e mod C`; fresh pads at `pad_at`
+/// (`pads` is `kappa x m` row-major, `None` = zeros: the kernel); everything else zero. Returns `K x m`, row-major.
+pub fn lay_dp(v: &[F], pv: &LevelShape, nx: &LevelShape, pads: Option<&[F]>) -> Vec<F> {
+    let m = nx.m();
+    let (b_prev, b, c, kappa) = (pv.b, nx.b, nx.c, nx.kappa);
+    assert_eq!(b_prev, m * b);
+    let top = if b_prev % 3 == 0 && (b_prev / 3).is_power_of_two() { 3 } else { 1 };
+    let x2 = b_prev / top; // 2^x
+    let sub = x2 / m; // 2^(x - mu)
+    let k = nx.k();
+    // x86 port: body rows [0, b) gathered in parallel (row R = td * sub + low holds v[td 2^x + col * sub + low] at column col);
+    // the remaining rows (pads, carried) are zeroed, then filled below
+    let mut out = crate::zc::uninit_cells(k * m);
+    {
+        use rayon::prelude::*;
+        assert_eq!(top * sub, b);
+        let (body, rest_rows) = out.split_at_mut(b * m);
+        body.par_chunks_mut(m).enumerate().with_min_len(256).for_each(|(r, row)| {
+            let base = (r / sub) * x2 + r % sub;
+            for col in 0..m { row[col] = v[base + col * sub]; }
+        });
+        rest_rows.fill(F::ZERO);
+    }
+    if let Some(p) = pads {
+        assert_eq!(p.len() * 1, kappa * m);
+        let pa = nx.pad_at();
+        out[pa * m..(pa + kappa) * m].copy_from_slice(p);
+    }
+    let rest = &v[b_prev..];
+    let ca = nx.carried_at();
+    for e in 0..rest.len().min(m * c) { out[(ca + e % c) * m + e / c] = rest[e]; }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::qopen_code::QRand;
+    use crate::qopen_params::OpenShape;
+
+    #[test]
+    fn mask_sums_to_zero_over_the_cube_and_coeffs_match_direct_formula() {
+        // SM1: sum over {0,1}^mu of M_s(b) = 0 for every coin value; mask_eval == tail + sum_j s_j(th_j) prod_{l>j} th_l
+        let mut r = QRand::from_seed([4; 32]);
+        for mu in 1..=5usize {
+            let coins = r.vec(2 * mu);
+            let m = |x: &[F]| -> F {
+                let mut tot = coins[2 * mu - 1];
+                for j in 1..=mu {
+                    let xj = x[j - 1];
+                    let sj = if j == 1 { coins[0] * (xj * xj + xj) } else { coins[2 * j - 3] * xj + coins[2 * j - 2] * xj * xj };
+                    let mut p = F::ONE;
+                    for l in j + 1..=mu { p = p * x[l - 1]; }
+                    tot += sj * p;
+                }
+                tot
+            };
+            let mut s = F::ZERO;
+            for b in 0..1usize << mu { let x: Vec<F> = (0..mu).map(|j| if (b >> j) & 1 == 1 { F::ONE } else { F::ZERO }).collect(); s += m(&x); }
+            assert_eq!(s, F::ZERO, "SM1 mu={mu}");
+            let th = r.vec(mu);
+            assert_eq!(mask_eval(mu, &coins, &th), m(&th), "mu={mu}");
+        }
+    }
+
+    /// SM2/SM3: the masked round message (c0, c2) equals the coefficients of sum_{b} M_s(theta_{<j}, Y, b) + the unmasked polynomial,
+    /// i.e. the sumcheck chain run on (c0, c2) with c1 := run + c2 ends at the stage polynomial's value M(theta) + <F_theta, K_theta>.
+    #[test]
+    fn dense_stage_chain_ends_at_stage_polynomial() {
+        let mut r = QRand::from_seed([5; 32]);
+        for &(rows, mu) in &[(7usize, 1usize), (10, 2), (5, 3), (9, 4)] {
+            let m = 1usize << mu;
+            let f = r.vec(rows * m);
+            let k = r.vec(rows * m);
+            let coins = r.vec(2 * mu);
+            let mask = stage_mask(mu, &coins);
+            let c = r.f128(); // hidden constant: enters the claim and the final value only through c * prod theta
+            let st = DenseStage::new(f.clone(), k.clone(), rows, m);
+            let claim = xor(dot(&f, &k), c); // sum over the cube of G = <F,K> + M + c X_1..X_mu
+            let mut run = claim;
+            let mut chain = |_: usize, c0: F, c2: F| -> F {
+                let th = F { lo: 0x9e37_79b9_7f4a_7c15 ^ (c0.lo >> 3), hi: c2.hi ^ 0x1234_5678_9abc_def1 };
+                let c1 = run + c2;
+                run = c0 + c1 * th + c2 * th * th;
+                th
+            };
+            let (v, kp, theta) = run_dense_stage(st, mu, &mask, &mut chain);
+            let want = dot(&v, &kp) + mask_eval(mu, &coins, &theta) + c * theta.iter().fold(F::ONE, |a, &b| a * b);
+            assert_eq!(run, want, "rows={rows} mu={mu}");
+        }
+    }
+
+    pub fn toy_claim(shape: &OpenShape, r: &mut QRand, msg: &[F]) -> L0Claim {
+        let g = shape.geom; let m0 = shape.m0();
+        let mut cl = L0Claim { lam: r.vec(128), eq_lane: r.vec(m0), eq_chi: r.vec(g.hrows), eq_i: r.vec(g.nblk()), eq_k: r.vec(g.nsub), s: vec![] };
+        cl.s = l0_stats_naive(&g, m0, msg, &cl);
+        cl
+    }
+
+    fn toy_kernel(shape: &OpenShape, r: &mut QRand, msg: &[F], nclaims: usize) -> L0Kernel {
+        let claims = (0..nclaims).map(|_| toy_claim(shape, r, msg)).collect();
+        L0Kernel { claims, carried: r.vec(shape.levels[0].c * shape.m0()) }
+    }
+
+    /// Statistics route == dense route: messages, folded witness, folded kernel, for both reduced shapes (with and without carried rows).
+    #[test]
+    fn stage0_from_statistics_equals_dense_stage() {
+        for shape in [OpenShape::reduced_a(), OpenShape::reduced_b()] {
+            let mut r = QRand::from_seed([6; 32]);
+            let l0 = &shape.levels[0]; let m0 = l0.m();
+            let msg = r.vec(l0.k() * m0);
+            let kernel = toy_kernel(&shape, &mut r, &msg, 2);
+            // lane-bank statistic: definition == bit transpose of the four-Russians bit-slice pass
+            for cl in &kernel.claims {
+                let a = l0_stat_a_mfr(&shape.geom, m0, &msg, &l0_row_weights(cl, &shape.geom));
+                assert_eq!(l0_s_from_a(m0, &a), cl.s);
+            }
+            // Gram matrix == sum_R M[R][l] sigma[R][l'] by the definition
+            {
+                let gm = l0_gram(m0, &kernel);
+                for l in 0..m0 { for l2 in 0..m0 {
+                    let mut want = F::ZERO;
+                    for rr in 0..l0.b { want = xor(want, msg[rr * m0 + l] * l0_sigma_entry(&kernel, &shape.geom, m0, rr, l2)); }
+                    assert_eq!(gm[l * m0 + l2], want, "Gram {l} {l2}");
+                } }
+            }
+            let coins = r.vec(2 * l0.mu);
+            let mask = stage_mask(l0.mu, &coins);
+            let mut th_seq = vec![];
+            let mut ask = |round: usize, c0: F, c2: F| -> F {
+                let th = if round == 1 { F::ZERO } else { F { lo: c0.lo.rotate_left(7) ^ 0x55, hi: c2.hi.rotate_left(11) ^ round as u64 } };
+                th_seq.push(th);
+                th
+            };
+            let mut tm = vec![];
+            let fast = stage0(&shape, &msg, &[], &kernel, &mask, &mut ask, &mut tm);
+            // dense reference: dense kernel from the naive entries, same masks, same challenges (replayed)
+            let k0 = l0.k();
+            let mut kd = vec![F::ZERO; k0 * m0];
+            for rr in 0..l0.b { for c in 0..m0 { kd[rr * m0 + c] = l0_sigma_entry(&kernel, &shape.geom, m0, rr, c); } }
+            kd[(l0.b + l0.kappa) * m0..].copy_from_slice(&kernel.carried);
+            let mut msgs_fast = vec![]; let mut msgs_dense = vec![];
+            // record the fast messages by re-running with a recorder
+            {
+                let mut tm2 = vec![]; let mut i = 0usize;
+                let mut rec = |round: usize, c0: F, c2: F| -> F { msgs_fast.push((c0, c2)); let th = th_seq[i]; i += 1; let _ = round; th };
+                let again = stage0(&shape, &msg, &[], &kernel, &mask, &mut rec, &mut tm2);
+                assert_eq!(again.v, fast.v);
+            }
+            let mut i = 0usize;
+            let mut rec2 = |_: usize, c0: F, c2: F| -> F { msgs_dense.push((c0, c2)); let th = th_seq[i]; i += 1; th };
+            let (v, kp, theta) = run_dense_stage(DenseStage::new(msg.clone(), kd, k0, m0), l0.mu, &mask, &mut rec2);
+            assert_eq!(msgs_fast, msgs_dense, "{}: round messages", shape.name);
+            assert_eq!(fast.theta, theta);
+            assert_eq!(fast.v, v, "{}: folded witness", shape.name);
+            assert_eq!(fast.kfold, kp, "{}: folded kernel", shape.name);
+        }
+    }
+
+    #[test]
+    fn bit_transpose_is_an_involution_and_matches_definition() {
+        let mut r = QRand::from_seed([3; 32]);
+        let x = r.vec(128);
+        let y = bit_transpose(&x);
+        assert_eq!(bit_transpose(&y), x);
+        for v in 0..128 { let mut a = F::ZERO; for b in 0..128 { if bit(x[b], v) { a = xor(a, beta(b)); } } assert_eq!(a, y[v]); }
+    }
+
+    #[test]
+    fn lay_dp_reshape_map_rule1_and_rule2() {
+        let mut r = QRand::from_seed([7; 32]);
+        for shape in [OpenShape::reduced_a(), OpenShape::reduced_c()] {
+            for s in 1..shape.s() {
+                let (pv, nx) = (&shape.levels[s - 1], &shape.levels[s]);
+                let v = r.vec(pv.k());
+                let pads = r.vec(nx.kappa * nx.m());
+                let out = lay_dp(&v, pv, nx, Some(&pads));
+                let m = nx.m();
+                assert_eq!(out.len(), nx.k() * m);
+                // every body entry appears exactly once; top digit stays in the row index, the column is the next mu bits
+                let top = 3; let x2 = pv.b / top; let sub = x2 / m;
+                for i in 0..pv.b { let (td, rem) = (i / x2, i % x2); assert_eq!(out[(td * sub + rem % sub) * m + rem / sub], v[i]); }
+                for i in 0..nx.kappa { for c in 0..m { assert_eq!(out[(nx.pad_at() + i) * m + c], pads[i * m + c]); } }
+                let rest = &v[pv.b..];
+                for e in 0..rest.len() { assert_eq!(out[(nx.carried_at() + e % nx.c) * m + e / nx.c], rest[e]); }
+                // rows outside body, carried and pads are zero (rule 2 gap rows)
+                for row in 0..nx.k() {
+                    let used = row < nx.b || (row >= nx.carried_at() && row < nx.carried_at() + nx.c) || (row >= nx.pad_at() && row < nx.pad_at() + nx.kappa);
+                    if !used { assert!(out[row * m..(row + 1) * m].iter().all(|x| x.is_zero())); }
+                }
+                let z = lay_dp(&v, pv, nx, None);
+                for i in 0..nx.kappa * m { assert_eq!(z[nx.pad_at() * m + i], F::ZERO); }
+            }
+        }
+    }
+}

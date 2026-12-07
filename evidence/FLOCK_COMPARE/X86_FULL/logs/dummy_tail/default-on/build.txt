@@ -1,0 +1,8 @@
+warning: the `theta:` in this pattern is redundant
+   --> /work/zx6-dq/src/pk/qopen_prover.rs:192:50
+    |
+192 |         let Stage0Out { v: mut v, kfold: mut kp, theta: mut theta } = out0;
+    |                                                  ^^^^^^^^^^^^^^^^ help: use shorthand field pattern: `mut theta`
+
+warning: `flock-prover` (example "qe2e_p4") generated 4 warnings (run `cargo fix --example "qe2e_p4" -p flock-prover` to apply 2 suggestions)
+    Finished `challenge` profile [optimized + debuginfo] target(s) in 2m 22s

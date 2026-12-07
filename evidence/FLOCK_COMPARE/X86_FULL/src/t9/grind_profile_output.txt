@@ -1,0 +1,40 @@
+reference = zx6-comb shape (expected: queries 320/156/114/111, W2 102, 100.789 bits)
+pow (19, 19, 19, 19): lam_q 84 bits 100.7894 expected 469208 max28 489884
+  L0: mu 5 b 786432 c 9 kappa 320 t 320 n 1179648 K 786761 e 196443
+  L1: mu 4 b 49152 c 21 kappa 156 t 156 n 131072 K 49329 e 40871
+  L2: mu 4 b 3072 c 12 kappa 114 t 114 n 16384 K 3198 e 6593
+  L3: mu 4 b 192 c 8 kappa 111 t 111 n 2048 K 367 e 840
+  W2: k 265 n 2048 t 102 (kappa = t, n_aux 129)
+    term front          2^-115.909
+    term fold0          2^-102.876
+    term ood0           0
+    term query0         2^-103.094
+    term fold1          2^-107.093
+    term ood1           0
+    term query1         2^-103.106
+    term fold2          2^-110.093
+    term ood2           0
+    term query2         2^-103.675
+    term fold3          2^-113.093
+    term base           2^-115.999
+    term query_last_w2  2^-103.030
+
+pow (17, 18, 18, 18): lam_q 85 bits 100.5619 expected 474319 max28 495232
+  L0: mu 5 b 786432 c 9 kappa 324 t 324 n 1179648 K 786765 e 196441
+  L1: mu 4 b 49152 c 21 kappa 158 t 158 n 131072 K 49331 e 40870
+  L2: mu 4 b 3072 c 12 kappa 115 t 115 n 16384 K 3199 e 6592
+  L3: mu 4 b 192 c 8 kappa 112 t 112 n 2048 K 368 e 840
+  W2: k 267 n 2048 t 104 (kappa = t, n_aux 129)
+    term front          2^-115.909
+    term fold0          2^-102.876
+    term ood0           0
+    term query0         2^-102.144
+    term fold1          2^-107.093
+    term ood1           0
+    term query1         2^-103.182
+    term fold2          2^-110.093
+    term ood2           0
+    term query2         2^-103.400
+    term fold3          2^-113.093
+    term base           2^-115.999
+    term query_last_w2  2^-103.299

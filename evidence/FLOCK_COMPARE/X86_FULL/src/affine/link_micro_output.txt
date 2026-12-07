@@ -1,0 +1,11 @@
+total 24
+drwxrwxr-x.  2 ec2-user ec2-user    27 Nov 30 16:48 .
+drwx------. 35 ec2-user ec2-user 16384 Nov 30 16:48 ..
+-rw-r--r--.  1 ec2-user ec2-user  6579 Nov 30 16:48 link_micro.rs
+ 16:48:29 up  3:10,  0 user,  load average: 1.50, 1.99, 1.32
+link op mix, single thread, median of 50 (10 warm-up): total 0.5713 ms | 4 frob_sum + 2 orbits 0.5213 ms | d + 127-squaring chain + zsq 0.0031 ms | lam_c/lam_ab 0.0019 ms | 2 x images 0.0402 ms
+calibration: unreduced mul-accumulate 1.22 ns (throughput), dependent squaring 4.74 ns (latency)   [sink acaa69cf64de1eff]
+link op mix, single thread, median of 50 (10 warm-up): total 0.5717 ms | 4 frob_sum + 2 orbits 0.5212 ms | d + 127-squaring chain + zsq 0.0031 ms | lam_c/lam_ab 0.0019 ms | 2 x images 0.0402 ms
+calibration: unreduced mul-accumulate 1.25 ns (throughput), dependent squaring 4.65 ns (latency)   [sink acaa69cf64de1eff]
+link op mix, single thread, median of 50 (10 warm-up): total 0.5754 ms | 4 frob_sum + 2 orbits 0.5240 ms | d + 127-squaring chain + zsq 0.0031 ms | lam_c/lam_ab 0.0019 ms | 2 x images 0.0402 ms
+calibration: unreduced mul-accumulate 1.24 ns (throughput), dependent squaring 4.69 ns (latency)   [sink acaa69cf64de1eff]

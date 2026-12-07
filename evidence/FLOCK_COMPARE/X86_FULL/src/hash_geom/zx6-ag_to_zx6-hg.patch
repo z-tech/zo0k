@@ -1,0 +1,461 @@
+diff -ru agsrc/src/pk/qopen_leaf.rs hgsrc/src/pk/qopen_leaf.rs
+--- agsrc/src/pk/qopen_leaf.rs	2026-11-30 09:58:11
++++ hgsrc/src/pk/qopen_leaf.rs	2026-11-30 14:26:57
+@@ -7,7 +7,8 @@
+ //! directory of the repository (not copied).
+ use crate::qopen_code::{F, cells_as_bytes};
+ use flock_core::hash::HashKind;
+-use flock_core::merkle::{Hash, hash_leaf};
++use flock_core::merkle::Hash;
++// HASH_GEOM: leaves and parents are the 28-byte keyed nodes of zc.rs (`leaf28`, `parent28`).
+ 
+ // E2E COPY: the global_asm! include of zook_blake3_leafn_macos.S is removed: the scratch tree's flock-core already assembles the
+ // byte-identical file (merkle/blake3_neon_apple.rs) and exports the same symbol; a second copy would be a duplicate symbol.
+@@ -44,7 +45,7 @@
+     for i in done..n {
+         buf[..row_bytes].copy_from_slice(cells_as_bytes(&rows[i * lanes..(i + 1) * lanes]));
+         buf[row_bytes..].copy_from_slice(&salts[i * 16..(i + 1) * 16]);
+-        out[i] = hash_leaf(&buf, HashKind::Blake3);
++        out[i] = crate::zc::leaf28(&buf);
+     }
+ }
+ 
+@@ -61,8 +62,8 @@
+         }
+         let refs: Vec<&[u8; 64]> = pairs[..n].iter().collect();
+         let mut o = [0u8; 16 * 32];
+-        plat.hash_many(&refs, &IV, 0, blake3::IncrementCounter::No, 4, 0, 0, &mut o[..n * 32]);
+-        for i in 0..n { outs[i].copy_from_slice(&o[i * 32..(i + 1) * 32]); }
++        plat.hash_many(&refs, crate::zc::node_key_words(), 0, blake3::IncrementCounter::No, 4 | crate::zc::F_KEYED, 0, 0, &mut o[..n * 32]);
++        for i in 0..n { outs[i].copy_from_slice(&o[i * 32..(i + 1) * 32]); crate::zc::trunc(&mut outs[i]); }
+     }
+ }
+ 
+diff -ru agsrc/src/pk/qopen_merkle.rs hgsrc/src/pk/qopen_merkle.rs
+--- agsrc/src/pk/qopen_merkle.rs	2026-11-30 09:58:11
++++ hgsrc/src/pk/qopen_merkle.rs	2026-11-30 14:27:07
+@@ -3,8 +3,7 @@
+ //! nodes, exactly the vendored `flock_core::merkle` tree (flat layout, leaves first); multiproofs are the vendored ones (sorted unique
+ //! positions, bottom-up). W2, G2 and G_a are one-lane oracles (32-byte leaves).
+ use crate::qopen_code::{Encoded, QDomain, F, cells_as_bytes, f_from_bytes};
+-use flock_core::hash::HashKind;
+-use flock_core::merkle::{self, Hash};
++use flock_core::merkle::Hash;
+ 
+ pub const SALT_BYTES: usize = 16;
+ 
+@@ -33,7 +32,7 @@
+     /// serialized size: cells, salts and siblings (the positions are re-derived by the verifier from the transcript)
+     /// siblings of all trees, tree after tree: the flat `siblings` of `qverify_proof::Opening`
+     pub fn flat_siblings(&self) -> Vec<Hash> { self.proofs.iter().flatten().copied().collect() }
+-    pub fn bytes(&self) -> usize { self.rows.len() * 16 + self.salts.len() * SALT_BYTES + self.proofs.iter().map(|p| p.len() * 32).sum::<usize>() }
++    pub fn bytes(&self) -> usize { self.rows.len() * 16 + self.salts.len() * SALT_BYTES + self.proofs.iter().map(|p| p.len() * crate::zc::NODE_BYTES).sum::<usize>() }
+ }
+ 
+ fn leaf_bytes_into(out: &mut [u8], row: &[F], salt: &[u8]) {
+@@ -93,7 +92,7 @@
+         leaf_bytes_into(&mut buf, &op.rows[i * lanes..(i + 1) * lanes], &op.salts[i]);
+         let (t, idx) = domain.locate(p);
+         per_tree[t].0.push(idx);
+-        per_tree[t].1.push(merkle::hash_leaf(&buf, HashKind::Blake3));
++        per_tree[t].1.push(crate::zc::leaf28(&buf));
+     }
+     for t in 0..roots.len() {
+         let (idx, hs) = &per_tree[t];
+@@ -101,7 +100,7 @@
+             if !op.proofs[t].is_empty() { return false; }
+             continue;
+         }
+-        if !merkle::verify_merkle_multi_proof(&roots[t], domain.trees[t].1, idx, hs, &op.proofs[t], HashKind::Blake3) { return false; }
++        if !crate::qverify_merkle::verify_multiproof_batched(&roots[t], domain.trees[t].1, idx, hs, &op.proofs[t]) { return false; }
+     }
+     true
+ }
+diff -ru agsrc/src/pk/qopen_params.rs hgsrc/src/pk/qopen_params.rs
+--- agsrc/src/pk/qopen_params.rs	2026-11-30 13:25:38
++++ hgsrc/src/pk/qopen_params.rs	2026-11-30 14:27:57
+@@ -99,14 +99,14 @@
+     pub fn design_q() -> Self {
+         let up = |mu, b, c, kappa, t, d: usize, rule2| LevelShape { mu, b, c, kappa, t, domain: QDomain::upper_half(d), rule2 };
+         Self {
+-            name: "design_q_rate_two_thirds_ud_pow19x4_20261129",
++            name: "design_q_hg_ud_l1half_q320_156_114_111_node28_20261130",
+             // Independent retained model closes the assumed UD ledger at 100.784662653 bits.
+             // This is parameter arithmetic, not a security proof for packed Zook or Fiat-Shamir.
+             // The new domain removes sixteenth 6; both prover and verifier use sixteenths 7..15.
+             levels: vec![
+                 LevelShape { mu: 5, b: 786_432, c: 9, kappa: 320, t: 320, domain: QDomain::sixteenths(21, 7), rule2: false }, // AG: 9 carried rows (257 coins)
+-                up(4, 49_152, 21, 112, 112, 18, false),
+-                up(4, 3_072, 9, 114, 114, 14, false),
++                up(4, 49_152, 21, 156, 156, 17, false),  // HASH_GEOM: L1 domain halved (2^17), UD, 156 queries (28-byte nodes pay for it)
++                up(4, 3_072, 12, 114, 114, 14, false),   // C_2 = ceil((K_1 - B_1)/16) = ceil(177/16) = 12
+                 up(4, 192, 8, 111, 111, 11, true),
+             ],
+             w2: W2Shape { kappa: 102, n_aux: 129, t: 102, domain: QDomain::upper_half(11) },
+@@ -190,7 +190,7 @@
+         }
+         let q = OpenShape::design_q();
+         assert_eq!(q.levels[0].k(), 786_758);
+-        assert_eq!(q.levels[1].k(), 49_285);
++        assert_eq!(q.levels[1].k(), 49_329);
+         assert_eq!(q.levels[3].k(), 367);
+         assert_eq!(q.levels[3].pad_at(), 256);
+         assert_eq!(q.levels[0].n(), 1_179_648);
+diff -ru agsrc/src/pk/qopen_prover.rs hgsrc/src/pk/qopen_prover.rs
+--- agsrc/src/pk/qopen_prover.rs	2026-11-30 13:11:18
++++ hgsrc/src/pk/qopen_prover.rs	2026-11-30 14:27:07
+@@ -78,14 +78,14 @@
+     /// byte count by component (cells 16 B, salts 16 B, siblings and roots 32 B, nonces 8 B)
+     pub fn breakdown(&self) -> Vec<(String, usize)> {
+         let mut rows = vec![];
+-        rows.push(("roots O_1..O_{S-1}, W2 (G_a, G2 merged)".to_string(), (self.o_roots.len() + 1) * 32));
++        rows.push(("roots O_1..O_{S-1}, W2 (G_a, G2 merged)".to_string(), (self.o_roots.len() + 1) * crate::zc::NODE_BYTES));
+         rows.push(("fold messages (c0, c2)".to_string(), self.fold_msgs.iter().map(|m| m.len() * 32).sum()));
+         rows.push(("mu' + u_a + u2".to_string(), (1 + self.u_a.len() + self.u2.len()) * 16));
+         rows.push(("proof-of-work nonces".to_string(), self.nonces.len() * 8));
+         for (s, o) in self.openings.iter().enumerate() {
+             let cells = o.rows.len() * 16;
+             let salts = o.salts.len() * SALT_BYTES;
+-            let sib: usize = o.proofs.iter().map(|p| p.len() * 32).sum();
++            let sib: usize = o.proofs.iter().map(|p| p.len() * crate::zc::NODE_BYTES).sum();
+             rows.push((format!("O_{s} openings: {} B cells + {} B salts + {} B siblings", cells, salts, sib), cells + salts + sib));
+         }
+         rows.push(("W2|G2 openings".to_string(), self.w2_open.bytes()));
+diff -ru agsrc/src/pk/qverify_factored.rs hgsrc/src/pk/qverify_factored.rs
+--- agsrc/src/pk/qverify_factored.rs	2026-11-30 09:58:11
++++ hgsrc/src/pk/qverify_factored.rs	2026-11-30 14:27:38
+@@ -450,7 +450,7 @@
+             // verify-while-parsing on the wire bytes: accepts honest, rejects truncation, trailing bytes and bit flips
+             {
+                 let wire = good.to_bytes();
+-                let pre = 32 * good.w1_roots.len() + 16 * good.front_cells.len() + 32 * good.w2_roots.len();
++                let pre = crate::zc::NODE_BYTES * good.w1_roots.len() + 16 * good.front_cells.len() + crate::zc::NODE_BYTES * good.w2_roots.len();
+                 let bverify = |bytes: &[u8]| {
+                     let mut e = FactoredEngine::new(spec.clone());
+                     let mut ch = crate::qverify_transcript::new_challenger();
+diff -ru agsrc/src/pk/qverify_fold.rs hgsrc/src/pk/qverify_fold.rs
+--- agsrc/src/pk/qverify_fold.rs	2026-11-30 09:58:11
++++ hgsrc/src/pk/qverify_fold.rs	2026-11-30 14:27:38
+@@ -384,8 +384,9 @@
+         Ok(r.chunks_exact(16).map(|c| F { lo: u64::from_le_bytes(c[..8].try_into().unwrap()), hi: u64::from_le_bytes(c[8..].try_into().unwrap()) }).collect())
+     }
+     fn hashes(&mut self, n: usize) -> Result<Vec<Hash>, VerifyError> {
+-        let r = self.take(n * 32)?;
+-        Ok(r.chunks_exact(32).map(|c| c.try_into().unwrap()).collect())
++        let nb = crate::zc::NODE_BYTES;
++        let r = self.take(n * nb)?;
++        Ok(r.chunks_exact(nb).map(|c| { let mut h = [0u8; 32]; h[..nb].copy_from_slice(c); h }).collect())
+     }
+     fn opening(&mut self, dom: &Domain, pos: &[usize], cpr: usize) -> Result<Opening, VerifyError> {
+         let cells = self.cells(pos.len() * cpr)?;
+diff -ru agsrc/src/pk/qverify_merkle.rs hgsrc/src/pk/qverify_merkle.rs
+--- agsrc/src/pk/qverify_merkle.rs	2026-11-30 09:58:11
++++ hgsrc/src/pk/qverify_merkle.rs	2026-11-30 14:27:19
+@@ -9,7 +9,9 @@
+ //! multiproof order are Flock's (`merkle_multi_proof_sorted` / `verify_merkle_multi_proof`), reused unchanged.
+ use crate::qverify_code::{Domain, F};
+ use flock_core::hash::HashKind;
+-use flock_core::merkle::{Hash, hash_pair}; use crate::zc::merkle_multi_proof_sorted;
++use flock_core::merkle::Hash; use crate::zc::merkle_multi_proof_sorted;
++/// HASH_GEOM: internal nodes are `crate::zc::parent28` (28-byte keyed nodes), leaves `crate::zc::leaf28`.
++pub fn hash_pair(l: &Hash, r: &Hash, _k: HashKind) -> Hash { crate::zc::parent28(l, r) }
+ #[cfg(test)]
+ use flock_core::merkle::verify_merkle_multi_proof;
+ 
+@@ -27,14 +29,12 @@
+ 
+ /// BLAKE3 chaining value of `row || salt` as one chunk (non-root).
+ pub fn leaf_hash(row: &[u8], salt: Option<&[u8; SALT_BYTES]>) -> Hash {
+-    use blake3::hazmat::HasherExt;
+     let mut buf = Vec::with_capacity(row.len() + SALT_BYTES);
+     buf.extend_from_slice(row);
+     if let Some(s) = salt {
+         buf.extend_from_slice(s);
+     }
+-    assert!(!buf.is_empty() && buf.len() <= 1024, "leaf must be one BLAKE3 chunk");
+-    blake3::Hasher::new().update(&buf).finalize_non_root()
++    crate::zc::leaf28(&buf)
+ }
+ 
+ pub fn leaf_of_cells(cells: &[F], salt: &[u8; SALT_BYTES]) -> Hash {
+@@ -121,6 +121,8 @@
+ const F_START: u32 = 1;
+ const F_END: u32 = 2;
+ const F_PARENT: u32 = 4;
++const F_KEYED: u32 = 16;
++fn key_cv() -> [[u32; 4]; 8] { let k = crate::zc::node_key_words(); std::array::from_fn(|i| [k[i]; 4]) }
+ 
+ #[cfg(target_arch = "aarch64")]
+ mod lanes4 {
+@@ -232,10 +234,10 @@
+ }
+ fn cv_to_hash(cv: &[[u32; 4]; 8], lane: usize) -> Hash {
+     let mut h = [0u8; 32];
+-    for i in 0..8 {
++    for i in 0..7 {
+         h[4 * i..4 * i + 4].copy_from_slice(&cv[i][lane].to_le_bytes());
+     }
+-    h
++    h // 28-byte node: word 7 is truncated (zero)
+ }
+ 
+ /// Parent chaining values of `(left, right)` pairs, four at a time; equals `hash_pair` for each pair.
+@@ -243,10 +245,7 @@
+     let mut out = Vec::with_capacity(pairs.len());
+     let mut i = 0;
+     while i + 4 <= pairs.len() {
+-        let mut cv = [[0u32; 4]; 8];
+-        for (w, c) in cv.iter_mut().zip(IV.iter()) {
+-            *w = [*c; 4];
+-        }
++        let mut cv = key_cv();
+         let mut m = [[0u32; 4]; 16];
+         for l in 0..4 {
+             let (a, b) = &pairs[i + l];
+@@ -255,7 +254,7 @@
+                 m[8 + k][l] = u32::from_le_bytes(b[4 * k..4 * k + 4].try_into().unwrap());
+             }
+         }
+-        lanes4::compress4(&mut cv, &m, 64, F_PARENT);
++        lanes4::compress4(&mut cv, &m, 64, F_PARENT | F_KEYED);
+         for l in 0..4 {
+             out.push(cv_to_hash(&cv, l));
+         }
+@@ -277,10 +276,7 @@
+         let len = cells * 16 + SALT_BYTES;
+         assert!(len <= 1024);
+         let nblk = len.div_ceil(64);
+-        let mut cv = [[0u32; 4]; 8];
+-        for (w, c) in cv.iter_mut().zip(IV.iter()) {
+-            *w = [*c; 4];
+-        }
++        let mut cv = key_cv();
+         for k in 0..nblk {
+             let (lo, hi) = (k * 64, ((k + 1) * 64).min(len));
+             let mut m = [[0u32; 4]; 16];
+@@ -300,7 +296,7 @@
+                     };
+                 }
+             }
+-            let flags = (if k == 0 { F_START } else { 0 }) | (if k + 1 == nblk { F_END } else { 0 });
++            let flags = F_KEYED | (if k == 0 { F_START } else { 0 }) | (if k + 1 == nblk { F_END } else { 0 });
+             lanes4::compress4(&mut cv, &m, (hi - lo) as u32, flags);
+         }
+         for l in 0..4 {
+diff -ru agsrc/src/pk/qverify_params.rs hgsrc/src/pk/qverify_params.rs
+--- agsrc/src/pk/qverify_params.rs	2026-11-30 13:25:38
++++ hgsrc/src/pk/qverify_params.rs	2026-11-30 14:28:03
+@@ -86,13 +86,13 @@
+         let lv = |mu, b, c, kappa, t, d: usize, trees: Vec<(usize, usize)>, pad_rule| LevelShape { mu, b, c, kappa, t, domain: Domain { d, trees, affine: true }, pad_rule };
+         let sx = 1usize << 17; // one sixteenth of the 2^21 ambient domain
+         let mut me = Self {
+-            name: "design_q_rate_two_thirds_ud_pow19x4_20261129",
++            name: "design_q_hg_ud_l1half_q320_156_114_111_node28_20261130",
+             // Modeled ledger 100.784662653 bits; maximum 496192 B within the retained serializer model.
+             // Packed-protocol and compiled security remain unproved; this is a new parameter profile.
+             levels: vec![
+                 lv(5, 786_432, 9, 320, 320, 21, vec![(7 * sx, sx), (8 * sx, 8 * sx)], 1),
+-                lv(4, 49_152, 21, 112, 112, 18, vec![(0, 1 << 18)], 1),
+-                lv(4, 3_072, 9, 114, 114, 14, vec![(0, 1 << 14)], 1),
++                lv(4, 49_152, 21, 156, 156, 17, vec![(0, 1 << 17)], 1), // HASH_GEOM: L1 domain 2^17, UD, 156 queries
++                lv(4, 3_072, 12, 114, 114, 14, vec![(0, 1 << 14)], 1),
+                 lv(4, 192, 8, 111, 111, 11, vec![(0, 1 << 11)], 2),
+             ],
+             w2: W2Shape { kappa: 102, n_aux: 129, t: 102, domain: Domain::single(11, true) },
+@@ -182,7 +182,7 @@
+             p.validate().unwrap_or_else(|e| panic!("{}: {e}", p.name));
+         }
+         let q = Params::design_q();
+-        assert_eq!(q.levels.iter().map(|l| l.k()).collect::<Vec<_>>(), vec![786_758, 49_285, 3_195, 367]);
++        assert_eq!(q.levels.iter().map(|l| l.k()).collect::<Vec<_>>(), vec![786_761, 49_329, 3_198, 367]);
+         assert_eq!(q.levels[0].domain.n(), 1_179_648);
+         assert_eq!(q.k2(), 265);
+         assert_eq!(q.n_s(), 367);
+diff -ru agsrc/src/pk/qverify_proof.rs hgsrc/src/pk/qverify_proof.rs
+--- agsrc/src/pk/qverify_proof.rs	2026-11-30 09:58:11
++++ hgsrc/src/pk/qverify_proof.rs	2026-11-30 14:27:38
+@@ -49,7 +49,7 @@
+ }
+ fn put_hashes(out: &mut Vec<u8>, h: &[Hash]) {
+     for x in h {
+-        out.extend_from_slice(x);
++        out.extend_from_slice(&x[..crate::zc::NODE_BYTES]); // HASH_GEOM: 28-byte nodes on the wire (bytes 28..32 are zero)
+     }
+ }
+ fn put_open(out: &mut Vec<u8>, o: &Opening) {
+@@ -92,7 +92,7 @@
+     /// Byte count by the categories of `DESIGN_Q_CHECK/qprofile.py::bytes_model` (+ nonces, + front cells). Sums to `to_bytes().len()`.
+     pub fn breakdown(&self) -> Vec<(&'static str, usize)> {
+         let c = |v: usize| v * 16;
+-        let h = |v: usize| v * 32;
++        let h = |v: usize| v * crate::zc::NODE_BYTES;
+         let l0 = &self.open[0];
+         let mut later_cells = 0;
+         let mut later_salts = 0;
+diff -ru agsrc/src/qe2e_x86.rs hgsrc/src/qe2e_x86.rs
+--- agsrc/src/qe2e_x86.rs	2026-11-30 13:25:36
++++ hgsrc/src/qe2e_x86.rs	2026-11-30 14:27:38
+@@ -111,6 +111,7 @@
+     let mut h = blake3::Hasher::new();
+     h.update(format!("PROTOCOL_Q v0.3 / INTERFACES 0.4; KS={} CB={} NB={} LB={}; coins={NCOIN}; K0={K0}; AG={AG}; ", p.ks, p.cb, p.nb, p.lb).as_bytes());
+     if AG { h.update(b"AG code: ePrint 2026/2494 App. A, certificate commit 84f045a0; sampler rule ag_code.rs; C prefix embedding; additive 158-coin mask"); }
++    h.update(format!("HASH_GEOM merkle: {} | node bytes {} | leaf = T28(keyed chunk CV(row||salt)), parent = T28(keyed parent CV(l||0^4||r||0^4)), FS absorbs root28||0^4", crate::zc::NODE_CONTEXT, crate::zc::NODE_BYTES).as_bytes());
+     h.update(bytes_of(&p.pins)); h.update(bytes_of(&dom.s)); h.update(bytes_of(&dom.lam));
+     h.update(format!("{:?}|{:?}|{:?}|{}", pp.levels, pp.w2, pp.pow_bits, pp.front_cells).as_bytes());
+     *h.finalize().as_bytes()
+@@ -522,7 +523,7 @@
+         let s = &self.b[self.p..self.p + n]; self.p += n; Ok(s)
+     }
+     fn cells(&mut self, n: usize) -> Result<Vec<F>, String> { Ok(self.take(16 * n)?.chunks_exact(16).map(qopen_code::f_from_bytes).collect()) }
+-    fn hashes(&mut self, n: usize) -> Result<Vec<Hash>, String> { Ok(self.take(32 * n)?.chunks_exact(32).map(|c| c.try_into().unwrap()).collect()) }
++    fn hashes(&mut self, n: usize) -> Result<Vec<Hash>, String> { let nb = crate::zc::NODE_BYTES; Ok(self.take(nb * n)?.chunks_exact(nb).map(|c| { let mut h = [0u8; 32]; h[..nb].copy_from_slice(c); h }).collect()) }
+     fn salts(&mut self, n: usize) -> Result<Vec<[u8; 16]>, String> { Ok(self.take(16 * n)?.chunks_exact(16).map(|c| c.try_into().unwrap()).collect()) }
+     fn nonce(&mut self) -> Result<u64, String> { Ok(u64::from_le_bytes(self.take(8)?.try_into().unwrap())) }
+     fn opening(&mut self, dom: &qverify_code::Domain, pos: &[usize], cpr: usize) -> Result<VOpening, String> {
+@@ -733,7 +734,14 @@
+         ("salt", "level-0 salt", Box::new(|x| x.open[0].salts[3][0] ^= 1)),
+         ("salt", "W2 salt", Box::new(|x| x.w2_open.salts[2][5] ^= 1)),
+         ("Merkle path", "level-0 sibling hash 10", Box::new(|x| x.open[0].siblings[10][5] ^= 1)),
+-        ("Merkle path", "level-0 last sibling hash", Box::new(|x| { let n = x.open[0].siblings.len(); x.open[0].siblings[n - 1][31] ^= 0x80 })),
++        ("Merkle path", "level-0 last sibling hash, last wire byte (27)", Box::new(|x| { let n = x.open[0].siblings.len(); x.open[0].siblings[n - 1][27] ^= 0x80 })),
++        ("28-byte node", "level-1 sibling 0, byte 27 (last byte of a 28-byte node)", Box::new(|x| x.open[1].siblings[0][27] ^= 1)),
++        ("28-byte node", "level-1 last sibling, byte 24", Box::new(|x| { let n = x.open[1].siblings.len(); x.open[1].siblings[n - 1][24] ^= 0x10 })),
++        ("28-byte node", "level-3 sibling 2, byte 27", Box::new(|x| x.open[3].siblings[2][27] ^= 0x40)),
++        ("28-byte node", "W2 last sibling, byte 27", Box::new(|x| { let n = x.w2_open.siblings.len(); x.w2_open.siblings[n - 1][27] ^= 1 })),
++        ("28-byte node", "level-0 root (upper tree), byte 27", Box::new(|x| x.w1_roots[1][27] ^= 1)),
++        ("28-byte node", "root of O_1 (2^17 domain), byte 27", Box::new(|x| x.next_roots[0][0][27] ^= 0x80)),
++        ("28-byte node", "W2 root, byte 27", Box::new(|x| x.w2_roots[0][27] ^= 2)),
+         ("Merkle path", "level-2 sibling hash", Box::new(|x| x.open[2].siblings[4][0] ^= 1)),
+         ("Merkle path", "W2 sibling hash", Box::new(|x| x.w2_open.siblings[0][1] ^= 1)),
+         ("proof-of-work nonce", "nonce 0 (+1)", Box::new(|x| x.nonces[0] = x.nonces[0].wrapping_add(1))),
+@@ -778,6 +786,18 @@
+         all &= rej;
+     }
+     println!("tamper [bytes               ] 40 single-bit flips at pseudo-random offsets: {flips_rejected} of 40 rejected");
++    // 28-byte nodes: the 4 padding bytes are not on the wire. Setting one in the object leaves the bytes unchanged (so it is not a
++    // tamper of the proof), and the object-level verifier, which hashes the padded node, rejects it.
++    {
++        let mut padded = honest.clone();
++        padded.open[1].siblings[0][31] ^= 1;
++        let same = padded.to_bytes() == pv.bytes;
++        let r = verify_struct(&e.cx, &e.st, &circ, &padded);
++        println!("tamper [28-byte node padding] level-1 sibling 0 byte 31 set: wire bytes unchanged: {same}; object verifier: {}", match &r { Ok(()) => "ACCEPTED".to_string(), Err(x) => format!("rejected: {x}") });
++        all &= same;
++    }
++    println!("node bytes {} ({}), wire length {} = sum of breakdown {}", crate::zc::NODE_BYTES, crate::zc::NODE_CONTEXT, pv.bytes.len(), honest.size());
++    all &= pv.bytes.len() == honest.size();
+     println!("ALL TAMPERINGS REJECTED: {all}");
+     ok &= all;
+ 
+diff -ru agsrc/src/zc.rs hgsrc/src/zc.rs
+--- agsrc/src/zc.rs	2026-11-30 09:58:11
++++ hgsrc/src/zc.rs	2026-11-30 14:26:39
+@@ -65,6 +65,43 @@
+ 
+     const IV: [u32; 8] = [0x6A09E667, 0xBB67AE85, 0x3C6EF372, 0xA54FF53A, 0x510E527F, 0x9B05688C, 0x1F83D9AB, 0x5BE0CD19];
+ 
++    // ---------------------------------------------------------------------------------------------------------------------------
++    // HASH_GEOM (zx6-hg): 28-byte Merkle nodes (X86_FULL/HASH_GEOM.md section 2). Every node of every Zook oracle tree is
++    //   leaf(row, salt)   = T28( BLAKE3-keyed non-root chunk CV of (row || salt), key K )      flags KEYED_HASH | CHUNK_START/END
++    //   parent(l, r)      = T28( BLAKE3-keyed parent CV of (l || 0^4 || r || 0^4), key K )   flags KEYED_HASH | PARENT
++    // K = blake3::derive_key(NODE_CONTEXT, b""); T28 keeps bytes 0..28 and the in-memory [u8; 32] node has bytes 28..32 = 0.
++    // Specification: `leaf28` / `parent28` below (public blake3 hazmat API); the batched paths must agree bit for bit.
++    // On the wire a node is its 28 bytes; Fiat-Shamir absorbs root28 || 0^4 (the in-memory form), an injective encoding.
++    // ---------------------------------------------------------------------------------------------------------------------------
++    pub const NODE_BYTES: usize = 28;
++    pub const NODE_CONTEXT: &str = "zook x86 opening merkle nodes, 28-byte truncated keyed BLAKE3, v1 2026-11-30";
++    pub const F_KEYED: u8 = 16;
++    pub fn node_key() -> &'static [u8; 32] {
++        static K: std::sync::LazyLock<[u8; 32]> = std::sync::LazyLock::new(|| blake3::derive_key(NODE_CONTEXT, b""));
++        &K
++    }
++    pub fn node_key_words() -> &'static [u32; 8] {
++        static W: std::sync::LazyLock<[u32; 8]> = std::sync::LazyLock::new(|| std::array::from_fn(|i| u32::from_le_bytes(node_key()[4 * i..4 * i + 4].try_into().unwrap())));
++        &W
++    }
++    #[inline(always)]
++    pub fn trunc(h: &mut Hash) { h[NODE_BYTES..].fill(0); }
++    /// Specification of a leaf (any length up to one chunk).
++    pub fn leaf28(data: &[u8]) -> Hash {
++        use blake3::hazmat::HasherExt;
++        assert!(!data.is_empty() && data.len() <= 1024, "leaf must be one BLAKE3 chunk");
++        let mut h = blake3::Hasher::new_keyed(node_key()).update(data).finalize_non_root();
++        trunc(&mut h);
++        h
++    }
++    /// Specification of a parent: the children are 28-byte nodes stored with zero tails.
++    pub fn parent28(l: &Hash, r: &Hash) -> Hash {
++        debug_assert!(l[NODE_BYTES..] == [0; 4] && r[NODE_BYTES..] == [0; 4]);
++        let mut h = blake3::hazmat::merge_subtrees_non_root(l, r, blake3::hazmat::Mode::KeyedHash(node_key()));
++        trunc(&mut h);
++        h
++    }
++
+     /// Salted-leaf BLAKE3 Merkle tree (flat layout of flock_core::merkle::merkle_tree): leaf i = chunk CV of `row_i || salt_i`
+     /// (CHUNK_START on block 0, CHUNK_END on the 16-byte salt block, no ROOT), i.e. merkle::hash_leaf of the concatenation.
+     /// Rows: AVX-512 16-way hash_many over the full 64-byte blocks; salt block: one short compression per leaf.
+@@ -106,7 +143,7 @@
+             let _ = cv0;
+             for i in 0..4 { v[8 + i] = _mm512_set1_epi32(IV[i] as i32); }
+             v[14] = _mm512_set1_epi32(16);
+-            v[15] = _mm512_set1_epi32(2);
++            v[15] = _mm512_set1_epi32(2 | F_KEYED as i32); // CHUNK_END | KEYED_HASH
+             let mut idx: [usize; 16] = std::array::from_fn(|i| i);
+             for _ in 0..7 {
+                 g(&mut v, 0, 4, 8, 12, m[idx[0]], m[idx[1]]);
+@@ -137,20 +174,21 @@
+                 let ob = unsafe { std::slice::from_raw_parts_mut(og.as_mut_ptr() as *mut u8, k * 32) };
+                 macro_rules! go { ($nb:literal) => {{
+                     let refs: [&[u8; $nb * 64]; 16] = std::array::from_fn(|j| { let j = j.min(k - 1); <&[u8; $nb * 64]>::try_from(&data[(i + j) * row..(i + j + 1) * row]).unwrap() });
+-                    plat.hash_many(&refs[..k], &IV, 0, blake3::IncrementCounter::No, 0, 1, 0, ob);
++                    plat.hash_many(&refs[..k], node_key_words(), 0, blake3::IncrementCounter::No, F_KEYED, 1, 0, ob);
+                 }}}
+                 match row / 64 { 1 => go!(1), 2 => go!(2), 3 => go!(3), 4 => go!(4), 5 => go!(5), 6 => go!(6), 7 => go!(7), 8 => go!(8),
+                                  9 => go!(9), 10 => go!(10), 11 => go!(11), 12 => go!(12), 13 => go!(13), 14 => go!(14), 15 => go!(15), x => panic!("row blocks {x}") }
+             }
+             #[cfg(target_arch = "x86_64")]
+-            if k == 16 { salt16(og, &salts[i * 16..(i + 16) * 16]); i += 16; continue; }
++            if k == 16 { salt16(og, &salts[i * 16..(i + 16) * 16]); for h in og.iter_mut() { trunc(h); } i += 16; continue; }
+             for j in 0..k {
+                 let mut cv = [0u32; 8];
+                 for w in 0..8 { cv[w] = u32::from_le_bytes(og[j][4 * w..4 * w + 4].try_into().unwrap()); }
+                 let mut block = [0u8; 64];
+                 block[..16].copy_from_slice(&salts[(i + j) * 16..(i + j + 1) * 16]);
+-                plat.compress_in_place(&mut cv, &block, 16, 0, 2);
++                plat.compress_in_place(&mut cv, &block, 16, 0, 2 | F_KEYED);
+                 for w in 0..8 { og[j][4 * w..4 * w + 4].copy_from_slice(&cv[w].to_le_bytes()); }
++                trunc(&mut og[j]);
+             }
+             i += k;
+         }
+@@ -168,7 +206,7 @@
+             for j in 0..16 {
+                 let mut buf = data[j * row..(j + 1) * row].to_vec();
+                 buf.extend_from_slice(&salts[j * 16..(j + 1) * 16]);
+-                assert!(got[j] == flock_core::merkle::hash_leaf(&buf, flock_core::hash::HashKind::Blake3), "16-way salted leaf differs from merkle::hash_leaf at leaf {j}");
++                assert!(got[j] == leaf28(&buf), "16-way salted leaf differs from the leaf28 specification at leaf {j}");
+             }
+         }
+         out.par_chunks_mut(256).enumerate().for_each(|(c, o)| {
+@@ -182,6 +220,8 @@
+     pub fn tree_fill_parents(tree: &mut [Hash], n: usize) {
+         use rayon::prelude::*;
+         assert!(n.is_power_of_two() && tree.len() == 2 * n - 1);
++        static CHECKED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
++        let check = n >= 2 && !CHECKED.swap(true, std::sync::atomic::Ordering::Relaxed);
+         let (mut start, mut len) = (0usize, n);
+         while len > 1 {
+             let (read, rest) = tree[start..].split_at_mut(len);
+@@ -191,9 +231,10 @@
+                 let k = o.len();
+                 let refs: Vec<&[u8; 64]> = (0..k).map(|j| unsafe { &*(i[2 * j..2 * j + 2].as_ptr() as *const [u8; 64]) }).collect();
+                 let mut buf = [0u8; 16 * 32];
+-                plat.hash_many(&refs, &IV, 0, blake3::IncrementCounter::No, 4, 0, 0, &mut buf[..k * 32]);
+-                for j in 0..k { o[j].copy_from_slice(&buf[j * 32..j * 32 + 32]); }
++                plat.hash_many(&refs, node_key_words(), 0, blake3::IncrementCounter::No, 4 | F_KEYED, 0, 0, &mut buf[..k * 32]);
++                for j in 0..k { o[j][..NODE_BYTES].copy_from_slice(&buf[j * 32..j * 32 + NODE_BYTES]); o[j][NODE_BYTES..].fill(0); }
+             });
++            if check { for j in 0..(len / 2).min(64) { assert!(tree[start + len + j] == parent28(&tree[start + 2 * j], &tree[start + 2 * j + 1]), "batched parent differs from parent28 at node {j}"); } }
+             start += len;
+             len /= 2;
+         }

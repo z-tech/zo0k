@@ -1,0 +1,4 @@
+threads 16  buf 192 MiB each: read 96.2 GB/s | write(regular) 70.9 GB/s | write(NT) 157.6 GB/s | copy(NT) 63.6 GB/s (read+write 127.1)
+threads 16  buf 192 MiB each: read 96.7 GB/s | write(regular) 70.5 GB/s | write(NT) 157.4 GB/s | copy(NT) 63.6 GB/s (read+write 127.1)
+threads 16  buf 192 MiB each: read 96.5 GB/s | write(regular) 70.7 GB/s | write(NT) 157.0 GB/s | copy(NT) 63.6 GB/s (read+write 127.2)
+threads  8  buf 192 MiB each: read 87.5 GB/s | write(regular) 68.3 GB/s | write(NT) 153.9 GB/s | copy(NT) 59.0 GB/s (read+write 117.9)

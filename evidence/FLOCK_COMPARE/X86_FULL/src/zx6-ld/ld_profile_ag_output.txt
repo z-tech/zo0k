@@ -1,0 +1,56 @@
+c0=6 t_ood=1 zero-evader=model (N-1)/|F|: lam_q=84 bits=100.5296 expected=476035 max=497016 (front cells +0)
+   mu=5 b=786432 c=6 kappa=320 t=320 n=1179648 K=786758 eta=None e=196445 delta=0.16653 L=1 tood_in=0 gf=0
+   mu=4 b=49152 c=21 kappa=135 t=135 n=131072 K=49308 eta=0.035 e=46093 delta=0.35166 L=6 tood_in=1 gf=19
+   mu=4 b=3072 c=10 kappa=142 t=142 n=8192 K=3224 eta=0.035 e=2766 delta=0.33765 L=5 tood_in=1 gf=17
+   mu=4 b=192 c=10 kappa=70 t=70 n=2048 K=326 eta=0.035 e=1160 delta=0.56641 L=9 tood_in=1 gf=14
+   W2 k=265 n=2048 t=102
+   terms log2: front -119.39, fold0 -102.88, ood0 -104.24, query0 -103.09, fold1 -104.42, ood1 -108.70, query1 -103.40, fold2 -106.52, ood2 -110.31, query2 -103.39, fold3 -106.21, base -116.99, query_last_w2 -103.03
+c0=6 t_ood=1 zero-evader=eq SZ nvars/|F|: lam_q=84 bits=100.6514 expected=476035 max=497016 (front cells +0)
+   mu=5 b=786432 c=6 kappa=320 t=320 n=1179648 K=786758 eta=None e=196445 delta=0.16653 L=1 tood_in=0 gf=0
+   mu=4 b=49152 c=21 kappa=135 t=135 n=131072 K=49308 eta=0.035 e=46093 delta=0.35166 L=6 tood_in=1 gf=19
+   mu=4 b=3072 c=10 kappa=142 t=142 n=8192 K=3224 eta=0.035 e=2766 delta=0.33765 L=5 tood_in=1 gf=17
+   mu=4 b=192 c=10 kappa=70 t=70 n=2048 K=326 eta=0.035 e=1160 delta=0.56641 L=9 tood_in=1 gf=14
+   W2 k=265 n=2048 t=102
+   terms log2: front -119.39, fold0 -102.88, ood0 -119.51, query0 -103.09, fold1 -104.42, ood1 -120.36, query1 -103.40, fold2 -106.52, ood2 -118.96, query2 -103.39, fold3 -106.21, base -116.99, query_last_w2 -103.03
+c0=6 t_ood=2 zero-evader=model (N-1)/|F|: lam_q=84 bits=100.6514 expected=476083 max=497064 (front cells +0)
+   mu=5 b=786432 c=6 kappa=320 t=320 n=1179648 K=786758 eta=None e=196445 delta=0.16653 L=1 tood_in=0 gf=0
+   mu=4 b=49152 c=21 kappa=135 t=135 n=131072 K=49308 eta=0.035 e=46093 delta=0.35166 L=6 tood_in=2 gf=19
+   mu=4 b=3072 c=10 kappa=142 t=142 n=8192 K=3224 eta=0.035 e=2766 delta=0.33765 L=5 tood_in=2 gf=17
+   mu=4 b=192 c=10 kappa=70 t=70 n=2048 K=326 eta=0.035 e=1160 delta=0.56641 L=9 tood_in=2 gf=14
+   W2 k=265 n=2048 t=102
+   terms log2: front -119.39, fold0 -102.88, ood0 -212.65, query0 -103.09, fold1 -104.42, ood1 -221.05, query1 -103.40, fold2 -106.52, ood2 -225.96, query2 -103.39, fold3 -106.21, base -116.99, query_last_w2 -103.03
+c0=6 t_ood=2 zero-evader=eq SZ nvars/|F|: lam_q=84 bits=100.6514 expected=476083 max=497064 (front cells +0)
+   mu=5 b=786432 c=6 kappa=320 t=320 n=1179648 K=786758 eta=None e=196445 delta=0.16653 L=1 tood_in=0 gf=0
+   mu=4 b=49152 c=21 kappa=135 t=135 n=131072 K=49308 eta=0.035 e=46093 delta=0.35166 L=6 tood_in=2 gf=19
+   mu=4 b=3072 c=10 kappa=142 t=142 n=8192 K=3224 eta=0.035 e=2766 delta=0.33765 L=5 tood_in=2 gf=17
+   mu=4 b=192 c=10 kappa=70 t=70 n=2048 K=326 eta=0.035 e=1160 delta=0.56641 L=9 tood_in=2 gf=14
+   W2 k=265 n=2048 t=102
+   terms log2: front -119.39, fold0 -102.88, ood0 -243.19, query0 -103.09, fold1 -104.42, ood1 -244.36, query1 -103.40, fold2 -106.52, ood2 -243.26, query2 -103.39, fold3 -106.21, base -116.99, query_last_w2 -103.03
+c0=9 t_ood=1 zero-evader=model (N-1)/|F|: lam_q=84 bits=100.5295 expected=477539 max=498520 (front cells +1504)
+   mu=5 b=786432 c=9 kappa=320 t=320 n=1179648 K=786761 eta=None e=196443 delta=0.16653 L=1 tood_in=0 gf=0
+   mu=4 b=49152 c=21 kappa=135 t=135 n=131072 K=49308 eta=0.035 e=46093 delta=0.35166 L=6 tood_in=1 gf=19
+   mu=4 b=3072 c=10 kappa=142 t=142 n=8192 K=3224 eta=0.035 e=2766 delta=0.33765 L=5 tood_in=1 gf=17
+   mu=4 b=192 c=10 kappa=70 t=70 n=2048 K=326 eta=0.035 e=1160 delta=0.56641 L=9 tood_in=1 gf=14
+   W2 k=265 n=2048 t=102
+   terms log2: front -119.39, fold0 -102.88, ood0 -104.24, query0 -103.09, fold1 -104.42, ood1 -108.70, query1 -103.40, fold2 -106.52, ood2 -110.31, query2 -103.39, fold3 -106.21, base -116.99, query_last_w2 -103.03
+c0=9 t_ood=1 zero-evader=eq SZ nvars/|F|: lam_q=84 bits=100.6513 expected=477539 max=498520 (front cells +1504)
+   mu=5 b=786432 c=9 kappa=320 t=320 n=1179648 K=786761 eta=None e=196443 delta=0.16653 L=1 tood_in=0 gf=0
+   mu=4 b=49152 c=21 kappa=135 t=135 n=131072 K=49308 eta=0.035 e=46093 delta=0.35166 L=6 tood_in=1 gf=19
+   mu=4 b=3072 c=10 kappa=142 t=142 n=8192 K=3224 eta=0.035 e=2766 delta=0.33765 L=5 tood_in=1 gf=17
+   mu=4 b=192 c=10 kappa=70 t=70 n=2048 K=326 eta=0.035 e=1160 delta=0.56641 L=9 tood_in=1 gf=14
+   W2 k=265 n=2048 t=102
+   terms log2: front -119.39, fold0 -102.88, ood0 -119.51, query0 -103.09, fold1 -104.42, ood1 -120.36, query1 -103.40, fold2 -106.52, ood2 -118.96, query2 -103.39, fold3 -106.21, base -116.99, query_last_w2 -103.03
+c0=9 t_ood=2 zero-evader=model (N-1)/|F|: lam_q=84 bits=100.6513 expected=477587 max=498568 (front cells +1504)
+   mu=5 b=786432 c=9 kappa=320 t=320 n=1179648 K=786761 eta=None e=196443 delta=0.16653 L=1 tood_in=0 gf=0
+   mu=4 b=49152 c=21 kappa=135 t=135 n=131072 K=49308 eta=0.035 e=46093 delta=0.35166 L=6 tood_in=2 gf=19
+   mu=4 b=3072 c=10 kappa=142 t=142 n=8192 K=3224 eta=0.035 e=2766 delta=0.33765 L=5 tood_in=2 gf=17
+   mu=4 b=192 c=10 kappa=70 t=70 n=2048 K=326 eta=0.035 e=1160 delta=0.56641 L=9 tood_in=2 gf=14
+   W2 k=265 n=2048 t=102
+   terms log2: front -119.39, fold0 -102.88, ood0 -212.65, query0 -103.09, fold1 -104.42, ood1 -221.05, query1 -103.40, fold2 -106.52, ood2 -225.96, query2 -103.39, fold3 -106.21, base -116.99, query_last_w2 -103.03
+c0=9 t_ood=2 zero-evader=eq SZ nvars/|F|: lam_q=84 bits=100.6513 expected=477587 max=498568 (front cells +1504)
+   mu=5 b=786432 c=9 kappa=320 t=320 n=1179648 K=786761 eta=None e=196443 delta=0.16653 L=1 tood_in=0 gf=0
+   mu=4 b=49152 c=21 kappa=135 t=135 n=131072 K=49308 eta=0.035 e=46093 delta=0.35166 L=6 tood_in=2 gf=19
+   mu=4 b=3072 c=10 kappa=142 t=142 n=8192 K=3224 eta=0.035 e=2766 delta=0.33765 L=5 tood_in=2 gf=17
+   mu=4 b=192 c=10 kappa=70 t=70 n=2048 K=326 eta=0.035 e=1160 delta=0.56641 L=9 tood_in=2 gf=14
+   W2 k=265 n=2048 t=102
+   terms log2: front -119.39, fold0 -102.88, ood0 -243.19, query0 -103.09, fold1 -104.42, ood1 -244.36, query1 -103.40, fold2 -106.52, ood2 -243.26, query2 -103.39, fold3 -106.21, base -116.99, query_last_w2 -103.03

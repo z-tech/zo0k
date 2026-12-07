@@ -1,0 +1,51 @@
+--- /private/tmp/claude-502/-Users-zitek-Documents-GitHub-bizook/2fcb904c-07cf-4126-a8e2-67b782b35c82/scratchpad/fc/x86_64.rs	2026-11-30 18:13:30
++++ t9b_stub/x86_64_stub.rs	2026-11-30 18:16:30
+@@ -4049,8 +4049,8 @@
+         let input_planes = |rows: *const u8| -> [__m512i; 8] {
+             let z: [__m512i; 8] =
+                 core::array::from_fn(|i| _mm512_loadu_si512(rows.add(64 * i) as *const __m512i));
+-            let t = z.map(|v| _mm512_permutexvar_epi8(bt, v));
+-            qword_transpose(t)
++            // T9b TIMING STUB (invalid results): input byte-plane transpose bypassed
++            z
+         };
+         let map_plane = |p: &[__m512i; 8], mats: &[u64; 128], k: usize| {
+             let g = |j: usize| {
+@@ -4174,8 +4174,8 @@
+         let input_planes = |rows: *const u8| -> [__m512i; 8] {
+             let z: [__m512i; 8] =
+                 core::array::from_fn(|i| _mm512_loadu_si512(rows.add(64 * i).cast()));
+-            let t = z.map(|v| _mm512_permutexvar_epi8(bt, v));
+-            qword_transpose(t)
++            // T9b TIMING STUB (invalid results): input byte-plane transpose bypassed
++            z
+         };
+         let map_plane = |p: &[__m512i; 8], mats: &[u64; 128], k: usize| {
+             let g = |j: usize| {
+@@ -4309,7 +4309,7 @@
+         let input_planes = |rows: *const u8| -> [__m512i; 8] {
+             let z: [__m512i; 8] =
+                 core::array::from_fn(|i| _mm512_loadu_si512(rows.add(64 * i).cast()));
+-            qword_transpose(z.map(|v| _mm512_permutexvar_epi8(bt, v)))
++            z // T9b TIMING STUB (invalid results): input byte-plane transpose bypassed
+         };
+         let map_plane = |p: &[__m512i; 8], mats: &[u64; 128], k: usize| {
+             let g = |j: usize| {
+@@ -4831,7 +4831,7 @@
+         for (i, slot) in t.iter_mut().enumerate() {
+             *slot = _mm512_permutexvar_epi8(bt, z[i]);
+         }
+-        let p = qword_transpose(t);
++        let _ = t; let p = z; // T9b TIMING STUB (invalid results)
+         let mut pc = [_mm512_setzero_si512(); 8];
+         for (j, slot) in pc.iter_mut().enumerate() {
+             *slot = _mm512_permutexvar_epi8(sigma, p[j]);
+@@ -5706,7 +5706,7 @@
+         for (i, slot) in t.iter_mut().enumerate() {
+             *slot = _mm512_permutexvar_epi8(bt, z[i]);
+         }
+-        let mut p = qword_transpose(t);
++        let _ = t; let mut p = z; // T9b TIMING STUB (invalid results)
+         #[cfg(all(target_feature = "avx512vbmi", target_feature = "vpclmulqdq"))]
+         if SIGMA {
+             let sigma = _mm512_loadu_si512(SIGMA_C4.as_ptr() as *const __m512i);

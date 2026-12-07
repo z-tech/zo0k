@@ -1,0 +1,2703 @@
+{
+ "generated_by": "tools/loc.py files --repo all (zook @7f03234, z-lean @3fe5c10; git show, no checkout)",
+ "revisions": {
+  "zook": "7f03234",
+  "z-lean": "3fe5c10"
+ },
+ "combined_total": {
+  "physical": 63264,
+  "code": 41697,
+  "blank": 8314,
+  "comment_only": 13253
+ },
+ "zook": {
+  "rev": "7f03234",
+  "total": {
+   "physical": 33280,
+   "code": 22411,
+   "blank": 4959,
+   "comment_only": 5910
+  },
+  "files": 95,
+  "components": [
+   {
+    "component": "01 R1CS arithmetization and relation bridges",
+    "files": 8,
+    "physical": 2507,
+    "code": 1595,
+    "blank": 482,
+    "comment_only": 430
+   },
+   {
+    "component": "02 Codes, FFT, distance and decoding",
+    "files": 13,
+    "physical": 3414,
+    "code": 2365,
+    "blank": 494,
+    "comment_only": 555
+   },
+   {
+    "component": "03 Sumcheck and characteristic-two mask algebra",
+    "files": 8,
+    "physical": 2403,
+    "code": 1660,
+    "blank": 336,
+    "comment_only": 407
+   },
+   {
+    "component": "04 Code testing, folding/switching and claim linking",
+    "files": 6,
+    "physical": 2189,
+    "code": 1515,
+    "blank": 286,
+    "comment_only": 388
+   },
+   {
+    "component": "05 Prover/verifier construction and schedule layout",
+    "files": 5,
+    "physical": 2397,
+    "code": 1566,
+    "blank": 417,
+    "comment_only": 414
+   },
+   {
+    "component": "06 Claim state, observations and execution conformance",
+    "files": 3,
+    "physical": 3125,
+    "code": 2251,
+    "blank": 432,
+    "comment_only": 442
+   },
+   {
+    "component": "07 Honest-execution completeness",
+    "files": 3,
+    "physical": 2170,
+    "code": 1673,
+    "blank": 271,
+    "comment_only": 226
+   },
+   {
+    "component": "08 Knowledge soundness stage composition",
+    "files": 9,
+    "physical": 4049,
+    "code": 2708,
+    "blank": 528,
+    "comment_only": 813
+   },
+   {
+    "component": "09 Masked-query privacy, simulator and HVZK",
+    "files": 8,
+    "physical": 2717,
+    "code": 1875,
+    "blank": 334,
+    "comment_only": 508
+   },
+   {
+    "component": "10 Generic probability and query semantics",
+    "files": 4,
+    "physical": 727,
+    "code": 446,
+    "blank": 139,
+    "comment_only": 142
+   },
+   {
+    "component": "11 Error/query budgets and concrete profiles",
+    "files": 8,
+    "physical": 3212,
+    "code": 1962,
+    "blank": 517,
+    "comment_only": 733
+   },
+   {
+    "component": "12 Protocol interfaces and target specifications",
+    "files": 8,
+    "physical": 3411,
+    "code": 2208,
+    "blank": 600,
+    "comment_only": 603
+   },
+   {
+    "component": "13 Final capstone assembly",
+    "files": 3,
+    "physical": 675,
+    "code": 415,
+    "blank": 89,
+    "comment_only": 171
+   },
+   {
+    "component": "14 Barrels, checks and descriptive schedule",
+    "files": 9,
+    "physical": 284,
+    "code": 172,
+    "blank": 34,
+    "comment_only": 78
+   }
+  ],
+  "per_file": [
+   {
+    "repo": "zook",
+    "file": "Review.lean",
+    "component": "14 Barrels, checks and descriptive schedule",
+    "physical": 24,
+    "code": 5,
+    "blank": 3,
+    "comment_only": 16
+   },
+   {
+    "repo": "zook",
+    "file": "Review/Conformance.lean",
+    "component": "12 Protocol interfaces and target specifications",
+    "physical": 33,
+    "code": 12,
+    "blank": 7,
+    "comment_only": 14
+   },
+   {
+    "repo": "zook",
+    "file": "Review/Encoding.lean",
+    "component": "12 Protocol interfaces and target specifications",
+    "physical": 24,
+    "code": 9,
+    "blank": 5,
+    "comment_only": 10
+   },
+   {
+    "repo": "zook",
+    "file": "Review/IOPContract.lean",
+    "component": "12 Protocol interfaces and target specifications",
+    "physical": 13,
+    "code": 1,
+    "blank": 3,
+    "comment_only": 9
+   },
+   {
+    "repo": "zook",
+    "file": "Review/ProofTargets.lean",
+    "component": "12 Protocol interfaces and target specifications",
+    "physical": 101,
+    "code": 75,
+    "blank": 15,
+    "comment_only": 11
+   },
+   {
+    "repo": "zook",
+    "file": "Review/R1CS.lean",
+    "component": "01 R1CS arithmetization and relation bridges",
+    "physical": 26,
+    "code": 13,
+    "blank": 7,
+    "comment_only": 6
+   },
+   {
+    "repo": "zook",
+    "file": "Upstreaming.lean",
+    "component": "14 Barrels, checks and descriptive schedule",
+    "physical": 33,
+    "code": 11,
+    "blank": 4,
+    "comment_only": 18
+   },
+   {
+    "repo": "zook",
+    "file": "Upstreaming/CodeSampling.lean",
+    "component": "02 Codes, FFT, distance and decoding",
+    "physical": 50,
+    "code": 36,
+    "blank": 6,
+    "comment_only": 8
+   },
+   {
+    "repo": "zook",
+    "file": "Upstreaming/Folding.lean",
+    "component": "03 Sumcheck and characteristic-two mask algebra",
+    "physical": 42,
+    "code": 22,
+    "blank": 10,
+    "comment_only": 10
+   },
+   {
+    "repo": "zook",
+    "file": "Upstreaming/InterleavedDistance.lean",
+    "component": "02 Codes, FFT, distance and decoding",
+    "physical": 170,
+    "code": 138,
+    "blank": 14,
+    "comment_only": 18
+   },
+   {
+    "repo": "zook",
+    "file": "Upstreaming/Lift.lean",
+    "component": "10 Generic probability and query semantics",
+    "physical": 115,
+    "code": 73,
+    "blank": 21,
+    "comment_only": 21
+   },
+   {
+    "repo": "zook",
+    "file": "Upstreaming/NovelBasis.lean",
+    "component": "02 Codes, FFT, distance and decoding",
+    "physical": 88,
+    "code": 44,
+    "blank": 15,
+    "comment_only": 29
+   },
+   {
+    "repo": "zook",
+    "file": "Upstreaming/NovelBasisDegree.lean",
+    "component": "02 Codes, FFT, distance and decoding",
+    "physical": 145,
+    "code": 117,
+    "blank": 19,
+    "comment_only": 9
+   },
+   {
+    "repo": "zook",
+    "file": "Upstreaming/NovelBasisFFT.lean",
+    "component": "02 Codes, FFT, distance and decoding",
+    "physical": 328,
+    "code": 268,
+    "blank": 32,
+    "comment_only": 28
+   },
+   {
+    "repo": "zook",
+    "file": "Upstreaming/NovelBasisPad.lean",
+    "component": "02 Codes, FFT, distance and decoding",
+    "physical": 121,
+    "code": 88,
+    "blank": 13,
+    "comment_only": 20
+   },
+   {
+    "repo": "zook",
+    "file": "Upstreaming/NovelBasisRank.lean",
+    "component": "02 Codes, FFT, distance and decoding",
+    "physical": 85,
+    "code": 63,
+    "blank": 7,
+    "comment_only": 15
+   },
+   {
+    "repo": "zook",
+    "file": "Upstreaming/SuffixMask.lean",
+    "component": "03 Sumcheck and characteristic-two mask algebra",
+    "physical": 281,
+    "code": 235,
+    "blank": 24,
+    "comment_only": 22
+   },
+   {
+    "repo": "zook",
+    "file": "Upstreaming/SumcheckAgreement.lean",
+    "component": "03 Sumcheck and characteristic-two mask algebra",
+    "physical": 14,
+    "code": 4,
+    "blank": 4,
+    "comment_only": 6
+   },
+   {
+    "repo": "zook",
+    "file": "Upstreaming/UniformMask.lean",
+    "component": "09 Masked-query privacy, simulator and HVZK",
+    "physical": 153,
+    "code": 120,
+    "blank": 14,
+    "comment_only": 19
+   },
+   {
+    "repo": "zook",
+    "file": "Zook.lean",
+    "component": "14 Barrels, checks and descriptive schedule",
+    "physical": 1,
+    "code": 1,
+    "blank": 0,
+    "comment_only": 0
+   },
+   {
+    "repo": "zook",
+    "file": "Zook/Char2.lean",
+    "component": "14 Barrels, checks and descriptive schedule",
+    "physical": 2,
+    "code": 2,
+    "blank": 0,
+    "comment_only": 0
+   },
+   {
+    "repo": "zook",
+    "file": "Zook/Char2/Capstone/Field.lean",
+    "component": "11 Error/query budgets and concrete profiles",
+    "physical": 21,
+    "code": 12,
+    "blank": 7,
+    "comment_only": 2
+   },
+   {
+    "repo": "zook",
+    "file": "Zook/Char2/Capstone/GenericTargets.lean",
+    "component": "12 Protocol interfaces and target specifications",
+    "physical": 36,
+    "code": 24,
+    "blank": 6,
+    "comment_only": 6
+   },
+   {
+    "repo": "zook",
+    "file": "Zook/Char2/Capstone/InterfacesRev2.lean",
+    "component": "12 Protocol interfaces and target specifications",
+    "physical": 768,
+    "code": 542,
+    "blank": 147,
+    "comment_only": 79
+   },
+   {
+    "repo": "zook",
+    "file": "Zook/Char2/Capstone/Targets.lean",
+    "component": "12 Protocol interfaces and target specifications",
+    "physical": 35,
+    "code": 22,
+    "blank": 6,
+    "comment_only": 7
+   },
+   {
+    "repo": "zook",
+    "file": "Zook/Char2/Capstone/TargetsProfiles.lean",
+    "component": "11 Error/query budgets and concrete profiles",
+    "physical": 203,
+    "code": 135,
+    "blank": 26,
+    "comment_only": 42
+   },
+   {
+    "repo": "zook",
+    "file": "Zook/Char2/Capstone/TargetsRev2.lean",
+    "component": "12 Protocol interfaces and target specifications",
+    "physical": 2401,
+    "code": 1523,
+    "blank": 411,
+    "comment_only": 467
+   },
+   {
+    "repo": "zook",
+    "file": "Zook/Char2/Capstone/Work/C00.lean",
+    "component": "02 Codes, FFT, distance and decoding",
+    "physical": 479,
+    "code": 316,
+    "blank": 93,
+    "comment_only": 70
+   },
+   {
+    "repo": "zook",
+    "file": "Zook/Char2/Capstone/Work/C01.lean",
+    "component": "02 Codes, FFT, distance and decoding",
+    "physical": 263,
+    "code": 166,
+    "blank": 39,
+    "comment_only": 58
+   },
+   {
+    "repo": "zook",
+    "file": "Zook/Char2/Capstone/Work/C02.lean",
+    "component": "02 Codes, FFT, distance and decoding",
+    "physical": 221,
+    "code": 140,
+    "blank": 38,
+    "comment_only": 43
+   },
+   {
+    "repo": "zook",
+    "file": "Zook/Char2/Capstone/Work/C03.lean",
+    "component": "02 Codes, FFT, distance and decoding",
+    "physical": 402,
+    "code": 270,
+    "blank": 55,
+    "comment_only": 77
+   },
+   {
+    "repo": "zook",
+    "file": "Zook/Char2/Capstone/Work/C04.lean",
+    "component": "04 Code testing, folding/switching and claim linking",
+    "physical": 301,
+    "code": 186,
+    "blank": 51,
+    "comment_only": 64
+   },
+   {
+    "repo": "zook",
+    "file": "Zook/Char2/Capstone/Work/C05.lean",
+    "component": "04 Code testing, folding/switching and claim linking",
+    "physical": 299,
+    "code": 197,
+    "blank": 32,
+    "comment_only": 70
+   },
+   {
+    "repo": "zook",
+    "file": "Zook/Char2/Capstone/Work/C06.lean",
+    "component": "04 Code testing, folding/switching and claim linking",
+    "physical": 522,
+    "code": 368,
+    "blank": 57,
+    "comment_only": 97
+   },
+   {
+    "repo": "zook",
+    "file": "Zook/Char2/Capstone/Work/C07.lean",
+    "component": "02 Codes, FFT, distance and decoding",
+    "physical": 676,
+    "code": 473,
+    "blank": 79,
+    "comment_only": 124
+   },
+   {
+    "repo": "zook",
+    "file": "Zook/Char2/Capstone/Work/C08.lean",
+    "component": "09 Masked-query privacy, simulator and HVZK",
+    "physical": 205,
+    "code": 148,
+    "blank": 23,
+    "comment_only": 34
+   },
+   {
+    "repo": "zook",
+    "file": "Zook/Char2/Capstone/Work/C09.lean",
+    "component": "04 Code testing, folding/switching and claim linking",
+    "physical": 163,
+    "code": 102,
+    "blank": 28,
+    "comment_only": 33
+   },
+   {
+    "repo": "zook",
+    "file": "Zook/Char2/Capstone/Work/F02.lean",
+    "component": "01 R1CS arithmetization and relation bridges",
+    "physical": 330,
+    "code": 196,
+    "blank": 68,
+    "comment_only": 66
+   },
+   {
+    "repo": "zook",
+    "file": "Zook/Char2/Capstone/Work/F03.lean",
+    "component": "01 R1CS arithmetization and relation bridges",
+    "physical": 702,
+    "code": 469,
+    "blank": 136,
+    "comment_only": 97
+   },
+   {
+    "repo": "zook",
+    "file": "Zook/Char2/Capstone/Work/F04.lean",
+    "component": "02 Codes, FFT, distance and decoding",
+    "physical": 386,
+    "code": 246,
+    "blank": 84,
+    "comment_only": 56
+   },
+   {
+    "repo": "zook",
+    "file": "Zook/Char2/Capstone/Work/F05.lean",
+    "component": "01 R1CS arithmetization and relation bridges",
+    "physical": 171,
+    "code": 106,
+    "blank": 29,
+    "comment_only": 36
+   },
+   {
+    "repo": "zook",
+    "file": "Zook/Char2/Capstone/Work/F07.lean",
+    "component": "01 R1CS arithmetization and relation bridges",
+    "physical": 645,
+    "code": 427,
+    "blank": 145,
+    "comment_only": 73
+   },
+   {
+    "repo": "zook",
+    "file": "Zook/Char2/Capstone/Work/H00.lean",
+    "component": "13 Final capstone assembly",
+    "physical": 353,
+    "code": 220,
+    "blank": 47,
+    "comment_only": 86
+   },
+   {
+    "repo": "zook",
+    "file": "Zook/Char2/Capstone/Work/H04.lean",
+    "component": "13 Final capstone assembly",
+    "physical": 199,
+    "code": 116,
+    "blank": 29,
+    "comment_only": 54
+   },
+   {
+    "repo": "zook",
+    "file": "Zook/Char2/Capstone/Work/H04All.lean",
+    "component": "13 Final capstone assembly",
+    "physical": 123,
+    "code": 79,
+    "blank": 13,
+    "comment_only": 31
+   },
+   {
+    "repo": "zook",
+    "file": "Zook/Char2/Capstone/Work/I00.lean",
+    "component": "10 Generic probability and query semantics",
+    "physical": 216,
+    "code": 112,
+    "blank": 49,
+    "comment_only": 55
+   },
+   {
+    "repo": "zook",
+    "file": "Zook/Char2/Capstone/Work/I01.lean",
+    "component": "10 Generic probability and query semantics",
+    "physical": 35,
+    "code": 18,
+    "blank": 9,
+    "comment_only": 8
+   },
+   {
+    "repo": "zook",
+    "file": "Zook/Char2/Capstone/Work/I02.lean",
+    "component": "05 Prover/verifier construction and schedule layout",
+    "physical": 377,
+    "code": 278,
+    "blank": 59,
+    "comment_only": 40
+   },
+   {
+    "repo": "zook",
+    "file": "Zook/Char2/Capstone/Work/I03.lean",
+    "component": "05 Prover/verifier construction and schedule layout",
+    "physical": 151,
+    "code": 73,
+    "blank": 42,
+    "comment_only": 36
+   },
+   {
+    "repo": "zook",
+    "file": "Zook/Char2/Capstone/Work/I04.lean",
+    "component": "08 Knowledge soundness stage composition",
+    "physical": 208,
+    "code": 102,
+    "blank": 35,
+    "comment_only": 71
+   },
+   {
+    "repo": "zook",
+    "file": "Zook/Char2/Capstone/Work/I05.lean",
+    "component": "08 Knowledge soundness stage composition",
+    "physical": 267,
+    "code": 148,
+    "blank": 42,
+    "comment_only": 77
+   },
+   {
+    "repo": "zook",
+    "file": "Zook/Char2/Capstone/Work/I06.lean",
+    "component": "08 Knowledge soundness stage composition",
+    "physical": 1519,
+    "code": 1175,
+    "blank": 173,
+    "comment_only": 171
+   },
+   {
+    "repo": "zook",
+    "file": "Zook/Char2/Capstone/Work/I07.lean",
+    "component": "08 Knowledge soundness stage composition",
+    "physical": 226,
+    "code": 114,
+    "blank": 27,
+    "comment_only": 85
+   },
+   {
+    "repo": "zook",
+    "file": "Zook/Char2/Capstone/Work/M00.lean",
+    "component": "09 Masked-query privacy, simulator and HVZK",
+    "physical": 72,
+    "code": 52,
+    "blank": 14,
+    "comment_only": 6
+   },
+   {
+    "repo": "zook",
+    "file": "Zook/Char2/Capstone/Work/M01.lean",
+    "component": "03 Sumcheck and characteristic-two mask algebra",
+    "physical": 566,
+    "code": 426,
+    "blank": 72,
+    "comment_only": 68
+   },
+   {
+    "repo": "zook",
+    "file": "Zook/Char2/Capstone/Work/M02.lean",
+    "component": "06 Claim state, observations and execution conformance",
+    "physical": 1415,
+    "code": 1022,
+    "blank": 212,
+    "comment_only": 181
+   },
+   {
+    "repo": "zook",
+    "file": "Zook/Char2/Capstone/Work/M03.lean",
+    "component": "09 Masked-query privacy, simulator and HVZK",
+    "physical": 152,
+    "code": 57,
+    "blank": 35,
+    "comment_only": 60
+   },
+   {
+    "repo": "zook",
+    "file": "Zook/Char2/Capstone/Work/M04.lean",
+    "component": "09 Masked-query privacy, simulator and HVZK",
+    "physical": 481,
+    "code": 333,
+    "blank": 56,
+    "comment_only": 92
+   },
+   {
+    "repo": "zook",
+    "file": "Zook/Char2/Capstone/Work/M05.lean",
+    "component": "09 Masked-query privacy, simulator and HVZK",
+    "physical": 1090,
+    "code": 838,
+    "blank": 114,
+    "comment_only": 138
+   },
+   {
+    "repo": "zook",
+    "file": "Zook/Char2/Capstone/Work/M07.lean",
+    "component": "09 Masked-query privacy, simulator and HVZK",
+    "physical": 333,
+    "code": 209,
+    "blank": 40,
+    "comment_only": 84
+   },
+   {
+    "repo": "zook",
+    "file": "Zook/Char2/Capstone/Work/M08.lean",
+    "component": "09 Masked-query privacy, simulator and HVZK",
+    "physical": 231,
+    "code": 118,
+    "blank": 38,
+    "comment_only": 75
+   },
+   {
+    "repo": "zook",
+    "file": "Zook/Char2/Capstone/Work/P00.lean",
+    "component": "05 Prover/verifier construction and schedule layout",
+    "physical": 565,
+    "code": 345,
+    "blank": 100,
+    "comment_only": 120
+   },
+   {
+    "repo": "zook",
+    "file": "Zook/Char2/Capstone/Work/P01.lean",
+    "component": "05 Prover/verifier construction and schedule layout",
+    "physical": 914,
+    "code": 657,
+    "blank": 134,
+    "comment_only": 123
+   },
+   {
+    "repo": "zook",
+    "file": "Zook/Char2/Capstone/Work/P02.lean",
+    "component": "07 Honest-execution completeness",
+    "physical": 1122,
+    "code": 910,
+    "blank": 145,
+    "comment_only": 67
+   },
+   {
+    "repo": "zook",
+    "file": "Zook/Char2/Capstone/Work/P03.lean",
+    "component": "07 Honest-execution completeness",
+    "physical": 863,
+    "code": 675,
+    "blank": 91,
+    "comment_only": 97
+   },
+   {
+    "repo": "zook",
+    "file": "Zook/Char2/Capstone/Work/P04.lean",
+    "component": "06 Claim state, observations and execution conformance",
+    "physical": 766,
+    "code": 566,
+    "blank": 98,
+    "comment_only": 102
+   },
+   {
+    "repo": "zook",
+    "file": "Zook/Char2/Capstone/Work/P05.lean",
+    "component": "05 Prover/verifier construction and schedule layout",
+    "physical": 390,
+    "code": 213,
+    "blank": 82,
+    "comment_only": 95
+   },
+   {
+    "repo": "zook",
+    "file": "Zook/Char2/Capstone/Work/R00.lean",
+    "component": "06 Claim state, observations and execution conformance",
+    "physical": 944,
+    "code": 663,
+    "blank": 122,
+    "comment_only": 159
+   },
+   {
+    "repo": "zook",
+    "file": "Zook/Char2/Capstone/Work/R01.lean",
+    "component": "01 R1CS arithmetization and relation bridges",
+    "physical": 169,
+    "code": 108,
+    "blank": 24,
+    "comment_only": 37
+   },
+   {
+    "repo": "zook",
+    "file": "Zook/Char2/Capstone/Work/R02.lean",
+    "component": "01 R1CS arithmetization and relation bridges",
+    "physical": 218,
+    "code": 132,
+    "blank": 36,
+    "comment_only": 50
+   },
+   {
+    "repo": "zook",
+    "file": "Zook/Char2/Capstone/Work/R03.lean",
+    "component": "03 Sumcheck and characteristic-two mask algebra",
+    "physical": 371,
+    "code": 251,
+    "blank": 64,
+    "comment_only": 56
+   },
+   {
+    "repo": "zook",
+    "file": "Zook/Char2/Capstone/Work/R04.lean",
+    "component": "03 Sumcheck and characteristic-two mask algebra",
+    "physical": 445,
+    "code": 309,
+    "blank": 58,
+    "comment_only": 78
+   },
+   {
+    "repo": "zook",
+    "file": "Zook/Char2/Capstone/Work/R05.lean",
+    "component": "03 Sumcheck and characteristic-two mask algebra",
+    "physical": 314,
+    "code": 200,
+    "blank": 46,
+    "comment_only": 68
+   },
+   {
+    "repo": "zook",
+    "file": "Zook/Char2/Capstone/Work/R06.lean",
+    "component": "03 Sumcheck and characteristic-two mask algebra",
+    "physical": 370,
+    "code": 213,
+    "blank": 58,
+    "comment_only": 99
+   },
+   {
+    "repo": "zook",
+    "file": "Zook/Char2/Capstone/Work/R07.lean",
+    "component": "04 Code testing, folding/switching and claim linking",
+    "physical": 533,
+    "code": 437,
+    "blank": 53,
+    "comment_only": 43
+   },
+   {
+    "repo": "zook",
+    "file": "Zook/Char2/Capstone/Work/R08.lean",
+    "component": "04 Code testing, folding/switching and claim linking",
+    "physical": 371,
+    "code": 225,
+    "blank": 65,
+    "comment_only": 81
+   },
+   {
+    "repo": "zook",
+    "file": "Zook/Char2/Capstone/Work/R09.lean",
+    "component": "01 R1CS arithmetization and relation bridges",
+    "physical": 246,
+    "code": 144,
+    "blank": 37,
+    "comment_only": 65
+   },
+   {
+    "repo": "zook",
+    "file": "Zook/Char2/Capstone/Work/S01.lean",
+    "component": "07 Honest-execution completeness",
+    "physical": 185,
+    "code": 88,
+    "blank": 35,
+    "comment_only": 62
+   },
+   {
+    "repo": "zook",
+    "file": "Zook/Char2/Capstone/Work/S02.lean",
+    "component": "08 Knowledge soundness stage composition",
+    "physical": 661,
+    "code": 463,
+    "blank": 78,
+    "comment_only": 120
+   },
+   {
+    "repo": "zook",
+    "file": "Zook/Char2/Capstone/Work/S03.lean",
+    "component": "08 Knowledge soundness stage composition",
+    "physical": 471,
+    "code": 309,
+    "blank": 67,
+    "comment_only": 95
+   },
+   {
+    "repo": "zook",
+    "file": "Zook/Char2/Capstone/Work/S04.lean",
+    "component": "08 Knowledge soundness stage composition",
+    "physical": 233,
+    "code": 134,
+    "blank": 36,
+    "comment_only": 63
+   },
+   {
+    "repo": "zook",
+    "file": "Zook/Char2/Capstone/Work/S05.lean",
+    "component": "08 Knowledge soundness stage composition",
+    "physical": 231,
+    "code": 128,
+    "blank": 37,
+    "comment_only": 66
+   },
+   {
+    "repo": "zook",
+    "file": "Zook/Char2/Capstone/Work/S06.lean",
+    "component": "08 Knowledge soundness stage composition",
+    "physical": 233,
+    "code": 135,
+    "blank": 33,
+    "comment_only": 65
+   },
+   {
+    "repo": "zook",
+    "file": "Zook/Char2/Capstone/Work/V00.lean",
+    "component": "10 Generic probability and query semantics",
+    "physical": 361,
+    "code": 243,
+    "blank": 60,
+    "comment_only": 58
+   },
+   {
+    "repo": "zook",
+    "file": "Zook/Char2/Capstone/Work/V01.lean",
+    "component": "11 Error/query budgets and concrete profiles",
+    "physical": 399,
+    "code": 239,
+    "blank": 82,
+    "comment_only": 78
+   },
+   {
+    "repo": "zook",
+    "file": "Zook/Char2/Capstone/Work/V02.lean",
+    "component": "11 Error/query budgets and concrete profiles",
+    "physical": 333,
+    "code": 190,
+    "blank": 55,
+    "comment_only": 88
+   },
+   {
+    "repo": "zook",
+    "file": "Zook/Char2/Capstone/Work/V02a.lean",
+    "component": "11 Error/query budgets and concrete profiles",
+    "physical": 111,
+    "code": 52,
+    "blank": 20,
+    "comment_only": 39
+   },
+   {
+    "repo": "zook",
+    "file": "Zook/Char2/Capstone/Work/V03.lean",
+    "component": "11 Error/query budgets and concrete profiles",
+    "physical": 589,
+    "code": 371,
+    "blank": 79,
+    "comment_only": 139
+   },
+   {
+    "repo": "zook",
+    "file": "Zook/Char2/Capstone/Work/V04.lean",
+    "component": "11 Error/query budgets and concrete profiles",
+    "physical": 742,
+    "code": 457,
+    "blank": 120,
+    "comment_only": 165
+   },
+   {
+    "repo": "zook",
+    "file": "Zook/Char2/Capstone/Work/V04All.lean",
+    "component": "11 Error/query budgets and concrete profiles",
+    "physical": 814,
+    "code": 506,
+    "blank": 128,
+    "comment_only": 180
+   },
+   {
+    "repo": "zook",
+    "file": "Zook/Char2/Schedule.lean",
+    "component": "14 Barrels, checks and descriptive schedule",
+    "physical": 132,
+    "code": 67,
+    "blank": 23,
+    "comment_only": 42
+   },
+   {
+    "repo": "zook",
+    "file": "Zook/Char2/ScheduleTests.lean",
+    "component": "14 Barrels, checks and descriptive schedule",
+    "physical": 27,
+    "code": 23,
+    "blank": 3,
+    "comment_only": 1
+   },
+   {
+    "repo": "zook",
+    "file": "scripts/CheckAxioms.lean",
+    "component": "14 Barrels, checks and descriptive schedule",
+    "physical": 22,
+    "code": 20,
+    "blank": 1,
+    "comment_only": 1
+   },
+   {
+    "repo": "zook",
+    "file": "scripts/CheckClaimChainReuse.lean",
+    "component": "14 Barrels, checks and descriptive schedule",
+    "physical": 21,
+    "code": 21,
+    "blank": 0,
+    "comment_only": 0
+   },
+   {
+    "repo": "zook",
+    "file": "scripts/CheckSumcheckReuse.lean",
+    "component": "14 Barrels, checks and descriptive schedule",
+    "physical": 22,
+    "code": 22,
+    "blank": 0,
+    "comment_only": 0
+   }
+  ]
+ },
+ "z-lean": {
+  "rev": "3fe5c10",
+  "total": {
+   "physical": 29984,
+   "code": 19286,
+   "blank": 3355,
+   "comment_only": 7343
+  },
+  "files": 175,
+  "components": [
+   {
+    "component": "(root)",
+    "files": 11,
+    "physical": 129,
+    "code": 90,
+    "blank": 18,
+    "comment_only": 21
+   },
+   {
+    "component": "Hasher",
+    "files": 4,
+    "physical": 164,
+    "code": 27,
+    "blank": 36,
+    "comment_only": 101
+   },
+   {
+    "component": "IOPKnowledge/ClaimChain",
+    "files": 1,
+    "physical": 337,
+    "code": 243,
+    "blank": 42,
+    "comment_only": 52
+   },
+   {
+    "component": "IOPKnowledge/Conditioning",
+    "files": 1,
+    "physical": 412,
+    "code": 282,
+    "blank": 60,
+    "comment_only": 70
+   },
+   {
+    "component": "IOPKnowledge/Contract",
+    "files": 1,
+    "physical": 233,
+    "code": 94,
+    "blank": 50,
+    "comment_only": 89
+   },
+   {
+    "component": "IOPKnowledge/Example",
+    "files": 1,
+    "physical": 165,
+    "code": 87,
+    "blank": 29,
+    "comment_only": 49
+   },
+   {
+    "component": "IOPKnowledge/RoundReduction",
+    "files": 1,
+    "physical": 148,
+    "code": 85,
+    "blank": 23,
+    "comment_only": 40
+   },
+   {
+    "component": "IOPKnowledge/Security",
+    "files": 1,
+    "physical": 134,
+    "code": 93,
+    "blank": 23,
+    "comment_only": 18
+   },
+   {
+    "component": "InteractiveProtocol",
+    "files": 4,
+    "physical": 243,
+    "code": 149,
+    "blank": 31,
+    "comment_only": 63
+   },
+   {
+    "component": "Kilian",
+    "files": 8,
+    "physical": 1546,
+    "code": 749,
+    "blank": 183,
+    "comment_only": 614
+   },
+   {
+    "component": "LinearCodes",
+    "files": 35,
+    "physical": 10987,
+    "code": 6886,
+    "blank": 1098,
+    "comment_only": 3003
+   },
+   {
+    "component": "PCP",
+    "files": 4,
+    "physical": 286,
+    "code": 104,
+    "blank": 34,
+    "comment_only": 148
+   },
+   {
+    "component": "SumcheckProtocol",
+    "files": 63,
+    "physical": 9867,
+    "code": 7260,
+    "blank": 1123,
+    "comment_only": 1484
+   },
+   {
+    "component": "Upstream",
+    "files": 1,
+    "physical": 224,
+    "code": 152,
+    "blank": 23,
+    "comment_only": 49
+   },
+   {
+    "component": "VectorCommitment",
+    "files": 39,
+    "physical": 5109,
+    "code": 2985,
+    "blank": 582,
+    "comment_only": 1542
+   }
+  ],
+  "per_file": [
+   {
+    "repo": "z-lean",
+    "file": "Hasher.lean",
+    "component": "(root)",
+    "physical": 4,
+    "code": 4,
+    "blank": 0,
+    "comment_only": 0
+   },
+   {
+    "repo": "z-lean",
+    "file": "Hasher/Compress.lean",
+    "component": "Hasher",
+    "physical": 50,
+    "code": 7,
+    "blank": 11,
+    "comment_only": 32
+   },
+   {
+    "repo": "z-lean",
+    "file": "Hasher/DomainEncoded.lean",
+    "component": "Hasher",
+    "physical": 40,
+    "code": 6,
+    "blank": 9,
+    "comment_only": 25
+   },
+   {
+    "repo": "z-lean",
+    "file": "Hasher/HashValue.lean",
+    "component": "Hasher",
+    "physical": 36,
+    "code": 7,
+    "blank": 8,
+    "comment_only": 21
+   },
+   {
+    "repo": "z-lean",
+    "file": "Hasher/VarArityHash.lean",
+    "component": "Hasher",
+    "physical": 38,
+    "code": 7,
+    "blank": 8,
+    "comment_only": 23
+   },
+   {
+    "repo": "z-lean",
+    "file": "IOPKnowledge.lean",
+    "component": "(root)",
+    "physical": 21,
+    "code": 5,
+    "blank": 4,
+    "comment_only": 12
+   },
+   {
+    "repo": "z-lean",
+    "file": "IOPKnowledge/ClaimChain.lean",
+    "component": "IOPKnowledge/ClaimChain",
+    "physical": 337,
+    "code": 243,
+    "blank": 42,
+    "comment_only": 52
+   },
+   {
+    "repo": "z-lean",
+    "file": "IOPKnowledge/Conditioning.lean",
+    "component": "IOPKnowledge/Conditioning",
+    "physical": 412,
+    "code": 282,
+    "blank": 60,
+    "comment_only": 70
+   },
+   {
+    "repo": "z-lean",
+    "file": "IOPKnowledge/Contract.lean",
+    "component": "IOPKnowledge/Contract",
+    "physical": 233,
+    "code": 94,
+    "blank": 50,
+    "comment_only": 89
+   },
+   {
+    "repo": "z-lean",
+    "file": "IOPKnowledge/Example.lean",
+    "component": "IOPKnowledge/Example",
+    "physical": 165,
+    "code": 87,
+    "blank": 29,
+    "comment_only": 49
+   },
+   {
+    "repo": "z-lean",
+    "file": "IOPKnowledge/RoundReduction.lean",
+    "component": "IOPKnowledge/RoundReduction",
+    "physical": 148,
+    "code": 85,
+    "blank": 23,
+    "comment_only": 40
+   },
+   {
+    "repo": "z-lean",
+    "file": "IOPKnowledge/Security.lean",
+    "component": "IOPKnowledge/Security",
+    "physical": 134,
+    "code": 93,
+    "blank": 23,
+    "comment_only": 18
+   },
+   {
+    "repo": "z-lean",
+    "file": "InteractiveProtocol.lean",
+    "component": "(root)",
+    "physical": 4,
+    "code": 4,
+    "blank": 0,
+    "comment_only": 0
+   },
+   {
+    "repo": "z-lean",
+    "file": "InteractiveProtocol/Properties/IPClass.lean",
+    "component": "InteractiveProtocol",
+    "physical": 157,
+    "code": 100,
+    "blank": 15,
+    "comment_only": 42
+   },
+   {
+    "repo": "z-lean",
+    "file": "InteractiveProtocol/Properties/Probability.lean",
+    "component": "InteractiveProtocol",
+    "physical": 23,
+    "code": 17,
+    "blank": 5,
+    "comment_only": 1
+   },
+   {
+    "repo": "z-lean",
+    "file": "InteractiveProtocol/Properties/Soundness.lean",
+    "component": "InteractiveProtocol",
+    "physical": 21,
+    "code": 13,
+    "blank": 3,
+    "comment_only": 5
+   },
+   {
+    "repo": "z-lean",
+    "file": "InteractiveProtocol/Src/Protocol.lean",
+    "component": "InteractiveProtocol",
+    "physical": 42,
+    "code": 19,
+    "blank": 8,
+    "comment_only": 15
+   },
+   {
+    "repo": "z-lean",
+    "file": "Kilian.lean",
+    "component": "(root)",
+    "physical": 2,
+    "code": 2,
+    "blank": 0,
+    "comment_only": 0
+   },
+   {
+    "repo": "z-lean",
+    "file": "Kilian/Properties.lean",
+    "component": "Kilian",
+    "physical": 4,
+    "code": 4,
+    "blank": 0,
+    "comment_only": 0
+   },
+   {
+    "repo": "z-lean",
+    "file": "Kilian/Properties/Adversary.lean",
+    "component": "Kilian",
+    "physical": 128,
+    "code": 41,
+    "blank": 22,
+    "comment_only": 65
+   },
+   {
+    "repo": "z-lean",
+    "file": "Kilian/Properties/Lemma53.lean",
+    "component": "Kilian",
+    "physical": 598,
+    "code": 337,
+    "blank": 52,
+    "comment_only": 209
+   },
+   {
+    "repo": "z-lean",
+    "file": "Kilian/Properties/Reductor.lean",
+    "component": "Kilian",
+    "physical": 153,
+    "code": 60,
+    "blank": 26,
+    "comment_only": 67
+   },
+   {
+    "repo": "z-lean",
+    "file": "Kilian/Properties/Theorem51.lean",
+    "component": "Kilian",
+    "physical": 497,
+    "code": 240,
+    "blank": 53,
+    "comment_only": 204
+   },
+   {
+    "repo": "z-lean",
+    "file": "Kilian/Src.lean",
+    "component": "Kilian",
+    "physical": 2,
+    "code": 2,
+    "blank": 0,
+    "comment_only": 0
+   },
+   {
+    "repo": "z-lean",
+    "file": "Kilian/Src/Construction.lean",
+    "component": "Kilian",
+    "physical": 87,
+    "code": 24,
+    "blank": 19,
+    "comment_only": 44
+   },
+   {
+    "repo": "z-lean",
+    "file": "Kilian/Src/Honest.lean",
+    "component": "Kilian",
+    "physical": 77,
+    "code": 41,
+    "blank": 11,
+    "comment_only": 25
+   },
+   {
+    "repo": "z-lean",
+    "file": "LinearCodes.lean",
+    "component": "(root)",
+    "physical": 33,
+    "code": 33,
+    "blank": 0,
+    "comment_only": 0
+   },
+   {
+    "repo": "z-lean",
+    "file": "LinearCodes/Algebraic/Agreement.lean",
+    "component": "LinearCodes",
+    "physical": 79,
+    "code": 37,
+    "blank": 15,
+    "comment_only": 27
+   },
+   {
+    "repo": "z-lean",
+    "file": "LinearCodes/Algebraic/Code.lean",
+    "component": "LinearCodes",
+    "physical": 412,
+    "code": 264,
+    "blank": 52,
+    "comment_only": 96
+   },
+   {
+    "repo": "z-lean",
+    "file": "LinearCodes/Algebraic/Restriction.lean",
+    "component": "LinearCodes",
+    "physical": 125,
+    "code": 78,
+    "blank": 21,
+    "comment_only": 26
+   },
+   {
+    "repo": "z-lean",
+    "file": "LinearCodes/Examples/RSSmokeTest.lean",
+    "component": "LinearCodes",
+    "physical": 114,
+    "code": 44,
+    "blank": 31,
+    "comment_only": 39
+   },
+   {
+    "repo": "z-lean",
+    "file": "LinearCodes/LinearCode.lean",
+    "component": "LinearCodes",
+    "physical": 119,
+    "code": 29,
+    "blank": 17,
+    "comment_only": 73
+   },
+   {
+    "repo": "z-lean",
+    "file": "LinearCodes/MCA/Applications/Profile.lean",
+    "component": "LinearCodes",
+    "physical": 161,
+    "code": 61,
+    "blank": 27,
+    "comment_only": 73
+   },
+   {
+    "repo": "z-lean",
+    "file": "LinearCodes/MCA/Applications/STIR.lean",
+    "component": "LinearCodes",
+    "physical": 291,
+    "code": 152,
+    "blank": 35,
+    "comment_only": 104
+   },
+   {
+    "repo": "z-lean",
+    "file": "LinearCodes/MCA/CAImplications.lean",
+    "component": "LinearCodes",
+    "physical": 150,
+    "code": 119,
+    "blank": 13,
+    "comment_only": 18
+   },
+   {
+    "repo": "z-lean",
+    "file": "LinearCodes/MCA/Case2/Counting.lean",
+    "component": "LinearCodes",
+    "physical": 58,
+    "code": 27,
+    "blank": 13,
+    "comment_only": 18
+   },
+   {
+    "repo": "z-lean",
+    "file": "LinearCodes/MCA/Case2/Lemma53.lean",
+    "component": "LinearCodes",
+    "physical": 915,
+    "code": 375,
+    "blank": 83,
+    "comment_only": 457
+   },
+   {
+    "repo": "z-lean",
+    "file": "LinearCodes/MCA/Case2/MDSBridge.lean",
+    "component": "LinearCodes",
+    "physical": 576,
+    "code": 440,
+    "blank": 22,
+    "comment_only": 114
+   },
+   {
+    "repo": "z-lean",
+    "file": "LinearCodes/MCA/Case2Capstone.lean",
+    "component": "LinearCodes",
+    "physical": 520,
+    "code": 354,
+    "blank": 28,
+    "comment_only": 138
+   },
+   {
+    "repo": "z-lean",
+    "file": "LinearCodes/MCA/ConcreteMDS.lean",
+    "component": "LinearCodes",
+    "physical": 489,
+    "code": 346,
+    "blank": 40,
+    "comment_only": 103
+   },
+   {
+    "repo": "z-lean",
+    "file": "LinearCodes/MCA/Definitions.lean",
+    "component": "LinearCodes",
+    "physical": 227,
+    "code": 117,
+    "blank": 35,
+    "comment_only": 75
+   },
+   {
+    "repo": "z-lean",
+    "file": "LinearCodes/MCA/Generators.lean",
+    "component": "LinearCodes",
+    "physical": 81,
+    "code": 31,
+    "blank": 20,
+    "comment_only": 30
+   },
+   {
+    "repo": "z-lean",
+    "file": "LinearCodes/MCA/InducedCode.lean",
+    "component": "LinearCodes",
+    "physical": 284,
+    "code": 198,
+    "blank": 34,
+    "comment_only": 52
+   },
+   {
+    "repo": "z-lean",
+    "file": "LinearCodes/MCA/JohnsonBound.lean",
+    "component": "LinearCodes",
+    "physical": 342,
+    "code": 207,
+    "blank": 35,
+    "comment_only": 100
+   },
+   {
+    "repo": "z-lean",
+    "file": "LinearCodes/MCA/Lemma53Examples.lean",
+    "component": "LinearCodes",
+    "physical": 128,
+    "code": 49,
+    "blank": 28,
+    "comment_only": 51
+   },
+   {
+    "repo": "z-lean",
+    "file": "LinearCodes/MCA/ListDecoding/Core.lean",
+    "component": "LinearCodes",
+    "physical": 411,
+    "code": 291,
+    "blank": 41,
+    "comment_only": 79
+   },
+   {
+    "repo": "z-lean",
+    "file": "LinearCodes/MCA/ListDecoding/Counting.lean",
+    "component": "LinearCodes",
+    "physical": 309,
+    "code": 213,
+    "blank": 23,
+    "comment_only": 73
+   },
+   {
+    "repo": "z-lean",
+    "file": "LinearCodes/MCA/ListDecoding/Domains.lean",
+    "component": "LinearCodes",
+    "physical": 436,
+    "code": 274,
+    "blank": 28,
+    "comment_only": 134
+   },
+   {
+    "repo": "z-lean",
+    "file": "LinearCodes/MCA/ListDecoding/MCA.lean",
+    "component": "LinearCodes",
+    "physical": 359,
+    "code": 248,
+    "blank": 31,
+    "comment_only": 80
+   },
+   {
+    "repo": "z-lean",
+    "file": "LinearCodes/MCA/ListDecoding/Witness.lean",
+    "component": "LinearCodes",
+    "physical": 127,
+    "code": 82,
+    "blank": 17,
+    "comment_only": 28
+   },
+   {
+    "repo": "z-lean",
+    "file": "LinearCodes/MCA/MaximalDomain.lean",
+    "component": "LinearCodes",
+    "physical": 330,
+    "code": 243,
+    "blank": 37,
+    "comment_only": 50
+   },
+   {
+    "repo": "z-lean",
+    "file": "LinearCodes/MCA/Properties.lean",
+    "component": "LinearCodes",
+    "physical": 152,
+    "code": 78,
+    "blank": 26,
+    "comment_only": 48
+   },
+   {
+    "repo": "z-lean",
+    "file": "LinearCodes/MCA/RS/ArrayBridge.lean",
+    "component": "LinearCodes",
+    "physical": 209,
+    "code": 106,
+    "blank": 28,
+    "comment_only": 75
+   },
+   {
+    "repo": "z-lean",
+    "file": "LinearCodes/MCA/RS/MCABound.lean",
+    "component": "LinearCodes",
+    "physical": 911,
+    "code": 543,
+    "blank": 88,
+    "comment_only": 280
+   },
+   {
+    "repo": "z-lean",
+    "file": "LinearCodes/MCA/RS/Submodule.lean",
+    "component": "LinearCodes",
+    "physical": 385,
+    "code": 273,
+    "blank": 36,
+    "comment_only": 76
+   },
+   {
+    "repo": "z-lean",
+    "file": "LinearCodes/MCA/SeedProbLemmas.lean",
+    "component": "LinearCodes",
+    "physical": 109,
+    "code": 77,
+    "blank": 13,
+    "comment_only": 19
+   },
+   {
+    "repo": "z-lean",
+    "file": "LinearCodes/MCA/Tensor.lean",
+    "component": "LinearCodes",
+    "physical": 482,
+    "code": 275,
+    "blank": 35,
+    "comment_only": 172
+   },
+   {
+    "repo": "z-lean",
+    "file": "LinearCodes/MCA/UniqueDecoding.lean",
+    "component": "LinearCodes",
+    "physical": 540,
+    "code": 411,
+    "blank": 40,
+    "comment_only": 89
+   },
+   {
+    "repo": "z-lean",
+    "file": "LinearCodes/ReedSolomon.lean",
+    "component": "LinearCodes",
+    "physical": 162,
+    "code": 85,
+    "blank": 18,
+    "comment_only": 59
+   },
+   {
+    "repo": "z-lean",
+    "file": "LinearCodes/ReedSolomonProperties.lean",
+    "component": "LinearCodes",
+    "physical": 799,
+    "code": 643,
+    "blank": 62,
+    "comment_only": 94
+   },
+   {
+    "repo": "z-lean",
+    "file": "LinearCodes/ReedSolomonSoundness.lean",
+    "component": "LinearCodes",
+    "physical": 129,
+    "code": 82,
+    "blank": 10,
+    "comment_only": 37
+   },
+   {
+    "repo": "z-lean",
+    "file": "LinearCodes/Research/Capstones.lean",
+    "component": "LinearCodes",
+    "physical": 66,
+    "code": 34,
+    "blank": 16,
+    "comment_only": 16
+   },
+   {
+    "repo": "z-lean",
+    "file": "Main.lean",
+    "component": "(root)",
+    "physical": 1,
+    "code": 1,
+    "blank": 0,
+    "comment_only": 0
+   },
+   {
+    "repo": "z-lean",
+    "file": "PCP.lean",
+    "component": "(root)",
+    "physical": 3,
+    "code": 3,
+    "blank": 0,
+    "comment_only": 0
+   },
+   {
+    "repo": "z-lean",
+    "file": "PCP/Probability.lean",
+    "component": "PCP",
+    "physical": 110,
+    "code": 65,
+    "blank": 9,
+    "comment_only": 36
+   },
+   {
+    "repo": "z-lean",
+    "file": "PCP/Src.lean",
+    "component": "PCP",
+    "physical": 1,
+    "code": 1,
+    "blank": 0,
+    "comment_only": 0
+   },
+   {
+    "repo": "z-lean",
+    "file": "PCP/Src/Security/Soundness.lean",
+    "component": "PCP",
+    "physical": 72,
+    "code": 9,
+    "blank": 10,
+    "comment_only": 53
+   },
+   {
+    "repo": "z-lean",
+    "file": "PCP/Src/Trait.lean",
+    "component": "PCP",
+    "physical": 103,
+    "code": 29,
+    "blank": 15,
+    "comment_only": 59
+   },
+   {
+    "repo": "z-lean",
+    "file": "SumcheckProtocol.lean",
+    "component": "(root)",
+    "physical": 8,
+    "code": 8,
+    "blank": 0,
+    "comment_only": 0
+   },
+   {
+    "repo": "z-lean",
+    "file": "SumcheckProtocol/IP/InnerProduct.lean",
+    "component": "SumcheckProtocol",
+    "physical": 171,
+    "code": 85,
+    "blank": 31,
+    "comment_only": 55
+   },
+   {
+    "repo": "z-lean",
+    "file": "SumcheckProtocol/IP/InteractiveProtocol.lean",
+    "component": "SumcheckProtocol",
+    "physical": 62,
+    "code": 48,
+    "blank": 5,
+    "comment_only": 9
+   },
+   {
+    "repo": "z-lean",
+    "file": "SumcheckProtocol/IP/SharpSAT.lean",
+    "component": "SumcheckProtocol",
+    "physical": 4,
+    "code": 4,
+    "blank": 0,
+    "comment_only": 0
+   },
+   {
+    "repo": "z-lean",
+    "file": "SumcheckProtocol/IP/SharpSAT/Arithmetize.lean",
+    "component": "SumcheckProtocol",
+    "physical": 109,
+    "code": 73,
+    "blank": 22,
+    "comment_only": 14
+   },
+   {
+    "repo": "z-lean",
+    "file": "SumcheckProtocol/IP/SharpSAT/CNF.lean",
+    "component": "SumcheckProtocol",
+    "physical": 62,
+    "code": 40,
+    "blank": 14,
+    "comment_only": 8
+   },
+   {
+    "repo": "z-lean",
+    "file": "SumcheckProtocol/IP/SharpSAT/Degree.lean",
+    "component": "SumcheckProtocol",
+    "physical": 151,
+    "code": 119,
+    "blank": 23,
+    "comment_only": 9
+   },
+   {
+    "repo": "z-lean",
+    "file": "SumcheckProtocol/IP/SharpSAT/IP.lean",
+    "component": "SumcheckProtocol",
+    "physical": 315,
+    "code": 226,
+    "blank": 39,
+    "comment_only": 50
+   },
+   {
+    "repo": "z-lean",
+    "file": "SumcheckProtocol/IP/Statement.lean",
+    "component": "SumcheckProtocol",
+    "physical": 77,
+    "code": 52,
+    "blank": 9,
+    "comment_only": 16
+   },
+   {
+    "repo": "z-lean",
+    "file": "SumcheckProtocol/Properties.lean",
+    "component": "SumcheckProtocol",
+    "physical": 5,
+    "code": 5,
+    "blank": 0,
+    "comment_only": 0
+   },
+   {
+    "repo": "z-lean",
+    "file": "SumcheckProtocol/Properties/Events.lean",
+    "component": "SumcheckProtocol",
+    "physical": 3,
+    "code": 3,
+    "blank": 0,
+    "comment_only": 0
+   },
+   {
+    "repo": "z-lean",
+    "file": "SumcheckProtocol/Properties/Events/Accepts.lean",
+    "component": "SumcheckProtocol",
+    "physical": 61,
+    "code": 50,
+    "blank": 6,
+    "comment_only": 5
+   },
+   {
+    "repo": "z-lean",
+    "file": "SumcheckProtocol/Properties/Events/BadRound.lean",
+    "component": "SumcheckProtocol",
+    "physical": 108,
+    "code": 79,
+    "blank": 10,
+    "comment_only": 19
+   },
+   {
+    "repo": "z-lean",
+    "file": "SumcheckProtocol/Properties/Events/BadTranscript.lean",
+    "component": "SumcheckProtocol",
+    "physical": 14,
+    "code": 10,
+    "blank": 2,
+    "comment_only": 2
+   },
+   {
+    "repo": "z-lean",
+    "file": "SumcheckProtocol/Properties/Lemmas.lean",
+    "component": "SumcheckProtocol",
+    "physical": 18,
+    "code": 18,
+    "blank": 0,
+    "comment_only": 0
+   },
+   {
+    "repo": "z-lean",
+    "file": "SumcheckProtocol/Properties/Lemmas/Accepts.lean",
+    "component": "SumcheckProtocol",
+    "physical": 302,
+    "code": 274,
+    "blank": 17,
+    "comment_only": 11
+   },
+   {
+    "repo": "z-lean",
+    "file": "SumcheckProtocol/Properties/Lemmas/Agreement.lean",
+    "component": "SumcheckProtocol",
+    "physical": 10,
+    "code": 7,
+    "blank": 1,
+    "comment_only": 2
+   },
+   {
+    "repo": "z-lean",
+    "file": "SumcheckProtocol/Properties/Lemmas/BadTranscript.lean",
+    "component": "SumcheckProtocol",
+    "physical": 87,
+    "code": 73,
+    "blank": 10,
+    "comment_only": 4
+   },
+   {
+    "repo": "z-lean",
+    "file": "SumcheckProtocol/Properties/Lemmas/BadTranscriptAnalysis.lean",
+    "component": "SumcheckProtocol",
+    "physical": 134,
+    "code": 105,
+    "blank": 22,
+    "comment_only": 7
+   },
+   {
+    "repo": "z-lean",
+    "file": "SumcheckProtocol/Properties/Lemmas/CMvPolynomial.lean",
+    "component": "SumcheckProtocol",
+    "physical": 163,
+    "code": 152,
+    "blank": 7,
+    "comment_only": 4
+   },
+   {
+    "repo": "z-lean",
+    "file": "SumcheckProtocol/Properties/Lemmas/Degree.lean",
+    "component": "SumcheckProtocol",
+    "physical": 483,
+    "code": 390,
+    "blank": 55,
+    "comment_only": 38
+   },
+   {
+    "repo": "z-lean",
+    "file": "SumcheckProtocol/Properties/Lemmas/Eval.lean",
+    "component": "SumcheckProtocol",
+    "physical": 529,
+    "code": 443,
+    "blank": 46,
+    "comment_only": 40
+   },
+   {
+    "repo": "z-lean",
+    "file": "SumcheckProtocol/Properties/Lemmas/ExtTreeMap.lean",
+    "component": "SumcheckProtocol",
+    "physical": 56,
+    "code": 43,
+    "blank": 10,
+    "comment_only": 3
+   },
+   {
+    "repo": "z-lean",
+    "file": "SumcheckProtocol/Properties/Lemmas/Fin.lean",
+    "component": "SumcheckProtocol",
+    "physical": 98,
+    "code": 82,
+    "blank": 6,
+    "comment_only": 10
+   },
+   {
+    "repo": "z-lean",
+    "file": "SumcheckProtocol/Properties/Lemmas/HonestProver.lean",
+    "component": "SumcheckProtocol",
+    "physical": 161,
+    "code": 130,
+    "blank": 11,
+    "comment_only": 20
+   },
+   {
+    "repo": "z-lean",
+    "file": "SumcheckProtocol/Properties/Lemmas/HonestProverCore.lean",
+    "component": "SumcheckProtocol",
+    "physical": 88,
+    "code": 79,
+    "blank": 7,
+    "comment_only": 2
+   },
+   {
+    "repo": "z-lean",
+    "file": "SumcheckProtocol/Properties/Lemmas/HonestRoundProofs.lean",
+    "component": "SumcheckProtocol",
+    "physical": 481,
+    "code": 383,
+    "blank": 52,
+    "comment_only": 46
+   },
+   {
+    "repo": "z-lean",
+    "file": "SumcheckProtocol/Properties/Lemmas/Hypercube.lean",
+    "component": "SumcheckProtocol",
+    "physical": 381,
+    "code": 332,
+    "blank": 30,
+    "comment_only": 19
+   },
+   {
+    "repo": "z-lean",
+    "file": "SumcheckProtocol/Properties/Lemmas/List.lean",
+    "component": "SumcheckProtocol",
+    "physical": 43,
+    "code": 35,
+    "blank": 3,
+    "comment_only": 5
+   },
+   {
+    "repo": "z-lean",
+    "file": "SumcheckProtocol/Properties/Lemmas/Monomials.lean",
+    "component": "SumcheckProtocol",
+    "physical": 62,
+    "code": 35,
+    "blank": 9,
+    "comment_only": 18
+   },
+   {
+    "repo": "z-lean",
+    "file": "SumcheckProtocol/Properties/Lemmas/Nat.lean",
+    "component": "SumcheckProtocol",
+    "physical": 25,
+    "code": 23,
+    "blank": 1,
+    "comment_only": 1
+   },
+   {
+    "repo": "z-lean",
+    "file": "SumcheckProtocol/Properties/Lemmas/SoundnessLemmas.lean",
+    "component": "SumcheckProtocol",
+    "physical": 982,
+    "code": 812,
+    "blank": 91,
+    "comment_only": 79
+   },
+   {
+    "repo": "z-lean",
+    "file": "SumcheckProtocol/Properties/Lemmas/UnlawfulMulSupport.lean",
+    "component": "SumcheckProtocol",
+    "physical": 76,
+    "code": 50,
+    "blank": 9,
+    "comment_only": 17
+   },
+   {
+    "repo": "z-lean",
+    "file": "SumcheckProtocol/Properties/Models.lean",
+    "component": "SumcheckProtocol",
+    "physical": 2,
+    "code": 0,
+    "blank": 0,
+    "comment_only": 2
+   },
+   {
+    "repo": "z-lean",
+    "file": "SumcheckProtocol/Properties/MultilinearProver.lean",
+    "component": "SumcheckProtocol",
+    "physical": 258,
+    "code": 106,
+    "blank": 39,
+    "comment_only": 113
+   },
+   {
+    "repo": "z-lean",
+    "file": "SumcheckProtocol/Properties/MultilinearProverBridge.lean",
+    "component": "SumcheckProtocol",
+    "physical": 1088,
+    "code": 825,
+    "blank": 77,
+    "comment_only": 186
+   },
+   {
+    "repo": "z-lean",
+    "file": "SumcheckProtocol/Properties/Probability.lean",
+    "component": "SumcheckProtocol",
+    "physical": 3,
+    "code": 3,
+    "blank": 0,
+    "comment_only": 0
+   },
+   {
+    "repo": "z-lean",
+    "file": "SumcheckProtocol/Properties/Probability/Challenges.lean",
+    "component": "SumcheckProtocol",
+    "physical": 63,
+    "code": 56,
+    "blank": 3,
+    "comment_only": 4
+   },
+   {
+    "repo": "z-lean",
+    "file": "SumcheckProtocol/Properties/Probability/Fields.lean",
+    "component": "SumcheckProtocol",
+    "physical": 18,
+    "code": 12,
+    "blank": 3,
+    "comment_only": 3
+   },
+   {
+    "repo": "z-lean",
+    "file": "SumcheckProtocol/Properties/Probability/Soundness.lean",
+    "component": "SumcheckProtocol",
+    "physical": 10,
+    "code": 8,
+    "blank": 2,
+    "comment_only": 0
+   },
+   {
+    "repo": "z-lean",
+    "file": "SumcheckProtocol/Properties/Theorems.lean",
+    "component": "SumcheckProtocol",
+    "physical": 2,
+    "code": 2,
+    "blank": 0,
+    "comment_only": 0
+   },
+   {
+    "repo": "z-lean",
+    "file": "SumcheckProtocol/Properties/Theorems/Completeness.lean",
+    "component": "SumcheckProtocol",
+    "physical": 265,
+    "code": 251,
+    "blank": 8,
+    "comment_only": 6
+   },
+   {
+    "repo": "z-lean",
+    "file": "SumcheckProtocol/Properties/Theorems/Soundness.lean",
+    "component": "SumcheckProtocol",
+    "physical": 565,
+    "code": 520,
+    "blank": 35,
+    "comment_only": 10
+   },
+   {
+    "repo": "z-lean",
+    "file": "SumcheckProtocol/Src.lean",
+    "component": "SumcheckProtocol",
+    "physical": 10,
+    "code": 10,
+    "blank": 0,
+    "comment_only": 0
+   },
+   {
+    "repo": "z-lean",
+    "file": "SumcheckProtocol/Src/CMvPolynomial.lean",
+    "component": "SumcheckProtocol",
+    "physical": 96,
+    "code": 74,
+    "blank": 15,
+    "comment_only": 7
+   },
+   {
+    "repo": "z-lean",
+    "file": "SumcheckProtocol/Src/Convention.lean",
+    "component": "SumcheckProtocol",
+    "physical": 115,
+    "code": 58,
+    "blank": 22,
+    "comment_only": 35
+   },
+   {
+    "repo": "z-lean",
+    "file": "SumcheckProtocol/Src/EvalForm.lean",
+    "component": "SumcheckProtocol",
+    "physical": 58,
+    "code": 23,
+    "blank": 7,
+    "comment_only": 28
+   },
+   {
+    "repo": "z-lean",
+    "file": "SumcheckProtocol/Src/Hypercube.lean",
+    "component": "SumcheckProtocol",
+    "physical": 187,
+    "code": 140,
+    "blank": 19,
+    "comment_only": 28
+   },
+   {
+    "repo": "z-lean",
+    "file": "SumcheckProtocol/Src/MultilinearProver.lean",
+    "component": "SumcheckProtocol",
+    "physical": 175,
+    "code": 74,
+    "blank": 33,
+    "comment_only": 68
+   },
+   {
+    "repo": "z-lean",
+    "file": "SumcheckProtocol/Src/Prover.lean",
+    "component": "SumcheckProtocol",
+    "physical": 61,
+    "code": 52,
+    "blank": 4,
+    "comment_only": 5
+   },
+   {
+    "repo": "z-lean",
+    "file": "SumcheckProtocol/Src/RoundEvaluator.lean",
+    "component": "SumcheckProtocol",
+    "physical": 130,
+    "code": 42,
+    "blank": 21,
+    "comment_only": 67
+   },
+   {
+    "repo": "z-lean",
+    "file": "SumcheckProtocol/Src/SubstRound0.lean",
+    "component": "SumcheckProtocol",
+    "physical": 293,
+    "code": 189,
+    "blank": 29,
+    "comment_only": 75
+   },
+   {
+    "repo": "z-lean",
+    "file": "SumcheckProtocol/Src/Transcript.lean",
+    "component": "SumcheckProtocol",
+    "physical": 40,
+    "code": 30,
+    "blank": 5,
+    "comment_only": 5
+   },
+   {
+    "repo": "z-lean",
+    "file": "SumcheckProtocol/Src/Verifier.lean",
+    "component": "SumcheckProtocol",
+    "physical": 47,
+    "code": 37,
+    "blank": 2,
+    "comment_only": 8
+   },
+   {
+    "repo": "z-lean",
+    "file": "SumcheckProtocol/Tests.lean",
+    "component": "SumcheckProtocol",
+    "physical": 9,
+    "code": 9,
+    "blank": 0,
+    "comment_only": 0
+   },
+   {
+    "repo": "z-lean",
+    "file": "SumcheckProtocol/Tests/EvalFormTests.lean",
+    "component": "SumcheckProtocol",
+    "physical": 350,
+    "code": 148,
+    "blank": 79,
+    "comment_only": 123
+   },
+   {
+    "repo": "z-lean",
+    "file": "SumcheckProtocol/Tests/InteractiveProtocolTests.lean",
+    "component": "SumcheckProtocol",
+    "physical": 99,
+    "code": 42,
+    "blank": 21,
+    "comment_only": 36
+   },
+   {
+    "repo": "z-lean",
+    "file": "SumcheckProtocol/Tests/MultilinearProverTests.lean",
+    "component": "SumcheckProtocol",
+    "physical": 277,
+    "code": 107,
+    "blank": 72,
+    "comment_only": 98
+   },
+   {
+    "repo": "z-lean",
+    "file": "SumcheckProtocol/Tests/PartialRunTests.lean",
+    "component": "SumcheckProtocol",
+    "physical": 101,
+    "code": 45,
+    "blank": 29,
+    "comment_only": 27
+   },
+   {
+    "repo": "z-lean",
+    "file": "SumcheckProtocol/Tests/ProtocolTests.lean",
+    "component": "SumcheckProtocol",
+    "physical": 68,
+    "code": 34,
+    "blank": 11,
+    "comment_only": 23
+   },
+   {
+    "repo": "z-lean",
+    "file": "SumcheckProtocol/Tests/ProverTests.lean",
+    "component": "SumcheckProtocol",
+    "physical": 35,
+    "code": 25,
+    "blank": 9,
+    "comment_only": 1
+   },
+   {
+    "repo": "z-lean",
+    "file": "SumcheckProtocol/Tests/SharpSATTests.lean",
+    "component": "SumcheckProtocol",
+    "physical": 48,
+    "code": 27,
+    "blank": 11,
+    "comment_only": 10
+   },
+   {
+    "repo": "z-lean",
+    "file": "SumcheckProtocol/Tests/TranscriptTests.lean",
+    "component": "SumcheckProtocol",
+    "physical": 36,
+    "code": 27,
+    "blank": 7,
+    "comment_only": 2
+   },
+   {
+    "repo": "z-lean",
+    "file": "SumcheckProtocol/Tests/VerifierTests.lean",
+    "component": "SumcheckProtocol",
+    "physical": 37,
+    "code": 24,
+    "blank": 12,
+    "comment_only": 1
+   },
+   {
+    "repo": "z-lean",
+    "file": "Upstream.lean",
+    "component": "(root)",
+    "physical": 1,
+    "code": 1,
+    "blank": 0,
+    "comment_only": 0
+   },
+   {
+    "repo": "z-lean",
+    "file": "Upstream/Combinatorics/Corradi.lean",
+    "component": "Upstream",
+    "physical": 224,
+    "code": 152,
+    "blank": 23,
+    "comment_only": 49
+   },
+   {
+    "repo": "z-lean",
+    "file": "VectorCommitment.lean",
+    "component": "(root)",
+    "physical": 3,
+    "code": 3,
+    "blank": 0,
+    "comment_only": 0
+   },
+   {
+    "repo": "z-lean",
+    "file": "VectorCommitment/Properties.lean",
+    "component": "VectorCommitment",
+    "physical": 15,
+    "code": 15,
+    "blank": 0,
+    "comment_only": 0
+   },
+   {
+    "repo": "z-lean",
+    "file": "VectorCommitment/Properties/Lemmas/CollisionLemma.lean",
+    "component": "VectorCommitment",
+    "physical": 478,
+    "code": 316,
+    "blank": 35,
+    "comment_only": 127
+   },
+   {
+    "repo": "z-lean",
+    "file": "VectorCommitment/Properties/Lemmas/PathCopath.lean",
+    "component": "VectorCommitment",
+    "physical": 276,
+    "code": 198,
+    "blank": 18,
+    "comment_only": 60
+   },
+   {
+    "repo": "z-lean",
+    "file": "VectorCommitment/Properties/Lemmas/PathPruning.lean",
+    "component": "VectorCommitment",
+    "physical": 27,
+    "code": 16,
+    "blank": 3,
+    "comment_only": 8
+   },
+   {
+    "repo": "z-lean",
+    "file": "VectorCommitment/Properties/Probability/Collision.lean",
+    "component": "VectorCommitment",
+    "physical": 95,
+    "code": 35,
+    "blank": 17,
+    "comment_only": 43
+   },
+   {
+    "repo": "z-lean",
+    "file": "VectorCommitment/Properties/Probability/Instances/BindingROM.lean",
+    "component": "VectorCommitment",
+    "physical": 87,
+    "code": 19,
+    "blank": 19,
+    "comment_only": 49
+   },
+   {
+    "repo": "z-lean",
+    "file": "VectorCommitment/Properties/Probability/Instances/EquivocationROM.lean",
+    "component": "VectorCommitment",
+    "physical": 90,
+    "code": 16,
+    "blank": 21,
+    "comment_only": 53
+   },
+   {
+    "repo": "z-lean",
+    "file": "VectorCommitment/Properties/Probability/Instances/ExtractabilityROM.lean",
+    "component": "VectorCommitment",
+    "physical": 75,
+    "code": 20,
+    "blank": 15,
+    "comment_only": 40
+   },
+   {
+    "repo": "z-lean",
+    "file": "VectorCommitment/Properties/Probability/Instances/HidingROM.lean",
+    "component": "VectorCommitment",
+    "physical": 74,
+    "code": 16,
+    "blank": 18,
+    "comment_only": 40
+   },
+   {
+    "repo": "z-lean",
+    "file": "VectorCommitment/Properties/Probability/ROHasher.lean",
+    "component": "VectorCommitment",
+    "physical": 105,
+    "code": 40,
+    "blank": 18,
+    "comment_only": 47
+   },
+   {
+    "repo": "z-lean",
+    "file": "VectorCommitment/Properties/Probability/RandomOracle.lean",
+    "component": "VectorCommitment",
+    "physical": 176,
+    "code": 80,
+    "blank": 41,
+    "comment_only": 55
+   },
+   {
+    "repo": "z-lean",
+    "file": "VectorCommitment/Properties/Theorems/Binding.lean",
+    "component": "VectorCommitment",
+    "physical": 308,
+    "code": 232,
+    "blank": 18,
+    "comment_only": 58
+   },
+   {
+    "repo": "z-lean",
+    "file": "VectorCommitment/Properties/Theorems/Completeness.lean",
+    "component": "VectorCommitment",
+    "physical": 961,
+    "code": 739,
+    "blank": 44,
+    "comment_only": 178
+   },
+   {
+    "repo": "z-lean",
+    "file": "VectorCommitment/Properties/Theorems/Equivocation.lean",
+    "component": "VectorCommitment",
+    "physical": 26,
+    "code": 1,
+    "blank": 6,
+    "comment_only": 19
+   },
+   {
+    "repo": "z-lean",
+    "file": "VectorCommitment/Properties/Theorems/Extractability.lean",
+    "component": "VectorCommitment",
+    "physical": 260,
+    "code": 134,
+    "blank": 27,
+    "comment_only": 99
+   },
+   {
+    "repo": "z-lean",
+    "file": "VectorCommitment/Properties/Theorems/Hiding.lean",
+    "component": "VectorCommitment",
+    "physical": 251,
+    "code": 155,
+    "blank": 17,
+    "comment_only": 79
+   },
+   {
+    "repo": "z-lean",
+    "file": "VectorCommitment/Src.lean",
+    "component": "VectorCommitment",
+    "physical": 13,
+    "code": 13,
+    "blank": 0,
+    "comment_only": 0
+   },
+   {
+    "repo": "z-lean",
+    "file": "VectorCommitment/Src/DataStructures.lean",
+    "component": "VectorCommitment",
+    "physical": 20,
+    "code": 10,
+    "blank": 8,
+    "comment_only": 2
+   },
+   {
+    "repo": "z-lean",
+    "file": "VectorCommitment/Src/Error.lean",
+    "component": "VectorCommitment",
+    "physical": 13,
+    "code": 10,
+    "blank": 2,
+    "comment_only": 1
+   },
+   {
+    "repo": "z-lean",
+    "file": "VectorCommitment/Src/Merkle/Capability.lean",
+    "component": "VectorCommitment",
+    "physical": 23,
+    "code": 18,
+    "blank": 4,
+    "comment_only": 1
+   },
+   {
+    "repo": "z-lean",
+    "file": "VectorCommitment/Src/Merkle/Capped.lean",
+    "component": "VectorCommitment",
+    "physical": 187,
+    "code": 127,
+    "blank": 32,
+    "comment_only": 28
+   },
+   {
+    "repo": "z-lean",
+    "file": "VectorCommitment/Src/Merkle/Hasher.lean",
+    "component": "VectorCommitment",
+    "physical": 14,
+    "code": 9,
+    "blank": 1,
+    "comment_only": 4
+   },
+   {
+    "repo": "z-lean",
+    "file": "VectorCommitment/Src/Merkle/Instance.lean",
+    "component": "VectorCommitment",
+    "physical": 53,
+    "code": 19,
+    "blank": 2,
+    "comment_only": 32
+   },
+   {
+    "repo": "z-lean",
+    "file": "VectorCommitment/Src/Merkle/MultiVector.lean",
+    "component": "VectorCommitment",
+    "physical": 5,
+    "code": 2,
+    "blank": 1,
+    "comment_only": 2
+   },
+   {
+    "repo": "z-lean",
+    "file": "VectorCommitment/Src/Merkle/Refinement.lean",
+    "component": "VectorCommitment",
+    "physical": 97,
+    "code": 28,
+    "blank": 19,
+    "comment_only": 50
+   },
+   {
+    "repo": "z-lean",
+    "file": "VectorCommitment/Src/Merkle/Scheme.lean",
+    "component": "VectorCommitment",
+    "physical": 209,
+    "code": 137,
+    "blank": 27,
+    "comment_only": 45
+   },
+   {
+    "repo": "z-lean",
+    "file": "VectorCommitment/Src/Merkle/Shape.lean",
+    "component": "VectorCommitment",
+    "physical": 369,
+    "code": 259,
+    "blank": 45,
+    "comment_only": 65
+   },
+   {
+    "repo": "z-lean",
+    "file": "VectorCommitment/Src/Multi.lean",
+    "component": "VectorCommitment",
+    "physical": 46,
+    "code": 42,
+    "blank": 3,
+    "comment_only": 1
+   },
+   {
+    "repo": "z-lean",
+    "file": "VectorCommitment/Src/Security.lean",
+    "component": "VectorCommitment",
+    "physical": 4,
+    "code": 4,
+    "blank": 0,
+    "comment_only": 0
+   },
+   {
+    "repo": "z-lean",
+    "file": "VectorCommitment/Src/Security/Equivocation.lean",
+    "component": "VectorCommitment",
+    "physical": 58,
+    "code": 9,
+    "blank": 8,
+    "comment_only": 41
+   },
+   {
+    "repo": "z-lean",
+    "file": "VectorCommitment/Src/Security/Extractability.lean",
+    "component": "VectorCommitment",
+    "physical": 56,
+    "code": 9,
+    "blank": 6,
+    "comment_only": 41
+   },
+   {
+    "repo": "z-lean",
+    "file": "VectorCommitment/Src/Security/Hiding.lean",
+    "component": "VectorCommitment",
+    "physical": 49,
+    "code": 9,
+    "blank": 6,
+    "comment_only": 34
+   },
+   {
+    "repo": "z-lean",
+    "file": "VectorCommitment/Src/Security/PositionBinding.lean",
+    "component": "VectorCommitment",
+    "physical": 194,
+    "code": 41,
+    "blank": 26,
+    "comment_only": 127
+   },
+   {
+    "repo": "z-lean",
+    "file": "VectorCommitment/Src/Trait.lean",
+    "component": "VectorCommitment",
+    "physical": 35,
+    "code": 30,
+    "blank": 2,
+    "comment_only": 3
+   },
+   {
+    "repo": "z-lean",
+    "file": "VectorCommitment/Tests.lean",
+    "component": "VectorCommitment",
+    "physical": 4,
+    "code": 4,
+    "blank": 0,
+    "comment_only": 0
+   },
+   {
+    "repo": "z-lean",
+    "file": "VectorCommitment/Tests/HasherTests.lean",
+    "component": "VectorCommitment",
+    "physical": 20,
+    "code": 13,
+    "blank": 4,
+    "comment_only": 3
+   },
+   {
+    "repo": "z-lean",
+    "file": "VectorCommitment/Tests/SchemeTests.lean",
+    "component": "VectorCommitment",
+    "physical": 83,
+    "code": 40,
+    "blank": 19,
+    "comment_only": 24
+   },
+   {
+    "repo": "z-lean",
+    "file": "VectorCommitment/Tests/ShapeTests.lean",
+    "component": "VectorCommitment",
+    "physical": 175,
+    "code": 87,
+    "blank": 33,
+    "comment_only": 55
+   },
+   {
+    "repo": "z-lean",
+    "file": "VectorCommitment/Tests/TraitTests.lean",
+    "component": "VectorCommitment",
+    "physical": 78,
+    "code": 33,
+    "blank": 17,
+    "comment_only": 28
+   },
+   {
+    "repo": "z-lean",
+    "file": "lakefile.lean",
+    "component": "(root)",
+    "physical": 49,
+    "code": 26,
+    "blank": 14,
+    "comment_only": 9
+   }
+  ]
+ }
+}

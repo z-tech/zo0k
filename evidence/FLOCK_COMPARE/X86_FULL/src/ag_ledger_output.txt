@@ -1,0 +1,3 @@
+RS today (control)             queries [320, 112, 114, 111] W2 102  K0 786758  bits 100.785  expected 475412 B  max 496192 B  (+0 B front cells)
+AG: c0 = 9, RS front term      queries [320, 112, 114, 111] W2 102  K0 786761  bits 100.784  expected 476916 B  max 497696 B  (+1504 B front cells)
+AG: c0 = 9, AG round 2^-116    queries [320, 112, 114, 111] W2 102  K0 786761  bits 100.784  expected 476916 B  max 497696 B  (+1504 B front cells)

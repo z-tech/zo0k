@@ -1,0 +1,39 @@
+{
+ "task": "S00",
+ "owner": "lead",
+ "semantics": "Univariate round functions are Mathlib `F[X]` evaluations; CompPoly CMvPolynomial appears only in the canonical-sumcheck adapter. Challenges are uniform over the WHOLE field (zero included). Universe: `{F : Type*}` for agreement/codec; `{F : Type}` where IOPContract.prob is used (known limitation).",
+ "S01_round_agreement": {
+  "module": "IOPKnowledge/RoundAgreement.lean (Mathlib only; namespace IOPKnowledge.RoundReduction for continuity)",
+  "statements": [
+   "theorem card_agree_le_poly {F : Type*} [Field F] [Fintype F] (p q : F[X]) (d : \u2115) (hne : p \u2260 q) (hd : (p - q).natDegree \u2264 d) (event : F \u2192 Prop) [DecidablePred event] (hagree : \u2200 a, event a \u2192 p.eval a = q.eval a) : (Finset.univ.filter event).card \u2264 d",
+   "theorem diff_poly {F : Type*} [Field F] (h g : F \u2192 F) (d : \u2115) (hh : \u2203 p : F[X], p.natDegree \u2264 d \u2227 \u2200 Y, h Y = p.eval Y) (hg : \u2203 q : F[X], q.natDegree \u2264 d \u2227 \u2200 Y, g Y = q.eval Y) : \u2203 D : F[X], D.natDegree \u2264 d \u2227 (\u2200 Y, D.eval Y = h Y - g Y) \u2227 (h 0 + h 1 \u2260 g 0 + g 1 \u2192 D \u2260 0)",
+   "theorem card_agree_le_of_endpoints {F : Type*} [Field F] [Fintype F] (h g : F \u2192 F) (d : \u2115) (hh \u2026) (hg \u2026) (hsum : h 0 + h 1 \u2260 g 0 + g 1) (event : F \u2192 Prop) [DecidablePred event] (hagree : \u2200 Y, event Y \u2192 h Y = g Y) : (Finset.univ.filter event).card \u2264 d",
+   "theorem card_affine_eq_le_one {F : Type*} [Field F] [Fintype F] (a b c : F) (ha : a \u2260 0) (event : F \u2192 Prop) [DecidablePred event] (hroot : \u2200 \u03b5, event \u03b5 \u2192 \u03b5 * a + b = c) : (Finset.univ.filter event).card \u2264 1"
+  ],
+  "adapter": "SumcheckProtocol: agreement_set_card_le (CMvPolynomial, unchanged statement) re-proved from card_agree_le_poly through the uniqueAlgEquiv message adapter (one adapter, proved once); RoundReduction no longer imports SoundnessLemmas"
+ },
+ "S02_S03_codec": {
+  "module": "IOPKnowledge/RoundCodec.lean",
+  "statements": "see components.json round-codec (compiled prototype /tmp/lead/RoundCodec.lean)",
+  "zook_instances": [
+   "R05.frontStep run msg = RoundCodec.decode run \u27e8msg.1, ![msg.2.1, msg.2.2]\u27e9 (CharP F 2)",
+   "R05.foldStep run msg = RoundCodec.decode run \u27e8msg.1, ![msg.2]\u27e9 (CharP F 2)"
+  ],
+  "consumers": "R05 frontStep_poly/foldStep_poly/endpoints derived from decode_poly/decode_endpoints; R04 frontStep_of_rep/foldStep_of_rep from decode_honest"
+ },
+ "S04_honest_run": "Generic telescoping of honest running claims: for round functions s j with s 0 0 + s 0 1 = claim and s j 0 + s j 1 = s (j-1) (r (j-1)), the honest running claim after k rounds equals s (k-1) (r (k-1)); instantiated by canonical sumcheck's existing honest_partial_transcript_final_claim_eq_residual_k and by Zook's front rounds (R03/R04).",
+ "S06_partial_reduction": {
+  "module": "IOPKnowledge/PartialReduction.lean",
+  "setting": "n challenges r : Fin n \u2192 F; k \u2264 n rounds; causal true round functions tr : \u2115 \u2192 (Fin n \u2192 F) \u2192 F \u2192 F and causal decoded messages ms : \u2115 \u2192 (Fin n \u2192 F) \u2192 F \u2192 F (round j may depend only on r i for i < j); degree \u2264 d for both at every prefix",
+  "statements": [
+   "def target (claim : F) (ms) (r) (j : \u2115) : F := if j = 0 then claim else ms (j-1) r (r \u27e8j-1,_\u27e9)",
+   "def Checks (k) (claim) (ms) (r) : Prop := \u2200 j < k, ms j r 0 + ms j r 1 = target claim ms r j",
+   "def residual (k) (claim) (ms) (r) : F := if k = 0 then claim else ms (k-1) r (r \u27e8k-1,_\u27e9)",
+   "honest preservation (S06a): if ms = tr and trueClaim = tr 0 r 0 + tr 0 r 1 and tr j r 0 + tr j r 1 = tr (j-1) r (r (j-1)), then Checks holds and residual = trueResidual := (if k = 0 then trueClaim else tr (k-1) r (r (k-1)))",
+   "adaptive soundness (S06b): claim \u2260 trueClaim \u2192 (card {r | Checks k claim ms r \u2227 residual k claim ms r = trueResidual k tr trueClaim r} : \u211a) / |F|^n \u2264 k * d / |F|, for EVERY causal ms"
+  ],
+  "proof_outline": "first index j < k with claim_j false and claim_{j+1} true; that event depends only on r_{\u2264j}; for each fixed prefix r_{<j} it forces tr j and ms j to agree at r_j while their endpoint sums differ, so round_reduction_prob/card_agree_le_of_endpoints bounds it by d/|F|; average over prefixes via Fin.insertNth product split (finite conditioning); union bound over j < k",
+  "consumers": "dev-inner-product (S06 integration), H01 (held-out), Zook front rounds (O05 later)",
+  "non_goals": "no acceptance-of-rest premise; no knowledge/ZK claim"
+ }
+}

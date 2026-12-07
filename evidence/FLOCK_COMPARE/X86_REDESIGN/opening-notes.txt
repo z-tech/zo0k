@@ -1,0 +1,76 @@
+Level-0 opening: exact linear-map reuse and factored Gram evaluation
+
+Changed file: src/pk/qopen_fold.rs. No circuit, protocol, transcript order,
+parameters, proof encoding, verifier, masks, carried rows or witness changed.
+This is an implementation candidate; this note makes no performance claim or
+new security claim.
+
+Design
+------
+For claim i, define A_i[c,t] = bit_transpose(S_i[c])[t] and
+W_i[c,t] = Lambda_i(beta_t * eq_lane_i[c]). The existing Gram matrix is
+G[c,d] = sum_(i,t) A_i[c,t] * W_i[d,t].
+
+1. Retain W rather than discarding it after Gram construction. For final lane
+   weights w, the map H_i(y) = sum_c w[c] Lambda_i(eq_lane_i[c] * y) is F2-linear.
+   Its basis images are sum_c w[c] W_i[c,t]. The folded-kernel generators are
+   H_i(eq_chi_i[h] * beta_t), so the original per-(h,t,c) map applications are
+   unnecessary. With 32 lanes and four h rows, this changes 16384 map applications
+   per claim into 512, plus 4096 products to combine the retained images.
+
+2. A 64 KiB byte table evaluates an arbitrary F2-linear map with 16 table lookups.
+   It is built from the same 128 basis images using 4080 XORs. The scalar
+   set-bit evaluator remains available. Tables are used for W and for H.
+
+3. Instead of materializing G, run the existing dense lane-fold sumcheck on two
+   small tables with rows (i,t), columns c, holding A and W. Their round c0/c2
+   values equal the original Gram quadratic form by distributivity. This changes
+   131072 Gram products per claim into 15872 products for all five message/fold
+   rounds at 32 lanes, excluding shared setup. This is an operation count, not
+   a wall-time prediction. The final K factor already contains H's basis images,
+   eliminating the separate 4096-product recombination when reuse is enabled.
+
+Switches
+--------
+Experimental features: final selected build defaults all three OFF after no clear
+end-to-end gain. Set each flag to1 to enable; literal0 selects the fallback.
+  ZC_L0_MAP_TABLE  Byte-table map evaluation instead of scalar set-bit evaluation.
+  ZC_L0_MAP_REUSE  Reuse lane-map images, or the final factored K table.
+  ZC_L0_FACTORED   Fold Gram factors directly instead of forming the full matrix.
+
+All eight combinations have valid routes. FACTORED=1, MAP_REUSE=0 computes messages
+from factors but deliberately uses legacy folded-kernel synthesis. FACTORED=0,
+MAP_REUSE=1 retains unfurled lane maps. With both off, original Gram-message and
+folded-kernel algorithms run. MAP_TABLE independently selects how lane maps are
+constructed. MAP_TABLE is process-cached with LazyLock; test switch combinations
+in separate processes.
+
+Correctness and safety review
+-----------------------------
+The factor row index is i*128+t. DenseStage folds only the lane coordinate, top
+bit first, matching fold_weight and l0_round_msg. After mu folds, m=1 and K has
+exactly 128*nclaims entries; the slice [i*128..(i+1)*128] is therefore correct.
+The receiving helper asserts this length. Existing in-place compaction reads each
+row before its compacted writes can reach a future row; the parallel path owns
+disjoint chunks. New map/factor code uses checked slices and adds no unsafe code.
+References to retained/final maps remain live for the kernel construction.
+Masks and carried rows are added at the same point before each challenge. Their
+existing acceptance/rejection paths are retained. No negative check is bypassed.
+
+Validation
+----------
+l0_map_reuse_selfcheck() is a normal executable-callable oracle. It checks:
+- 1158 byte-map inputs across zero, identity and random maps: every basis bit,
+  zero, all-ones and 256 random inputs per map, against scalar apply_lam.
+- Eight shapes: hrows=1,2,4,8 and lanes=4,32; two arbitrary claims per shape.
+- Every factored c0/c2 against the complete Gram method, including theta=0/1.
+- Every final K image against an explicit weighted lane sum.
+- Reused/factored folded-kernel outputs against legacy synthesis; arbitrary-weight
+  outputs also against the scalar l0_sigma_entry definition.
+
+The full-Gram and factored comparison shares the unchanged bit transpose and
+lane-map constructor. Independent byte-map and scalar folded-kernel checks cover
+the new shared map dependency. This oracle does not replace full-size proof-byte
+identity, honest verification, false-witness/tamper checks or the eight separate
+stage0 switch-route checks. Runtime results belong in the parent run's logs;
+local validation here was source review and Rust parsing only.

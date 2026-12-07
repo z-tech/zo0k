@@ -1,0 +1,88 @@
+MODEL ARITHMETIC (sizing ledger), not a proof; time deltas are ESTIMATES from measured stage medians
+
+A. CONTROLS / LEDGER-ONLY (zx6-comb shape)
+  A0 zx6-comb control (scalar UD, model.py fold terms): q [320, 156, 114, 111] W2 102 lists [1, 1, 1, 1] bits 100.789 lam 84 max28 489884 ok cells 37.75M+2.39M dt(E) 0.0/0.0/0.0 ms
+     terms {'front': -115.91, 'fold0': -102.88, 'ood0': -inf, 'query0': -103.09, 'fold1': -107.09, 'ood1': -inf, 'query1': -103.11, 'fold2': -110.09, 'ood2': -inf, 'query2': -103.67, 'fold3': -113.09, 'base': -116.0, 'query_last_w2': -103.03}
+  A1 comb + Jo26 factor-2 UD fold terms (no protocol change): q [320, 156, 114, 111] W2 102 lists [1, 1, 1, 1] bits 101.052 lam 84 max28 489884 ok cells 37.75M+2.39M dt(E) 0.0/0.0/0.0 ms
+     terms {'front': -115.91, 'fold0': -104.51, 'ood0': -inf, 'query0': -103.09, 'fold1': -108.0, 'ood1': -inf, 'query1': -103.11, 'fold2': -111.0, 'ood2': -inf, 'query2': -103.67, 'fold3': -114.0, 'base': -116.0, 'query_last_w2': -103.03}
+  A2 comb, affine L1-L3 (UD), L0 scalar: q [320, 156, 114, 111] W2 108 lists [1, 1, 1, 1] bits 100.794 lam 84 max28 492692 ok cells 37.75M+2.39M dt(E) 1.24/2.49/3.73 ms
+     terms {'front': -115.91, 'fold0': -102.88, 'ood0': -inf, 'query0': -103.09, 'fold1': -119.92, 'ood1': -inf, 'query1': -103.1, 'fold2': -120.83, 'ood2': -inf, 'query2': -103.61, 'fold3': -120.9, 'base': -116.0, 'query_last_w2': -103.01}
+  A3 comb, affine all levels (UD): q [320, 156, 114, 111] W2 110 lists [1, 1, 1, 1] bits 101.182 lam 84 max28 493788 ok cells 37.75M+2.39M dt(E) 1.24/2.49/3.73 ms
+     terms {'front': -115.91, 'fold0': -117.63, 'ood0': -inf, 'query0': -103.09, 'fold1': -119.92, 'ood1': -inf, 'query1': -103.1, 'fold2': -120.83, 'ood2': -inf, 'query2': -103.61, 'fold3': -120.9, 'base': -116.0, 'query_last_w2': -103.01}
+  A4 comb + Jo26, pow 18: q [324, 158, 115, 112] W2 104 lists [1, 1, 1, 1] bits 101.095 lam 85 max28 495232 ok cells 37.75M+2.39M dt(E) -0.72/-0.72/-0.72 ms
+     terms {'front': -115.91, 'fold0': -104.51, 'ood0': -inf, 'query0': -103.14, 'fold1': -108.0, 'ood1': -inf, 'query1': -103.18, 'fold2': -111.0, 'ood2': -inf, 'query2': -103.4, 'fold3': -114.0, 'base': -116.0, 'query_last_w2': -103.3}
+  A5 comb affine all levels, pow 18: q [324, 158, 115, 113] W2 111 lists [1, 1, 1, 1] bits 101.175 lam 85 max28 499376 ok cells 37.75M+2.39M dt(E) 0.52/1.77/3.01 ms
+     terms {'front': -115.91, 'fold0': -117.63, 'ood0': -inf, 'query0': -103.14, 'fold1': -119.92, 'ood1': -inf, 'query1': -103.17, 'fold2': -120.83, 'ood2': -inf, 'query2': -103.33, 'fold3': -120.89, 'base': -116.0, 'query_last_w2': -103.07}
+  A4 comb + Jo26, pow 17: q [328, 160, 116, 114] W2 105 lists [1, 1, 1, 1] bits 101.083 lam 86 max28 500820 OVER cells 37.75M+2.39M dt(E) -1.06/-1.06/-1.06 ms
+     terms {'front': -115.91, 'fold0': -104.51, 'ood0': -inf, 'query0': -103.19, 'fold1': -108.0, 'ood1': -inf, 'query1': -103.26, 'fold2': -111.0, 'ood2': -inf, 'query2': -103.14, 'fold3': -114.0, 'base': -116.0, 'query_last_w2': -103.37}
+  A5 comb affine all levels, pow 17: q [328, 160, 116, 114] W2 113 lists [1, 1, 1, 1] bits 101.163 lam 86 max28 504724 OVER cells 37.75M+2.39M dt(E) 0.19/1.43/2.68 ms
+     terms {'front': -115.91, 'fold0': -117.63, 'ood0': -inf, 'query0': -103.19, 'fold1': -119.92, 'ood1': -inf, 'query1': -103.25, 'fold2': -120.83, 'ood2': -inf, 'query2': -103.07, 'fold3': -120.89, 'base': -116.0, 'query_last_w2': -103.14}
+  A4 comb + Jo26, pow 16: q [332, 162, 118, 115] W2 106 lists [1, 1, 1, 1] bits 101.137 lam 87 max28 506460 OVER cells 37.75M+2.39M dt(E) -1.2/-1.2/-1.2 ms
+     terms {'front': -115.91, 'fold0': -104.51, 'ood0': -inf, 'query0': -103.24, 'fold1': -108.0, 'ood1': -inf, 'query1': -103.33, 'fold2': -111.0, 'ood2': -inf, 'query2': -103.61, 'fold3': -114.0, 'base': -116.0, 'query_last_w2': -103.06}
+  A5 comb affine all levels, pow 16: q [332, 162, 118, 116] W2 114 lists [1, 1, 1, 1] bits 101.329 lam 87 max28 510752 OVER cells 37.75M+2.39M dt(E) 0.05/1.3/2.54 ms
+     terms {'front': -115.91, 'fold0': -117.63, 'ood0': -inf, 'query0': -103.24, 'fold1': -119.92, 'ood1': -inf, 'query1': -103.32, 'fold2': -120.83, 'ood2': -inf, 'query2': -103.54, 'fold3': -120.88, 'base': -116.0, 'query_last_w2': -103.23}
+
+B/C. GRID: 414 fitting profiles; 12 best by central dt (affine fold factor 2.0):
+  C L0 36/64 UD model aff0000: q [320, 156, 114, 111] W2 102 lists [1, 1, 1, 1] bits 100.789 lam 84 max28 489884 ok cells 37.75M+2.39M dt(E) 0.0/0.0/0.0 ms
+      {}
+  C L0 36/64 UD jo26 aff0000: q [320, 156, 114, 111] W2 102 lists [1, 1, 1, 1] bits 101.052 lam 84 max28 489884 ok cells 37.75M+2.39M dt(E) 0.0/0.0/0.0 ms
+      {}
+  B L0 35/64 eta(0.02, 0.05, None) tood0: q [350, 131, 84, 114] W2 110 lists [1, 10, 6, 1] bits 100.731 lam 86 max28 492372 ok cells 36.70M+2.39M dt(E) 0.46/1.7/2.94 ms
+      {'L0 commit (transform+leaves) ~ cells': -0.9, 'L1 kernel update + O_0 answers ~ t0': 0.32, 'L2 kernel update ~ t1': -0.13, 'L3 kernel update ~ t2': -0.08, 'affine fold overhead': 2.48}
+  B L0 35/64 eta(0.02, 0.05, 0.125) tood0: q [350, 131, 84, 98] W2 110 lists [1, 10, 6, 3] bits 100.629 lam 86 max28 486164 ok cells 36.70M+2.39M dt(E) 0.46/1.7/2.94 ms
+      {'L0 commit (transform+leaves) ~ cells': -0.9, 'L1 kernel update + O_0 answers ~ t0': 0.32, 'L2 kernel update ~ t1': -0.13, 'L3 kernel update ~ t2': -0.08, 'affine fold overhead': 2.48}
+  B L0 35/64 eta(0.02, 0.05, 0.15) tood0: q [350, 131, 84, 107] W2 110 lists [1, 10, 6, 2] bits 100.679 lam 86 max28 489656 ok cells 36.70M+2.39M dt(E) 0.46/1.7/2.94 ms
+      {'L0 commit (transform+leaves) ~ cells': -0.9, 'L1 kernel update + O_0 answers ~ t0': 0.32, 'L2 kernel update ~ t1': -0.13, 'L3 kernel update ~ t2': -0.08, 'affine fold overhead': 2.48}
+  B L0 35/64 eta(0.025, 0.05, None) tood0: q [350, 133, 84, 114] W2 110 lists [1, 8, 6, 1] bits 100.809 lam 86 max28 493364 ok cells 36.70M+2.39M dt(E) 0.47/1.71/2.95 ms
+      {'L0 commit (transform+leaves) ~ cells': -0.9, 'L1 kernel update + O_0 answers ~ t0': 0.32, 'L2 kernel update ~ t1': -0.12, 'L3 kernel update ~ t2': -0.08, 'affine fold overhead': 2.48}
+  B L0 35/64 eta(0.025, 0.05, 0.125) tood0: q [350, 133, 84, 98] W2 110 lists [1, 8, 6, 3] bits 100.701 lam 86 max28 487156 ok cells 36.70M+2.39M dt(E) 0.47/1.71/2.95 ms
+      {'L0 commit (transform+leaves) ~ cells': -0.9, 'L1 kernel update + O_0 answers ~ t0': 0.32, 'L2 kernel update ~ t1': -0.12, 'L3 kernel update ~ t2': -0.08, 'affine fold overhead': 2.48}
+  B L0 35/64 eta(0.025, 0.05, 0.15) tood0: q [350, 133, 84, 107] W2 110 lists [1, 8, 6, 2] bits 100.754 lam 86 max28 490648 ok cells 36.70M+2.39M dt(E) 0.47/1.71/2.95 ms
+      {'L0 commit (transform+leaves) ~ cells': -0.9, 'L1 kernel update + O_0 answers ~ t0': 0.32, 'L2 kernel update ~ t1': -0.12, 'L3 kernel update ~ t2': -0.08, 'affine fold overhead': 2.48}
+  B L0 35/64 eta(0.02, 0.075, None) tood0: q [350, 131, 90, 114] W2 110 lists [1, 10, 4, 1] bits 100.839 lam 86 max28 495012 ok cells 36.70M+2.39M dt(E) 0.48/1.72/2.96 ms
+      {'L0 commit (transform+leaves) ~ cells': -0.9, 'L1 kernel update + O_0 answers ~ t0': 0.32, 'L2 kernel update ~ t1': -0.13, 'L3 kernel update ~ t2': -0.06, 'affine fold overhead': 2.49}
+  B L0 35/64 eta(0.02, 0.075, 0.125) tood0: q [350, 131, 90, 98] W2 110 lists [1, 10, 4, 3] bits 100.697 lam 86 max28 488804 ok cells 36.70M+2.39M dt(E) 0.48/1.72/2.96 ms
+      {'L0 commit (transform+leaves) ~ cells': -0.9, 'L1 kernel update + O_0 answers ~ t0': 0.32, 'L2 kernel update ~ t1': -0.13, 'L3 kernel update ~ t2': -0.06, 'affine fold overhead': 2.49}
+  B L0 35/64 eta(0.02, 0.075, 0.15) tood0: q [350, 131, 90, 107] W2 110 lists [1, 10, 4, 2] bits 100.766 lam 86 max28 492296 ok cells 36.70M+2.39M dt(E) 0.48/1.72/2.96 ms
+      {'L0 commit (transform+leaves) ~ cells': -0.9, 'L1 kernel update + O_0 answers ~ t0': 0.32, 'L2 kernel update ~ t1': -0.13, 'L3 kernel update ~ t2': -0.06, 'affine fold overhead': 2.49}
+  B L0 35/64 eta(0.025, 0.075, None) tood0: q [350, 133, 90, 114] W2 110 lists [1, 8, 4, 1] bits 100.943 lam 86 max28 496004 ok cells 36.70M+2.39M dt(E) 0.49/1.73/2.97 ms
+      {'L0 commit (transform+leaves) ~ cells': -0.9, 'L1 kernel update + O_0 answers ~ t0': 0.32, 'L2 kernel update ~ t1': -0.12, 'L3 kernel update ~ t2': -0.06, 'affine fold overhead': 2.49}
+
+UPPER BOUND: best profiles if the affine folds cost NOTHING extra (dt without the affine fold overhead):
+   -0.79 ms | B L0 35/64 eta(0.02, 0.05, None) tood0: q [350, 131, 84, 114] W2 110 lists [1, 10, 6, 1] bits 100.731 lam 86 max28 492372 ok cells 36.70M+2.39M dt(E) 0.46/1.7/2.94 ms
+   -0.79 ms | B L0 35/64 eta(0.02, 0.05, 0.125) tood0: q [350, 131, 84, 98] W2 110 lists [1, 10, 6, 3] bits 100.629 lam 86 max28 486164 ok cells 36.70M+2.39M dt(E) 0.46/1.7/2.94 ms
+   -0.79 ms | B L0 35/64 eta(0.02, 0.05, 0.15) tood0: q [350, 131, 84, 107] W2 110 lists [1, 10, 6, 2] bits 100.679 lam 86 max28 489656 ok cells 36.70M+2.39M dt(E) 0.46/1.7/2.94 ms
+   -0.78 ms | B L0 35/64 eta(0.025, 0.05, None) tood0: q [350, 133, 84, 114] W2 110 lists [1, 8, 6, 1] bits 100.809 lam 86 max28 493364 ok cells 36.70M+2.39M dt(E) 0.47/1.71/2.95 ms
+   -0.78 ms | B L0 35/64 eta(0.025, 0.05, 0.125) tood0: q [350, 133, 84, 98] W2 110 lists [1, 8, 6, 3] bits 100.701 lam 86 max28 487156 ok cells 36.70M+2.39M dt(E) 0.47/1.71/2.95 ms
+
+best per family:
+  B tood0 (no OOD, our argument) B L0 35/64 eta(0.02, 0.05, None) tood0: q [350, 131, 84, 114] W2 110 lists [1, 10, 6, 1] bits 100.731 lam 86 max28 492372 ok cells 36.70M+2.39M dt(E) 0.46/1.7/2.94 ms
+      {'L0 commit (transform+leaves) ~ cells': -0.9, 'L1 kernel update + O_0 answers ~ t0': 0.32, 'L2 kernel update ~ t1': -0.13, 'L3 kernel update ~ t2': -0.08, 'affine fold overhead': 2.48}
+  B tood0 (no OOD, our argument) | smallest L0 B L0 35/64 eta(0.02, 0.05, None) tood0: q [350, 131, 84, 114] W2 110 lists [1, 10, 6, 1] bits 100.731 lam 86 max28 492372 ok cells 36.70M+2.39M dt(E) 0.46/1.7/2.94 ms
+      {'L0 commit (transform+leaves) ~ cells': -0.9, 'L1 kernel update + O_0 answers ~ t0': 0.32, 'L2 kernel update ~ t1': -0.13, 'L3 kernel update ~ t2': -0.08, 'affine fold overhead': 2.48}
+  B tood1 B L0 34/64 eta(0.02, 0.05, 0.125) tood1: q [367, 128, 82, 95] W2 108 lists [1, 10, 6, 3] bits 100.55 lam 84 max28 495644 ok cells 35.65M+2.39M dt(E) 0.6/1.85/3.09 ms
+      {'L0 commit (transform+leaves) ~ cells': -1.79, 'L1 kernel update + O_0 answers ~ t0': 0.5, 'L2 kernel update ~ t1': -0.14, 'L3 kernel update ~ t2': -0.08, 'affine fold overhead': 2.48, 'OOD answers + kernel terms': 0.88}
+  B tood1 | smallest L0 B L0 34/64 eta(0.02, 0.05, 0.125) tood1: q [367, 128, 82, 95] W2 108 lists [1, 10, 6, 3] bits 100.55 lam 84 max28 495644 ok cells 35.65M+2.39M dt(E) 0.6/1.85/3.09 ms
+      {'L0 commit (transform+leaves) ~ cells': -1.79, 'L1 kernel update + O_0 answers ~ t0': 0.5, 'L2 kernel update ~ t1': -0.14, 'L3 kernel update ~ t2': -0.08, 'affine fold overhead': 2.48, 'OOD answers + kernel terms': 0.88}
+  B tood2 B L0 34/64 eta(0.02, 0.05, 0.125) tood2: q [367, 128, 82, 95] W2 108 lists [1, 10, 6, 3] bits 100.909 lam 84 max28 495692 ok cells 35.65M+2.39M dt(E) 0.6/1.85/3.09 ms
+      {'L0 commit (transform+leaves) ~ cells': -1.79, 'L1 kernel update + O_0 answers ~ t0': 0.5, 'L2 kernel update ~ t1': -0.14, 'L3 kernel update ~ t2': -0.08, 'affine fold overhead': 2.48, 'OOD answers + kernel terms': 0.88}
+  B tood2 | smallest L0 B L0 34/64 eta(0.02, 0.05, 0.125) tood2: q [367, 128, 82, 95] W2 108 lists [1, 10, 6, 3] bits 100.909 lam 84 max28 495692 ok cells 35.65M+2.39M dt(E) 0.6/1.85/3.09 ms
+      {'L0 commit (transform+leaves) ~ cells': -1.79, 'L1 kernel update + O_0 answers ~ t0': 0.5, 'L2 kernel update ~ t1': -0.14, 'L3 kernel update ~ t2': -0.08, 'affine fold overhead': 2.48, 'OOD answers + kernel terms': 0.88}
+  C scalar UD C L0 36/64 UD model aff0000: q [320, 156, 114, 111] W2 102 lists [1, 1, 1, 1] bits 100.789 lam 84 max28 489884 ok cells 37.75M+2.39M dt(E) 0.0/0.0/0.0 ms
+      {}
+  C scalar UD | smallest L0 C L0 35/64 UD model aff0000: q [341, 112, 114, 111] W2 102 lists [1, 1, 1, 1] bits 100.778 lam 84 max28 487296 ok cells 36.70M+4.49M dt(E) 2.45/2.45/2.45 ms
+      {'L0 commit (transform+leaves) ~ cells': -0.9, 'L1 kernel update + O_0 answers ~ t0': 0.23, 'L1 encode+tree ~ n1': 3.35, 'L2 kernel update ~ t1': -0.23}
+  C affine L1-3 UD C L0 36/64 UD model aff0111: q [320, 156, 114, 111] W2 108 lists [1, 1, 1, 1] bits 100.794 lam 84 max28 492692 ok cells 37.75M+2.39M dt(E) 1.24/2.49/3.73 ms
+      {'affine fold overhead': 2.49}
+  C affine L1-3 UD | smallest L0 C L0 35/64 UD model aff0111: q [341, 112, 114, 111] W2 108 lists [1, 1, 1, 1] bits 100.802 lam 84 max28 490104 ok cells 36.70M+4.49M dt(E) 3.7/4.94/6.18 ms
+      {'L0 commit (transform+leaves) ~ cells': -0.9, 'L1 kernel update + O_0 answers ~ t0': 0.23, 'L1 encode+tree ~ n1': 3.35, 'L2 kernel update ~ t1': -0.23, 'affine fold overhead': 2.49}
+  C affine all UD C L0 36/64 UD model aff1111: q [320, 156, 114, 111] W2 110 lists [1, 1, 1, 1] bits 101.182 lam 84 max28 493788 ok cells 37.75M+2.39M dt(E) 1.24/2.49/3.73 ms
+      {'affine fold overhead': 2.49}
+  C affine all UD | smallest L0 C L0 35/64 UD model aff1111: q [341, 112, 114, 111] W2 110 lists [1, 1, 1, 1] bits 101.18 lam 84 max28 491200 ok cells 36.70M+4.49M dt(E) 3.7/4.94/6.18 ms
+      {'L0 commit (transform+leaves) ~ cells': -0.9, 'L1 kernel update + O_0 answers ~ t0': 0.23, 'L1 encode+tree ~ n1': 3.35, 'L2 kernel update ~ t1': -0.23, 'affine fold overhead': 2.49}
+
+D. CARRY-SAVE GEOMETRY (B0 = 2^19 x 32 lanes, C0 21, front cells 642): smallest L0 per variant
+  eta=(None, None, None) tood=1 aff=0 D carry-save L0 n=786432 eta=(None, None, None) tood=1 aff=0: q [320, 125, 128, 168] W2 102 lists [1, 1, 1, 1] bits 100.93 lam 84 max28 494076 ok cells 25.17M+2.24M
+  eta=(None, None, None) tood=1 aff=1 D carry-save L0 n=786432 eta=(None, None, None) tood=1 aff=1: q [320, 125, 128, 111] W2 108 lists [1, 1, 1, 1] bits 100.917 lam 84 max28 480592 ok cells 25.17M+2.26M
+  eta=(0.035, 0.075, None) tood=1 aff=1 D carry-save L0 n=786432 eta=(0.035, 0.075, None) tood=1 aff=1: q [320, 198, 71, 111] W2 108 lists [1, 4, 5, 1] bits 100.945 lam 84 max28 489876 ok cells 25.17M+1.34M
+  eta=(0.035, 0.075, None) tood=0 aff=1 D carry-save L0 n=786432 eta=(0.035, 0.075, None) tood=0 aff=1: q [328, 96, 113, 114] W2 110 lists [1, 7, 3, 1] bits 101.248 lam 86 max28 467140 ok cells 25.17M+2.26M

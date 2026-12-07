@@ -1,0 +1,261 @@
+{
+ "generated": "2026-11-29T16:00:36",
+ "revisions": {
+  "zook": "28e046d333a7f759d004b4091c031fb926ecdeb9",
+  "z_lean": "5ff76188dae5d4146cb37c2159fcccd79a0a1d04",
+  "dependency": "Zook resolves z-lean through the PATH override ../z-lean (lakefile.toml); this is NOT a remote Git pin. z-lean branch z-tech/iop-knowledge is local and unpushed (base tree = origin/main d6202f1)."
+ },
+ "loc_vs_baseline": "== zook vs 7f03234\n   client   physical -6663  code -5192\n== z-lean vs 3fe5c10\n   library  physical +2533  code +1797\n== combined delta: physical -4130  code -3395",
+ "zlean_library_by_module": {
+  "IOPKnowledge/ClaimChain.lean": {
+   "physical_now": 337,
+   "physical_at_3fe5c10": 337
+  },
+  "IOPKnowledge/Conditioning.lean": {
+   "physical_now": 412,
+   "physical_at_3fe5c10": 412
+  },
+  "IOPKnowledge/Contract.lean": {
+   "physical_now": 233,
+   "physical_at_3fe5c10": 233
+  },
+  "IOPKnowledge/Example.lean": {
+   "physical_now": 165,
+   "physical_at_3fe5c10": 165
+  },
+  "IOPKnowledge/Folding.lean": {
+   "physical_now": 42,
+   "physical_at_3fe5c10": 0
+  },
+  "IOPKnowledge/JointLaw.lean": {
+   "physical_now": 67,
+   "physical_at_3fe5c10": 0
+  },
+  "IOPKnowledge/PartialReduction.lean": {
+   "physical_now": 289,
+   "physical_at_3fe5c10": 0
+  },
+  "IOPKnowledge/ProbBridge.lean": {
+   "physical_now": 109,
+   "physical_at_3fe5c10": 0
+  },
+  "IOPKnowledge/Query.lean": {
+   "physical_now": 524,
+   "physical_at_3fe5c10": 0
+  },
+  "IOPKnowledge/RoundAgreement.lean": {
+   "physical_now": 87,
+   "physical_at_3fe5c10": 0
+  },
+  "IOPKnowledge/RoundCodec.lean": {
+   "physical_now": 70,
+   "physical_at_3fe5c10": 0
+  },
+  "IOPKnowledge/RoundDegree.lean": {
+   "physical_now": 339,
+   "physical_at_3fe5c10": 0
+  },
+  "IOPKnowledge/RoundReduction.lean": {
+   "physical_now": 62,
+   "physical_at_3fe5c10": 148
+  },
+  "IOPKnowledge/Security.lean": {
+   "physical_now": 134,
+   "physical_at_3fe5c10": 134
+  },
+  "LinearCodes/NovelBasis.lean": {
+   "physical_now": 85,
+   "physical_at_3fe5c10": 0
+  },
+  "LinearCodes/NovelBasisDegree.lean": {
+   "physical_now": 144,
+   "physical_at_3fe5c10": 0
+  },
+  "LinearCodes/NovelBasisFFT.lean": {
+   "physical_now": 328,
+   "physical_at_3fe5c10": 0
+  },
+  "LinearCodes/Uniform.lean": {
+   "physical_now": 153,
+   "physical_at_3fe5c10": 0
+  },
+  "LinearCodes/SuffixMask.lean": {
+   "physical_now": 281,
+   "physical_at_3fe5c10": 0
+  },
+  "SumcheckProtocol/Properties/Lemmas/AgreementBridge.lean": {
+   "physical_now": 93,
+   "physical_at_3fe5c10": 0
+  }
+ },
+ "tasks": {
+  "F00": "accepted",
+  "F01": "accepted",
+  "F02a": "accepted",
+  "F02b": "accepted",
+  "F02": "accepted",
+  "F03": "accepted",
+  "F04": "accepted",
+  "F05": "accepted",
+  "F06": "accepted",
+  "F07": "accepted",
+  "F08": "accepted",
+  "F09": "accepted",
+  "F10": "accepted",
+  "F11": "accepted",
+  "U01": "accepted",
+  "C01": "ready",
+  "C02": "accepted",
+  "O00": "accepted",
+  "P00": "accepted",
+  "S00": "accepted",
+  "T01": "ready",
+  "T03": "accepted",
+  "U03": "accepted",
+  "C03": "accepted",
+  "L00": "pending",
+  "O01": "accepted",
+  "P01": "pending",
+  "P04": "ready",
+  "P06": "accepted",
+  "S01": "accepted",
+  "S07": "accepted",
+  "T02": "pending",
+  "C04": "pending",
+  "C05": "pending",
+  "L01": "pending",
+  "L02": "pending",
+  "L03": "pending",
+  "O02": "accepted",
+  "S02": "accepted",
+  "S03": "accepted",
+  "C06": "pending",
+  "O03": "accepted",
+  "P02": "pending",
+  "S04": "accepted",
+  "L04": "pending",
+  "O04": "in_progress",
+  "P03": "pending",
+  "S05": "accepted",
+  "S06a": "accepted",
+  "K01": "pending",
+  "L05": "pending",
+  "P05": "pending",
+  "S06b": "accepted",
+  "K02": "pending",
+  "P07": "pending",
+  "S06": "in_progress",
+  "H01": "accepted",
+  "H02": "pending",
+  "O05": "pending",
+  "T04": "pending",
+  "K03": "pending",
+  "U02": "pending",
+  "U04": "pending",
+  "R01": "pending",
+  "R02": "pending",
+  "U02a": "accepted",
+  "O06": "ready",
+  "S08": "accepted"
+ },
+ "accepted": [
+  "C02",
+  "C03",
+  "F00",
+  "F01",
+  "F02",
+  "F02a",
+  "F02b",
+  "F03",
+  "F04",
+  "F05",
+  "F06",
+  "F07",
+  "F08",
+  "F09",
+  "F10",
+  "F11",
+  "H01",
+  "O00",
+  "O01",
+  "O02",
+  "O03",
+  "P00",
+  "P06",
+  "S00",
+  "S01",
+  "S02",
+  "S03",
+  "S04",
+  "S05",
+  "S06a",
+  "S06b",
+  "S07",
+  "S08",
+  "T03",
+  "U01",
+  "U02a",
+  "U03"
+ ],
+ "remaining_in_R02": [
+  "C01",
+  "C04",
+  "C05",
+  "C06",
+  "H02",
+  "K01",
+  "K02",
+  "K03",
+  "L00",
+  "L01",
+  "L02",
+  "L03",
+  "L04",
+  "L05",
+  "O04",
+  "O05",
+  "O06",
+  "P01",
+  "P02",
+  "P03",
+  "P04",
+  "P05",
+  "P07",
+  "R01",
+  "R02",
+  "S06",
+  "T01",
+  "T02",
+  "T04",
+  "U02",
+  "U04"
+ ],
+ "dependency_revisions": [
+  {
+   "task": "S04",
+   "removed_dep": [
+    "S02",
+    "S03"
+   ],
+   "reason": "generic partial reduction is message-representation independent (S00 contract)",
+   "by": "lead"
+  },
+  {
+   "task": "H01",
+   "removed_dep": [
+    "S05",
+    "S06"
+   ],
+   "reason": "H01 obligations only need the public round/partial-reduction API (IOPKnowledge.RoundAgreement, RoundReduction, PartialReduction), accepted at S01/S04/S06a/S06b; S05/S06 wire Zook and the inner-product development client and do not change that API. Running H01 now gives earlier API evidence; if S05/S06 change the API, H01 is re-run.",
+   "by": "lead"
+  },
+  {
+   "task": "O03",
+   "removed_dep": [
+    "O06"
+   ],
+   "reason": "O06 (schedule-index table) was added by F09 as a cleanup before O03 to avoid churn; O01/O02 showed O03 needs only the coreView identities and the congruence law. O06 now runs after O03.",
+   "by": "lead"
+  }
+ ]
+}

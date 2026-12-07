@@ -1,0 +1,71 @@
+Candidate module: partial_ab.rs (isolated; no shared q4/direct_t edits).
+
+Integration in q4_triple.rs:
+  #[path = "partial_ab.rs"]
+  mod partial_ab;
+
+After obtaining the shared `inv`, prepare once:
+  let partial_ab = if compact { partial_ab::prepare(inv) } else { None };
+
+At BOTH compact projection sites (diagnostic emit and normal emit), replace
+the initial `if let Some(p) = direct_ab` branch with:
+
+  if partial_ab.is_some_and(|p| p.project(win, aw, bw, dst)) {
+      // Already published. The existing per-task fence is still required.
+  } else if let Some(p) = direct_ab {
+      p.project(aw, bw, dst);
+  } else {
+      // Existing round1_ab_inner_window_with_images call, unchanged.
+  }
+
+Keep the existing producing-thread abinner_publish_fence() after all windows.
+No per-window fence should be added. The oracle performs its own fence before
+reading each output. A normal example mode can expose `partial_ab::selfcheck()`
+through a q4 wrapper; it returns Result<usize, String>, with 1606 positive
+scalar differential cases plus three rejection cases for each tested window.
+
+Flags:
+  ZC_AB_PARTIAL=0: exact previous dispatch.
+  ZC_AB_PARTIAL=1/unset: windows2 and29 only (selected final default).
+  ZC_AB_PARTIAL=1 ZC_AB_PARTIAL30=1: also window 30.
+
+Structural proof:
+  Each 64-byte window contains eight packed 64-bit K rows. The canonical
+  residual transformation zeros A words 0..18 and 236..240 (end-exclusive).
+  Thus window 2 (words 16..24) retains K = 2..7; window 29 (232..240)
+  retains K = 0..3. USEFUL = 15409, so the generator's zero padding starts
+  within word 240, and words 241..255 are zero; window 30 retains K = 0.
+  Word 240 is preserved in full by this helper. No remaining tail-bit mask
+  or fixed value of B is assumed. Before entering SIMD, the helper checks
+  the omitted A rows are zero; otherwise it returns false without writing.
+
+Exact computation:
+  output = XOR_k alpha^k * T(A_k) * T(B_k), alpha = F8(2).
+  T is the existing shared URM inverse/forward table. The kept rows use
+  their original K indices, so window 2 starts at alpha^2. Two table images
+  implement each 64-bit-to-64-byte transform, followed by GFNI multiplication.
+  The helper requires the actual shared table, k = 6, ell = 64, chunks = 8,
+  AVX-512F/BW + GFNI, and 64-byte-aligned output. Other cases fall back.
+
+Concrete operation reduction, not a measured timing claim:
+  Windows 2/29 need 12/8 table applies versus 16/16 in the full-row kernel:
+  12 fewer applies per live block. At 3 * 65536 live blocks that removes
+  2359296 applies (18874368 logical 64-byte table-row loads). Those are cache
+  accesses, not DRAM traffic. Weighting still uses the original exponents.
+  This comparison does not establish a gain over the separate direct_t kernel.
+  Window 30 already matches the incumbent checked-static-B plan: B word 240
+  = 0x0001ffffffffffff, later B words zero. Its default path can use one A
+  transform and precomputed B, so replacing it with two applies may regress.
+  Therefore window 30 remains a separate experiment, particularly for direct_t.
+
+Validation:
+  Local rustfmt parsed the candidate. Full x86 compilation and execution are
+  pending parent integration; no runtime correctness or speed claim is made.
+  The oracle compares against independent scalar eight-row table applies and
+  scalar F8 arithmetic for dense random cases, every live A/B bit, zero A,
+  and all-one live rows. B in omitted rows is deliberately arbitrary. It
+  checks output guards and no-write rejection for a nonzero omitted row,
+  unaligned output, and an unsupported window. It bypasses env switches to
+  exercise all three kernels. Parent should additionally run existing actual
+  generator/projection equality, fixed-proof byte equality and false-witness
+  checks with partial off/on and direct_t off/on, and separately partial30.

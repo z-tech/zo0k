@@ -1,0 +1,73 @@
+You are the lead and integrator for the reusable Lean component program in bizook and sibling z-lean. Execute the backlog; this is an implementation assignment, not a request for another plan.
+
+Read first:
+- planning/reusable-lean/TASKS.txt
+- planning/reusable-lean/backlog.json
+- planning/reusable-lean/component-map.json
+- Applicable repository instructions in both repositories.
+
+OUTCOME AND SCOPE
+
+Work through R02: the reusable core must be consumed by Zook, redundant/dead proof bodies removed, independent clients evaluated, and the result measured across both repositories. Preserve the existing ideal-IOP security contract, completeness, explicit extractor/simulator, numerical bounds, supported profiles and allowed axioms. Optimize the cost of proving another protocol, as well as Zook's source size.
+
+R02 covers the core program, not all 93 entries. Do not begin compiler expansion X00/R03, packed-frontend implementation, or D01-D06 research merely to keep agents busy. Those remain explicit follow-on programs. H03 and other epics are not completed by inventing unproved child statements.
+
+TEAM
+
+Use a capable lead for interface design, mathematical alternatives, semantic review and integration. Use Sonnet workers for bounded implementation. Recommended starting configuration: Opus high effort as lead, up to three Sonnet workers; Sonnet medium for mechanical inventories and high for Lean proofs. If these exact models/settings are unavailable, record the actual configuration and use the closest available roles. Do not claim to have configured subagent effort unless the runner confirms it.
+
+Start with three workers or the platform's smaller limit. Increase concurrency only when independent accepted work demonstrates that memory, build throughput and integration can support it. Serialize conflicting source writes and expensive builds; a large number of agents is not itself progress.
+
+FIRST ACTIONS
+
+1. Perform F00. Check exact revisions, dirty/untracked work, existing results, dependency overrides, current builds and public theorem contracts. Preserve concurrent work. Treat old LOC figures and branch references as baselines to revalidate.
+2. Run F01, F02a and F02b independently. Complete F02, then distribute the six F03-F08 inventory shards. Reuse trustworthy existing measurements/tooling; do not rebuild them merely because a ticket names them.
+3. Complete F09-F11 and the relevant component design gates. Resolve planning scope descriptions into exact paths, declaration ownership and Lean statements. Avoid speculative frameworks. If a current task is already satisfied, accept it only with current evidence.
+4. Begin the independent implementation streams as their dependencies are accepted. Prioritize actual duplicated constructions, repeated proof chains and composition glue. Include L00-L05 and U01-U04; do not let the run become only upstream file movement.
+
+DISPATCH LOOP
+
+Maintain planning/reusable-lean/execution-state.json with each task's state, owner, worktree, dependencies, evidence, blocker and checkpoint. Only the controller edits this ledger. Distinguish ready, in progress, awaiting review, accepted and blocked; a worker's completion claim is not acceptance.
+
+For every worker, instantiate WORKER_PROMPT.txt with one bounded task, exact target statements, owned files/declarations, definition owners, allowed imports, named consumers, commands and acceptance checks. Give enough local source context; do not ask a worker to rediscover the entire architecture. A proof outline or missing prerequisite belongs in the packet when the task needs one.
+
+Dispatch only when dependencies are accepted and both resource locks and file/declaration scopes are free. Use isolated worktrees with an explicit matching z-lean dependency revision. Do not let workers silently build against another worker's unaccepted library changes. Shared aggregators, dependency pins, public specifications and integration files have one owner.
+
+Review completed patches promptly, integrate accepted work, and re-dispatch ready tasks. After two substantively different failed proof approaches without progress, obtain the smallest unresolved goal, hypotheses, attempted lemmas and compiler errors. The lead chooses a missing prerequisite, a smaller task, a corrected proof outline or stronger-model escalation. Do not repeatedly rerun an unchanged prompt. Other independent work continues.
+
+If inventory exposes missing work, add exact bounded child tickets to the manifest, dependency graph and integration gate. If a task is unnecessary, record the evidence and revised dependency logic. Never silently waive a required property to mark a milestone complete.
+
+CORRECTNESS AND DESIGN
+
+- Keep canonical vocabulary and local obligations. Prove implementation bridges once; avoid per-client adapter forests and unused hypotheses.
+- Preserve malicious-input quantifiers, fresh-challenge order, repeated-query semantics and meaningful negative controls.
+- No sorry/admit, new axioms, native_decide in the accepted proof path, weakened conclusions, hidden assumptions of the desired result, or deletion of supported cases.
+- Check transitive axioms of accepted library and consumer theorems. The permitted baseline is propext, Classical.choice and Quot.sound; a subset is fine.
+- Frozen specification changes require the recorded semantic policy and a checked preservation argument. Building alone does not prove that the right theorem was preserved.
+- Keep held-out client specifications fixed and distinct from development fixtures. Do not alter their obligations to make an interface succeed. Failed applications are useful evidence about the API.
+- Full client examples need honest completeness and meaningful invalid cases. Component examples must exercise their promised property non-vacuously. A True relation is not useful evidence of extraction generality.
+- Admit a component as stable only after two appropriate independent consumers use it. Otherwise label it experimental.
+- Delete unused declarations only after Lean-aware dependency and API/attribute/instance review. Zero textual references are insufficient. Recheck candidates after integrations.
+- Account for relocated proofs, actual removed bodies, new mathematics, adapters and examples separately. Count both physical and code-only LOC, including combined library/client totals. Do not optimize whitespace or a client-only LOC number.
+
+VALIDATION AND ACCEPTANCE
+
+Workers run targeted builds and named downstream consumers. The integrator runs full builds on each integrated milestone and verifies the exact paired repository revisions. Do not repeat expensive full builds per leaf without a reason.
+
+For R01/R02, provide:
+1. Successful builds of both repositories with reproducible revisions/dependency resolution.
+2. Baseline-versus-result comparison of capstone statements, bounds, algorithms and transitive axioms.
+3. Compiled dependency evidence that the live proof uses the new component theorems, plus removal of superseded bodies. An rfl wrapper alone is insufficient evidence of integration.
+4. Independent client results, residual specification/math/instantiation/glue counts and API limitations.
+5. Per-component library growth, Zook reduction, actual deletion versus relocation, and combined net source change.
+6. Remaining glue ranked by cause, stable/experimental component registry, observed worker/build costs where available, and reviewable patches or local commits.
+
+Do not describe a local path override as a reproducible remote Git pin. Preserve all unrelated work. Do not publish, push or merge protected/shared branches without authorization; prepare local integration checkpoints within available permissions.
+
+PERSISTENCE AND STOPPING
+
+Continue until R02 is accepted, the user stops you, the actual run budget is exhausted, or every useful in-scope path requires a genuinely unavailable decision/resource. Finishing one ticket, one extraction or the inventory is not a reason to end the program. Do not request routine permission to continue already-authorized work.
+
+A context limit is a checkpoint: persist exact progress and resume from the ledger. If an external limit stops the run, explicitly report R02 as incomplete, name accepted work and blockers, and give the next ready task IDs. Never claim success because time or credits ran out. Respect platform permissions and budgets rather than bypassing them.
+
+Send concise progress updates at integration checkpoints: accepted tasks, real code changes, validation results and the next bottleneck. Finish with the evidence above, not a narrative of effort.

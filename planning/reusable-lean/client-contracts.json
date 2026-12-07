@@ -1,0 +1,96 @@
+{
+ "task": "F01",
+ "frozen": "2026-11-29",
+ "owner": "lead",
+ "model": "ideal public-coin IOP, IOPKnowledge.Contract (namespace IOPContract); probabilities exact rationals over finite uniform coins; allowed axioms propext, Classical.choice, Quot.sound",
+ "clients": [
+  {
+   "id": "zook-core",
+   "kind": "production client",
+   "status": "implemented (baseline)",
+   "relation": "Zook.R1CS.Sat idx.denote over Field128, p=64, q=2^k-64, k in [16,24]",
+   "properties": {
+    "completeness": "perfect (Targets.capstoneFor)",
+    "knowledge": "round-by-round, named extractor G06R2.EB (Unit coins), native state on P05.zookChain, error = V02a.declaredLedger",
+    "zero_knowledge": "HVZK error 0, named simulator P05.zookSim",
+    "profiles": "G4Mode {factor1,columnUnion} x k in [16,24]"
+   },
+   "fixed_by": "baseline.json capstone types + baseline-spec-fingerprint.txt (686 constants); any change needs a checked preservation argument (F10 policy)"
+  },
+  {
+   "id": "packed-frontend",
+   "kind": "related client extension (H03)",
+   "status": "explicitly unimplemented; out of R02 scope",
+   "relation": "packed Boolean 4-in-3 layout, N1-N12 of evidence/FLOCK_COMPARE/DESIGN_Q/PACKED_VERIFICATION_PLAN.md",
+   "properties": "to be decomposed by H03 after R02; not claimed proved"
+  },
+  {
+   "id": "dev-inner-product",
+   "kind": "development client (S04/S06)",
+   "status": "implemented in z-lean (SumcheckProtocol/IP/InnerProduct.lean) via canonical sumcheck",
+   "relation": "claim = \u03a3_{x\u2208domain^n} f(x)\u00b7g(x), f g CMvPolynomial",
+   "properties": {
+    "completeness": "innerProduct_completeness",
+    "soundness": "innerProduct_soundness, multilinear bound n\u00b72/|F|"
+   },
+   "note": "plain sumcheck; NOT an HVZK client. Development fixture: its use by S04/S06 may shape the API."
+  },
+  {
+   "id": "dev-sharpsat",
+   "kind": "existing canonical consumer",
+   "status": "implemented in z-lean (SumcheckProtocol/IP/SharpSAT)",
+   "note": "second consumer of canonical z-lean sumcheck; may be used as a canonical-sumcheck consumer for S05, never as a held-out result"
+  },
+  {
+   "id": "dev-privacy-fixture",
+   "kind": "development privacy fixture (P07)",
+   "status": "not yet implemented; written by P07",
+   "construction": "one-round padded-evaluation oracle: the prover sends evaluations on a domain L of W + Z_H\u00b7M with M uniform of degree < t; the verifier reads t' <= t positions chosen by a uniform challenge (repetitions allowed)",
+   "properties": "perfect HVZK of the full view (challenge + every answer), via padded-query privacy (P02) and the HVZK assembly (P07)",
+   "distinctness": "different construction and different masks from H02 (polynomial pad restricted to queried points vs. sum-zero hyperplane masks with a challenge-batched check)"
+  },
+  {
+   "id": "H01",
+   "kind": "held-out round/reduction client",
+   "status": "specification frozen; unsolved",
+   "spec_file": "planning/reusable-lean/heldout/H01Spec.lean",
+   "spec_sha256": "68d35cede496a0b192392e0709f90d730cd485243ba753b6bf372722810a11bf",
+   "relation": "triple-product sumcheck: claim = \u03a3_{b\u2208{0,1}^n} f g h (multilinear f g h, any finite field), adaptive causal prover, degree-3 messages, residual-claim output",
+   "obligations": [
+    "HeldOut.H01.Completeness",
+    "HeldOut.H01.Soundness (\u2264 3n/|F|, every causal prover, false claim)",
+    "HeldOut.H01.NegativeControl"
+   ],
+   "independence": "not Zook (no masks, any characteristic), not the inner-product development client (cubic, Mathlib MvPolynomial representation, residual-claim reduction rather than full verification), not SharpSAT",
+   "assignment": "fresh worker context given only the public component API listing and this spec; solver may not edit the spec"
+  },
+  {
+   "id": "H02",
+   "kind": "held-out complete masked-query client",
+   "status": "specification frozen; unsolved",
+   "spec_file": "planning/reusable-lean/heldout/H02Spec.lean",
+   "spec_sha256": "cf18f66e391e713a77e20f6c3951f2e90791d2f03a19c980b9fddaf32ed3cc61",
+   "relation": "masked batched-sum IOP: \u03a3u=\u03c3\u2081 \u2227 \u03a3v=\u03c3\u2082; sum-zero hyperplane masks; uniform challenge c; full read plus a repeated read",
+   "obligations": [
+    "HeldOut.H02.Completeness (perfect)",
+    "HeldOut.H02.KnowledgeSoundness (round error 1/|F|)",
+    "HeldOut.H02.ZeroKnowledge (error 0, full view)",
+    "HeldOut.H02.NegativeControl"
+   ],
+   "independence": "distinct from the P07 development fixture and from Zook's masked sumcheck",
+   "assignment": "fresh worker context given only the public API listing and this spec"
+  },
+  {
+   "id": "X04-mle-opening",
+   "kind": "later held-out opening client",
+   "status": "out of R02 scope; obligations must be frozen before X00 opens and not used to tune compiler contracts"
+  }
+ ],
+ "rules": [
+  "Held-out spec files are immutable; verify spec_sha256 before accepting H01/H02.",
+  "A plain sumcheck example is not an HVZK client.",
+  "A renamed wrapper or second author of the same construction is not an independent client.",
+  "Failed held-out applications are recorded as API evidence, not fixed by editing obligations."
+ ],
+ "checks": "Both spec files compile with `lake env lean <file>` from the Zook root (no sorry; obligations are Prop definitions)."
+}

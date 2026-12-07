@@ -1,0 +1,186 @@
+== _RINvNvNtNtCsk9JysPIAoEV_5rayon4iter8plumbing24bridge_producer_consumer6helperINtNtB6_3len14MinLenProducerINtNtB8_5range12IterProducerjEEINtNtB6_4fold 1335 ins
+  loop    56: aff=8 clmul=0 perm=0 tern=3 and/xor=1 cmp=9 spill-st=0 spill-ld=0 bcast=0
+  loop    56: aff=8 clmul=0 perm=0 tern=3 and/xor=1 cmp=9 spill-st=0 spill-ld=0 bcast=0
+  loop    24: aff=1 clmul=0 perm=1 tern=0 and/xor=1 cmp=2 spill-st=0 spill-ld=0 bcast=0
+  loop    23: aff=1 clmul=0 perm=1 tern=0 and/xor=1 cmp=2 spill-st=0 spill-ld=0 bcast=0
+  loop    42: aff=1 clmul=0 perm=1 tern=0 and/xor=2 cmp=4 spill-st=0 spill-ld=0 bcast=0
+  loop    44: aff=1 clmul=0 perm=1 tern=0 and/xor=3 cmp=4 spill-st=0 spill-ld=0 bcast=0
+  loop    56: aff=8 clmul=0 perm=0 tern=3 and/xor=1 cmp=9 spill-st=0 spill-ld=0 bcast=0
+  loop    56: aff=8 clmul=0 perm=0 tern=3 and/xor=1 cmp=9 spill-st=0 spill-ld=0 bcast=0
+  loop    22: aff=1 clmul=0 perm=1 tern=0 and/xor=1 cmp=2 spill-st=0 spill-ld=0 bcast=0
+  loop    21: aff=1 clmul=0 perm=1 tern=0 and/xor=1 cmp=2 spill-st=0 spill-ld=0 bcast=0
+  loop    40: aff=1 clmul=0 perm=1 tern=0 and/xor=2 cmp=4 spill-st=0 spill-ld=0 bcast=0
+  loop    42: aff=1 clmul=0 perm=1 tern=0 and/xor=3 cmp=4 spill-st=0 spill-ld=0 bcast=0
+  loop   958: aff=34 clmul=0 perm=168 tern=23 and/xor=18 cmp=49 spill-st=111 spill-ld=41 bcast=3
+  loop  1062: aff=34 clmul=0 perm=168 tern=23 and/xor=20 cmp=52 spill-st=111 spill-ld=41 bcast=3
+== _RINvNvNtNtCsk9JysPIAoEV_5rayon4iter8plumbing24bridge_producer_consumer6helperINtNtB6_3len14MinLenProducerINtNtB8_5range12IterProducerjEEINtNtB6_4fold 1253 ins
+  loop    56: aff=8 clmul=0 perm=0 tern=3 and/xor=1 cmp=9 spill-st=0 spill-ld=0 bcast=0
+  loop    56: aff=8 clmul=0 perm=0 tern=3 and/xor=1 cmp=9 spill-st=0 spill-ld=0 bcast=0
+  loop    24: aff=1 clmul=0 perm=1 tern=0 and/xor=1 cmp=2 spill-st=0 spill-ld=0 bcast=0
+  loop    23: aff=1 clmul=0 perm=1 tern=0 and/xor=1 cmp=2 spill-st=0 spill-ld=0 bcast=0
+  loop    42: aff=1 clmul=0 perm=1 tern=0 and/xor=2 cmp=4 spill-st=0 spill-ld=0 bcast=0
+  loop    44: aff=1 clmul=0 perm=1 tern=0 and/xor=3 cmp=4 spill-st=0 spill-ld=0 bcast=0
+  loop    56: aff=8 clmul=0 perm=0 tern=3 and/xor=1 cmp=9 spill-st=0 spill-ld=0 bcast=0
+  loop    56: aff=8 clmul=0 perm=0 tern=3 and/xor=1 cmp=9 spill-st=0 spill-ld=0 bcast=0
+  loop    22: aff=1 clmul=0 perm=1 tern=0 and/xor=1 cmp=2 spill-st=0 spill-ld=0 bcast=0
+  loop    21: aff=1 clmul=0 perm=1 tern=0 and/xor=1 cmp=2 spill-st=0 spill-ld=0 bcast=0
+  loop    40: aff=1 clmul=0 perm=1 tern=0 and/xor=2 cmp=4 spill-st=0 spill-ld=0 bcast=0
+  loop    42: aff=1 clmul=0 perm=1 tern=0 and/xor=3 cmp=4 spill-st=0 spill-ld=0 bcast=0
+  loop   898: aff=34 clmul=0 perm=170 tern=16 and/xor=15 cmp=49 spill-st=113 spill-ld=41 bcast=3
+  loop   982: aff=34 clmul=0 perm=170 tern=16 and/xor=15 cmp=52 spill-st=113 spill-ld=41 bcast=3
+== _RINvNvNtNtCsk9JysPIAoEV_5rayon4iter8plumbing24bridge_producer_consumer6helperINtNtB6_3len14MinLenProducerINtNtB8_5range12IterProducerjEEINtNtB6_4fold 1413 ins
+  loop   148: aff=34 clmul=0 perm=2 tern=12 and/xor=6 cmp=18 spill-st=0 spill-ld=2 bcast=0
+  loop   242: aff=51 clmul=0 perm=3 tern=18 and/xor=9 cmp=27 spill-st=1 spill-ld=7 bcast=0
+  loop   244: aff=51 clmul=0 perm=3 tern=18 and/xor=10 cmp=27 spill-st=1 spill-ld=7 bcast=0
+  loop   141: aff=34 clmul=0 perm=2 tern=12 and/xor=6 cmp=16 spill-st=0 spill-ld=2 bcast=0
+  loop   239: aff=51 clmul=0 perm=3 tern=18 and/xor=9 cmp=25 spill-st=0 spill-ld=6 bcast=0
+  loop   241: aff=51 clmul=0 perm=3 tern=18 and/xor=10 cmp=25 spill-st=0 spill-ld=6 bcast=0
+  loop  1034: aff=102 clmul=0 perm=172 tern=47 and/xor=26 cmp=57 spill-st=86 spill-ld=20 bcast=1
+  loop  1138: aff=102 clmul=0 perm=172 tern=47 and/xor=28 cmp=60 spill-st=86 spill-ld=20 bcast=1
+== _RINvNvNtNtCsk9JysPIAoEV_5rayon4iter8plumbing24bridge_producer_consumer6helperINtNtB6_3len14MinLenProducerINtNtB8_5range12IterProducerjEEINtNtB6_4fold 1335 ins
+  loop   148: aff=34 clmul=0 perm=2 tern=12 and/xor=6 cmp=18 spill-st=0 spill-ld=2 bcast=0
+  loop   242: aff=51 clmul=0 perm=3 tern=18 and/xor=9 cmp=27 spill-st=1 spill-ld=7 bcast=0
+  loop   244: aff=51 clmul=0 perm=3 tern=18 and/xor=10 cmp=27 spill-st=1 spill-ld=7 bcast=0
+  loop   141: aff=34 clmul=0 perm=2 tern=12 and/xor=6 cmp=16 spill-st=0 spill-ld=2 bcast=0
+  loop   239: aff=51 clmul=0 perm=3 tern=18 and/xor=9 cmp=25 spill-st=0 spill-ld=6 bcast=0
+  loop   241: aff=51 clmul=0 perm=3 tern=18 and/xor=10 cmp=25 spill-st=0 spill-ld=6 bcast=0
+  loop   975: aff=102 clmul=0 perm=174 tern=40 and/xor=23 cmp=57 spill-st=88 spill-ld=20 bcast=1
+  loop  1060: aff=102 clmul=0 perm=174 tern=40 and/xor=23 cmp=60 spill-st=88 spill-ld=20 bcast=1
+== _RINvNvNtNtCsk9JysPIAoEV_5rayon4iter8plumbing24bridge_producer_consumer6helperINtNtB6_3len14MinLenProducerINtNtB8_5range12IterProducerjEEINtNtB6_4fold 1146 ins
+  loop    85: aff=34 clmul=0 perm=2 tern=12 and/xor=6 cmp=2 spill-st=0 spill-ld=2 bcast=16
+  loop   128: aff=51 clmul=0 perm=3 tern=18 and/xor=9 cmp=3 spill-st=0 spill-ld=4 bcast=24
+  loop   130: aff=51 clmul=0 perm=3 tern=18 and/xor=10 cmp=3 spill-st=0 spill-ld=4 bcast=24
+  loop    86: aff=34 clmul=0 perm=2 tern=12 and/xor=6 cmp=2 spill-st=0 spill-ld=3 bcast=16
+  loop   130: aff=51 clmul=0 perm=3 tern=18 and/xor=9 cmp=3 spill-st=0 spill-ld=6 bcast=24
+  loop   132: aff=51 clmul=0 perm=3 tern=18 and/xor=10 cmp=3 spill-st=0 spill-ld=6 bcast=24
+  loop   797: aff=102 clmul=0 perm=172 tern=47 and/xor=26 cmp=11 spill-st=82 spill-ld=17 bcast=49
+  loop   899: aff=102 clmul=0 perm=172 tern=47 and/xor=28 cmp=14 spill-st=82 spill-ld=17 bcast=49
+== _RINvNvNtNtCsk9JysPIAoEV_5rayon4iter8plumbing24bridge_producer_consumer6helperINtNtB6_3len14MinLenProducerINtNtB8_5range12IterProducerjEEINtNtB6_4fold 1243 ins
+  loop    40: aff=16 clmul=0 perm=0 tern=6 and/xor=2 cmp=1 spill-st=0 spill-ld=0 bcast=0
+  loop    40: aff=16 clmul=0 perm=0 tern=6 and/xor=2 cmp=1 spill-st=0 spill-ld=0 bcast=0
+  loop    24: aff=1 clmul=0 perm=1 tern=0 and/xor=1 cmp=2 spill-st=0 spill-ld=0 bcast=0
+  loop    23: aff=1 clmul=0 perm=1 tern=0 and/xor=1 cmp=2 spill-st=0 spill-ld=0 bcast=0
+  loop    42: aff=1 clmul=0 perm=1 tern=0 and/xor=2 cmp=4 spill-st=0 spill-ld=0 bcast=0
+  loop    44: aff=1 clmul=0 perm=1 tern=0 and/xor=3 cmp=4 spill-st=0 spill-ld=0 bcast=0
+  loop    40: aff=16 clmul=0 perm=0 tern=6 and/xor=2 cmp=1 spill-st=0 spill-ld=0 bcast=0
+  loop    40: aff=16 clmul=0 perm=0 tern=6 and/xor=2 cmp=1 spill-st=0 spill-ld=0 bcast=0
+  loop    22: aff=1 clmul=0 perm=1 tern=0 and/xor=1 cmp=2 spill-st=0 spill-ld=0 bcast=0
+  loop    21: aff=1 clmul=0 perm=1 tern=0 and/xor=1 cmp=2 spill-st=0 spill-ld=0 bcast=0
+  loop    40: aff=1 clmul=0 perm=1 tern=0 and/xor=2 cmp=4 spill-st=0 spill-ld=0 bcast=0
+  loop    42: aff=1 clmul=0 perm=1 tern=0 and/xor=3 cmp=4 spill-st=0 spill-ld=0 bcast=0
+  loop   895: aff=66 clmul=0 perm=168 tern=35 and/xor=22 cmp=17 spill-st=111 spill-ld=41 bcast=3
+  loop   997: aff=66 clmul=0 perm=168 tern=35 and/xor=24 cmp=20 spill-st=111 spill-ld=41 bcast=3
+== _RINvNvNtNtCsk9JysPIAoEV_5rayon4iter8plumbing24bridge_producer_consumer6helperINtNtB6_3len14MinLenProducerINtNtB8_5range12IterProducerjEEINtNtB6_4fold 1146 ins
+  loop    85: aff=34 clmul=0 perm=2 tern=12 and/xor=6 cmp=2 spill-st=0 spill-ld=2 bcast=0
+  loop   128: aff=51 clmul=0 perm=3 tern=18 and/xor=9 cmp=3 spill-st=0 spill-ld=4 bcast=0
+  loop   130: aff=51 clmul=0 perm=3 tern=18 and/xor=10 cmp=3 spill-st=0 spill-ld=4 bcast=0
+  loop    86: aff=34 clmul=0 perm=2 tern=12 and/xor=6 cmp=2 spill-st=0 spill-ld=3 bcast=0
+  loop   130: aff=51 clmul=0 perm=3 tern=18 and/xor=9 cmp=3 spill-st=0 spill-ld=6 bcast=0
+  loop   132: aff=51 clmul=0 perm=3 tern=18 and/xor=10 cmp=3 spill-st=0 spill-ld=6 bcast=0
+  loop   797: aff=102 clmul=0 perm=172 tern=47 and/xor=26 cmp=11 spill-st=82 spill-ld=17 bcast=1
+  loop   899: aff=102 clmul=0 perm=172 tern=47 and/xor=28 cmp=14 spill-st=82 spill-ld=17 bcast=1
+== _RINvNvNtNtCsk9JysPIAoEV_5rayon4iter8plumbing24bridge_producer_consumer6helperINtNtB6_3len14MinLenProducerINtNtB8_5range12IterProducerjEEINtNtB6_4fold 1068 ins
+  loop    85: aff=34 clmul=0 perm=2 tern=12 and/xor=6 cmp=2 spill-st=0 spill-ld=2 bcast=0
+  loop   128: aff=51 clmul=0 perm=3 tern=18 and/xor=9 cmp=3 spill-st=0 spill-ld=4 bcast=0
+  loop   130: aff=51 clmul=0 perm=3 tern=18 and/xor=10 cmp=3 spill-st=0 spill-ld=4 bcast=0
+  loop    86: aff=34 clmul=0 perm=2 tern=12 and/xor=6 cmp=2 spill-st=0 spill-ld=3 bcast=0
+  loop   130: aff=51 clmul=0 perm=3 tern=18 and/xor=9 cmp=3 spill-st=0 spill-ld=6 bcast=0
+  loop   132: aff=51 clmul=0 perm=3 tern=18 and/xor=10 cmp=3 spill-st=0 spill-ld=6 bcast=0
+  loop   738: aff=102 clmul=0 perm=174 tern=40 and/xor=23 cmp=11 spill-st=84 spill-ld=17 bcast=1
+  loop   821: aff=102 clmul=0 perm=174 tern=40 and/xor=23 cmp=14 spill-st=84 spill-ld=17 bcast=1
+== _RINvNvNtNtCsk9JysPIAoEV_5rayon4iter8plumbing24bridge_producer_consumer6helperINtNtB6_3len14MinLenProducerINtNtB8_5range12IterProducerjEEINtNtB6_4fold 987 ins
+  loop    56: aff=8 clmul=0 perm=0 tern=3 and/xor=1 cmp=9 spill-st=0 spill-ld=0 bcast=0
+  loop    40: aff=8 clmul=0 perm=0 tern=3 and/xor=1 cmp=9 spill-st=0 spill-ld=0 bcast=0
+  loop    24: aff=1 clmul=0 perm=1 tern=0 and/xor=1 cmp=2 spill-st=0 spill-ld=0 bcast=0
+  loop    23: aff=1 clmul=0 perm=1 tern=0 and/xor=1 cmp=2 spill-st=0 spill-ld=0 bcast=0
+  loop    41: aff=1 clmul=0 perm=1 tern=0 and/xor=2 cmp=4 spill-st=0 spill-ld=0 bcast=0
+  loop    43: aff=1 clmul=0 perm=1 tern=0 and/xor=3 cmp=4 spill-st=0 spill-ld=0 bcast=0
+  loop    40: aff=8 clmul=0 perm=0 tern=3 and/xor=1 cmp=9 spill-st=0 spill-ld=0 bcast=0
+  loop    40: aff=8 clmul=0 perm=0 tern=3 and/xor=1 cmp=9 spill-st=0 spill-ld=0 bcast=0
+  loop    22: aff=1 clmul=0 perm=1 tern=0 and/xor=1 cmp=2 spill-st=0 spill-ld=0 bcast=0
+  loop    21: aff=1 clmul=0 perm=1 tern=0 and/xor=1 cmp=2 spill-st=0 spill-ld=0 bcast=0
+  loop    40: aff=1 clmul=0 perm=1 tern=0 and/xor=2 cmp=4 spill-st=0 spill-ld=0 bcast=0
+  loop    42: aff=1 clmul=0 perm=1 tern=0 and/xor=3 cmp=4 spill-st=0 spill-ld=0 bcast=0
+  loop   696: aff=34 clmul=0 perm=130 tern=20 and/xor=13 cmp=46 spill-st=74 spill-ld=42 bcast=3
+  loop   785: aff=34 clmul=0 perm=130 tern=20 and/xor=13 cmp=49 spill-st=74 spill-ld=42 bcast=3
+== _RINvNvNtNtCsk9JysPIAoEV_5rayon4iter8plumbing24bridge_producer_consumer6helperINtNtB6_3len14MinLenProducerINtNtB8_5range12IterProducerjEEINtNtB6_4fold 1103 ins
+  loop   147: aff=34 clmul=0 perm=2 tern=12 and/xor=6 cmp=18 spill-st=0 spill-ld=2 bcast=0
+  loop   241: aff=51 clmul=0 perm=3 tern=18 and/xor=9 cmp=27 spill-st=1 spill-ld=7 bcast=0
+  loop   243: aff=51 clmul=0 perm=3 tern=18 and/xor=10 cmp=27 spill-st=1 spill-ld=7 bcast=0
+  loop   141: aff=34 clmul=0 perm=2 tern=12 and/xor=6 cmp=16 spill-st=0 spill-ld=2 bcast=0
+  loop   239: aff=51 clmul=0 perm=3 tern=18 and/xor=9 cmp=25 spill-st=0 spill-ld=6 bcast=0
+  loop   241: aff=51 clmul=0 perm=3 tern=18 and/xor=10 cmp=25 spill-st=0 spill-ld=6 bcast=0
+  loop   803: aff=102 clmul=0 perm=134 tern=42 and/xor=21 cmp=55 spill-st=49 spill-ld=22 bcast=1
+  loop   897: aff=102 clmul=0 perm=134 tern=42 and/xor=22 cmp=58 spill-st=50 spill-ld=22 bcast=2
+== _RINvNvNtNtCsk9JysPIAoEV_5rayon4iter8plumbing24bridge_producer_consumer6helperINtNtB6_3len14MinLenProducerINtNtB8_5range12IterProducerjEEINtNtB6_4fold 1113 ins
+  loop   147: aff=34 clmul=0 perm=2 tern=12 and/xor=6 cmp=18 spill-st=0 spill-ld=2 bcast=0
+  loop   241: aff=51 clmul=0 perm=3 tern=18 and/xor=9 cmp=27 spill-st=1 spill-ld=7 bcast=0
+  loop   243: aff=51 clmul=0 perm=3 tern=18 and/xor=10 cmp=27 spill-st=1 spill-ld=7 bcast=0
+  loop   141: aff=34 clmul=0 perm=2 tern=12 and/xor=6 cmp=16 spill-st=0 spill-ld=2 bcast=0
+  loop   239: aff=51 clmul=0 perm=3 tern=18 and/xor=9 cmp=25 spill-st=0 spill-ld=6 bcast=0
+  loop   241: aff=51 clmul=0 perm=3 tern=18 and/xor=10 cmp=25 spill-st=0 spill-ld=6 bcast=0
+  loop   817: aff=102 clmul=0 perm=134 tern=44 and/xor=21 cmp=54 spill-st=49 spill-ld=21 bcast=1
+  loop   907: aff=102 clmul=0 perm=134 tern=44 and/xor=21 cmp=57 spill-st=49 spill-ld=21 bcast=1
+== _RINvNvNtNtCsk9JysPIAoEV_5rayon4iter8plumbing24bridge_producer_consumer6helperINtNtB6_3len14MinLenProducerINtNtB8_5range12IterProducerjEEINtNtB6_4fold 838 ins
+  loop    85: aff=34 clmul=0 perm=2 tern=12 and/xor=6 cmp=2 spill-st=0 spill-ld=2 bcast=16
+  loop   128: aff=51 clmul=0 perm=3 tern=18 and/xor=9 cmp=3 spill-st=0 spill-ld=4 bcast=24
+  loop   130: aff=51 clmul=0 perm=3 tern=18 and/xor=10 cmp=3 spill-st=0 spill-ld=4 bcast=24
+  loop    86: aff=34 clmul=0 perm=2 tern=12 and/xor=6 cmp=2 spill-st=0 spill-ld=3 bcast=16
+  loop   130: aff=51 clmul=0 perm=3 tern=18 and/xor=9 cmp=3 spill-st=0 spill-ld=6 bcast=24
+  loop   132: aff=51 clmul=0 perm=3 tern=18 and/xor=10 cmp=3 spill-st=0 spill-ld=6 bcast=24
+  loop   578: aff=102 clmul=0 perm=134 tern=44 and/xor=21 cmp=8 spill-st=45 spill-ld=18 bcast=49
+  loop   667: aff=102 clmul=0 perm=134 tern=44 and/xor=21 cmp=11 spill-st=45 spill-ld=18 bcast=49
+== _RINvNvNtNtCsk9JysPIAoEV_5rayon4iter8plumbing24bridge_producer_consumer6helperINtNtB6_3len14MinLenProducerINtNtB8_5range12IterProducerjEEINtNtB6_4fold 828 ins
+  loop    85: aff=34 clmul=0 perm=2 tern=12 and/xor=6 cmp=2 spill-st=0 spill-ld=2 bcast=0
+  loop   128: aff=51 clmul=0 perm=3 tern=18 and/xor=9 cmp=3 spill-st=0 spill-ld=4 bcast=0
+  loop   130: aff=51 clmul=0 perm=3 tern=18 and/xor=10 cmp=3 spill-st=0 spill-ld=4 bcast=0
+  loop    86: aff=34 clmul=0 perm=2 tern=12 and/xor=6 cmp=2 spill-st=0 spill-ld=3 bcast=0
+  loop   130: aff=51 clmul=0 perm=3 tern=18 and/xor=9 cmp=3 spill-st=0 spill-ld=6 bcast=0
+  loop   132: aff=51 clmul=0 perm=3 tern=18 and/xor=10 cmp=3 spill-st=0 spill-ld=6 bcast=0
+  loop   564: aff=102 clmul=0 perm=134 tern=42 and/xor=21 cmp=9 spill-st=45 spill-ld=19 bcast=1
+  loop   657: aff=102 clmul=0 perm=134 tern=42 and/xor=22 cmp=12 spill-st=46 spill-ld=19 bcast=2
+== _RINvNvNtNtCsk9JysPIAoEV_5rayon4iter8plumbing24bridge_producer_consumer6helperINtNtB6_3len14MinLenProducerINtNtB8_5range12IterProducerjEEINtNtB6_4fold 838 ins
+  loop    85: aff=34 clmul=0 perm=2 tern=12 and/xor=6 cmp=2 spill-st=0 spill-ld=2 bcast=0
+  loop   128: aff=51 clmul=0 perm=3 tern=18 and/xor=9 cmp=3 spill-st=0 spill-ld=4 bcast=0
+  loop   130: aff=51 clmul=0 perm=3 tern=18 and/xor=10 cmp=3 spill-st=0 spill-ld=4 bcast=0
+  loop    86: aff=34 clmul=0 perm=2 tern=12 and/xor=6 cmp=2 spill-st=0 spill-ld=3 bcast=0
+  loop   130: aff=51 clmul=0 perm=3 tern=18 and/xor=9 cmp=3 spill-st=0 spill-ld=6 bcast=0
+  loop   132: aff=51 clmul=0 perm=3 tern=18 and/xor=10 cmp=3 spill-st=0 spill-ld=6 bcast=0
+  loop   578: aff=102 clmul=0 perm=134 tern=44 and/xor=21 cmp=8 spill-st=45 spill-ld=18 bcast=1
+  loop   667: aff=102 clmul=0 perm=134 tern=44 and/xor=21 cmp=11 spill-st=45 spill-ld=18 bcast=1
+== _RINvNvNtNtCsk9JysPIAoEV_5rayon4iter8plumbing24bridge_producer_consumer6helperINtNtB6_3len14MinLenProducerINtNtB8_5range12IterProducerjEEINtNtB6_4fold 1268 ins
+  loop    40: aff=8 clmul=0 perm=0 tern=3 and/xor=1 cmp=9 spill-st=0 spill-ld=0 bcast=0
+  loop    40: aff=8 clmul=0 perm=0 tern=3 and/xor=1 cmp=9 spill-st=0 spill-ld=0 bcast=0
+  loop    24: aff=1 clmul=0 perm=1 tern=0 and/xor=1 cmp=2 spill-st=0 spill-ld=0 bcast=0
+  loop    23: aff=1 clmul=0 perm=1 tern=0 and/xor=1 cmp=2 spill-st=0 spill-ld=0 bcast=0
+  loop    42: aff=1 clmul=0 perm=1 tern=0 and/xor=2 cmp=4 spill-st=0 spill-ld=0 bcast=0
+  loop    44: aff=1 clmul=0 perm=1 tern=0 and/xor=3 cmp=4 spill-st=0 spill-ld=0 bcast=0
+  loop    40: aff=8 clmul=0 perm=0 tern=3 and/xor=1 cmp=9 spill-st=0 spill-ld=0 bcast=0
+  loop    40: aff=8 clmul=0 perm=0 tern=3 and/xor=1 cmp=9 spill-st=0 spill-ld=0 bcast=0
+  loop    22: aff=1 clmul=0 perm=1 tern=0 and/xor=1 cmp=2 spill-st=0 spill-ld=0 bcast=0
+  loop    21: aff=1 clmul=0 perm=1 tern=0 and/xor=1 cmp=2 spill-st=0 spill-ld=0 bcast=0
+  loop    40: aff=1 clmul=0 perm=1 tern=0 and/xor=2 cmp=4 spill-st=0 spill-ld=0 bcast=0
+  loop    42: aff=1 clmul=0 perm=1 tern=0 and/xor=3 cmp=4 spill-st=0 spill-ld=0 bcast=0
+  loop   898: aff=34 clmul=0 perm=168 tern=23 and/xor=18 cmp=49 spill-st=111 spill-ld=41 bcast=3
+  loop  1001: aff=34 clmul=0 perm=168 tern=23 and/xor=20 cmp=52 spill-st=111 spill-ld=41 bcast=3
+== _RNCINvNtCsfVYXledkDTt_9agk_bench2v26sum_bsKt12c_Es_0B6_ 8526 ins
+  loop    71: aff=8 clmul=0 perm=40 tern=0 and/xor=0 cmp=1 spill-st=0 spill-ld=0 bcast=0
+  loop    71: aff=8 clmul=0 perm=40 tern=0 and/xor=0 cmp=1 spill-st=0 spill-ld=0 bcast=0
+== _RNCINvNtCsfVYXledkDTt_9agk_bench2v26sum_bsKt207_Es_0B6_ 8616 ins
+  loop    71: aff=8 clmul=0 perm=40 tern=0 and/xor=0 cmp=1 spill-st=0 spill-ld=0 bcast=0
+  loop    71: aff=8 clmul=0 perm=40 tern=0 and/xor=0 cmp=1 spill-st=0 spill-ld=0 bcast=0
+== _RNCINvNtCsfVYXledkDTt_9agk_bench2v26sum_bsKt96_Es_0B6_ 8771 ins
+  loop    71: aff=8 clmul=0 perm=40 tern=0 and/xor=0 cmp=1 spill-st=0 spill-ld=0 bcast=0
+  loop    71: aff=8 clmul=0 perm=40 tern=0 and/xor=0 cmp=1 spill-st=0 spill-ld=0 bcast=0
+== _RNvCsfVYXledkDTt_9agk_bench4main 4354 ins
+  loop    66: aff=64 clmul=0 perm=0 tern=0 and/xor=0 cmp=0 spill-st=0 spill-ld=0 bcast=0
+  loop   193: aff=64 clmul=0 perm=0 tern=0 and/xor=0 cmp=1 spill-st=34 spill-ld=18 bcast=15
+  loop    67: aff=32 clmul=0 perm=0 tern=32 and/xor=0 cmp=0 spill-st=0 spill-ld=1 bcast=0
+  loop   195: aff=32 clmul=0 perm=0 tern=32 and/xor=2 cmp=1 spill-st=34 spill-ld=18 bcast=15
+  loop  3891: aff=96 clmul=0 perm=128 tern=141 and/xor=109 cmp=115 spill-st=237 spill-ld=124 bcast=115
+== _RNvNvNtCs40k4W9msRzi_5alloc3fmt6format12format_inner 136 ins
+  loop    35: aff=1 clmul=0 perm=0 tern=0 and/xor=0 cmp=0 spill-st=0 spill-ld=0 bcast=0
+== _RNvNtNtCs6GjPWCamJNA_11miniz_oxide7inflate4core9init_tree 236 ins
+  loop    34: aff=1 clmul=0 perm=0 tern=0 and/xor=0 cmp=4 spill-st=0 spill-ld=0 bcast=0
+  loop    81: aff=1 clmul=0 perm=0 tern=0 and/xor=0 cmp=9 spill-st=0 spill-ld=0 bcast=0
+  loop   194: aff=1 clmul=0 perm=0 tern=0 and/xor=0 cmp=25 spill-st=0 spill-ld=0 bcast=1

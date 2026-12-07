@@ -1,0 +1,11 @@
+
+ Performance counter stats for 'system wide':
+
+         510722948      cycles                           #    0.008 GHz                    
+          43727825      instructions                     #    0.09  insn per cycle         
+          64091.42 msec cpu-clock                        #   16.002 CPUs utilized          
+                16      cpu-migrations                   #    0.250 /sec                   
+               770      context-switches                 #   12.014 /sec                   
+
+       4.005288450 seconds time elapsed
+

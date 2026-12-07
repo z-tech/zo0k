@@ -1,0 +1,263 @@
+Zook next circuit/protocol assessment — November 30, 2026
+
+Scope and established baseline
+------------------------------
+Read first:
+  /Users/zitek/Documents/GitHub/bizook/evidence/FLOCK_COMPARE/CURRENT_STATE.md
+  /Users/zitek/Documents/GitHub/bizook/evidence/FLOCK_COMPARE/X86_PIPELINE/README.md
+The completed pipeline result is 0.1585 / 0.1577 s versus the saved official Flock
+reference 0.116602 s. All 42 pipeline proofs verified; proof size 472240–477552 B.
+The current 100.78-bit figure is a sizing-model target, not a packed security proof.
+The root agent reports fresh Flock trials around 0.142 s in the new session; these
+must not silently replace the saved clean comparison before that session is assessed.
+The user's absolute 0.078 s objective remains unmet.
+
+The saved cost split is: input 3.0 ms, randomness 0.4, witness/AB/P1 49.7,
+commitment P2/trees 28.6, zero-check 37.5, z-fold 6.8, tail 2.6, opening 27.2.
+Witness diagnostics separate trace generation 12.4, AB projection 22.6, copy-out
+7.8, and approximately 9 for commitment P1. These diagnostics are not a new sum
+of independently measured simultaneous stages. Nevertheless the scale is clear:
+even deleting AB projection leaves about 135 ms, and deleting both AB projection
+and zero-check leaves about 98 ms. A front-only optimization cannot meet 78 ms.
+Commitment/opening scale must also change. This is a budget observation, not an
+impossibility theorem for another circuit or proof system.
+
+1. KS5/6/7: measured screen and retained parameter arithmetic
+-----------------------------------------------------------
+Artifacts in this directory:
+  qskip_screen.rs       standalone stage screen, not a proof system
+  skip_model.py        executable KS parameter arithmetic
+  base_model.py        retained original independent sizing implementation
+  output.json          raw model output
+  native_typecheck.rs   extracted intrinsic module used for local type checking
+
+The root agent built and ran qskip_screen.rs on the bench server. Reported setup:
+16 threads, 64 MiB packed A and 64 MiB packed B, nine measured runs per KS.
+All scalar weighted-product, every-basis direct-NTT, and KS6 production-precompute
+oracles passed. Reported median projection times:
+  KS6: 6.1954 ms; KS5: 4.9140 ms; KS7: 24.9012 ms.
+The two collapsed table images occupy 32/16/64 KiB respectively. These are a
+synthetic dense stage screen with comparable register kernels, not full-prover
+measurements. Root retains the server log. KS5 is 20.7% faster for this stage;
+KS7 is about 4.0x slower. Do not count either as a full-prover improvement.
+
+The mechanism matters. Flock's inverse map is a single XOR-shift table of
+256*ELL bytes, optionally with a second permuted image. The naive uncollapsed
+table sizes of 32/128/512 KiB are NOT the production footprints. Input-image
+load traffic still grows with ELL. The screen avoids the generic SSE fallback
+at KS7, so its failure is not simply an unfair SSE-versus-AVX512 comparison.
+
+KS7 exact profile, preserving current UD query/pad counts:
+  VH=0, CB=7, NB=16, LB=5, L=25, L2=9; S=0..127, Lambda=128..255 in GF(256).
+  Serialized front: 128 skip + 75 cubic + 2 gadget + 18 lincheck + 1 z_sq = 224.
+  Committed front cells also 224: 128 skip masks + 75 cubic masks + 3 gadget
+  cells + 18 lincheck masks. Carried rows C0=7 at 32 lanes.
+  Levels (mu,b,c,kappa,t,K,n):
+    (5,786432,7,320,320,786759,1179648)
+    (4,49152,21,112,112,49285,262144)
+    (4,3072,9,114,114,3195,16384)
+    (4,192,8,111,111,367,2048), last-level pads start at256 (rule2).
+  W2: 102 pads,129 auxiliary cells,34 fold-mask cells; K2=265,n2=2048,t2=102.
+  Query PoW stays19 bits at each of four levels.
+  Front ledger numerator changes392 to516: (L-7)+(2^(KS+1)-1)+3L+16+otherterms.
+  Modeled bits100.784566790; expected476387.548 B; modeled maximum497168 B.
+  KS5 has134 front cells,5 carried rows, front numerator332;
+  modeled bits100.784663208, expected474947.548 B, modeled maximum495728 B.
+  KS6 reproduction:100.784662653 bits,475411.548/496192 B expected/model maximum.
+These are serializer/ledger model results, not actual worst-case or security proofs.
+
+Why the simple KS7 speed prediction was wrong: the current production code already
+avoids materializing the large initial F128 A/B tables. R2 and the fused R3+4+5
+pass reread packed A/B. Their packed input bytes do not halve at KS7. AB-inner
+storage remains total_bits/8 for every KS: eight small pinned rows are contracted
+into one GF(256) vector. R1's main storage also does not halve. Only some arithmetic,
+later field tables, and output traffic scale with the smaller logical row count.
+KS5 conversely doubles logical post-skip field rows; its modest projection saving
+must pay for that, and cannot be extrapolated to the whole prover.
+
+The model permits KS7, but current kernels do not. A complete adapter would need:
+128-point projection and skip messages; 25-round transcript; new dummy-B transpose
+grouping with j mod128 and j/128; block rho slice[7..23] instead of[8..24]; revised
+canonical/static-row predicates; a replacement for DirectFold8 C-bank capture;
+updated profile/statement digest, parser, carried masks, and tamper offsets.
+Generic packed round1, UniSkipFoldTable and generic sumcheck primitives exist,
+but production drivers and several fast leaves assert KS=6. A naive full driver
+would regress to materialized tables. Given the measured projection failure,
+building it now is lower priority than a different KS7 kernel with a winning stage
+screen. There is no whole KS7 prototype or performance claim in this directory.
+
+2. A concrete circuit experiment: word-aligned carry rows and transformed reuse
+-------------------------------------------------------------------------------
+Current arithmetic is six 32-bit additions per G,56 G functions/compression,
+31 nonlinear carry-delta constraints/addition:10416 carry bits/compression.
+With896 input bits this is11312 actual bits/compression plus one shared triple pin.
+Four compressions use45249 actual slots inside49152 physical slots. The7.94%
+unused fraction bounds only deletion of those slots, not a general circuit redesign.
+
+Give every addition a32-bit row, with its last carry-delta bit fixed to zero.
+Per compression:896+336*32=11648 bits. Four compressions plus the shared pin use
+46593 slots, which still fit49152. This can keep the committed body at384 MiB.
+It consumes padding to expose word structure; it does not reduce the commitment.
+The existing Flock canonical prefix/suffix placement will not automatically survive.
+
+Exact equations over F2 for a word addition:
+  D_i = c_(i+1)+c_i for i=0..30; D_31=0; c_0=0.
+  C_i = XOR_{j<i} D_j, i=0..31. Thus C is a linear prefix map of committed D.
+  P = projection onto bits0..30.
+  A=P(X+C), B=P(Y+C), D=A AND B, S=X+Y+C.
+The bit31 projection is necessary: the added row is padding, not a valid extra
+carry constraint. The top sum bit still uses C_31.
+
+For KS6 let U map a32-bit word padded with32 zero bits to its64 GF(256) LDE values.
+Let pi_j permute output indices by XOR j. The Cauchy/XOR-shift identity gives:
+  T64(W0||W1)=U(W0)+pi_32(U(W1)).
+  U(ROR16 W)=pi_16(U(W)).
+Maintaining transformed state words and message words permits:
+  U(S)=U(X)+U(Y)+U(C),
+  U(A)=U(X)+U(C)+bit31(X+C)*U(e31),
+  U(B)=U(Y)+U(C)+bit31(Y+C)*U(e31).
+The last two basis corrections account for the padding bit; their masks/XORs
+are real extra work. Transform C once per addition, then derive both operands
+and the sum by vector XOR. Scalar rotations/XORs still generate the ordinary
+packed witness. Every arbitrary decoded witness must follow the same linear
+maps; checking only honestly generated sums is insufficient.
+
+A conservative transform count for this mechanism:
+  336 carry-word transforms + 168 transforms for rotations8/12/7 + 28 initial
+  input/message words =532 word transforms/compression. Rotation16 is a permutation.
+  Current dense carry A/B projection reads2*10416/8=2604 byte-table images.
+  New mechanism reads532*4=2128 images,18.3% fewer, before extra vector XOR,
+  state spills, bit31 corrections and window accumulation. It has3.2% more
+  carry-row products because of the padding bits. This is an operation count,
+  not an18.3% timing prediction.
+Rotations8 and12 can be decomposed into XOR translations and partial-word
+corrections, but these corrections must themselves be projected. A half-word
+and three-quarter-word implementation respectively would lower the image count
+to1960 (24.7% below2604). That is an optimistic unimplemented count; rotation7
+still uses a full word transform. No rotation is silently treated as a free
+permutation except16, and no cost is omitted for C's prefix map (performed on
+the packed word before its one transform).
+
+Recommended milestone: an isolated generator/projection microkernel for one
+compression, with the current circuit transpose as an independent oracle after
+the slot permutation, then arbitrary-witness checks of A=Az and B=Bz, and finally
+full masked proof/false-witness checks. Before implementation, the projected-load
+savings must exceed the new XOR/state costs in an instruction-level prototype.
+Expected scale is a few ms of the22.6 ms stage, not the80 ms needed overall.
+
+3. Removing the padded fourth stack, and changing lane count
+----------------------------------------------------------
+The fourth stack is already absent from the commitment, and the expensive ZC
+passes now skip it. A genuine three-element stack domain changes selector and
+sumcheck degrees, transcript/masks and transpose weights; it does not recover a
+fresh25% from the current prover. Its remaining avoidable work is much smaller.
+
+Changing32 lanes to16 or64 does not change the raw witness bit count. At fixed
+rate it mostly trades tree/salt overhead, initial fold work and later oracle size.
+The retained earlier lane model is in:
+  /private/tmp/zook-parameter-model/model.py and output.json
+64 lanes at the earlier0.6 rate exceeded500k; the model's fitting0.5-rate choice
+increased encoded L0 cells to50331648 versus37748736 in today's2/3 profile.
+16 lanes at0.75 had modeled maximum503744 B. These profiles were not bench-tested
+and are not a free doubling of throughput; they require leaf hashing and geometry
+changes. Current helper limits also need attention for64 lanes plus salt.
+
+4. GKR/custom-gate alternative: large theoretical lever, no credible78ms budget yet
+---------------------------------------------------------------------------------
+A layered proof could commit only boundary data and prove the intermediate trace
+by a GKR-style reduction. Input28 words=112 bytes/compression is28 MiB total;
+all16 output words add16 MiB. The44 MiB boundary is8.73x smaller than today's
+384 MiB body (or28 MiB if output values are public and separately bound).
+These are raw data sizes, not total commitments or total prover memory. The
+current L0 geometry assumes3*power-of-two body rows; an11-cell/compression boundary
+does not fit that helper unchanged. Pads, masks, code domains and kernel weights
+must be retuned and implemented.
+
+The savings are not free. A straightforward Boolean GKR implementation is poor:
+there are84 sequential word-addition stages on the BLAKE3 dependency path
+(14 groups of parallel G functions,6 additions/G). Ripple carries produce deep
+layers. A simple32-bit parallel-prefix adder reduces this to roughly6 nonlinear
+layers/addition, or504 layers, but adds gates. For example, an unpruned Kogge–Stone
+network has32 generate gates plus2*(31+30+28+24+16)=258 prefix gates:290 ANDs/addition
+versus31 constraints in the current carry-witness relation. This is an illustrative
+circuit, not a lower bound or an optimized adder count.
+
+A conventional two-phase GKR sumcheck with layer width2^s sends at least4s field
+cells/layer before terminal/mask machinery (two degree2 coefficient cells per
+variable,2s variables). At s=26 and504 layers this is838656 B, already above the
+cap before the input PCS, layer evaluations and mask openings. Data-parallel
+wiring specializations can change this count and must be designed explicitly;
+it is not a universal lower bound on GKR. A shallow custom addition/lookup layer
+is therefore needed for a competitive design, not simply swapping the front end.
+
+Lookups also have substantial costs. A byte-addition table has2^17 valid inputs
+(x,y,carry-in), returning(sum,carry-out). Four lookups/addition give1344 lookups
+per compression,352321536 over the batch. A generic one-F128 auxiliary cell per
+lookup would be5.25 GiB before encoding. Even explicit26-bit tuples would be
+about1.07 GiB. A multiplicity table is comparatively small, but proving tuple
+membership and wiring consistency still costs work and requires binding the
+query tuple to the actual circuit words. Lookup/permutation helpers, grand-product
+or rational-function checks, and their privacy masks cannot be omitted from the
+budget. More specialized binary lookup protocols may avoid those allocations;
+that would be a separate construction requiring a measured full argument.
+
+Privacy cost: ordinary GKR reveals intermediate wire evaluations. Masking only
+its round messages is insufficient. Libra-style designs add both small sumcheck
+masks and small layer-value masks with commitment/opening checks. As an indicative
+storage count only, degree2 masks over52 variables plus a9-coefficient bivariate
+layer mask cost about114 F128 coefficients/layer, roughly0.88 MiB over504 layers,
+before pads, salts and encoding. This does NOT include their proof bytes or
+verification work. More importantly, Libra's published construction is over a
+prime field; its additive sum-of-univariates mask is not a drop-in characteristic2
+construction (Boolean-cube sums can vanish). Our char2 HVZK rank/simulation proof
+and a sound batched mask-opening reduction would be new obligations.
+
+Primary reference for the generic GKR/masking architecture, not for our performance
+estimates: Tiancheng Xie's dissertation, chapter2 (Libra), especially sections2.4.1
+and2.4.2, https://www2.eecs.berkeley.edu/Pubs/TechRpts/2024/Archive/EECS-2024-35.pdf.
+It supports the need for both types of masks; no published speed number is being
+transferred to this BLAKE3 circuit or machine.
+
+Thus44 MiB is a potential commitment lever, not a78 ms prover design. Even
+optimistically scaling the existing37.6+27.2 ms commitment/opening cost by44/384
+gives about7.4 ms, and that linear scaling is not established (query work and PoW
+do not scale that way). The entire new layered computation, masks, wire checks,
+lookup helpers, commitments and opening then have to fit the remaining budget.
+The naive Boolean and generic lookup constructions above fail that test on paper.
+
+5. Soundness/correctness obligations and decision
+-----------------------------------------------
+For any candidate keep the distinction between arithmetic ledger and theorem:
+  - Bind circuit layout, skip domain, pins, code parameters, input/output statement
+    and every new oracle before the challenges that use them.
+  - Prove the constraints characterize BLAKE3 for every decoded bit witness.
+    A fast honest witness generator is not a verifier or a soundness argument.
+  - Preserve the pinned-constant F2-independence condition, or replace it with
+    a proved zero-check reduction. Small-field challenges cannot simply replace
+    GF(2^128) challenges while retaining a100-bit claim.
+  - Retain sufficient committed independent masks and query pads, prove the
+    transcript-mask maps have the needed rank, and account for every exposed
+    intermediate or lookup value. Preserve masking on false-witness paths too.
+  - Rebuild the interactive error ledger, then separately address Fiat–Shamir,
+    PoW, codeword extraction/list issues, packed refinement and implementation.
+The current model does not establish any of those missing packed capstones.
+
+Current action recommendation: retain the exact stage screen and reject its KS7
+kernel as a speed candidate; treat KS5 and word alignment as bounded experiments.
+A credible78 ms route must produce a quantitatively cheaper commitment/opening
+AND a new front-end argument, with its auxiliary-oracle and privacy costs included.
+No such complete design has been established by this review. The completed
+0.158 s improvement remains measured and valid within its documented scope.
+
+Relevant implementation sources read
+------------------------------------
+  /private/tmp/zook-pipeline-core/crates/flock-core/src/zerocheck.rs
+  /private/tmp/zook-pipeline-core/crates/flock-core/src/zerocheck/univariate_skip.rs
+  /private/tmp/zook-pipeline-core/crates/flock-core/src/zerocheck/univariate_skip_optimized.rs
+  /private/tmp/zook-pipeline-core/crates/flock-core/src/zerocheck/multilinear.rs
+  /private/tmp/zook-pipeline-core/crates/flock-core/src/zerocheck/multilinear/three_var.rs
+  /private/tmp/zook-pipeline-core/crates/flock-core/src/ntt/inv_table.rs
+  /Users/zitek/Documents/GitHub/bizook/evidence/FLOCK_COMPARE/X86_PIPELINE/src/q4_triple.rs
+  /Users/zitek/Documents/GitHub/bizook/evidence/FLOCK_COMPARE/X86_PIPELINE/src/zfront.rs
+  /Users/zitek/Documents/GitHub/bizook/evidence/FLOCK_COMPARE/X86_PIPELINE/src/qe2e_fe_x86.rs
+  /Users/zitek/Documents/GitHub/bizook/evidence/FLOCK_COMPARE/DESIGN_Q/protocol/PROTOCOL_Q.md

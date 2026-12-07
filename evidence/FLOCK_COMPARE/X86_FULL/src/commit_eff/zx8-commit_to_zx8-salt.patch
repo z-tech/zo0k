@@ -1,0 +1,31 @@
+diff -ruN b/qe2e_x86.rs c/qe2e_x86.rs
+--- b/qe2e_x86.rs	2026-11-30 23:11:04
++++ c/qe2e_x86.rs	2026-11-30 23:11:04
+@@ -811,6 +811,15 @@
+         ("cell opening", "merged G2 lane (lane 1) of W2 opened row 0", Box::new(move |x| x.w2_open.cells[1] += one)),
+         ("salt", "level-0 salt", Box::new(|x| x.open[0].salts[3][0] ^= 1)),
+         ("salt", "W2 salt", Box::new(|x| x.w2_open.salts[2][5] ^= 1)),
++        // T11 SALT_IV: the salt enters the leaf's first chaining value; every salt byte and every row block must still bind
++        ("salt", "level-0 salt, last byte (salt-IV)", Box::new(|x| x.open[0].salts[0][15] ^= 0x80)),
++        ("salt", "level-0 salt, word 2 (salt-IV)", Box::new(|x| x.open[0].salts[7][9] ^= 4)),
++        ("salt", "level-1 salt (salt-IV)", Box::new(|x| x.open[1].salts[1][0] ^= 1)),
++        ("salt", "level-3 salt (salt-IV)", Box::new(|x| x.open[3].salts[0][12] ^= 2)),
++        ("salt", "level-0 salts of two leaves swapped (salt-IV)", Box::new(|x| x.open[0].salts.swap(0, 1))),
++        ("cell", "level-0 opened row, first block (salt-IV)", Box::new(move |x| x.open[0].cells[0] += one)),
++        ("cell", "level-0 opened row, last block (salt-IV)", Box::new(move |x| x.open[0].cells[31] += one)),
++        ("cell", "level-1 opened row, last cell (salt-IV)", Box::new(move |x| x.open[1].cells[15] += one)),
+         ("Merkle path", "level-0 sibling hash 10", Box::new(|x| x.open[0].siblings[10][5] ^= 1)),
+         ("Merkle path", "level-0 last sibling hash, last wire byte (27)", Box::new(|x| { let n = x.open[0].siblings.len(); x.open[0].siblings[n - 1][27] ^= 0x80 })),
+         ("28-byte node", "level-1 sibling 0, byte 27 (last byte of a 28-byte node)", Box::new(|x| x.open[1].siblings[0][27] ^= 1)),
+diff -ruN b/zc.rs c/zc.rs
+--- b/zc.rs	2026-11-30 23:11:04
++++ c/zc.rs	2026-11-30 23:11:04
+@@ -139,7 +139,7 @@
+     /// key, which is the chaining value of the leaf's first compression:
+     ///   leaf(row, salt) = T28( BLAKE3-keyed non-root chunk CV of row, key K xor (salt || 0^16) )
+     /// One compression less per leaf whose row is a multiple of 64 bytes (level 0: 8 instead of 9). Parents are unchanged.
+-    pub const SALT_IV: bool = false;
++    pub const SALT_IV: bool = true;
+     pub const NODE_CONTEXT: &str = if SALT_IV { "zook x86 opening merkle nodes, 28-byte truncated keyed BLAKE3, salt in the leaf's initial chaining value, v2 2026-11-30" }
+         else { "zook x86 opening merkle nodes, 28-byte truncated keyed BLAKE3, v1 2026-11-30" };
+     pub const F_KEYED: u8 = 16;

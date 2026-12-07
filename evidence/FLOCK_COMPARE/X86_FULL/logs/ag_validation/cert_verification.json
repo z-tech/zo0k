@@ -1,0 +1,38 @@
+{
+  "status": "certified",
+  "sage_version": "10.8",
+  "paper_revision": "ddfdf4bcca760adad76c4ab83fa0572f2c27d1a2",
+  "bounds": {
+    "field_degree": 32,
+    "equation_degrees": [
+      7,
+      12,
+      13,
+      12
+    ],
+    "delta": 13104,
+    "denominator_degree": 49,
+    "finite_pole_clearing_degree": 16,
+    "evaluator_max_x_degree": 49,
+    "evaluator_weighted_degree": "49",
+    "raw_matrix_entry_degree_bound": 85,
+    "raw_matrix_weighted_degree_bound": "80",
+    "raw_norm_bound": 2560,
+    "raw_zero_bound": 83840,
+    "norm_bound": 2248,
+    "point_count_lower_bound": 340282366915986703306233086332171714560,
+    "equation_bound_bits": 116,
+    "geometric_119_bit_claim": "not checked by this certificate"
+  },
+  "elapsed_seconds": 367.45,
+  "inputs_sha256": {
+    "verify.py": "86ea58b7a7d09000ddeae0f4a72e0da1441c71820d808e51c88996af94ebe861",
+    "F2_human_audit/certify.py": "558a7a83feb4ad5b692d69c9b1168fc7d23a2f8ba8b6333cab6b1a183b1fe27b",
+    "F2_human_audit/paper_instance.json": "6675f6f74af854a59818e920e4c29bf25bd76415d62ee97525b2a3bb5479055e",
+    "F2_human_audit/F2_genus95_candidate_base_evaluator_polynomials.sage": "6b3ebdda59215f90b14ccf34f10f3d265aa4fc02c66fc4b205c8a65e7417cf80",
+    "F2_human_audit/F2_genus95_candidate_product_evaluator_polynomials.sage": "3bb834b5fa4b124e2e3a795e01d555959b95899a3954c6423b9ac80d6a81681e",
+    "F2_human_audit/R_matrix_F2_genus95_candidate.sage": "8240089c308de2011307b38df192e37884c892da16b1912971a86f5a1cf08461",
+    "F2_human_audit/check_F2_coordinate_field.sage": "4a8b8b1a70e274a29e10fe8f2fbd8f9a05d2b031d29eb8255ef5dfa0147018ea",
+    "F2_human_audit/check_F2_product_properties.sage": "97d3907824769ccc041dac40f47e7919eb23f7d0a77b191ec130e4bcf738ea33"
+  }
+}

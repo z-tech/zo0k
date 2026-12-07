@@ -1,0 +1,112 @@
+Execute the Round 5 work order. Do the research, implementation, validation
+and measurements described below; do not return only another plan.
+
+Repository: /Users/zitek/Documents/GitHub/bizook
+Read these first, in order:
+1. evidence/FLOCK_COMPARE/CURRENT_STATE.md
+2. evidence/FLOCK_COMPARE/X86_FULL/ROUND5_TASKS.txt
+3. evidence/FLOCK_COMPARE/X86_FULL/CHECKPOINT.md
+4. evidence/FLOCK_COMPARE/X86_FULL/IDEA_LOG.md
+5. evidence/FLOCK_COMPARE/X86_FULL/SERVER_RULES.txt
+Then read the per-track source/notes named by the work order. Reconcile any
+newer results before assigning tasks. Do not execute old completed prompts.
+
+The objective remains Zook_time <= same-session Flock_time/1.5 on the same
+2^18-compression workload, retaining HVZK, >100-bit security and proof size
+<=500,000 bytes. Parity is a milestone, not a replacement goal. Preserve the
+historical ~78 ms target as a separate comparison. Distinguish experimental
+performance from a completely justified cryptographic construction.
+
+zx6-comb is the measured best incumbent (~160 ms versus Flock ~143.6 ms);
+zx4 is the accepted historical baseline. Preserve both and every old source
+and result. Work in unique isolated copies. If CURRENT_STATE identifies a
+newer measured best, use that and record the change. SERVER_RULES contains
+stale zx6-ag baseline and stop/start text; the later state and authorization
+take precedence. The host diagnostic and tower packing are already closed.
+
+FAN OUT AND KEEP THE QUEUE MOVING
+
+Act as coordinator with at most three workers running simultaneously:
+- A: T1 carry-save, from exact scalar circuit through integration and timing
+  if its gates pass.
+- B: T2 bounded GKR count, then T3 C-pass fusion; coordinate changed-C maps
+  with A.
+- C: T4-T6 AG masking, C embedding and 28-byte-node proofs/audits, including
+  independent review.
+Own T0, shared state, server scheduling and T10 integration yourself. Start
+T7 affine analysis when useful; assign T7/T8/T9 to workers as slots free.
+Do not stop when a worker returns. Review its evidence, trigger the next
+stage or close that candidate with evidence, and assign the next task.
+If delegation is unavailable, execute the same queue sequentially.
+
+Create ROUND5_STATUS.md with one row per task and T9 subtask: owner,
+dependencies, stage, artifact, outcome, open obligation and next executable
+action. Every assignment must specify deliverables and the gate for advancing.
+Workers own separate source copies/notes; only you update shared state files.
+
+PRIORITIES AND REQUIRED GATES
+
+1. Carry-save is the main new implementation lead. The 7,840-bit/31,361-slot
+   arithmetic is promising, but -12 to -16 ms and +5 KB are estimates.
+   Check low-bit/overflow conventions, scalar/full BLAKE3 equivalence,
+   adversarial binding of virtual W, exact layout, the non-pinned second
+   sumcheck, generalized C, masks, two witness points and complete proof bytes.
+   If viable, automatically build, debug, integrate, test and measure it.
+2. Give full/half-round checkpoint-GKR a bounded count, up to one working day
+   before a go/no-go report. The 1.2x AND-count rule is a screening heuristic.
+   Larger circuits need a concrete compensating packed-kernel cost argument.
+   Keep copy variables in nonlinear layers and count the entire proof.
+3. Establish C-fusion's algebra/binding and fixed-proof identity on zx6-comb;
+   then re-derive compatibility with carry-save's non-identity C. Identity
+   and the estimated 2-4 ms gain have not yet been demonstrated.
+4. Work on the three missing security arguments in parallel. A passing test,
+   sizing script or first-message mask-rank check is not a complete proof.
+   Write precise lemmas, map them to code, and obtain independent review.
+5. Complete affine-combiner and trace-link studies, then the bounded AG-row,
+   shared-layout and Merkle-parent backlog. Promote studies only when a full
+   profile buys concrete usable time/bytes. Give every subtask an outcome.
+6. Combine compatible winners, validate them and measure the final build.
+   Do not add overlapping estimates or stop at a successful microbenchmark.
+
+ALL remote heavy builds, tests and timings must use the documented exclusive
+~/bench-run wrapper. You coordinate the queue; no heavy competing job may run
+during measurements. Keep keys private and verify the host identity. Stop/start
+of the existing instance was authorized, but that completed diagnostic is not
+a new task. No new resources, resizing, termination, publication or push.
+
+Experimental kernel, circuit, parameter, transcript, opening, Merkle and
+Zook-verifier changes in isolated copies are authorized. Do not ask routine
+permission to advance a successful stage. Preserve the workload, security
+target, privacy and byte cap; investigate new proof obligations explicitly.
+
+For implementation-only candidates require fixed-input/randomness proof
+identity. For protocol changes require semantic/scalar references, full-size,
+false-witness, sparse and relevant new tamper tests. Debug failures. A timing
+stub with invalid proofs is only a stage screen and cannot be adopted.
+
+Measure surviving valid changes against the current best using same-session
+A/B/B/A, 5 warmups then21 proofs per arm, verifying every proof. Final changed
+best gets Flock's official pinned harness before/after. Record proof sizes,
+verifier time, distributions, fingerprints, flags, commands and raw logs.
+If nothing changes, preserve the existing final2 result without a redundant
+rerun just to produce a new report.
+
+DO NOT END AFTER ONE TASK, A PLAN, AN ESTIMATE OR A ROUTINE FAILURE
+
+Continue until every work-order task has an evidence-backed outcome and all
+surviving candidates have completed their downstream gates. A blocker on one
+track does not stop independent tasks. Keep concise progress updates and
+checkpoint after each milestone; do not ask 'shall I continue?'.
+
+Acceptable closures are integrated/tested/measured, reproducibly rejected,
+or a completed study/audit that states its exact result and remaining proof
+obligations. An unproved lemma must stay labelled unresolved; never fabricate
+a proof or call an unresolved implementation completed. Distinguish finishing
+the queue from meeting the performance target and satisfying the security
+requirements. If a real runtime/tool limit forces a pause, save exact next
+commands, worker/dependency state and artifacts, and report unfinished work.
+
+Final report: best verified same-session performance, each constraint's
+evidence status, a row for every task, adopted/rejected variants with reasons,
+remaining proof gaps/dependencies, and reproduction paths. Begin now with T0
+and the first three worker assignments.

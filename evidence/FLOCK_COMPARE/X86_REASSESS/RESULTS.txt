@@ -1,0 +1,145 @@
+Zook x86 reassessment — 2026-11-29
+
+Measured improvement over the preserved prior build; Flock target remains unmet.
+
+Final alternating comparison
+----------------------------
+Same c7i.4xlarge, 8 physical Sapphire Rapids cores / 16 hardware threads; same
+Rust 1.97 challenge/native build settings. Order A1, B1, B2, A2. Every session
+has 5 warmups and 21 measured proofs. Every proof verifies and stays below 500000 B.
+A is the preserved executable from the 0.2102 s session. B is compact-rate-src,
+with the canonical virtual fourth quarter, compact AB, higher code rate, and
+selected kernel changes.
+
+Session    median seconds    proof bytes, minimum–maximum
+A1         0.2106            426976–430624
+B1         0.1973            473728–476848
+B2         0.1957            473520–477760
+A2         0.2097            426384–431248
+
+42 measured proofs per build. Corresponding session comparisons give 6.32% and
+6.68% less proving time. Mean of the two session medians: 0.21015 s versus 0.19650 s,
+6.50% less time / 6.95% more throughput. This mean is NOT the pooled median.
+The earlier 0.2102 s measurement remains valid. The new result trades
+about 47 KB of additional proof bytes for speed, within the 500000 B requirement.
+
+The target set against the earlier Flock 0.1162 s measurement is 0.07747 s for 1.5x
+throughput. B remains far above it; another ~61% latency reduction would be needed.
+Fresh Flock reference immediately after A/B/B/A: official harness, 5 warmups and
+20 measured private trials, all pinned-verifier checks passed. Median 0.115966721 s;
+range 0.114808220–0.137080525 s; largest proof 438543 B. This is not a full 100-trial
+ranked run. Zook's mean session median is about 1.69x this Flock median, and the
+corresponding 1.5x-throughput target is 0.07731 s. Full evidence: logs/final-flock.log.
+
+What changed
+------------
+1. Circuit shape: the virtual fourth quarter now has A=C=0 and known B rows
+   derived linearly from each triple's pinned-one slot. Its product constraints
+   remain tautologies. The matching transpose contribution is added to the
+   verifier's linear check and the mask is bound into the circuit digest.
+   All three live quarters already satisfy the narrow canonical row predicates.
+   This enables Flock's compact/canonical AB and fused c3/B7 zerocheck paths.
+   Diagnostic output confirms b_canonical=true and c3=true. Broad assumptions
+   about Flock's interior static-B rows remain disabled or runtime checked.
+2. AB representation: only residual windows 2–30 are materialized, using 464 MiB
+   rather than 512 MiB. The witness is published before disposable A staging is
+   modified, avoiding a 384 MiB aggregate temporary copy. Existing checked window
+   projection APIs are used. Zook's actual witness stays unchanged.
+3. Parameters: L0 rate 0.6 -> 2/3, using nine rather than ten sixteenths. L0 queries
+   rise 262 -> 320. Pads/carried rows/W2 are retuned consistently on both sides.
+   The full explicit profile is in rate-profile.json. The codeword loses 10%
+   of its field cells. Privacy mechanisms remain enabled.
+4. Kernels: split sparse transposed-transform blocks across threads even when
+   fewer than eight blocks are active; vectorize the closed-form lower NTT
+   prefix using its exactly zero first twiddle; use 128 KiB finishing blocks.
+
+Representative final stage medians, seconds (A1/A2 and B1/B2):
+Witness+AB        A 0.0421/0.0419    B 0.0407/0.0405
+L0 commitment     A 0.0672/0.0674    B 0.0646/0.0639
+Zerocheck         A 0.0536/0.0533    B 0.0477/0.0471
+Opening           A 0.0311/0.0310    B 0.0290/0.0294
+Per-stage medians are not additive. These are combined-build measurements;
+they do not establish a separately controlled causal attribution for every edit.
+
+Validation
+----------
+- Original-rate canonical circuit: generic and specialized full-size proofs
+  byte-identical, 427904 B; BLAKE3 a9f3a7789963ba1d80e5fb787933bb333a1d58ebd14b3790c9914efb730599b1.
+- New-rate compact implementation versus generic implementation of the SAME new
+  circuit/profile: byte-identical, 475712 B; BLAKE3
+  93b2a77780eb8f414f0dc165e311014bbcaa088d99d0361b2ec40d838f811405.
+- Honest full-size proofs, dense/factored verifier checks, tamper suite, false
+  witnesses, changed statements, omitted dummy transpose and old circuit binding
+  all pass their expected acceptance/rejection checks.
+- Sparse transform agrees with legacy and independent scalar basis definitions
+  on three shapes including truncation and duplicate points.
+- Eight-layer NTT candidate agrees with independent scalar layers across shapes,
+  positions and tiles, but was rejected for performance.
+- Streaming-store helper passes 64 alignment/length/guard cases. Actual witness
+  buffers were already 64-byte aligned; its fallback does not help these runs.
+- Standalone example cargo-test initially failed on unrelated absent historical
+  test-only modules; the specific sparse oracle was moved to a normal executable
+  mode and passed. No failed test was silently counted as passing.
+
+Tests that did not justify adoption
+----------------------------------
+Thread screen (2 warmups + 7 measured): 8 threads 234.2 ms; 12 threads 221.3 ms;
+16 threads 214.5 ms; 24 threads 224.8 ms. Keep 16; more threads did not help in this screen.
+Eight-layer NTT tiles: 212.5–221.4 ms versus 208.6 ms four-layer control in that screen;
+all verify, but leave ZC_PASS8=0. Smaller finishing cache blocks alone were only
+a small effect. These screens are not substituted for the final alternating run.
+
+Security and comparison scope
+-----------------------------
+The retained executable sizing model reproduces the implemented new profile's
+100.784662653-bit error-ledger target, 475411.548 B expected size and 496192 B maximum
+in its serializer model. Those are MODEL values, not a security proof or a tested
+hard maximum across all possible transcripts. Measured final proof sizes appear
+in the table above.
+The original implemented profile models 100.827866650 bits with its actual pads.
+Both profiles use unique-decoding query counts throughout. The hybrid list-decoding
+proposal in old notes was not implemented in the prior benchmark; README corrected.
+The model was reconstructed independently from the documented ledger because old
+q_shape2 imports are missing. Reproduction: python3 parameter-model/model.py.
+
+Packed Zook, its Fiat–Shamir/Merkle/grinding compilation and Rust refinement still
+lack the required security proof. The ideal-IOP Lean theorem does not cover them.
+The new circuit needs the matching new verifier; it is not an unchanged-verifier
+optimization. Zook's statement still lacks the challenge's exact input/digest
+binding. Its timing uses one process with several proofs; official Flock uses
+fresh sandboxed workers and its pinned judge. Both timers start at a fresh seed
+and include proof publication, but these harness/statement differences remain.
+No challenge submission or new AWS instance was made.
+
+Assessment of the 50%-faster target
+---------------------------------
+The earlier 80–90 ms forecast was never a measured lower bound or guarantee.
+This session demonstrates a concrete circuit/parameter improvement beyond the
+previous implementation-only work, but its measured gain is about 6–7%, not 1.5x
+Flock throughput. Existing packing already uses 45249 of 49152 triple slots; even
+removing every remaining unused slot saves only 7.94% of physical slots.
+Eliminating only those unused slots cannot supply the remaining ~61% reduction.
+
+The exact next substantive comparisons are specialized 32-lane commitment kernels
+with witness/first-pass fusion, and omitting the virtual dummy quarter's physical
+A/C/AB work while accounting analytically for its B contribution. Neither is
+implemented here. The latter can at most remove a quarter of the uniform portion
+of the current ~47 ms zerocheck, before fixed costs. Opening is another substantial
+optimization target: it still costs ~29 ms. Simple thread/rate adjustments
+are insufficient evidence that 77.5 ms is achievable. No new ETA or guaranteed floor
+is inferred from these measurements.
+
+Artifacts and reproduction
+--------------------------
+Selected source: compact-rate-src/. Required Flock base: 4e7f729f plus the saved
+X86_ZOOK/flock-tree.patch; additive_ntt_f128.rs is the exact experimental core copy.
+reproduce.sh contains build/test/false/vector/time/paired commands for the existing
+Ubuntu container. Environment: 16 threads; ZC_CANONICAL=1 ZC_COMPACT_AB=1
+ZC_LOWER_VEC=1 ZC_SPARSE_PAR=1 ZC_DFS_BYTES=131072 ZC_PASS8=0.
+Server executable: ~/zx-reassess/tree/target/challenge/examples/qe2e_rate_compact.
+Preserved previous executable: ~/zx-reassess/baseline-bin; source: baseline-src/.
+Logs are in logs/ and archived in raw-logs.tar.gz because *.log is gitignored.
+Machine and executable fingerprints: machine-and-builds.txt.
+The original ~/zx sources and original qe2e_x86 executable were not overwritten.
+The server is left running and idle. final-server-state.txt shows only the
+container's sleep process and confirms the original source fingerprints.

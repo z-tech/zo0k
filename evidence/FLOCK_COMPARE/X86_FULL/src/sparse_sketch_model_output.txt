@@ -1,0 +1,168 @@
+[C] c=8 d=32 m=786760 M=196690 n_rs=458752: d_ker >= 121843 (0.1549 m) except w.p. 2^-100; 121851 at 2^-40; GV 0.1684; RS dist 262063; gamma=0.0978; N/today=1.056
+[C] c=8 d=32 m=786760 M=196690 n_rs=393216: d_ker >= 121843 (0.1549 m) except w.p. 2^-100; 121851 at 2^-40; GV 0.1684; RS dist 196527; gamma=0.1033; N/today=1.000
+[C] c=12 d=48 m=786760 M=196690 n_rs=458752: d_ker >= 131580 (0.1672 m) except w.p. 2^-100; 131587 at 2^-40; GV 0.1684; RS dist 262063; gamma=0.1056; N/today=1.056
+[C] c=16 d=64 m=786760 M=196690 n_rs=458752: d_ker >= 132411 (0.1683 m) except w.p. 2^-100; 132416 at 2^-40; GV 0.1684; RS dist 262063; gamma=0.1063; N/today=1.056
+[C] c=8 d=64 m=786760 M=98345 n_rs=262144: d_ker >= 51493 (0.0654 m) except w.p. 2^-100; 51501 at 2^-40; GV 0.0764; RS dist 163800; gamma=0.0491; N/today=0.889
+[C] c=8 d=16 m=786758 M=393379 n_rs=917504: d_ker >= 293383 (0.3729 m) except w.p. 2^-100; 293391 at 2^-40; GV 0.3805; RS dist 524126; gamma=0.1721; N/today=1.445
+[Mod] lanes 8 later=UD: total max 437976 exp 414330, today's L0 max 187392 (t0=320, n0=4718592), rest max 250584 exp 235538.0600558094
+[Mod] lanes 8 later=LD: total max 377808 exp 358337, today's L0 max 189504 (t0=324, n0=4718592), rest max 188304 exp 177496.27078642682
+[Mod] lanes 16 later=UD: total max 432816 exp 412760, today's L0 max 218112 (t0=320, n0=2359296), rest max 214704 exp 203251.34818501395
+[Mod] lanes 16 later=LD: total max 385752 exp 367938, today's L0 max 218112 (t0=320, n0=2359296), rest max 167640 exp 158429.34818501395
+[Mod] lanes 32 later=UD: total max 496192 exp 475412, today's L0 max 289792 (t0=320, n0=1179648), rest max 206400 exp 194238.23051050713
+[Mod] lanes 32 later=LD: total max 442568 exp 425281, today's L0 max 289792 (t0=320, n0=1179648), rest max 152776 exp 144107.23051050713
+
+[C] Singleton-limited best gamma (any sparse sketch, any field) and resulting queries:
+   N/m=1.5: {'gamma_singleton': 0.16667, 't_UD': 670, 't_third': 1019, 't_johnson': 639, 'lanes32_total_exp_at_t_UD_LDlater': 709877, 'lanes32_q_allowed_exp_LDlater': 410, 'lanes16_total_exp_at_t_UD_LDlater': 574185, 'lanes16_q_allowed_exp_LDlater': 541, 'lanes8_total_exp_at_t_UD_LDlater': 528946, 'lanes8_q_allowed_exp_LDlater': 609}
+   N/m=1.75: {'gamma_singleton': 0.21429, 't_UD': 514, 't_third': 786, 't_johnson': 483, 'lanes32_total_exp_at_t_UD_LDlater': 588124, 'lanes32_q_allowed_exp_LDlater': 406, 'lanes16_total_exp_at_t_UD_LDlater': 487343, 'lanes16_q_allowed_exp_LDlater': 535, 'lanes8_total_exp_at_t_UD_LDlater': 457074, 'lanes8_q_allowed_exp_LDlater': 600}
+   N/m=2.0: {'gamma_singleton': 0.25, 't_UD': 437, 't_third': 670, 't_johnson': 405, 'lanes32_total_exp_at_t_UD_LDlater': 527587, 'lanes32_q_allowed_exp_LDlater': 403, 'lanes16_total_exp_at_t_UD_LDlater': 444042, 'lanes16_q_allowed_exp_LDlater': 529, 'lanes8_total_exp_at_t_UD_LDlater': 421161, 'lanes8_q_allowed_exp_LDlater': 593}
+   N/m=3.0: {'gamma_singleton': 0.33333, 't_UD': 320, 't_third': 495, 't_johnson': 288, 'lanes32_total_exp_at_t_UD_LDlater': 435520, 'lanes32_q_allowed_exp_LDlater': 395, 'lanes16_total_exp_at_t_UD_LDlater': 378170, 'lanes16_q_allowed_exp_LDlater': 513, 'lanes8_total_exp_at_t_UD_LDlater': 366518, 'lanes8_q_allowed_exp_LDlater': 571}
+
+[C/Mod] frontier (GV-limited kernel, best compression a, LD later levels, EXPECTED bytes):
+   N/m=1.25  uniform  delta/3 (DP23 tensor; Bolt a=0.1537  dist=0.077   t0= 2240  exp bytes 32/16/8 lanes = 1891141/1404579/1208799  fits: none
+   N/m=1.25  uniform  delta/2 (UD radius; no the a=0.1537  dist=0.077   t0= 1484  exp bytes 32/16/8 lanes = 1329971/1012261/888949  fits: none
+   N/m=1.25  weighted delta/3 (DP23 tensor; Bolt a=0.1819  dist=0.0818  t0= 2106  exp bytes 32/16/8 lanes = 1792690/1336042/1153104  fits: none
+   N/m=1.25  weighted delta/2 (UD radius; no the a=0.1819  dist=0.0818  t0= 1395  exp bytes 32/16/8 lanes = 1262862/965043/850265  fits: none
+   N/m=1.5   uniform  delta/3 (DP23 tensor; Bolt a=0.295   dist=0.136   t0= 1256  exp bytes 32/16/8 lanes = 1168135/901342/799884  fits: none
+   N/m=1.5   uniform  delta/2 (UD radius; no the a=0.295   dist=0.136   t0=  828  exp bytes 32/16/8 lanes = 835177/664127/603728  fits: none
+   N/m=1.5   weighted delta/3 (DP23 tensor; Bolt a=0.3225  dist=0.1382  t0= 1235  exp bytes 32/16/8 lanes = 1151979/889884/790440  fits: none
+   N/m=1.5   weighted delta/2 (UD radius; no the a=0.3225  dist=0.1382  t0=  814  exp bytes 32/16/8 lanes = 824136/656218/597162  fits: none
+   N/m=1.75  uniform  delta/3 (DP23 tensor; Bolt a=0.4313  dist=0.1821  t0=  930  exp bytes 32/16/8 lanes = 921955/728065/657876  fits: none
+   N/m=1.75  uniform  delta/2 (UD radius; no the a=0.4313  dist=0.1821  t0=  611  exp bytes 32/16/8 lanes = 667029/544534/504955  fits: none
+   N/m=1.75  weighted delta/3 (DP23 tensor; Bolt a=0.4462  dist=0.1824  t0=  929  exp bytes 32/16/8 lanes = 921165/727499/657405  fits: none
+   N/m=1.75  weighted delta/2 (UD radius; no the a=0.4462  dist=0.1824  t0=  609  exp bytes 32/16/8 lanes = 665410/543362/503975  fits: none
+   N/m=2.0   uniform  delta/3 (DP23 tensor; Bolt a=0.5625  dist=0.2188  t0=  770  exp bytes 32/16/8 lanes = 799621/641528/586689  fits: none
+   N/m=2.0   uniform  delta/2 (UD radius; no the a=0.5625  dist=0.2188  t0=  503  exp bytes 32/16/8 lanes = 582230/483908/454693  fits: [16, 8]
+   N/m=2.0   weighted delta/3 (DP23 tensor; Bolt a=0.5575  dist=0.2192  t0=  768  exp bytes 32/16/8 lanes = 798011/640365/585718  fits: none
+   N/m=2.0   weighted delta/2 (UD radius; no the a=0.5575  dist=0.2192  t0=  502  exp bytes 32/16/8 lanes = 581405/483307/454188  fits: [16, 8]
+   N/m=2.25  uniform  delta/3 (DP23 tensor; Bolt a=0.6875  dist=0.25    t0=  670  exp bytes 32/16/8 lanes = 722449/586735/541491  fits: none
+   N/m=2.25  uniform  delta/2 (UD radius; no the a=0.6875  dist=0.25    t0=  437  exp bytes 32/16/8 lanes = 529963/446416/423535  fits: [16, 8]
+   N/m=2.25  weighted delta/3 (DP23 tensor; Bolt a=0.6594  dist=0.2509  t0=  667  exp bytes 32/16/8 lanes = 719998/584955/540000  fits: none
+   N/m=2.25  weighted delta/2 (UD radius; no the a=0.6594  dist=0.2509  t0=  435  exp bytes 32/16/8 lanes = 528289/445190/422501  fits: [16, 8]
+   N/m=2.5   uniform  delta/3 (DP23 tensor; Bolt a=0.8063  dist=0.2775  t0=  600  exp bytes 32/16/8 lanes = 668012/547965/509439  fits: none
+   N/m=2.5   uniform  delta/2 (UD radius; no the a=0.8063  dist=0.2775  t0=  390  exp bytes 32/16/8 lanes = 492416/419391/401021  fits: [32, 16, 8]
+   N/m=2.5   weighted delta/3 (DP23 tensor; Bolt a=0.7575  dist=0.2791  t0=  597  exp bytes 32/16/8 lanes = 665531/546156/507918  fits: none
+   N/m=2.5   weighted delta/2 (UD radius; no the a=0.7575  dist=0.2791  t0=  388  exp bytes 32/16/8 lanes = 490722/418145/399967  fits: [32, 16, 8]
+   N/m=3.0   uniform  delta/3 (DP23 tensor; Bolt a=1.0     dist=0.332   t0=  497  exp bytes 32/16/8 lanes = 586589/489601/460960  fits: [16, 8]
+   N/m=3.0   uniform  delta/2 (UD radius; no the a=1.0     dist=0.332   t0=  321  exp bytes 32/16/8 lanes = 436384/378810/367063  fits: [32, 16, 8]
+   N/m=3.0   weighted delta/3 (DP23 tensor; Bolt a=1.0     dist=0.3329  t0=  496  exp bytes 32/16/8 lanes = 585745/488981/460436  fits: [16, 8]
+   N/m=3.0   weighted delta/2 (UD radius; no the a=1.0     dist=0.3329  t0=  320  exp bytes 32/16/8 lanes = 435520/378170/366518  fits: [32, 16, 8]
+
+[C/Mod] P2 (frontier made concrete): {
+ "lanes": 16,
+ "m": 1573516,
+ "c": 8,
+ "d": 16,
+ "M": 786758,
+ "n_rs": 1572864,
+ "N": 3146380,
+ "N_over_today_L0": 1.3336,
+ "dker": 586779,
+ "dker_rel": 0.37291,
+ "rs_dist": 786107,
+ "gamma_uniform": 0.18649,
+ "gamma_weighted": 0.21356,
+ "mu_sys": 0.5727,
+ "delta/3/uniform": {
+  "t0": 908,
+  "total_exp": 721190,
+  "total_max": 754328,
+  "sys_queries": 454
+ },
+ "delta/3/weighted": {
+  "t0": 789,
+  "total_exp": 652558,
+  "total_max": 683880,
+  "sys_queries": 452
+ },
+ "delta/2 (no theorem)/uniform": {
+  "t0": 595,
+  "total_exp": 538820,
+  "total_max": 563496,
+  "sys_queries": 298
+ },
+ "delta/2 (no theorem)/weighted": {
+  "t0": 516,
+  "total_exp": 491712,
+  "total_max": 514200,
+  "sys_queries": 296
+ }
+}
+
+[C] work / bytes touched:
+   {"name": "today (RS, 32 lanes)", "butterflies_C": 377000000, "hashed_bytes": 622854144, "codeword_bytes": 603979776, "commitment_ms_M": 31.8}
+   {"name": "P1 Bolt-style (32 lanes, c=8, d=32)", "lanes": 32, "m": 786760, "c": 8, "M": 196690, "n_rs": 458752, "N": 1245512, "sketch_macs": 201410560, "gather_bytes": 3222568960, "gather_floor_ms_E": 33.6, "syndrome_bytes": 100705280, "rs_butterflies": 138046587, "pad_kappa": 2048, "pad_butterflies": 138469760, "rs_pad_rows": 711.2337030875656, "hashed_bytes": 657630336, "leaked_cells_if_unmasked": 39040}
+   {"name": "P2 frontier (16 lanes, c=8, d=16)", "lanes": 16, "m": 1573516, "c": 8, "M": 786758, "n_rs": 1572864, "N": 3146380, "sketch_macs": 201410048, "gather_bytes": 3222560768, "gather_floor_ms_E": 33.6, "syndrome_bytes": 201410048, "rs_butterflies": 259018772, "pad_kappa": 512, "pad_butterflies": 113293152, "rs_pad_rows": 220, "hashed_bytes": 855815360, "leaked_cells_if_unmasked": 4736}
+
+[C] concrete profiles, bytes (modeled maximum, 19-bit query grinding kept):
+   c= 8 d=32 n_rs= 458752 g=0.0978 lanes=32 t0= 1931 L0 exp   1540640 total exp   1684747 max None OVER (allowed t0 <= 409)  [Bolt 7.3 faithful: 1-g/3 pool + RS pool 1-(1]
+   c= 8 d=32 n_rs= 458752 g=0.0978 lanes=16 t0= 1931 L0 exp   1108610 total exp   1267039 max None OVER (allowed t0 <= 539)  [Bolt 7.3 faithful: 1-g/3 pool + RS pool 1-(1]
+   c= 8 d=32 n_rs= 458752 g=0.0978 lanes= 8 t0= 1931 L0 exp    923348 total exp   1100844 max None OVER (allowed t0 <= 606)  [Bolt 7.3 faithful: 1-g/3 pool + RS pool 1-(1]
+   c= 8 d=32 n_rs= 458752 g=0.0978 lanes=32 t0= 1757 L0 exp   1409528 total exp   1553635 max None OVER (allowed t0 <= 409)  [general code, single pool, 1-g/3 (DP23 tenso]
+   c= 8 d=32 n_rs= 458752 g=0.0978 lanes=16 t0= 1757 L0 exp   1016386 total exp   1174815 max None OVER (allowed t0 <= 539)  [general code, single pool, 1-g/3 (DP23 tenso]
+   c= 8 d=32 n_rs= 458752 g=0.0978 lanes= 8 t0= 1757 L0 exp    847808 total exp   1025304 max None OVER (allowed t0 <= 606)  [general code, single pool, 1-g/3 (DP23 tenso]
+   c= 8 d=32 n_rs= 458752 g=0.0978 lanes=32 t0= 1161 L0 exp    953726 total exp   1097833 max 1139064 OVER (allowed t0 <= 409)  [optimistic: single pool at UD radius 1-g/2 (]
+   c= 8 d=32 n_rs= 458752 g=0.0978 lanes=16 t0= 1161 L0 exp    693848 total exp    852277 max 893864 OVER (allowed t0 <= 539)  [optimistic: single pool at UD radius 1-g/2 (]
+   c= 8 d=32 n_rs= 458752 g=0.0978 lanes= 8 t0= 1161 L0 exp    582433 total exp    759929 max 803072 OVER (allowed t0 <= 606)  [optimistic: single pool at UD radius 1-g/2 (]
+   c= 8 d=32 n_rs= 458752 g=0.0978 lanes=32 t0= 1132 L0 exp    931231 total exp   1075339 max 1115400 OVER (allowed t0 <= 409)  [hypothetical Johnson LD: 1-(1-sqrt(1-g)) (no]
+   c= 8 d=32 n_rs= 458752 g=0.0978 lanes=16 t0= 1132 L0 exp    677840 total exp    836270 max 876696 OVER (allowed t0 <= 539)  [hypothetical Johnson LD: 1-(1-sqrt(1-g)) (no]
+   c= 8 d=32 n_rs= 458752 g=0.0978 lanes= 8 t0= 1132 L0 exp    569207 total exp    746703 max 788688 OVER (allowed t0 <= 606)  [hypothetical Johnson LD: 1-(1-sqrt(1-g)) (no]
+   c= 8 d=32 n_rs= 393216 g=0.1033 lanes=32 t0= 1866 L0 exp   1487061 total exp   1631168 max None OVER (allowed t0 <= 410)  [Bolt 7.3 faithful: 1-g/3 pool + RS pool 1-(1]
+   c= 8 d=32 n_rs= 393216 g=0.1033 lanes=16 t0= 1866 L0 exp   1069583 total exp   1228013 max None OVER (allowed t0 <= 541)  [Bolt 7.3 faithful: 1-g/3 pool + RS pool 1-(1]
+   c= 8 d=32 n_rs= 393216 g=0.1033 lanes= 8 t0= 1866 L0 exp    890560 total exp   1068056 max None OVER (allowed t0 <= 609)  [Bolt 7.3 faithful: 1-g/3 pool + RS pool 1-(1]
+   c= 8 d=32 n_rs= 393216 g=0.1033 lanes=32 t0= 1663 L0 exp   1334190 total exp   1478297 max None OVER (allowed t0 <= 410)  [general code, single pool, 1-g/3 (DP23 tenso]
+   c= 8 d=32 n_rs= 393216 g=0.1033 lanes=16 t0= 1663 L0 exp    962080 total exp   1120510 max None OVER (allowed t0 <= 541)  [general code, single pool, 1-g/3 (DP23 tenso]
+   c= 8 d=32 n_rs= 393216 g=0.1033 lanes= 8 t0= 1663 L0 exp    802521 total exp    980018 max None OVER (allowed t0 <= 609)  [general code, single pool, 1-g/3 (DP23 tenso]
+   c= 8 d=32 n_rs= 393216 g=0.1033 lanes=32 t0= 1099 L0 exp    902837 total exp   1046945 max 1086424 OVER (allowed t0 <= 410)  [optimistic: single pool at UD radius 1-g/2 (]
+   c= 8 d=32 n_rs= 393216 g=0.1033 lanes=16 t0= 1099 L0 exp    656837 total exp    815267 max 855112 OVER (allowed t0 <= 541)  [optimistic: single pool at UD radius 1-g/2 (]
+   c= 8 d=32 n_rs= 393216 g=0.1033 lanes= 8 t0= 1099 L0 exp    551372 total exp    728868 max 770272 OVER (allowed t0 <= 609)  [optimistic: single pool at UD radius 1-g/2 (]
+   c= 8 d=32 n_rs= 393216 g=0.1033 lanes=32 t0= 1069 L0 exp    879564 total exp   1023672 max 1061944 OVER (allowed t0 <= 410)  [hypothetical Johnson LD: 1-(1-sqrt(1-g)) (no]
+   c= 8 d=32 n_rs= 393216 g=0.1033 lanes=16 t0= 1069 L0 exp    640275 total exp    798704 max 837352 OVER (allowed t0 <= 541)  [hypothetical Johnson LD: 1-(1-sqrt(1-g)) (no]
+   c= 8 d=32 n_rs= 393216 g=0.1033 lanes= 8 t0= 1069 L0 exp    537687 total exp    715184 max 755392 OVER (allowed t0 <= 609)  [hypothetical Johnson LD: 1-(1-sqrt(1-g)) (no]
+   c=12 d=48 n_rs= 458752 g=0.1056 lanes=32 t0= 1799 L0 exp   1441246 total exp   1585354 max None OVER (allowed t0 <= 409)  [Bolt 7.3 faithful: 1-g/3 pool + RS pool 1-(1]
+   c=12 d=48 n_rs= 458752 g=0.1056 lanes=16 t0= 1799 L0 exp   1038717 total exp   1197146 max None OVER (allowed t0 <= 539)  [Bolt 7.3 faithful: 1-g/3 pool + RS pool 1-(1]
+   c=12 d=48 n_rs= 458752 g=0.1056 lanes= 8 t0= 1799 L0 exp    866112 total exp   1043608 max None OVER (allowed t0 <= 606)  [Bolt 7.3 faithful: 1-g/3 pool + RS pool 1-(1]
+   c=12 d=48 n_rs= 458752 g=0.1056 lanes=32 t0= 1625 L0 exp   1309530 total exp   1453637 max None OVER (allowed t0 <= 409)  [general code, single pool, 1-g/3 (DP23 tenso]
+   c=12 d=48 n_rs= 458752 g=0.1056 lanes=16 t0= 1625 L0 exp    945894 total exp   1104323 max None OVER (allowed t0 <= 539)  [general code, single pool, 1-g/3 (DP23 tenso]
+   c=12 d=48 n_rs= 458752 g=0.1056 lanes= 8 t0= 1625 L0 exp    789974 total exp    967471 max None OVER (allowed t0 <= 606)  [general code, single pool, 1-g/3 (DP23 tenso]
+   c=12 d=48 n_rs= 458752 g=0.1056 lanes=32 t0= 1073 L0 exp    885359 total exp   1029466 max 1067256 OVER (allowed t0 <= 409)  [optimistic: single pool at UD radius 1-g/2 (]
+   c=12 d=48 n_rs= 458752 g=0.1056 lanes=16 t0= 1073 L0 exp    645165 total exp    803595 max 841768 OVER (allowed t0 <= 539)  [optimistic: single pool at UD radius 1-g/2 (]
+   c=12 d=48 n_rs= 458752 g=0.1056 lanes= 8 t0= 1073 L0 exp    542193 total exp    719689 max 759424 OVER (allowed t0 <= 606)  [optimistic: single pool at UD radius 1-g/2 (]
+   c=12 d=48 n_rs= 458752 g=0.1056 lanes=32 t0= 1044 L0 exp    862756 total exp   1006863 max 1043592 OVER (allowed t0 <= 409)  [hypothetical Johnson LD: 1-(1-sqrt(1-g)) (no]
+   c=12 d=48 n_rs= 458752 g=0.1056 lanes=16 t0= 1044 L0 exp    629051 total exp    787480 max 824600 OVER (allowed t0 <= 539)  [hypothetical Johnson LD: 1-(1-sqrt(1-g)) (no]
+   c=12 d=48 n_rs= 458752 g=0.1056 lanes= 8 t0= 1044 L0 exp    528860 total exp    706356 max 745040 OVER (allowed t0 <= 606)  [hypothetical Johnson LD: 1-(1-sqrt(1-g)) (no]
+   c=16 d=64 n_rs= 458752 g=0.1063 lanes=32 t0= 1788 L0 exp   1432944 total exp   1577051 max None OVER (allowed t0 <= 409)  [Bolt 7.3 faithful: 1-g/3 pool + RS pool 1-(1]
+   c=16 d=64 n_rs= 458752 g=0.1063 lanes=16 t0= 1788 L0 exp   1032873 total exp   1191302 max None OVER (allowed t0 <= 539)  [Bolt 7.3 faithful: 1-g/3 pool + RS pool 1-(1]
+   c=16 d=64 n_rs= 458752 g=0.1063 lanes= 8 t0= 1788 L0 exp    861322 total exp   1038818 max None OVER (allowed t0 <= 606)  [Bolt 7.3 faithful: 1-g/3 pool + RS pool 1-(1]
+   c=16 d=64 n_rs= 458752 g=0.1063 lanes=32 t0= 1614 L0 exp   1301174 total exp   1445282 max None OVER (allowed t0 <= 409)  [general code, single pool, 1-g/3 (DP23 tenso]
+   c=16 d=64 n_rs= 458752 g=0.1063 lanes=16 t0= 1614 L0 exp    939998 total exp   1098427 max None OVER (allowed t0 <= 539)  [general code, single pool, 1-g/3 (DP23 tenso]
+   c=16 d=64 n_rs= 458752 g=0.1063 lanes= 8 t0= 1614 L0 exp    785133 total exp    962629 max None OVER (allowed t0 <= 606)  [general code, single pool, 1-g/3 (DP23 tenso]
+   c=16 d=64 n_rs= 458752 g=0.1063 lanes=32 t0= 1066 L0 exp    879906 total exp   1024014 max 1061544 OVER (allowed t0 <= 409)  [optimistic: single pool at UD radius 1-g/2 (]
+   c=16 d=64 n_rs= 458752 g=0.1063 lanes=16 t0= 1066 L0 exp    641279 total exp    799708 max 837624 OVER (allowed t0 <= 539)  [optimistic: single pool at UD radius 1-g/2 (]
+   c=16 d=64 n_rs= 458752 g=0.1063 lanes= 8 t0= 1066 L0 exp    538978 total exp    716474 max 755952 OVER (allowed t0 <= 606)  [optimistic: single pool at UD radius 1-g/2 (]
+   c=16 d=64 n_rs= 458752 g=0.1063 lanes=32 t0= 1037 L0 exp    857295 total exp   1001402 max 1037880 OVER (allowed t0 <= 409)  [hypothetical Johnson LD: 1-(1-sqrt(1-g)) (no]
+   c=16 d=64 n_rs= 458752 g=0.1063 lanes=16 t0= 1037 L0 exp    625155 total exp    783585 max 820456 OVER (allowed t0 <= 539)  [hypothetical Johnson LD: 1-(1-sqrt(1-g)) (no]
+   c=16 d=64 n_rs= 458752 g=0.1063 lanes= 8 t0= 1037 L0 exp    525636 total exp    703132 max 741568 OVER (allowed t0 <= 606)  [hypothetical Johnson LD: 1-(1-sqrt(1-g)) (no]
+   c= 8 d=64 n_rs= 262144 g=0.0491 lanes=32 t0= 3686 L0 exp   2800045 total exp   2944153 max None OVER (allowed t0 <= 413)  [Bolt 7.3 faithful: 1-g/3 pool + RS pool 1-(1]
+   c= 8 d=64 n_rs= 262144 g=0.0491 lanes=16 t0= 3686 L0 exp   1976606 total exp   2135035 max None OVER (allowed t0 <= 546)  [Bolt 7.3 faithful: 1-g/3 pool + RS pool 1-(1]
+   c= 8 d=64 n_rs= 262144 g=0.0491 lanes= 8 t0= 3686 L0 exp   1623241 total exp   1800738 max None OVER (allowed t0 <= 616)  [Bolt 7.3 faithful: 1-g/3 pool + RS pool 1-(1]
+   c= 8 d=64 n_rs= 262144 g=0.0491 lanes=32 t0= 3530 L0 exp   2688701 total exp   2832809 max None OVER (allowed t0 <= 413)  [general code, single pool, 1-g/3 (DP23 tenso]
+   c= 8 d=64 n_rs= 262144 g=0.0491 lanes=16 t0= 3530 L0 exp   1900022 total exp   2058451 max None OVER (allowed t0 <= 546)  [general code, single pool, 1-g/3 (DP23 tenso]
+   c= 8 d=64 n_rs= 262144 g=0.0491 lanes= 8 t0= 3530 L0 exp   1561593 total exp   1739089 max None OVER (allowed t0 <= 616)  [general code, single pool, 1-g/3 (DP23 tenso]
+   c= 8 d=64 n_rs= 262144 g=0.0491 lanes=32 t0= 2343 L0 exp   1829503 total exp   1973610 max None OVER (allowed t0 <= 413)  [optimistic: single pool at UD radius 1-g/2 (]
+   c= 8 d=64 n_rs= 262144 g=0.0491 lanes=16 t0= 2343 L0 exp   1305570 total exp   1463999 max None OVER (allowed t0 <= 546)  [optimistic: single pool at UD radius 1-g/2 (]
+   c= 8 d=64 n_rs= 262144 g=0.0491 lanes= 8 t0= 2343 L0 exp   1080840 total exp   1258337 max None OVER (allowed t0 <= 616)  [optimistic: single pool at UD radius 1-g/2 (]
+   c= 8 d=64 n_rs= 262144 g=0.0491 lanes=32 t0= 2314 L0 exp   1808203 total exp   1952310 max None OVER (allowed t0 <= 413)  [hypothetical Johnson LD: 1-(1-sqrt(1-g)) (no]
+   c= 8 d=64 n_rs= 262144 g=0.0491 lanes=16 t0= 2314 L0 exp   1290744 total exp   1449173 max None OVER (allowed t0 <= 546)  [hypothetical Johnson LD: 1-(1-sqrt(1-g)) (no]
+   c= 8 d=64 n_rs= 262144 g=0.0491 lanes= 8 t0= 2314 L0 exp   1068793 total exp   1246290 max None OVER (allowed t0 <= 616)  [hypothetical Johnson LD: 1-(1-sqrt(1-g)) (no]
+   c= 8 d=16 n_rs= 917504 g=0.1721 lanes=32 t0= 1160 L0 exp    969810 total exp   1113917 max 1152584 OVER (allowed t0 <= 402)  [Bolt 7.3 faithful: 1-g/3 pool + RS pool 1-(1]
+   c= 8 d=16 n_rs= 917504 g=0.1721 lanes=16 t0= 1160 L0 exp    710105 total exp    868535 max 907608 OVER (allowed t0 <= 526)  [Bolt 7.3 faithful: 1-g/3 pool + RS pool 1-(1]
+   c= 8 d=16 n_rs= 917504 g=0.1721 lanes= 8 t0= 1160 L0 exp    598775 total exp    776272 max 816912 OVER (allowed t0 <= 589)  [Bolt 7.3 faithful: 1-g/3 pool + RS pool 1-(1]
+   c= 8 d=16 n_rs= 917504 g=0.1721 lanes=32 t0=  986 L0 exp    831760 total exp    975867 max 1010600 OVER (allowed t0 <= 402)  [general code, single pool, 1-g/3 (DP23 tenso]
+   c= 8 d=16 n_rs= 917504 g=0.1721 lanes=16 t0=  986 L0 exp    610994 total exp    769423 max 804600 OVER (allowed t0 <= 526)  [general code, single pool, 1-g/3 (DP23 tenso]
+   c= 8 d=16 n_rs= 917504 g=0.1721 lanes= 8 t0=  986 L0 exp    516360 total exp    693856 max 730608 OVER (allowed t0 <= 589)  [general code, single pool, 1-g/3 (DP23 tenso]
+   c= 8 d=16 n_rs= 917504 g=0.1721 lanes=32 t0=  647 L0 exp    558408 total exp    702515 max 728056 OVER (allowed t0 <= 402)  [optimistic: single pool at UD radius 1-g/2 (]
+   c= 8 d=16 n_rs= 917504 g=0.1721 lanes=16 t0=  647 L0 exp    413522 total exp    571951 max 597992 OVER (allowed t0 <= 526)  [optimistic: single pool at UD radius 1-g/2 (]
+   c= 8 d=16 n_rs= 917504 g=0.1721 lanes= 8 t0=  647 L0 exp    351419 total exp    528915 max 556544 OVER (allowed t0 <= 589)  [optimistic: single pool at UD radius 1-g/2 (]
+   c= 8 d=16 n_rs= 917504 g=0.1721 lanes=32 t0=  617 L0 exp    533871 total exp    677978 max 702616 OVER (allowed t0 <= 402)  [hypothetical Johnson LD: 1-(1-sqrt(1-g)) (no]
+   c= 8 d=16 n_rs= 917504 g=0.1721 lanes=16 t0=  617 L0 exp    395701 total exp    554131 max 579272 OVER (allowed t0 <= 526)  [hypothetical Johnson LD: 1-(1-sqrt(1-g)) (no]
+   c= 8 d=16 n_rs= 917504 g=0.1721 lanes= 8 t0=  617 L0 exp    336478 total exp    513974 max 540704 OVER (allowed t0 <= 589)  [hypothetical Johnson LD: 1-(1-sqrt(1-g)) (no]

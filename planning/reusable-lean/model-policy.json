@@ -1,0 +1,50 @@
+{
+ "task": "F10",
+ "status": "accepted",
+ "authoritative_owners": {
+  "ideal-IOP interface and security predicates (IOP, Query, View, StateFunction, Complete, KnowledgeSound, ZeroKnowledge, Fulfils, prob, condProb, Seq)": "z-lean IOPKnowledge.Contract (namespace IOPContract)",
+  "round-by-round security vocabulary (nativeState, TerminalLaw, chainBad, firstValid, badBefore, KnowledgeSoundWith, firstMessageExtractor)": "z-lean IOPKnowledge.Security (namespace IOPKnowledge)",
+  "finite conditioning and fiber lifts": "z-lean IOPKnowledge.Conditioning",
+  "claim-chain knowledge lift": "z-lean IOPKnowledge.ClaimChain",
+  "one-round reduction, round agreement, prob adapter": "z-lean IOPKnowledge.RoundReduction; univariate round functions use Mathlib Polynomial semantics; CompPoly CMvPolynomial only through the proved message adapter",
+  "canonical symbolic sumcheck protocol (CMvPolynomial transcript, partial runs)": "z-lean SumcheckProtocol (existing stable tier)",
+  "linear-code vocabulary": "z-lean LinearCodes (existing); new code capabilities extend it, no second code class",
+  "Zook protocol objects (schedule, layouts, decoders, char-2 codecs, concrete profiles)": "Zook (Zook.Char2.*)"
+ },
+ "duplicates_to_canonicalize": [
+  {
+   "concept": "round-by-round security vocabulary",
+   "copies": [
+    "G06R2.* in frozen TargetsRev2.lean",
+    "IOPKnowledge.Security"
+   ],
+   "policy": "T04 may replace G06R2 bodies by aliases/abbrevs of IOPKnowledge.Security only with the preservation check below; until then the copies are definitionally equal and consumers transport by rfl"
+  }
+ ],
+ "bridges": {
+  "PublicCoinProtocol (z-lean InteractiveProtocol)": "no bridge in R02: no R02 client states a theorem in that model; build one only when a client needs it",
+  "ArkLib OracleReduction": "no bridge in R02 (same reason)",
+  "Bool vs Prop events": "one proved adapter per concept (P00), not per caller"
+ },
+ "frozen_spec_migration": {
+  "frozen_files": [
+   "Zook/Char2/Capstone/TargetsRev2.lean",
+   "Zook/Char2/Capstone/InterfacesRev2.lean",
+   "Zook/Char2/Capstone/Targets.lean",
+   "Zook/Char2/Capstone/GenericTargets.lean",
+   "Review/*.lean",
+   "planning/reusable-lean/heldout/*.lean (immutable)"
+  ],
+  "allowed": "definition bodies may be replaced by aliases to a canonical owner, and unused intermediate targets may be deleted, only if (1) the capstone theorems' statements still elaborate from the baseline statement text (check file generated with pp.proofs/pp.explicit as needed) and close by the new proofs, (2) SpecFingerprint differences are limited to renamed/aliased constants each with an rfl/Iff.rfl equivalence, (3) bounds, quantifiers, profiles and named algorithms are unchanged",
+  "forbidden": "changing a statement's meaning, weakening a bound, adding hypotheses, removing supported modes/sizes, replacing a proof by an assumption"
+ },
+ "explicit_protocol_hypotheses": "decoder slots (C07.DC), code hypotheses (CodeHyps), layout/shape admissibility remain explicit hypotheses or Zook-owned instances; library theorems never assume them implicitly",
+ "universe_policy": "IOPContract.prob is stated for `\u03a9 : Type`; library components built on it use `Type` and record this as a known API limitation against z-lean's `Type*` convention",
+ "rust_phases": "no global assumption that Rust query phases equal arbitrary adaptive Lean queries",
+ "dead_code_policy": {
+  "deletable": "Zook user declarations unreachable (through types and proofs) from the capstone theorems, the check-script names and export alias targets, after U01 review of local attributes, examples, #eval/#print, notation and export lines",
+  "frozen_targets": "a frozen Target card (definition in TargetsRev2/InterfacesRev2 and its deliverable proofs) that is unreachable from the capstone statement and proofs may be deleted; the SpecFingerprint of the capstone must be byte-identical afterwards",
+  "negative_controls": "retain controls that witness necessity of a hypothesis or non-vacuity of a LIVE statement/definition; a control that refutes only a deleted or superseded target goes with that target (decided per item in U01; default retain)",
+  "exempt": "Review/* (human review boundary), Upstreaming/* (staged library; owned by relocation tickets), declarations proposed extract:<R02 ticket>, concrete profile evidence (owned by K03)"
+ }
+}

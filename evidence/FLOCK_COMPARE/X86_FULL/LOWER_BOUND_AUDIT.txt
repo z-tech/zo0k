@@ -1,0 +1,251 @@
+LOWER BOUNDS, CONDITIONAL BARRIERS AND OPEN DESIGN SPACE
+2026-12-02. Local arithmetic/source review and primary-literature review.
+No prover implementation, server access or new benchmark in this review.
+
+CONCLUSION
+
+There is no established lower bound here excluding a 95 ms or 50 ms prover
+under the requested contract. There are useful lower bounds on restricted
+models. They must not be converted into hardware-time claims or statements
+about all proof systems without additional arguments.
+
+We can start a serious lower-bound project by fixing the model and proving
+counts within it. Simultaneously, an architecture search should attack the
+assumptions the model fixes. Failed implementations do not supply a lower
+bound on their entire mathematical design space.
+
+Reproducible arithmetic:
+  python3 -B evidence/FLOCK_COMPARE/X86_FULL/src/lower_bound_audit.py
+Retained output: logs/lower_bound_audit.json.
+The script uses integer binomial coefficients and integer sampling-error
+comparisons. It is not a Lean proof or a full cryptographic security model.
+
+1. GENUINE RESTRICTED-MODEL BOUNDS
+
+A. Singleton: expansion for a required distance.
+
+Let C have q^K distinct codewords of length N over an alphabet of size q,
+with minimum distance d. Puncturing d-1 coordinates is injective on C,
+therefore q^K <= q^(N-d+1), hence d <= N-K+1.
+At relative distance about1/3, expansion is at least about1.5. RS attains
+this tradeoff. This fixes code dimension, alphabet and required distance;
+it does not fix the committed witness or prove every proximity protocol
+needs that distance. It says nothing about the encoder's running time.
+
+B. Binary scalar mixing at today's rate.
+
+If an encoder applies one binary matrix independently to every field-bit
+plane (only XOR of whole symbols, coefficients0/1), its symbol distance is
+exactly the binary code's distance. Every nonzero codeword has a nonzero bit
+plane of at least that weight; putting a minimum-weight binary word in one
+plane achieves equality.
+
+Finite Hamming sphere packing gives
+  2^K * sum_{j=0}^{floor((d-1)/2)} binom(N,j) <= 2^N.
+At N=1,179,648 and K>=786,432, the script checks EXACTLY that
+  binom(N,72,667) > 2^(N-K).
+Thus d cannot be >=145,335: d/N <=0.123201159. This simple finite bound is
+weaker than sharper asymptotic bounds, but already rules out distance1/3
+for this precise model at rate2/3. Pads/coins increase K and cannot weaken it.
+
+Escape: mix bit planes. Fixed binary-field constant multiplication itself
+is an F2-linear XOR network. A word-level XOR/permute/GFNI implementation
+is not automatically a binary scalar-matrix code. The distance obstruction
+does not prove that expensive generic field-multiply instructions are needed.
+
+C. Isolated modular addition.
+
+For an isolated n-bit addition modulo2^n in the XOR/AND/constant circuit
+model, n-1 AND gates suffice: carry'=(a+carry)(b+carry)+carry.
+The most-significant sum bit has algebraic degree n, and the Boolean degree
+bound requires at least degree-1 ANDs. Thus a32-bit modular adder needs31.
+Reference for the degree bound: Boyar--Peralta, Tight bounds for the
+multiplicative complexity of symmetric functions (2008), Section2:
+https://tsapps.nist.gov/publication/get_pdf.cfm?pub_id=51208
+
+This is NOT a lower bound of31 committed bits or31 extension-field operations.
+It also cannot simply be multiplied by all BLAKE3 additions without fixing
+an adder-by-adder realization that excludes cross-operation sharing.
+
+D. Independent-coordinate detection.
+
+If detection occurs only when one of t independent uniform coordinates
+hits a bad fraction epsilon, miss probability is (1-epsilon)^t. Achieving
+miss <=2^-lambda requires t>=ceil(lambda/-log2(1-epsilon)) in THIS model.
+Without replacement the corresponding probability is a hypergeometric ratio.
+
+Plugging epsilon=distance/2 or distance/3 from a sufficient proximity theorem
+gives a design-certification requirement. It does not establish a universal
+query lower bound without a matching attack/model restriction. Algebraic
+checks, additional oracles, code switching or other opening protocols can
+change the model. Merkle multiproofs can also change authentication bytes.
+
+E. Fixed-oracle hash/resource counts.
+
+With the current512-byte row,16-byte salt and BLAKE3 construction, each leaf
+costs9 compression evaluations. A binary forest with L leaves and s roots
+has L-s internal nodes, so this forest costs10L-s evaluations, excluding
+other transcript work. Today L=1,179,648; a1,536MiB codeword has3,145,728 leaves.
+This is the evaluation count of the prescribed full-leaf compression
+construction. A minimum-query theorem for every algorithm computing its roots
+would need further assumptions excluding shared or precomputed inputs.
+
+A hardware-conditioned lower bound needs proved mandatory work AND upper
+bounds on machine capacities. Schematically:
+  T >= max(mandatory bytes / physical bandwidth ceiling,
+           mandatory compressions / throughput ceiling,
+           mandatory port work / port capacity).
+Add resource times only when serial execution/non-overlap is established.
+An observed throughput is not a hardware throughput ceiling.
+
+2. CORRECTIONS TO THE DECEMBER2 CODE TABLE / CEILING
+
+The existing measured outcomes and scoped rejections remain valid. The
+following broader interpretations do not follow from them.
+
+Hashing-only20.9ms is not a universal hashing floor.
+COMMIT_EFF.md Section1.2 reports timing-only stubs (invalid proofs):
+  full pass31.3ms; transform-only18.2ms; hash-only20.9ms.
+The hash-only stub reads rows from DRAM. The isolated sum is39.1ms,7.8ms
+above the fused pass. Thus31.2-20.9=10.3ms measures one specific deletion
+experiment; it does not cap every new encoder+hash pipeline. The estimate
+20.9*(1536/576)=55.73ms assumes that stub's geometry/throughput. A last
+accumulate-and-hash pipeline needs its own count/screen. This correction
+does not show RAA is fast; it removes an unsupported universal ceiling.
+The first-pass share of the claimed20-25ms ceiling remains an estimate.
+
+The new-code rows use a different sampling-error allocation.
+Their563/859,196/308 and346/533 query figures exactly use81 raw bits
+(nominal100 minus19 grinding bits). Today's320-query RS profile corresponds
+to about84 raw bits. The current total error ledger includes other terms.
+Rounding can leave some headroom, but81+19 cannot by itself establish a
+complete >100-bit profile while retaining the other terms unchanged.
+
+At84 raw bits, keeping the same illustrative distance/proximity rules:
+  binary RAA delta.19:584 half-distance /890 third-distance queries;
+  large-field RAA delta.50:203 /320;
+  chosen-block BAA delta.30:359 /553.
+The497KB BAA half-distance estimate therefore needs recomputing; its small
+margin is not an established >100-bit-complete fit. These are sampling counts,
+not full profiles or proofs that the half-distance theorem applies.
+
+No universal100-bit code-setup obstruction exists for these families.
+Chosen-block BAA2026/1903 Theorem7.1 states a finite-length result for
+k=2^20, q>=2^127, rate1/2 and relative distance.30, with bad-code probability
+below2^-137 (both permutations and nonzero coordinate scalings sampled as
+specified). The full-paper review found the all-support bound, not just a
+binary/asymptotic estimate. This closes that specific setup-distance question.
+It does NOT supply the desired half-distance IOPP or our full ZK composition.
+https://eprint.iacr.org/2026/1903
+
+The fixed32-lane layout and unchanged later oracles are also assumptions.
+They are valid for a controlled drop-in screen; they are not a lower bound
+over joint lane/leaf/rate/IOPP designs. Preserve the existing drop-in rejection
+instead of repeating it; a new study must identify a changed combination.
+
+3. WHERE THERE IS NO USEFUL LOWER BOUND ESTABLISHED HERE
+
+Product checks:
+No result above forces the current AG projection, its extension-field tables,
+the31.9ms virtual-layer check or the58.8ms total zero-check.100-bit soundness
+does not imply one128-bit field operation or a persistent field element per
+logical AND. A bit-sliced AND can process many logical gates in one instruction;
+proving the relation is the additional issue. Gate counts alone cannot fix
+the cost of that proof.
+
+Committed witness / intermediate binding:
+CARRY_SAVE.md has a checked smaller witness (7,840 versus11,312 useful bits)
+with unchanged product count. Its measured stage budget lost by15.2ms because
+the virtual layer needed expensive random-point verification and linking.
+This is a performance rejection of that mechanism, not a witness-size lower
+bound. The pinned-point shortcut has an actual counterexample and stays ruled
+out. Any repair must replace the expensive binding mechanism soundly.
+
+Intermediate commitment placement:
+GKR_COUNT.md rejects30 counted schedules under its stated costing model;
+it explicitly leaves selective re-commitment/coalescing of claim points outside
+the enumeration. An exact placement optimizer is a new problem, not a rerun
+of the rejected full/half-round layouts.
+
+Opening / authentication:
+The current24ms opening and ~17ms gap to Flock are implementation/protocol
+observations, not an inherent price of ZK. Query distribution, interleaving,
+linear claims, recursion, leaf widths and multiproofs must be optimized jointly.
+Known privacy work is not a theorem requiring today's entire overhead.
+
+Cheap symbol mixing and memory schedule:
+The binary scalar-code barrier leaves within-symbol XOR networks, GFNI maps,
+small coefficient sets and alternative structured interleavers open. The
+right cost is total packed instructions and data movement, not the label
+'field multiplication'. A fused final encoder stage can avoid a cold reread;
+whether any concrete candidate gains remains to be measured.
+
+There is a real locality boundary: independently encoding b disjoint blocks
+as a direct sum loses global relative distance (a nonzero message in one
+block gives at most delta/b). More generally, each unit-message codeword
+must have at least d nonzero symbols, so every input coordinate must influence
+at least d outputs. This demands global influence, not two particular random
+permutations or quadratic work: prefix accumulators can spread influence in
+linear work. Cache-friendly designs must justify their global distance or
+use a different interleaved/tensor protocol with its own query accounting.
+
+4. CONCRETE NEXT WORK, WITH A DIFFERENT DELIVERABLE PER TRACK
+
+Priority1: cheap random-point Boolean-product checking.
+Specify a reduction for v=sum_i eq(r,i) A_i B_i with Boolean A/B, arbitrary
+verifier challenges r, and binding to the same committed witness. Target the
+exact virtual-layer bottleneck, not the already-unsound pinned shortcut.
+Require a transcript/simulator/soundness argument and a primitive operation
+count before code. A faster weighted sum alone is not a proof of the relation.
+
+Priority2: selective commitments to coalesce claims.
+Extend the existing graph/count scripts to choose which intermediates are
+committed, reducing expensive multiple-point claims. Charge each selected
+commitment's encoding, hashing, masking and opening as well as gate work.
+Compare against the existing30 no-go schedules. Reject designs that merely
+move the missing work into uncharged preprocessing or verification.
+
+Priority3: fix the code/proximity cost model before another encoder project.
+Use the proven BAA finite-length profile as one controlled starting point.
+Derive an actual proximity/opening ledger; vary lanes and authentication
+geometry jointly and include the FULL >100-bit error budget.
+ERA2026/864 Section7.1 uses a generic zero-slack sampling screen
+  queries=ceil(-3*lambda/log2(1-delta)),
+which gives490 for delta.30/lambda84, versus553 underdelta/3. This is NOT a
+ready parameter change: the underlying relaxed-MCA result needs positive
+epsilon/eta, agreement-loss accumulation and field-error terms, and then
+the ZK/Fiat-Shamir composition. Its recursive theorem assumes a foldable
+code family; BAA is not automatically such a family. The required transfer
+is to our interleaved fold/code-switch construction, not a blind replacement
+of the RS bound. The zero-slack arithmetic is only a screening
+column in lower_bound_audit.py.
+https://eprint.iacr.org/2026/864
+https://eprint.iacr.org/2024/1843
+Only a complete cap-fitting candidate advances to a last-accumulate+hash
+screen with its actual field coefficients, permutations and stores.
+
+Additional relevant evidence, not an adopted candidate:
+SPIN2026/2317 explicitly reports Flock throughput improvements1.63-2.29x
+using its alternative PCS. It also explicitly reports larger proofs/slower
+verification, and its cited100-bit interactive fixed-matrix testing target
+excludes setup failure, extraction and Fiat-Shamir reductions. Thus it does
+not meet our established contract. It is evidence against a universal
+frontier derived from current kernels, and a useful comparator to cost.
+https://eprint.iacr.org/2026/2317
+
+5. PRESERVATION / COMPARISON CONTRACT
+
+Keep the optimized Zook work and measured local gains: T11 -1.64ms across
+five sessions; T12 -4.8ms in one session, replication pending. Their combined
+and matched-harness result remains unmeasured. Latest matched baseline is
+Zook166.177/166.659ms versus Flock143.311ms; no finish-line claim is made.
+
+The operative implementation goal is faster-than-Flock with ZK; the earlier
+1.5x target remains unmet. A ground-up study can seek a larger gain but must
+fix public input/output binding, verifier work, preprocessing, setup/security
+assumptions, workload and hardware before comparing. In particular, preserve
+the input-binding distinction recorded in the matched-harness/security notes.
+
+No existing experiment is reopened merely because its rejection is not a
+universal theorem. A new experiment must name the changed assumption and
+include the work formerly responsible for rejection.

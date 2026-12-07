@@ -1,0 +1,766 @@
+{
+  "baseline": "7f03234",
+  "unit": "tracked physical/code-only Lean source lines; no external dependency source included",
+  "files": [
+    {
+      "component": "14 Barrels, checks and descriptive schedule",
+      "file": "Review.lean",
+      "physical": 24,
+      "code": 5,
+      "blank": 3,
+      "comment_only": 16
+    },
+    {
+      "component": "12 Protocol interfaces and target specifications",
+      "file": "Review/Conformance.lean",
+      "physical": 33,
+      "code": 12,
+      "blank": 7,
+      "comment_only": 14
+    },
+    {
+      "component": "12 Protocol interfaces and target specifications",
+      "file": "Review/Encoding.lean",
+      "physical": 24,
+      "code": 9,
+      "blank": 5,
+      "comment_only": 10
+    },
+    {
+      "component": "12 Protocol interfaces and target specifications",
+      "file": "Review/IOPContract.lean",
+      "physical": 13,
+      "code": 1,
+      "blank": 3,
+      "comment_only": 9
+    },
+    {
+      "component": "12 Protocol interfaces and target specifications",
+      "file": "Review/ProofTargets.lean",
+      "physical": 101,
+      "code": 75,
+      "blank": 15,
+      "comment_only": 11
+    },
+    {
+      "component": "01 R1CS arithmetization and relation bridges",
+      "file": "Review/R1CS.lean",
+      "physical": 26,
+      "code": 13,
+      "blank": 7,
+      "comment_only": 6
+    },
+    {
+      "component": "14 Barrels, checks and descriptive schedule",
+      "file": "Upstreaming.lean",
+      "physical": 33,
+      "code": 11,
+      "blank": 4,
+      "comment_only": 18
+    },
+    {
+      "component": "02 Codes, FFT, distance and decoding",
+      "file": "Upstreaming/CodeSampling.lean",
+      "physical": 50,
+      "code": 36,
+      "blank": 6,
+      "comment_only": 8
+    },
+    {
+      "component": "03 Sumcheck and characteristic-two mask algebra",
+      "file": "Upstreaming/Folding.lean",
+      "physical": 42,
+      "code": 22,
+      "blank": 10,
+      "comment_only": 10
+    },
+    {
+      "component": "02 Codes, FFT, distance and decoding",
+      "file": "Upstreaming/InterleavedDistance.lean",
+      "physical": 170,
+      "code": 138,
+      "blank": 14,
+      "comment_only": 18
+    },
+    {
+      "component": "10 Generic probability and query semantics",
+      "file": "Upstreaming/Lift.lean",
+      "physical": 115,
+      "code": 73,
+      "blank": 21,
+      "comment_only": 21
+    },
+    {
+      "component": "02 Codes, FFT, distance and decoding",
+      "file": "Upstreaming/NovelBasis.lean",
+      "physical": 88,
+      "code": 44,
+      "blank": 15,
+      "comment_only": 29
+    },
+    {
+      "component": "02 Codes, FFT, distance and decoding",
+      "file": "Upstreaming/NovelBasisDegree.lean",
+      "physical": 145,
+      "code": 117,
+      "blank": 19,
+      "comment_only": 9
+    },
+    {
+      "component": "02 Codes, FFT, distance and decoding",
+      "file": "Upstreaming/NovelBasisFFT.lean",
+      "physical": 328,
+      "code": 268,
+      "blank": 32,
+      "comment_only": 28
+    },
+    {
+      "component": "02 Codes, FFT, distance and decoding",
+      "file": "Upstreaming/NovelBasisPad.lean",
+      "physical": 121,
+      "code": 88,
+      "blank": 13,
+      "comment_only": 20
+    },
+    {
+      "component": "02 Codes, FFT, distance and decoding",
+      "file": "Upstreaming/NovelBasisRank.lean",
+      "physical": 85,
+      "code": 63,
+      "blank": 7,
+      "comment_only": 15
+    },
+    {
+      "component": "03 Sumcheck and characteristic-two mask algebra",
+      "file": "Upstreaming/SuffixMask.lean",
+      "physical": 281,
+      "code": 235,
+      "blank": 24,
+      "comment_only": 22
+    },
+    {
+      "component": "03 Sumcheck and characteristic-two mask algebra",
+      "file": "Upstreaming/SumcheckAgreement.lean",
+      "physical": 14,
+      "code": 4,
+      "blank": 4,
+      "comment_only": 6
+    },
+    {
+      "component": "09 Masked-query privacy, simulator and HVZK",
+      "file": "Upstreaming/UniformMask.lean",
+      "physical": 153,
+      "code": 120,
+      "blank": 14,
+      "comment_only": 19
+    },
+    {
+      "component": "14 Barrels, checks and descriptive schedule",
+      "file": "Zook.lean",
+      "physical": 1,
+      "code": 1,
+      "blank": 0,
+      "comment_only": 0
+    },
+    {
+      "component": "14 Barrels, checks and descriptive schedule",
+      "file": "Zook/Char2.lean",
+      "physical": 2,
+      "code": 2,
+      "blank": 0,
+      "comment_only": 0
+    },
+    {
+      "component": "11 Error/query budgets and concrete profiles",
+      "file": "Zook/Char2/Capstone/Field.lean",
+      "physical": 21,
+      "code": 12,
+      "blank": 7,
+      "comment_only": 2
+    },
+    {
+      "component": "12 Protocol interfaces and target specifications",
+      "file": "Zook/Char2/Capstone/GenericTargets.lean",
+      "physical": 36,
+      "code": 24,
+      "blank": 6,
+      "comment_only": 6
+    },
+    {
+      "component": "12 Protocol interfaces and target specifications",
+      "file": "Zook/Char2/Capstone/InterfacesRev2.lean",
+      "physical": 768,
+      "code": 542,
+      "blank": 147,
+      "comment_only": 79
+    },
+    {
+      "component": "12 Protocol interfaces and target specifications",
+      "file": "Zook/Char2/Capstone/Targets.lean",
+      "physical": 35,
+      "code": 22,
+      "blank": 6,
+      "comment_only": 7
+    },
+    {
+      "component": "11 Error/query budgets and concrete profiles",
+      "file": "Zook/Char2/Capstone/TargetsProfiles.lean",
+      "physical": 203,
+      "code": 135,
+      "blank": 26,
+      "comment_only": 42
+    },
+    {
+      "component": "12 Protocol interfaces and target specifications",
+      "file": "Zook/Char2/Capstone/TargetsRev2.lean",
+      "physical": 2401,
+      "code": 1523,
+      "blank": 411,
+      "comment_only": 467
+    },
+    {
+      "component": "02 Codes, FFT, distance and decoding",
+      "file": "Zook/Char2/Capstone/Work/C00.lean",
+      "physical": 479,
+      "code": 316,
+      "blank": 93,
+      "comment_only": 70
+    },
+    {
+      "component": "02 Codes, FFT, distance and decoding",
+      "file": "Zook/Char2/Capstone/Work/C01.lean",
+      "physical": 263,
+      "code": 166,
+      "blank": 39,
+      "comment_only": 58
+    },
+    {
+      "component": "02 Codes, FFT, distance and decoding",
+      "file": "Zook/Char2/Capstone/Work/C02.lean",
+      "physical": 221,
+      "code": 140,
+      "blank": 38,
+      "comment_only": 43
+    },
+    {
+      "component": "02 Codes, FFT, distance and decoding",
+      "file": "Zook/Char2/Capstone/Work/C03.lean",
+      "physical": 402,
+      "code": 270,
+      "blank": 55,
+      "comment_only": 77
+    },
+    {
+      "component": "04 Code testing, folding/switching and claim linking",
+      "file": "Zook/Char2/Capstone/Work/C04.lean",
+      "physical": 301,
+      "code": 186,
+      "blank": 51,
+      "comment_only": 64
+    },
+    {
+      "component": "04 Code testing, folding/switching and claim linking",
+      "file": "Zook/Char2/Capstone/Work/C05.lean",
+      "physical": 299,
+      "code": 197,
+      "blank": 32,
+      "comment_only": 70
+    },
+    {
+      "component": "04 Code testing, folding/switching and claim linking",
+      "file": "Zook/Char2/Capstone/Work/C06.lean",
+      "physical": 522,
+      "code": 368,
+      "blank": 57,
+      "comment_only": 97
+    },
+    {
+      "component": "02 Codes, FFT, distance and decoding",
+      "file": "Zook/Char2/Capstone/Work/C07.lean",
+      "physical": 676,
+      "code": 473,
+      "blank": 79,
+      "comment_only": 124
+    },
+    {
+      "component": "09 Masked-query privacy, simulator and HVZK",
+      "file": "Zook/Char2/Capstone/Work/C08.lean",
+      "physical": 205,
+      "code": 148,
+      "blank": 23,
+      "comment_only": 34
+    },
+    {
+      "component": "04 Code testing, folding/switching and claim linking",
+      "file": "Zook/Char2/Capstone/Work/C09.lean",
+      "physical": 163,
+      "code": 102,
+      "blank": 28,
+      "comment_only": 33
+    },
+    {
+      "component": "01 R1CS arithmetization and relation bridges",
+      "file": "Zook/Char2/Capstone/Work/F02.lean",
+      "physical": 330,
+      "code": 196,
+      "blank": 68,
+      "comment_only": 66
+    },
+    {
+      "component": "01 R1CS arithmetization and relation bridges",
+      "file": "Zook/Char2/Capstone/Work/F03.lean",
+      "physical": 702,
+      "code": 469,
+      "blank": 136,
+      "comment_only": 97
+    },
+    {
+      "component": "02 Codes, FFT, distance and decoding",
+      "file": "Zook/Char2/Capstone/Work/F04.lean",
+      "physical": 386,
+      "code": 246,
+      "blank": 84,
+      "comment_only": 56
+    },
+    {
+      "component": "01 R1CS arithmetization and relation bridges",
+      "file": "Zook/Char2/Capstone/Work/F05.lean",
+      "physical": 171,
+      "code": 106,
+      "blank": 29,
+      "comment_only": 36
+    },
+    {
+      "component": "01 R1CS arithmetization and relation bridges",
+      "file": "Zook/Char2/Capstone/Work/F07.lean",
+      "physical": 645,
+      "code": 427,
+      "blank": 145,
+      "comment_only": 73
+    },
+    {
+      "component": "13 Final capstone assembly",
+      "file": "Zook/Char2/Capstone/Work/H00.lean",
+      "physical": 353,
+      "code": 220,
+      "blank": 47,
+      "comment_only": 86
+    },
+    {
+      "component": "13 Final capstone assembly",
+      "file": "Zook/Char2/Capstone/Work/H04.lean",
+      "physical": 199,
+      "code": 116,
+      "blank": 29,
+      "comment_only": 54
+    },
+    {
+      "component": "13 Final capstone assembly",
+      "file": "Zook/Char2/Capstone/Work/H04All.lean",
+      "physical": 123,
+      "code": 79,
+      "blank": 13,
+      "comment_only": 31
+    },
+    {
+      "component": "10 Generic probability and query semantics",
+      "file": "Zook/Char2/Capstone/Work/I00.lean",
+      "physical": 216,
+      "code": 112,
+      "blank": 49,
+      "comment_only": 55
+    },
+    {
+      "component": "10 Generic probability and query semantics",
+      "file": "Zook/Char2/Capstone/Work/I01.lean",
+      "physical": 35,
+      "code": 18,
+      "blank": 9,
+      "comment_only": 8
+    },
+    {
+      "component": "05 Prover/verifier construction and schedule layout",
+      "file": "Zook/Char2/Capstone/Work/I02.lean",
+      "physical": 377,
+      "code": 278,
+      "blank": 59,
+      "comment_only": 40
+    },
+    {
+      "component": "05 Prover/verifier construction and schedule layout",
+      "file": "Zook/Char2/Capstone/Work/I03.lean",
+      "physical": 151,
+      "code": 73,
+      "blank": 42,
+      "comment_only": 36
+    },
+    {
+      "component": "08 Knowledge soundness stage composition",
+      "file": "Zook/Char2/Capstone/Work/I04.lean",
+      "physical": 208,
+      "code": 102,
+      "blank": 35,
+      "comment_only": 71
+    },
+    {
+      "component": "08 Knowledge soundness stage composition",
+      "file": "Zook/Char2/Capstone/Work/I05.lean",
+      "physical": 267,
+      "code": 148,
+      "blank": 42,
+      "comment_only": 77
+    },
+    {
+      "component": "08 Knowledge soundness stage composition",
+      "file": "Zook/Char2/Capstone/Work/I06.lean",
+      "physical": 1519,
+      "code": 1175,
+      "blank": 173,
+      "comment_only": 171
+    },
+    {
+      "component": "08 Knowledge soundness stage composition",
+      "file": "Zook/Char2/Capstone/Work/I07.lean",
+      "physical": 226,
+      "code": 114,
+      "blank": 27,
+      "comment_only": 85
+    },
+    {
+      "component": "09 Masked-query privacy, simulator and HVZK",
+      "file": "Zook/Char2/Capstone/Work/M00.lean",
+      "physical": 72,
+      "code": 52,
+      "blank": 14,
+      "comment_only": 6
+    },
+    {
+      "component": "03 Sumcheck and characteristic-two mask algebra",
+      "file": "Zook/Char2/Capstone/Work/M01.lean",
+      "physical": 566,
+      "code": 426,
+      "blank": 72,
+      "comment_only": 68
+    },
+    {
+      "component": "06 Claim state, observations and execution conformance",
+      "file": "Zook/Char2/Capstone/Work/M02.lean",
+      "physical": 1415,
+      "code": 1022,
+      "blank": 212,
+      "comment_only": 181
+    },
+    {
+      "component": "09 Masked-query privacy, simulator and HVZK",
+      "file": "Zook/Char2/Capstone/Work/M03.lean",
+      "physical": 152,
+      "code": 57,
+      "blank": 35,
+      "comment_only": 60
+    },
+    {
+      "component": "09 Masked-query privacy, simulator and HVZK",
+      "file": "Zook/Char2/Capstone/Work/M04.lean",
+      "physical": 481,
+      "code": 333,
+      "blank": 56,
+      "comment_only": 92
+    },
+    {
+      "component": "09 Masked-query privacy, simulator and HVZK",
+      "file": "Zook/Char2/Capstone/Work/M05.lean",
+      "physical": 1090,
+      "code": 838,
+      "blank": 114,
+      "comment_only": 138
+    },
+    {
+      "component": "09 Masked-query privacy, simulator and HVZK",
+      "file": "Zook/Char2/Capstone/Work/M07.lean",
+      "physical": 333,
+      "code": 209,
+      "blank": 40,
+      "comment_only": 84
+    },
+    {
+      "component": "09 Masked-query privacy, simulator and HVZK",
+      "file": "Zook/Char2/Capstone/Work/M08.lean",
+      "physical": 231,
+      "code": 118,
+      "blank": 38,
+      "comment_only": 75
+    },
+    {
+      "component": "05 Prover/verifier construction and schedule layout",
+      "file": "Zook/Char2/Capstone/Work/P00.lean",
+      "physical": 565,
+      "code": 345,
+      "blank": 100,
+      "comment_only": 120
+    },
+    {
+      "component": "05 Prover/verifier construction and schedule layout",
+      "file": "Zook/Char2/Capstone/Work/P01.lean",
+      "physical": 914,
+      "code": 657,
+      "blank": 134,
+      "comment_only": 123
+    },
+    {
+      "component": "07 Honest-execution completeness",
+      "file": "Zook/Char2/Capstone/Work/P02.lean",
+      "physical": 1122,
+      "code": 910,
+      "blank": 145,
+      "comment_only": 67
+    },
+    {
+      "component": "07 Honest-execution completeness",
+      "file": "Zook/Char2/Capstone/Work/P03.lean",
+      "physical": 863,
+      "code": 675,
+      "blank": 91,
+      "comment_only": 97
+    },
+    {
+      "component": "06 Claim state, observations and execution conformance",
+      "file": "Zook/Char2/Capstone/Work/P04.lean",
+      "physical": 766,
+      "code": 566,
+      "blank": 98,
+      "comment_only": 102
+    },
+    {
+      "component": "05 Prover/verifier construction and schedule layout",
+      "file": "Zook/Char2/Capstone/Work/P05.lean",
+      "physical": 390,
+      "code": 213,
+      "blank": 82,
+      "comment_only": 95
+    },
+    {
+      "component": "06 Claim state, observations and execution conformance",
+      "file": "Zook/Char2/Capstone/Work/R00.lean",
+      "physical": 944,
+      "code": 663,
+      "blank": 122,
+      "comment_only": 159
+    },
+    {
+      "component": "01 R1CS arithmetization and relation bridges",
+      "file": "Zook/Char2/Capstone/Work/R01.lean",
+      "physical": 169,
+      "code": 108,
+      "blank": 24,
+      "comment_only": 37
+    },
+    {
+      "component": "01 R1CS arithmetization and relation bridges",
+      "file": "Zook/Char2/Capstone/Work/R02.lean",
+      "physical": 218,
+      "code": 132,
+      "blank": 36,
+      "comment_only": 50
+    },
+    {
+      "component": "03 Sumcheck and characteristic-two mask algebra",
+      "file": "Zook/Char2/Capstone/Work/R03.lean",
+      "physical": 371,
+      "code": 251,
+      "blank": 64,
+      "comment_only": 56
+    },
+    {
+      "component": "03 Sumcheck and characteristic-two mask algebra",
+      "file": "Zook/Char2/Capstone/Work/R04.lean",
+      "physical": 445,
+      "code": 309,
+      "blank": 58,
+      "comment_only": 78
+    },
+    {
+      "component": "03 Sumcheck and characteristic-two mask algebra",
+      "file": "Zook/Char2/Capstone/Work/R05.lean",
+      "physical": 314,
+      "code": 200,
+      "blank": 46,
+      "comment_only": 68
+    },
+    {
+      "component": "03 Sumcheck and characteristic-two mask algebra",
+      "file": "Zook/Char2/Capstone/Work/R06.lean",
+      "physical": 370,
+      "code": 213,
+      "blank": 58,
+      "comment_only": 99
+    },
+    {
+      "component": "04 Code testing, folding/switching and claim linking",
+      "file": "Zook/Char2/Capstone/Work/R07.lean",
+      "physical": 533,
+      "code": 437,
+      "blank": 53,
+      "comment_only": 43
+    },
+    {
+      "component": "04 Code testing, folding/switching and claim linking",
+      "file": "Zook/Char2/Capstone/Work/R08.lean",
+      "physical": 371,
+      "code": 225,
+      "blank": 65,
+      "comment_only": 81
+    },
+    {
+      "component": "01 R1CS arithmetization and relation bridges",
+      "file": "Zook/Char2/Capstone/Work/R09.lean",
+      "physical": 246,
+      "code": 144,
+      "blank": 37,
+      "comment_only": 65
+    },
+    {
+      "component": "07 Honest-execution completeness",
+      "file": "Zook/Char2/Capstone/Work/S01.lean",
+      "physical": 185,
+      "code": 88,
+      "blank": 35,
+      "comment_only": 62
+    },
+    {
+      "component": "08 Knowledge soundness stage composition",
+      "file": "Zook/Char2/Capstone/Work/S02.lean",
+      "physical": 661,
+      "code": 463,
+      "blank": 78,
+      "comment_only": 120
+    },
+    {
+      "component": "08 Knowledge soundness stage composition",
+      "file": "Zook/Char2/Capstone/Work/S03.lean",
+      "physical": 471,
+      "code": 309,
+      "blank": 67,
+      "comment_only": 95
+    },
+    {
+      "component": "08 Knowledge soundness stage composition",
+      "file": "Zook/Char2/Capstone/Work/S04.lean",
+      "physical": 233,
+      "code": 134,
+      "blank": 36,
+      "comment_only": 63
+    },
+    {
+      "component": "08 Knowledge soundness stage composition",
+      "file": "Zook/Char2/Capstone/Work/S05.lean",
+      "physical": 231,
+      "code": 128,
+      "blank": 37,
+      "comment_only": 66
+    },
+    {
+      "component": "08 Knowledge soundness stage composition",
+      "file": "Zook/Char2/Capstone/Work/S06.lean",
+      "physical": 233,
+      "code": 135,
+      "blank": 33,
+      "comment_only": 65
+    },
+    {
+      "component": "10 Generic probability and query semantics",
+      "file": "Zook/Char2/Capstone/Work/V00.lean",
+      "physical": 361,
+      "code": 243,
+      "blank": 60,
+      "comment_only": 58
+    },
+    {
+      "component": "11 Error/query budgets and concrete profiles",
+      "file": "Zook/Char2/Capstone/Work/V01.lean",
+      "physical": 399,
+      "code": 239,
+      "blank": 82,
+      "comment_only": 78
+    },
+    {
+      "component": "11 Error/query budgets and concrete profiles",
+      "file": "Zook/Char2/Capstone/Work/V02.lean",
+      "physical": 333,
+      "code": 190,
+      "blank": 55,
+      "comment_only": 88
+    },
+    {
+      "component": "11 Error/query budgets and concrete profiles",
+      "file": "Zook/Char2/Capstone/Work/V02a.lean",
+      "physical": 111,
+      "code": 52,
+      "blank": 20,
+      "comment_only": 39
+    },
+    {
+      "component": "11 Error/query budgets and concrete profiles",
+      "file": "Zook/Char2/Capstone/Work/V03.lean",
+      "physical": 589,
+      "code": 371,
+      "blank": 79,
+      "comment_only": 139
+    },
+    {
+      "component": "11 Error/query budgets and concrete profiles",
+      "file": "Zook/Char2/Capstone/Work/V04.lean",
+      "physical": 742,
+      "code": 457,
+      "blank": 120,
+      "comment_only": 165
+    },
+    {
+      "component": "11 Error/query budgets and concrete profiles",
+      "file": "Zook/Char2/Capstone/Work/V04All.lean",
+      "physical": 814,
+      "code": 506,
+      "blank": 128,
+      "comment_only": 180
+    },
+    {
+      "component": "14 Barrels, checks and descriptive schedule",
+      "file": "Zook/Char2/Schedule.lean",
+      "physical": 132,
+      "code": 67,
+      "blank": 23,
+      "comment_only": 42
+    },
+    {
+      "component": "14 Barrels, checks and descriptive schedule",
+      "file": "Zook/Char2/ScheduleTests.lean",
+      "physical": 27,
+      "code": 23,
+      "blank": 3,
+      "comment_only": 1
+    },
+    {
+      "component": "14 Barrels, checks and descriptive schedule",
+      "file": "scripts/CheckAxioms.lean",
+      "physical": 22,
+      "code": 20,
+      "blank": 1,
+      "comment_only": 1
+    },
+    {
+      "component": "14 Barrels, checks and descriptive schedule",
+      "file": "scripts/CheckClaimChainReuse.lean",
+      "physical": 21,
+      "code": 21,
+      "blank": 0,
+      "comment_only": 0
+    },
+    {
+      "component": "14 Barrels, checks and descriptive schedule",
+      "file": "scripts/CheckSumcheckReuse.lean",
+      "physical": 22,
+      "code": 22,
+      "blank": 0,
+      "comment_only": 0
+    }
+  ]
+}

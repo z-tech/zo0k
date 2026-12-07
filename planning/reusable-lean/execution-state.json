@@ -1,0 +1,1478 @@
+{
+  "program": "reusable-lean",
+  "milestone": "R02",
+  "configuration": {
+    "lead": "claude-opus-5-5 (this session; effort is whatever the runner assigned, not separately configurable here)",
+    "workers": "Agent tool subagents with model=sonnet; effort requested per dispatch via the Agent 'effort' parameter (high for Lean proofs, medium for mechanical); runner confirmation recorded per dispatch result",
+    "max_concurrent_workers": "3; machine 16 GB RAM / 8 cores: one heavy lake build at a time (lock 'lake-build')"
+  },
+  "locks": {},
+  "tasks": {
+    "F00": {
+      "title": "Capture reproducible baseline and preserve existing work",
+      "role": "bounded-worker",
+      "deps": [],
+      "state": "accepted",
+      "owner": "lead",
+      "worktree": null,
+      "evidence": [
+        "baseline.json; zook build 4117 jobs exit 0; z-lean default 2616 jobs exit 0; 3 check scripts pass; spec fingerprint 686 constants"
+      ],
+      "blocker": null,
+      "checkpoint": "2026-11-29T13:15:34"
+    },
+    "F01": {
+      "title": "Freeze client family, contracts and held-out evaluation",
+      "role": "lead/reviewer",
+      "deps": [
+        "F00"
+      ],
+      "state": "accepted",
+      "owner": "lead",
+      "worktree": null,
+      "evidence": [
+        "client-contracts.json; H01Spec.lean and H02Spec.lean compile; sha256 recorded"
+      ],
+      "blocker": null,
+      "checkpoint": "2026-11-29T13:20:27"
+    },
+    "F02a": {
+      "title": "Extract Lean declaration spans and semantic dependencies",
+      "role": "bounded-worker",
+      "deps": [
+        "F00"
+      ],
+      "state": "accepted",
+      "owner": "sonnet-worker-1",
+      "worktree": "main-readonly",
+      "evidence": [
+        "declaration-metadata.json 8035 owned/3725 user; spot checks pass; 86s run"
+      ],
+      "blocker": null,
+      "checkpoint": "2026-11-29T13:33:20"
+    },
+    "F02b": {
+      "title": "Implement consistent source-line accounting",
+      "role": "bounded-worker",
+      "deps": [
+        "F00"
+      ],
+      "state": "accepted",
+      "owner": "sonnet-worker-2",
+      "worktree": "main-readonly",
+      "evidence": [
+        "loc.py reproduces 33280/22411 at 7f03234; per-file invariant 95+175 files; fixture checked; z-lean 29984/19286; spans untested until F02a"
+      ],
+      "blocker": null,
+      "checkpoint": "2026-11-29T13:18:49"
+    },
+    "F02": {
+      "title": "Reconcile declaration metadata and LOC accounting",
+      "role": "integrator",
+      "deps": [
+        "F02a",
+        "F02b"
+      ],
+      "state": "accepted",
+      "owner": null,
+      "worktree": null,
+      "evidence": [
+        "metrics-validation.json; spans allocation reconciles 33280/22411; overhead sampled"
+      ],
+      "blocker": null,
+      "checkpoint": "2026-11-29T13:33:20"
+    },
+    "F03": {
+      "title": "Inventory relation bridges and specification machinery",
+      "role": "bounded-worker",
+      "deps": [
+        "F02"
+      ],
+      "state": "accepted",
+      "owner": "sonnet-worker-1",
+      "worktree": null,
+      "evidence": [
+        "inventory/F03.json 819 records; check_shard ok"
+      ],
+      "blocker": null,
+      "checkpoint": "2026-11-29T13:57:43"
+    },
+    "F04": {
+      "title": "Inventory code implementations and local code reductions",
+      "role": "bounded-worker",
+      "deps": [
+        "F02"
+      ],
+      "state": "accepted",
+      "owner": "sonnet-worker-2",
+      "worktree": null,
+      "evidence": [
+        "inventory/F04.json 415 records; check_shard ok"
+      ],
+      "blocker": null,
+      "checkpoint": "2026-11-29T13:56:29"
+    },
+    "F05": {
+      "title": "Inventory sumcheck, masking and polynomial reductions",
+      "role": "bounded-worker",
+      "deps": [
+        "F02"
+      ],
+      "state": "accepted",
+      "owner": "sonnet-worker-3",
+      "worktree": null,
+      "evidence": [
+        "inventory/F05.json 295 records; check_shard ok"
+      ],
+      "blocker": null,
+      "checkpoint": "2026-11-29T13:45:20"
+    },
+    "F06": {
+      "title": "Inventory execution, observations and completeness",
+      "role": "bounded-worker",
+      "deps": [
+        "F02"
+      ],
+      "state": "accepted",
+      "owner": "sonnet-worker-2",
+      "worktree": null,
+      "evidence": [
+        "inventory/F06.json 805 records; check_shard ok"
+      ],
+      "blocker": null,
+      "checkpoint": "2026-11-29T13:44:36"
+    },
+    "F07": {
+      "title": "Inventory knowledge composition, queries and parameter verification",
+      "role": "bounded-worker",
+      "deps": [
+        "F02"
+      ],
+      "state": "accepted",
+      "owner": "sonnet-worker-1",
+      "worktree": null,
+      "evidence": [
+        "inventory/F07.json 782 records; check_shard ok"
+      ],
+      "blocker": null,
+      "checkpoint": "2026-11-29T13:44:36"
+    },
+    "F08": {
+      "title": "Inventory privacy and simulation arguments",
+      "role": "bounded-worker",
+      "deps": [
+        "F02"
+      ],
+      "state": "accepted",
+      "owner": "sonnet-worker-3",
+      "worktree": null,
+      "evidence": [
+        "inventory/F08.json 168 records; check_shard ok"
+      ],
+      "blocker": null,
+      "checkpoint": "2026-11-29T13:56:29"
+    },
+    "F09": {
+      "title": "Reconcile inventory and rank missing contracts",
+      "role": "lead/reviewer",
+      "deps": [
+        "F03",
+        "F04",
+        "F05",
+        "F06",
+        "F07",
+        "F08"
+      ],
+      "state": "accepted",
+      "owner": null,
+      "worktree": null,
+      "evidence": [
+        "inventory/index.json, glue-report.json; child tickets U02a, O06 added"
+      ],
+      "blocker": null,
+      "checkpoint": "2026-11-29T13:59:17"
+    },
+    "F10": {
+      "title": "Set semantic ownership and spec migration policy",
+      "role": "lead/reviewer",
+      "deps": [
+        "F01",
+        "F09"
+      ],
+      "state": "accepted",
+      "owner": null,
+      "worktree": null,
+      "evidence": [
+        "model-policy.json (ownership, bridges, frozen-spec migration, dead-code and negative-control policy)"
+      ],
+      "blocker": null,
+      "checkpoint": "2026-11-29T13:59:37"
+    },
+    "F11": {
+      "title": "Publish component registry and worker interface packets",
+      "role": "lead/reviewer",
+      "deps": [
+        "F09",
+        "F10"
+      ],
+      "state": "accepted",
+      "owner": null,
+      "worktree": null,
+      "evidence": [
+        "components.json registry + placement/ownership rules; per-ticket packets written at dispatch"
+      ],
+      "blocker": null,
+      "checkpoint": "2026-11-29T14:01:14"
+    },
+    "U01": {
+      "title": "Review semantic unused-declaration candidates",
+      "role": "bounded-worker",
+      "deps": [
+        "F09"
+      ],
+      "state": "accepted",
+      "owner": "sonnet-worker-1",
+      "worktree": null,
+      "evidence": [
+        "deletion-batches/U01-review.json; 739 reviewed names"
+      ],
+      "blocker": null,
+      "checkpoint": "2026-11-29T14:25:41"
+    },
+    "C01": {
+      "title": "Implement minimal proved code capabilities",
+      "role": "bounded-worker",
+      "deps": [
+        "F11"
+      ],
+      "state": "ready",
+      "owner": null,
+      "worktree": null,
+      "evidence": [],
+      "blocker": null,
+      "checkpoint": null
+    },
+    "C02": {
+      "title": "Canonicalize novel basis and degree proofs",
+      "role": "bounded-worker",
+      "deps": [
+        "F11"
+      ],
+      "state": "accepted",
+      "owner": "sonnet-worker-3",
+      "worktree": "slot2",
+      "evidence": [
+        "cherry-picked z-lean 3a0a712, Zook 8190479; pending integration build",
+        "integration build 4081 jobs green at Zook 8a3aedd/z-lean cc110a2; fingerprint identical; CheckAxioms/ClaimChainReuse/SumcheckReuse pass (canonical sumcheck reaches card_agree_le_poly)"
+      ],
+      "blocker": null,
+      "checkpoint": "2026-11-29T14:47:29"
+    },
+    "O00": {
+      "title": "Freeze shared evaluator and observation relation",
+      "role": "lead/reviewer",
+      "deps": [
+        "F11"
+      ],
+      "state": "accepted",
+      "owner": null,
+      "worktree": null,
+      "evidence": [
+        "contracts/observation.json (coreView + congruence + simulator preservation proof requirement)"
+      ],
+      "blocker": null,
+      "checkpoint": "2026-11-29T14:27:52"
+    },
+    "P00": {
+      "title": "Publish uniform-law module and event bridges",
+      "role": "bounded-worker",
+      "deps": [
+        "F11"
+      ],
+      "state": "accepted",
+      "owner": "sonnet-worker-1",
+      "worktree": "slot2",
+      "evidence": [
+        "integration build 4084 jobs at Zook 36a8f03/z-lean f628aef; fingerprint identical; all check scripts pass; axioms standard"
+      ],
+      "blocker": null,
+      "checkpoint": "2026-11-29T14:53:18"
+    },
+    "S00": {
+      "title": "Freeze round, message and residual-claim signatures",
+      "role": "lead/reviewer",
+      "deps": [
+        "F11"
+      ],
+      "state": "accepted",
+      "owner": null,
+      "worktree": null,
+      "evidence": [
+        "contracts/sumcheck.json (agreement core, codec, honest run, partial reduction signatures)"
+      ],
+      "blocker": null,
+      "checkpoint": "2026-11-29T14:01:48"
+    },
+    "T01": {
+      "title": "Canonical relation encoding and padding transport",
+      "role": "bounded-worker",
+      "deps": [
+        "F11"
+      ],
+      "state": "awaiting_review",
+      "owner": "sonnet-worker-3",
+      "worktree": "slot2",
+      "evidence": [
+        "slot2 rl/T01 d3636eb (RelEncoding contract + 4 instances, -63 phys); worker build green; NOT yet integrated"
+      ],
+      "blocker": null,
+      "checkpoint": "2026-11-29T16:14:29"
+    },
+    "T03": {
+      "title": "Publish generic query interpreter and read-set laws",
+      "role": "bounded-worker",
+      "deps": [
+        "F11"
+      ],
+      "state": "accepted",
+      "owner": "sonnet-worker-3",
+      "worktree": "slot2",
+      "evidence": [
+        "integrated; pending integration build 3",
+        "integration build 3 green at Zook 23101f5/z-lean 1e0dd08; CheckAxioms/ClaimChainReuse/SumcheckReuse pass; capstone fingerprint differs ONLY in 11 relocated read-program constants + P01.verifier, all proved identical to baseline up to renaming (checks/RenameEquivalence.lean)"
+      ],
+      "blocker": null,
+      "checkpoint": "2026-11-29T15:39:39"
+    },
+    "U03": {
+      "title": "Choose a cross-module proof simplification experiment",
+      "role": "lead/reviewer",
+      "deps": [
+        "F09",
+        "F11"
+      ],
+      "state": "accepted",
+      "owner": "lead",
+      "worktree": null,
+      "evidence": [
+        "contracts/proof-simplification.json; child ticket S08"
+      ],
+      "blocker": null,
+      "checkpoint": null
+    },
+    "C03": {
+      "title": "Publish forward-transform correctness",
+      "role": "bounded-worker",
+      "deps": [
+        "C02"
+      ],
+      "state": "accepted",
+      "owner": null,
+      "worktree": null,
+      "evidence": [
+        "cherry-picked z-lean cc110a2, Zook 8a3aedd; pending integration build",
+        "integration build 4081 jobs green at Zook 8a3aedd/z-lean cc110a2; fingerprint identical; CheckAxioms/ClaimChainReuse/SumcheckReuse pass (canonical sumcheck reaches card_agree_le_poly)"
+      ],
+      "blocker": null,
+      "checkpoint": "2026-11-29T14:47:29"
+    },
+    "L00": {
+      "title": "Freeze code-test and claim-link composition contracts",
+      "role": "lead/reviewer",
+      "deps": [
+        "F11",
+        "C01"
+      ],
+      "state": "pending",
+      "owner": null,
+      "worktree": null,
+      "evidence": [],
+      "blocker": null,
+      "checkpoint": null
+    },
+    "O01": {
+      "title": "Canonicalize challenge and message readers",
+      "role": "bounded-worker",
+      "deps": [
+        "O00"
+      ],
+      "state": "accepted",
+      "owner": "sonnet-worker-2",
+      "worktree": "slot1",
+      "evidence": [
+        "integrated; pending integration build 3",
+        "integration build 3 green at Zook 23101f5/z-lean 1e0dd08; CheckAxioms/ClaimChainReuse/SumcheckReuse pass; capstone fingerprint differs ONLY in 11 relocated read-program constants + P01.verifier, all proved identical to baseline up to renaming (checks/RenameEquivalence.lean)"
+      ],
+      "blocker": null,
+      "checkpoint": "2026-11-29T15:39:39"
+    },
+    "P01": {
+      "title": "Publish repeated-query sampling contract",
+      "role": "bounded-worker",
+      "deps": [
+        "C01"
+      ],
+      "state": "pending",
+      "owner": null,
+      "worktree": null,
+      "evidence": [],
+      "blocker": null,
+      "checkpoint": null
+    },
+    "P04": {
+      "title": "Prove generic triangular observation law",
+      "role": "bounded-worker",
+      "deps": [
+        "P00"
+      ],
+      "state": "ready",
+      "owner": null,
+      "worktree": null,
+      "evidence": [],
+      "blocker": null,
+      "checkpoint": null
+    },
+    "P06": {
+      "title": "Unify fiber-to-joint and postprocessing proofs",
+      "role": "bounded-worker",
+      "deps": [
+        "P00"
+      ],
+      "state": "accepted",
+      "owner": "sonnet-worker-1",
+      "worktree": "slot3",
+      "evidence": [
+        "integrated; pending integration build 3",
+        "integration build 3 green at Zook 23101f5/z-lean 1e0dd08; CheckAxioms/ClaimChainReuse/SumcheckReuse pass; capstone fingerprint differs ONLY in 11 relocated read-program constants + P01.verifier, all proved identical to baseline up to renaming (checks/RenameEquivalence.lean)"
+      ],
+      "blocker": null,
+      "checkpoint": "2026-11-29T15:39:39"
+    },
+    "S01": {
+      "title": "Isolate agreement core and representation adapters",
+      "role": "bounded-worker",
+      "deps": [
+        "S00"
+      ],
+      "state": "accepted",
+      "owner": "sonnet-worker-2",
+      "worktree": "slot1",
+      "evidence": [
+        "integrated z-lean 6bf8d45 (ff), Zook cherry-pick; pending integration build",
+        "integration build 4081 jobs green at Zook 8a3aedd/z-lean cc110a2; fingerprint identical; CheckAxioms/ClaimChainReuse/SumcheckReuse pass (canonical sumcheck reaches card_agree_le_poly)"
+      ],
+      "blocker": null,
+      "checkpoint": "2026-11-29T14:47:29"
+    },
+    "S07": {
+      "title": "Publish generic folding and characteristic-two suffix masks",
+      "role": "bounded-worker",
+      "deps": [
+        "S00"
+      ],
+      "state": "accepted",
+      "owner": "sonnet-worker-1",
+      "worktree": "slot3",
+      "evidence": [
+        "cherry-picked z-lean 47eceac(+umbrella), Zook 72ffd82; pending integration build 4",
+        "integration build 4 green at 707c231; all checks pass; checks/RenameEquivalence.lean: 686 statement-closure constants equal baseline up to 6 relocations"
+      ],
+      "blocker": null,
+      "checkpoint": "2026-11-29T15:57:08"
+    },
+    "T02": {
+      "title": "Remove duplicated generic/GF128 specialization wrappers",
+      "role": "bounded-worker",
+      "deps": [
+        "T01"
+      ],
+      "state": "pending",
+      "owner": null,
+      "worktree": null,
+      "evidence": [],
+      "blocker": null,
+      "checkpoint": null
+    },
+    "C04": {
+      "title": "Prove rank and padding capability instances",
+      "role": "bounded-worker",
+      "deps": [
+        "C01",
+        "C03"
+      ],
+      "state": "pending",
+      "owner": null,
+      "worktree": null,
+      "evidence": [],
+      "blocker": null,
+      "checkpoint": null
+    },
+    "C05": {
+      "title": "Separate generic interleaved distance from FFT specialization",
+      "role": "bounded-worker",
+      "deps": [
+        "C01",
+        "C03"
+      ],
+      "state": "pending",
+      "owner": null,
+      "worktree": null,
+      "evidence": [],
+      "blocker": null,
+      "checkpoint": null
+    },
+    "L01": {
+      "title": "Publish shared-query and affine sampling laws",
+      "role": "bounded-worker",
+      "deps": [
+        "L00",
+        "P00",
+        "P01"
+      ],
+      "state": "pending",
+      "owner": null,
+      "worktree": null,
+      "evidence": [],
+      "blocker": null,
+      "checkpoint": null
+    },
+    "L02": {
+      "title": "Canonicalize polynomial aggregation root bounds",
+      "role": "bounded-worker",
+      "deps": [
+        "L00",
+        "S01"
+      ],
+      "state": "pending",
+      "owner": null,
+      "worktree": null,
+      "evidence": [],
+      "blocker": null,
+      "checkpoint": null
+    },
+    "L03": {
+      "title": "Factor layout pairing and encoding linearity",
+      "role": "bounded-worker",
+      "deps": [
+        "L00",
+        "C01",
+        "T01"
+      ],
+      "state": "pending",
+      "owner": null,
+      "worktree": null,
+      "evidence": [],
+      "blocker": null,
+      "checkpoint": null
+    },
+    "O02": {
+      "title": "Prove one pure stage recurrence and congruence law",
+      "role": "bounded-worker",
+      "deps": [
+        "O01"
+      ],
+      "state": "accepted",
+      "owner": "sonnet-worker-2",
+      "worktree": "slot1",
+      "evidence": [
+        "integrated; pending integration build 3",
+        "integration build 3 green at Zook 23101f5/z-lean 1e0dd08; CheckAxioms/ClaimChainReuse/SumcheckReuse pass; capstone fingerprint differs ONLY in 11 relocated read-program constants + P01.verifier, all proved identical to baseline up to renaming (checks/RenameEquivalence.lean)"
+      ],
+      "blocker": null,
+      "checkpoint": "2026-11-29T15:39:39"
+    },
+    "S02": {
+      "title": "Prove quadratic compressed-message certificate",
+      "role": "bounded-worker",
+      "deps": [
+        "S01"
+      ],
+      "state": "accepted",
+      "owner": "sonnet-worker-2",
+      "worktree": "slot1",
+      "evidence": [
+        "integration build 4084 jobs at Zook 36a8f03/z-lean f628aef; fingerprint identical; all check scripts pass; axioms standard"
+      ],
+      "blocker": null,
+      "checkpoint": "2026-11-29T14:53:18"
+    },
+    "S03": {
+      "title": "Prove cubic compressed-message certificate",
+      "role": "bounded-worker",
+      "deps": [
+        "S01"
+      ],
+      "state": "accepted",
+      "owner": "sonnet-worker-2",
+      "worktree": "slot1",
+      "evidence": [
+        "integration build 4084 jobs at Zook 36a8f03/z-lean f628aef; fingerprint identical; all check scripts pass; axioms standard"
+      ],
+      "blocker": null,
+      "checkpoint": "2026-11-29T14:53:18"
+    },
+    "C06": {
+      "title": "Integrate proved code family and remove local duplicates",
+      "role": "integrator",
+      "deps": [
+        "C04",
+        "C05"
+      ],
+      "state": "pending",
+      "owner": null,
+      "worktree": null,
+      "evidence": [],
+      "blocker": null,
+      "checkpoint": null
+    },
+    "O03": {
+      "title": "Integrate shared state and simplify observation conformance",
+      "role": "integrator",
+      "deps": [
+        "O02"
+      ],
+      "state": "accepted",
+      "owner": "sonnet-worker-2",
+      "worktree": "slot1",
+      "evidence": [
+        "integration build 5 green at 28e046d; checks/O03SimEq.lean psi_eq/muPrime_eq/blindCell_eq/psiKind_eq (standard axioms); RenameEquivalence differences confined to M02 simulator internals (32 baseline/8 new lines, all M02 psi route); CheckAxioms/ClaimChainReuse/SumcheckReuse pass; M02 -265, P04 -102 physical"
+      ],
+      "blocker": null,
+      "checkpoint": "2026-11-29T16:00:16"
+    },
+    "P02": {
+      "title": "Prove one padded-query privacy theorem and integrate C08",
+      "role": "bounded-worker",
+      "deps": [
+        "P00",
+        "P01",
+        "C04"
+      ],
+      "state": "pending",
+      "owner": null,
+      "worktree": null,
+      "evidence": [],
+      "blocker": null,
+      "checkpoint": null
+    },
+    "S04": {
+      "title": "Prove shared honest-running-claim induction",
+      "role": "bounded-worker",
+      "deps": [
+        "S02",
+        "S03"
+      ],
+      "state": "accepted",
+      "owner": "sonnet-worker-3",
+      "worktree": "slot3",
+      "evidence": [
+        "lead dependency revision: S04/S06a/S06b statements (contracts/sumcheck.json) take decoded messages as arbitrary functions F->F with a degree check, so they do not depend on the S02/S03 codec; codec instances feed S04 only at the Zook consumer (O05). Dispatched in parallel with S02/S03.",
+        "z-lean f949800 IOPKnowledge/PartialReduction.lean; lake build IOPKnowledge green; axioms [propext, Classical.choice, Quot.sound]; k=0 and k<=n covered; every causal prover; no acceptance-of-rest premise"
+      ],
+      "blocker": null,
+      "checkpoint": "2026-11-29T14:48:01"
+    },
+    "L04": {
+      "title": "Share deterministic code-response inclusions",
+      "role": "bounded-worker",
+      "deps": [
+        "L03",
+        "C06"
+      ],
+      "state": "pending",
+      "owner": null,
+      "worktree": null,
+      "evidence": [],
+      "blocker": null,
+      "checkpoint": null
+    },
+    "O04": {
+      "title": "Derive prefix dependence from shared evaluator",
+      "role": "bounded-worker",
+      "deps": [
+        "O03"
+      ],
+      "state": "awaiting_review",
+      "owner": "sonnet-worker-2",
+      "worktree": "slot1",
+      "evidence": [
+        "slot1 rl/O04 339532a (P01 only: agreement from R00.stageIn_congr, -68 phys); P02/P03/I06 need a stage/round-bounded ObsAgree variant in R00 (new child ticket O04b); NOT yet integrated"
+      ],
+      "blocker": null,
+      "checkpoint": "2026-11-29T16:14:29"
+    },
+    "P03": {
+      "title": "Replace M05 pad plumbing with linear-map laws",
+      "role": "bounded-worker",
+      "deps": [
+        "P02"
+      ],
+      "state": "pending",
+      "owner": null,
+      "worktree": null,
+      "evidence": [],
+      "blocker": null,
+      "checkpoint": null
+    },
+    "S05": {
+      "title": "Integrate codecs and remove duplicate reconstruction proofs",
+      "role": "integrator",
+      "deps": [
+        "S04"
+      ],
+      "state": "accepted",
+      "owner": "lead/integrator",
+      "worktree": null,
+      "evidence": [
+        "S01 (shared core, canonical sumcheck consumer), S02/S03 (codec instances in R04/R05), R06 alpha_holds -> round_reduction_prob (3/|F|), card_fold_le -> card_agree_le_of_endpoints (<=2), and commit af78978 (prob_le_of_card duplicates removed, header fixed); fingerprint identical; checks pass"
+      ],
+      "blocker": null,
+      "checkpoint": null
+    },
+    "S06a": {
+      "title": "Expose residual-claim semantics for partial sumcheck",
+      "role": "bounded-worker",
+      "deps": [
+        "S04"
+      ],
+      "state": "accepted",
+      "owner": "sonnet-worker-3",
+      "worktree": "slot3",
+      "evidence": [
+        "z-lean f949800 IOPKnowledge/PartialReduction.lean; lake build IOPKnowledge green; axioms [propext, Classical.choice, Quot.sound]; k=0 and k<=n covered; every causal prover; no acceptance-of-rest premise"
+      ],
+      "blocker": null,
+      "checkpoint": "2026-11-29T14:48:01"
+    },
+    "K01": {
+      "title": "Reuse prefix agreement in honest algebraic completeness",
+      "role": "bounded-worker",
+      "deps": [
+        "O04",
+        "S05",
+        "T03"
+      ],
+      "state": "pending",
+      "owner": null,
+      "worktree": null,
+      "evidence": [],
+      "blocker": null,
+      "checkpoint": null
+    },
+    "L05": {
+      "title": "Compose code-phase error bounds and conditioning",
+      "role": "integrator",
+      "deps": [
+        "L01",
+        "L02",
+        "L04",
+        "S05"
+      ],
+      "state": "pending",
+      "owner": null,
+      "worktree": null,
+      "evidence": [],
+      "blocker": null,
+      "checkpoint": null
+    },
+    "P05": {
+      "title": "Instantiate triangular law in whole-core simulation",
+      "role": "bounded-worker",
+      "deps": [
+        "P03",
+        "P04"
+      ],
+      "state": "pending",
+      "owner": null,
+      "worktree": null,
+      "evidence": [],
+      "blocker": null,
+      "checkpoint": null
+    },
+    "S06b": {
+      "title": "Compose adaptive local-error bounds for partial sumcheck",
+      "role": "bounded-worker",
+      "deps": [
+        "S06a"
+      ],
+      "state": "accepted",
+      "owner": "sonnet-worker-3",
+      "worktree": "slot3",
+      "evidence": [
+        "z-lean f949800 IOPKnowledge/PartialReduction.lean; lake build IOPKnowledge green; axioms [propext, Classical.choice, Quot.sound]; k=0 and k<=n covered; every causal prover; no acceptance-of-rest premise"
+      ],
+      "blocker": null,
+      "checkpoint": "2026-11-29T14:48:01"
+    },
+    "K02": {
+      "title": "Compose encoding/switch/terminal completeness",
+      "role": "bounded-worker",
+      "deps": [
+        "K01",
+        "C06",
+        "L03"
+      ],
+      "state": "pending",
+      "owner": null,
+      "worktree": null,
+      "evidence": [],
+      "blocker": null,
+      "checkpoint": null
+    },
+    "P07": {
+      "title": "Publish perfect-HVZK assembly and integrate M08",
+      "role": "bounded-worker",
+      "deps": [
+        "P05",
+        "P06"
+      ],
+      "state": "pending",
+      "owner": null,
+      "worktree": null,
+      "evidence": [],
+      "blocker": null,
+      "checkpoint": null
+    },
+    "S06": {
+      "title": "Integrate partial claim reduction into the development client",
+      "role": "integrator",
+      "deps": [
+        "S06a",
+        "S06b"
+      ],
+      "state": "accepted",
+      "owner": "sonnet-worker-1",
+      "worktree": "slot3",
+      "evidence": [
+        "z-lean 3ab305c SumcheckProtocol/IP/InnerProductReduction.lean: partial honest preservation and adaptive 2k/|F| soundness for the existing InnerProductStatement client (Boolean hypercube, multilinear; narrowed scope in first docstring line); k=0/full cases; reusable CMvPolynomial degreeOf->Deg bridge; lake build SumcheckProtocol green; axioms standard; second consumer of PartialReduction/RoundDegree (with H01)"
+      ],
+      "blocker": null,
+      "checkpoint": "2026-11-29T16:02:15"
+    },
+    "H01": {
+      "title": "Held-out round/reduction client integration",
+      "role": "bounded-worker",
+      "deps": [
+        "F01",
+        "S05",
+        "S06"
+      ],
+      "state": "accepted",
+      "owner": "sonnet-worker-heldout-1",
+      "worktree": null,
+      "evidence": [
+        "heldout/H01Proof.lean: Completeness, Soundness (3n/|F|), NegativeControl proved; build.sh H01 OK with frozen sha 68d35ced…; axioms standard; uses PartialReduction.adaptive_soundness/honest_preservation; 253 code lines = 37 glue + 148 client math + 59 applications; 3 build attempts, none first-try; API gaps: polynomial-message variant of Checks (~25 lines), generic hypercube round-polynomial constructor (~90 lines)",
+        "H01b development re-solve after S08 (heldout/H01ProofV2.lean, original untouched): 144 code lines (38 glue, 65 client math, 35 applications, 6 header) vs 253; build.sh OK; axioms standard. Remaining API gaps: polynomial-level natDegree of aeval substitution (~22-30 lines), Deg.of_degreeOf (~18), strategy glue section for F[X]-valued messages (~28), aeval-at-point round-function bridge (~10)."
+      ],
+      "blocker": null,
+      "checkpoint": null
+    },
+    "H02": {
+      "title": "Held-out complete masked-query client integration",
+      "role": "bounded-worker",
+      "deps": [
+        "F01",
+        "P07",
+        "T03"
+      ],
+      "state": "pending",
+      "owner": null,
+      "worktree": null,
+      "evidence": [],
+      "blocker": null,
+      "checkpoint": null
+    },
+    "O05": {
+      "title": "Compose stage certificates into existing claim-chain premise",
+      "role": "bounded-worker",
+      "deps": [
+        "O04",
+        "S05",
+        "S06",
+        "L05"
+      ],
+      "state": "pending",
+      "owner": null,
+      "worktree": null,
+      "evidence": [],
+      "blocker": null,
+      "checkpoint": null
+    },
+    "T04": {
+      "title": "Canonicalize duplicated specification vocabulary",
+      "role": "integrator",
+      "deps": [
+        "F10",
+        "F11",
+        "S05",
+        "O03",
+        "C06",
+        "P07",
+        "T02"
+      ],
+      "state": "pending",
+      "owner": null,
+      "worktree": null,
+      "evidence": [],
+      "blocker": null,
+      "checkpoint": null
+    },
+    "K03": {
+      "title": "Consolidate ledger summation and profile verification",
+      "role": "bounded-worker",
+      "deps": [
+        "F11",
+        "O05"
+      ],
+      "state": "pending",
+      "owner": null,
+      "worktree": null,
+      "evidence": [],
+      "blocker": null,
+      "checkpoint": null
+    },
+    "U02": {
+      "title": "Remove approved unused declarations in checked batches",
+      "role": "integrator",
+      "deps": [
+        "U01",
+        "S05",
+        "O05",
+        "C06",
+        "P07",
+        "T04",
+        "K02",
+        "K03",
+        "L05",
+        "U02a"
+      ],
+      "state": "pending",
+      "owner": null,
+      "worktree": null,
+      "evidence": [],
+      "blocker": null,
+      "checkpoint": null,
+      "note": "2026-12-05: largely covered outside the batch process. Liveness from the capstone corollaries deleted unreached declarations (Dec 4-5 night and morning; commits 65bbe88, df6acb7), controls and tests kept. Re-run liveness before any further batch."
+    },
+    "U04": {
+      "title": "Implement and evaluate the approved shorter proof",
+      "role": "bounded-worker",
+      "deps": [
+        "U03",
+        "S05",
+        "O05",
+        "C06",
+        "P07",
+        "T04",
+        "K02",
+        "K03",
+        "L05",
+        "U02",
+        "S08"
+      ],
+      "state": "pending",
+      "owner": null,
+      "worktree": null,
+      "evidence": [],
+      "blocker": null,
+      "checkpoint": null,
+      "note": "2026-12-05: proof-level shortening done across all Work files (commits 65bbe88, df6acb7); the structural F01 port is still open."
+    },
+    "R01": {
+      "title": "Close core integration and deletion checkpoint",
+      "role": "integrator",
+      "deps": [
+        "S05",
+        "S06",
+        "S07",
+        "O05",
+        "C06",
+        "P07",
+        "T04",
+        "K02",
+        "K03",
+        "H01",
+        "H02",
+        "L05",
+        "U02",
+        "U04"
+      ],
+      "state": "pending",
+      "owner": null,
+      "worktree": null,
+      "evidence": [],
+      "blocker": null,
+      "checkpoint": null
+    },
+    "R02": {
+      "title": "Measure marginal client cost and admit/version APIs",
+      "role": "integrator",
+      "deps": [
+        "R01"
+      ],
+      "state": "pending",
+      "owner": null,
+      "worktree": null,
+      "evidence": [],
+      "blocker": null,
+      "checkpoint": null
+    },
+    "H03": {
+      "title": "Packed-frontend integration as related client",
+      "role": "lead/reviewer",
+      "deps": [
+        "F01",
+        "T02",
+        "K02",
+        "P07"
+      ],
+      "state": "out_of_scope",
+      "owner": null,
+      "worktree": null,
+      "evidence": [],
+      "blocker": null,
+      "checkpoint": null
+    },
+    "X00": {
+      "title": "Freeze opening/VC/channel contracts and one-backend scope",
+      "role": "lead/reviewer",
+      "deps": [
+        "R02"
+      ],
+      "state": "out_of_scope",
+      "owner": null,
+      "worktree": null,
+      "evidence": [],
+      "blocker": null,
+      "checkpoint": null
+    },
+    "X01": {
+      "title": "Oracle observation accessors",
+      "role": "bounded-worker",
+      "deps": [
+        "X00"
+      ],
+      "state": "out_of_scope",
+      "owner": null,
+      "worktree": null,
+      "evidence": [],
+      "blocker": null,
+      "checkpoint": null
+    },
+    "X02": {
+      "title": "Read/query trace laws",
+      "role": "bounded-worker",
+      "deps": [
+        "X00"
+      ],
+      "state": "out_of_scope",
+      "owner": null,
+      "worktree": null,
+      "evidence": [],
+      "blocker": null,
+      "checkpoint": null
+    },
+    "X08": {
+      "title": "Existing VC compatibility adapter",
+      "role": "bounded-worker",
+      "deps": [
+        "X00"
+      ],
+      "state": "out_of_scope",
+      "owner": null,
+      "worktree": null,
+      "evidence": [],
+      "blocker": null,
+      "checkpoint": null
+    },
+    "X13": {
+      "title": "DSFS framing properties",
+      "role": "bounded-worker",
+      "deps": [
+        "X00"
+      ],
+      "state": "out_of_scope",
+      "owner": null,
+      "worktree": null,
+      "evidence": [],
+      "blocker": null,
+      "checkpoint": null
+    },
+    "X03": {
+      "title": "Distinct-query accounting",
+      "role": "bounded-worker",
+      "deps": [
+        "X01",
+        "X02"
+      ],
+      "state": "out_of_scope",
+      "owner": null,
+      "worktree": null,
+      "evidence": [],
+      "blocker": null,
+      "checkpoint": null
+    },
+    "X05": {
+      "title": "PerClaim execution factorization",
+      "role": "bounded-worker",
+      "deps": [
+        "X02"
+      ],
+      "state": "out_of_scope",
+      "owner": null,
+      "worktree": null,
+      "evidence": [],
+      "blocker": null,
+      "checkpoint": null
+    },
+    "X09": {
+      "title": "VC batch correctness",
+      "role": "bounded-worker",
+      "deps": [
+        "X08"
+      ],
+      "state": "out_of_scope",
+      "owner": null,
+      "worktree": null,
+      "evidence": [],
+      "blocker": null,
+      "checkpoint": null
+    },
+    "X14": {
+      "title": "DSFS replay and exact consumption",
+      "role": "bounded-worker",
+      "deps": [
+        "X13"
+      ],
+      "state": "out_of_scope",
+      "owner": null,
+      "worktree": null,
+      "evidence": [],
+      "blocker": null,
+      "checkpoint": null
+    },
+    "X04": {
+      "title": "Held-out full-table MLE opening",
+      "role": "bounded-worker",
+      "deps": [
+        "F01",
+        "X03"
+      ],
+      "state": "out_of_scope",
+      "owner": null,
+      "worktree": null,
+      "evidence": [],
+      "blocker": null,
+      "checkpoint": null
+    },
+    "X06": {
+      "title": "PerClaim layout reindexing",
+      "role": "bounded-worker",
+      "deps": [
+        "X03",
+        "X05"
+      ],
+      "state": "out_of_scope",
+      "owner": null,
+      "worktree": null,
+      "evidence": [],
+      "blocker": null,
+      "checkpoint": null
+    },
+    "X10": {
+      "title": "One-oracle IBCS honest replay",
+      "role": "bounded-worker",
+      "deps": [
+        "X03",
+        "X09"
+      ],
+      "state": "out_of_scope",
+      "owner": null,
+      "worktree": null,
+      "evidence": [],
+      "blocker": null,
+      "checkpoint": null
+    },
+    "X07": {
+      "title": "Batch opening completeness",
+      "role": "bounded-worker",
+      "deps": [
+        "X04",
+        "X06"
+      ],
+      "state": "out_of_scope",
+      "owner": null,
+      "worktree": null,
+      "evidence": [],
+      "blocker": null,
+      "checkpoint": null
+    },
+    "X11": {
+      "title": "Multi-oracle replay induction",
+      "role": "bounded-worker",
+      "deps": [
+        "X10"
+      ],
+      "state": "out_of_scope",
+      "owner": null,
+      "worktree": null,
+      "evidence": [],
+      "blocker": null,
+      "checkpoint": null
+    },
+    "X12": {
+      "title": "Plain IBCS completeness",
+      "role": "bounded-worker",
+      "deps": [
+        "X11"
+      ],
+      "state": "out_of_scope",
+      "owner": null,
+      "worktree": null,
+      "evidence": [],
+      "blocker": null,
+      "checkpoint": null
+    },
+    "X15": {
+      "title": "First real opening backend correctness",
+      "role": "lead/reviewer",
+      "deps": [
+        "X07",
+        "C06"
+      ],
+      "state": "out_of_scope",
+      "owner": null,
+      "worktree": null,
+      "evidence": [],
+      "blocker": null,
+      "checkpoint": null
+    },
+    "X16a": {
+      "title": "Prove compiler execution transport",
+      "role": "bounded-worker",
+      "deps": [
+        "X07",
+        "X15"
+      ],
+      "state": "out_of_scope",
+      "owner": null,
+      "worktree": null,
+      "evidence": [],
+      "blocker": null,
+      "checkpoint": null
+    },
+    "X16b": {
+      "title": "Prove compiler observation transport",
+      "role": "bounded-worker",
+      "deps": [
+        "X16a"
+      ],
+      "state": "out_of_scope",
+      "owner": null,
+      "worktree": null,
+      "evidence": [],
+      "blocker": null,
+      "checkpoint": null
+    },
+    "X16c": {
+      "title": "Prove generic compiler completeness",
+      "role": "bounded-worker",
+      "deps": [
+        "X16b"
+      ],
+      "state": "out_of_scope",
+      "owner": null,
+      "worktree": null,
+      "evidence": [],
+      "blocker": null,
+      "checkpoint": null
+    },
+    "X16": {
+      "title": "Integrate two consumers of compiler completeness",
+      "role": "integrator",
+      "deps": [
+        "X16c"
+      ],
+      "state": "out_of_scope",
+      "owner": null,
+      "worktree": null,
+      "evidence": [],
+      "blocker": null,
+      "checkpoint": null
+    },
+    "R03": {
+      "title": "Close functional compiler integration",
+      "role": "integrator",
+      "deps": [
+        "X12",
+        "X14",
+        "X16"
+      ],
+      "state": "out_of_scope",
+      "owner": null,
+      "worktree": null,
+      "evidence": [],
+      "blocker": null,
+      "checkpoint": null
+    },
+    "D06": {
+      "title": "Choose and decompose one Rust refinement slice",
+      "role": "lead/reviewer",
+      "deps": [
+        "R02"
+      ],
+      "state": "out_of_scope",
+      "owner": null,
+      "worktree": null,
+      "evidence": [],
+      "blocker": null,
+      "checkpoint": null
+    },
+    "D01": {
+      "title": "Define operational VC extraction/hiding games",
+      "role": "lead/reviewer",
+      "deps": [
+        "X00"
+      ],
+      "state": "out_of_scope",
+      "owner": null,
+      "worktree": null,
+      "evidence": [],
+      "blocker": null,
+      "checkpoint": null
+    },
+    "D04": {
+      "title": "Concrete ROM Merkle extraction/hiding proof program",
+      "role": "lead/reviewer",
+      "deps": [
+        "D01"
+      ],
+      "state": "out_of_scope",
+      "owner": null,
+      "worktree": null,
+      "evidence": [],
+      "blocker": null,
+      "checkpoint": null
+    },
+    "D03": {
+      "title": "Specify shared-source batch soundness and privacy",
+      "role": "lead/reviewer",
+      "deps": [
+        "X07",
+        "P07"
+      ],
+      "state": "out_of_scope",
+      "owner": null,
+      "worktree": null,
+      "evidence": [],
+      "blocker": null,
+      "checkpoint": null
+    },
+    "D02": {
+      "title": "Specify and decompose IBCS knowledge/security transfer",
+      "role": "lead/reviewer",
+      "deps": [
+        "D01",
+        "X12"
+      ],
+      "state": "out_of_scope",
+      "owner": null,
+      "worktree": null,
+      "evidence": [],
+      "blocker": null,
+      "checkpoint": null
+    },
+    "D05": {
+      "title": "Specify DSFS cryptographic security program",
+      "role": "lead/reviewer",
+      "deps": [
+        "D02",
+        "X14"
+      ],
+      "state": "out_of_scope",
+      "owner": null,
+      "worktree": null,
+      "evidence": [],
+      "blocker": null,
+      "checkpoint": null
+    },
+    "U02a": {
+      "title": "Early deletion batch of confirmed-dead Zook declarations",
+      "role": "integrator",
+      "deps": [
+        "U01"
+      ],
+      "state": "accepted",
+      "owner": null,
+      "worktree": null,
+      "evidence": [
+        "generated by F09 (glue-report.json)",
+        "commit 1a657cb: -5680 phys/-4350 code; fingerprint identical; scripts+axioms pass; 711 decls (simp/reducible excluded after build 1)"
+      ],
+      "blocker": null,
+      "checkpoint": "2026-11-29T14:25:41"
+    },
+    "O06": {
+      "title": "One schedule-index and round-kind table",
+      "role": "bounded-worker",
+      "deps": [
+        "O00",
+        "O03"
+      ],
+      "state": "ready",
+      "owner": null,
+      "worktree": null,
+      "evidence": [
+        "generated by F09"
+      ],
+      "blocker": null,
+      "checkpoint": null
+    },
+    "S08": {
+      "title": "Round-degree combinators and hypercube round-function package",
+      "role": "bounded-worker",
+      "deps": [
+        "U03"
+      ],
+      "state": "accepted",
+      "owner": "sonnet-worker-3",
+      "worktree": "slot2",
+      "evidence": [
+        "generated by U03",
+        "cherry-picked z-lean 76a8991(+umbrella), Zook c32adad; pending integration build 4",
+        "integration build 4 green at 707c231; all checks pass; checks/RenameEquivalence.lean: 686 statement-closure constants equal baseline up to 6 relocations"
+      ],
+      "blocker": null,
+      "checkpoint": "2026-11-29T15:57:08"
+    }
+  },
+  "updated": "2026-11-29T16:14:29",
+  "dependency_revisions": [
+    {
+      "task": "S04",
+      "removed_dep": [
+        "S02",
+        "S03"
+      ],
+      "reason": "generic partial reduction is message-representation independent (S00 contract)",
+      "by": "lead"
+    },
+    {
+      "task": "H01",
+      "removed_dep": [
+        "S05",
+        "S06"
+      ],
+      "reason": "H01 obligations only need the public round/partial-reduction API (IOPKnowledge.RoundAgreement, RoundReduction, PartialReduction), accepted at S01/S04/S06a/S06b; S05/S06 wire Zook and the inner-product development client and do not change that API. Running H01 now gives earlier API evidence; if S05/S06 change the API, H01 is re-run.",
+      "by": "lead"
+    },
+    {
+      "task": "O03",
+      "removed_dep": [
+        "O06"
+      ],
+      "reason": "O06 (schedule-index table) was added by F09 as a cleanup before O03 to avoid churn; O01/O02 showed O03 needs only the coreView identities and the congruence law. O06 now runs after O03.",
+      "by": "lead"
+    }
+  ]
+}

@@ -1,0 +1,309 @@
+ROUND 5 — PRIORITIES, TASK CONTRACTS AND COMPLETION GATES
+2026-11-30. Prepared from the closeout, Fable's review and a source audit.
+This document is a work order for the next executing agent. Preparing it did
+not run a benchmark, implement a new prover or prove a new security claim.
+It supersedes ROUND4_PRIORITIES.txt's ordering, preserving its useful tasks.
+
+OBJECTIVE AND ESTABLISHED BASELINE
+
+Keep the target: same-session Zook prover time <= Flock time / 1.5 for the
+same 2^18-compression workload, proof <=500,000 B, HVZK and >100-bit security.
+Parity is an intermediate result, not a replacement goal. Report the
+historical approximately 78 ms target separately.
+
+Established final2 measurements: zx6-comb 160.2/159.7 ms; Flock official
+harness 143.756/143.525 ms. Current session target about 95.7 ms. zx4 remains
+the accepted historical baseline; zx6-comb is the best experimental incumbent.
+Preserve both, all historical experiments and the pinned Flock verifier.
+Read CURRENT_STATE again before execution in case a newer result supersedes
+this snapshot.
+
+Current best security: model 100.789 bits, NOT a complete proof. The AG
+equation-level 2^-116 certificate passed SageMath 10.8. AG masking, C embedding
+and the 28-byte-node construction/composition remain open proof obligations.
+Lean does not cover the packed front end. Passing tests does not close these.
+
+PRIORITY AND OWNERSHIP
+
+P0: T0 continuity/setup; T1 carry-save feasibility -> implementation if viable;
+    T4/T5/T6 security arguments and independent review, in parallel.
+P1: T2 bounded checkpoint-GKR count; T3 C-pass fusion, with changed-C analysis.
+P2: T7 affine opening ledger; T8 trace-based front-end link comparison.
+P3: T9a-d bounded remaining engineering screens.
+Required finish: T10 combine compatible winners, correctness and comparison.
+
+One coordinator and at most three simultaneous workers. Initial assignments:
+- Worker A: T1 carry-save, including all automatic downstream gates.
+- Worker B: T2 GKR count, then T3 C fusion; exchange C-map contracts with A.
+- Worker C: T4/T5/T6 security, requesting independent reviews from the
+  coordinator or a finished worker rather than self-certifying.
+The coordinator owns the task ledger, shared state, integration and server
+schedule; it can start T7 locally when independent of these assignments.
+Refill free worker slots with the next unblocked task. Do not spawn a worker
+per subtask if that exceeds actual capacity. If only one worker slot exists,
+execute the same queue sequentially; reduced parallelism is not a blocker.
+
+T0 — RECONCILE STATE AND ESTABLISH ISOLATION
+
+Read CURRENT_STATE.md, X86_FULL/{CHECKPOINT.md,IDEA_LOG.md,SERVER_RULES.txt},
+this work order, ROUND4_PRIORITIES.txt and the relevant per-track notes.
+Old CONTINUE_ALL/NEXT_PROMPT are historical context, not instructions to rerun
+finished work. Inspect active jobs and local changes. Preserve uncommitted
+work; do not reset, clean or overwrite another worker's files.
+Record incumbent source/binary fingerprints, command paths, container and
+current server address. Assign unique isolated source copies and note paths.
+Create ROUND5_STATUS.md with an individual row for T0-T10, including T9a-d,
+owner, dependency, state, artifact/log, exact next action and security status.
+
+T1 — CARRY-SAVE DESIGN: MAIN IMPLEMENTATION CANDIDATE
+
+Hypothesis: replace each G function's two three-operand additions by a
+virtual carry-save majority layer and a final sum. Commit final sum bits
+instead of both additions' carries. Source: latest Fable review and
+src/zx6-comb/q4_triple.rs, CIRCUIT_Q.md/circuit_q.py where available.
+
+Checked algebra for Boolean bits:
+  W_i = (x_i+m_i)(y_i+m_i)+m_i is majority;
+  x+y+m as a word = (x XOR y XOR m) + (W << 1) modulo 2^32.
+Do not apply Boolean idempotence silently at extension-field challenge points.
+
+Basic counts agree with the existing source, but are not an exact new layout:
+  896 input bits + 56*(4*31) committed bits = 7,840 bits/compression;
+  4*7,840 + 1 constant = 31,361 < 32,768 slots (two old-size sub-instances).
+  Two merged additions each have 31 majority and 31 carry rows;
+  two ordinary additions have 31 carry rows each: 186 rows/G in this convention.
+One carry row per merged addition is trivial but enforces a boundary relation.
+The proposed extra ~5 KB, extra ~3 ms and net -12 to -16 ms are UNVERIFIED.
+
+Gate A: scalar specification and adversarial equivalence.
+- Precisely define committed sum bits 1..31; derive bit 0. Enforce zero carry
+  from the low bit of the shifted-majority addition. Discard only top overflow.
+- Exhaustively check small word widths, then 32-bit overflow/carry-chain cases,
+  rotations, message schedule and full BLAKE3 outputs against the reference.
+- Specify the primary A/B/C maps in committed z AND virtual W. Derive every
+  virtual-layer claim and its binding back to the SAME commitment. Test bad W,
+  bad sums, wrong shifts, boundary bits, input/output links and layer claims.
+  Merely constructing honest W and checking outputs is insufficient.
+
+Gate B: exact complete design and executable counts.
+- Publish slot maps, constants, padding, alignment, layer widths, stored
+  A/B/W tables, auxiliary oracles and generator/transpose interfaces.
+- Derive the second sumcheck at its non-pinned point, non-identity C arm,
+  two witness evaluation points, masks and transcript order. Explain how
+  AG's certificate is used and which additional statements need proof.
+- Count ALL proof bytes and security terms. Jointly retune lanes/rates/domains
+  for the smaller witness; do not import the old geometry rejection blindly.
+- Give a stage budget including extra sumcheck, generalized C/statistics,
+  generation, opening, memory movement, packing and unhidden work.
+
+Gate C: representative integrated pipeline screen.
+If A/B pass, automatically implement in an isolated copy and screen on the
+real dimensions. Include the extra sumcheck, non-pinned folds, C/link work,
+commitment and hashing together. Timing-only stubs may screen a stage if
+clearly labelled invalid proofs, but can never support an adoption claim.
+
+Gate D: complete implementation and validation.
+If the screen remains promising, implement prover AND verifier, full-size,
+false-witness, sparse and new layer/boundary/mask tamper tests. Debug failures.
+Then perform same-session paired end-to-end timing with all proofs verified.
+If a gate fails, identify the equation, resource bound or measured overhead
+that fails, try a targeted repair if credible, and record a reproducible
+rejection if it cannot be repaired within this mechanism. Do not park a
+surviving candidate after a scalar test, count or microbenchmark.
+
+T2 — CHECKPOINT-GKR: BOUNDED FEASIBILITY SCREEN
+
+Budget at most one working day of analysis before a go/no-go report; this
+time box applies to this track, not to the entire work order.
+Recompute full-round, half-round and G-function checkpoints from the actual
+graph. Compare ripple and suitable prefix adders. Include copy variables in
+EVERY nonlinear layer, both sides of GKR reductions, masks, endpoint/opening
+claims, padding, authentication and checkpoint commitment geometry.
+
+Use <=1.2x today's AND count as a DEFAULT engineering screen, not a theorem.
+For a larger circuit, proceed only with a specific cheaper packed-kernel
+count that compensates for the additional gates. Weight work by layer width,
+packing, evaluation point, degree and memory traffic. Multiplying 58.8 ms by
+a gate-count ratio is an estimate, not a measured floor.
+The earlier ~100 KB GKR figure and Fable's 411-821 KB / 4-9x figures are
+screening counts to check, not final protocol sizes.
+
+Deliver a complete <=500,000 B profile and credible weighted-work budget,
+or a reproducible rejection for each considered variant. A surviving design
+automatically advances to a representative packed-layer screen and, if
+positive, integration/testing as in T1. A lack of proof after one day must
+be recorded as unresolved, not fabricated into an impossibility result.
+
+T3 — C-STATISTICS DEFERRAL AND FUSION
+
+First target the unchanged zx6-comb circuit. AG's suffix excludes C: compute
+the missing AB moment in the existing R2 scan, infer the intermediate C claim,
+then compute actual C statistics during the later witness z-fold.
+Source: zfront.rs, qe2e_fe_x86.rs and AG_DESIGN.md.
+Derive correctness and final opening binding before optimization. Preserve
+Fiat-Shamir ordering. Fixed-input/randomness byte identity is a REQUIRED
+CHECK, not an already-established fact.
+
+Count added R2 products, surviving C arithmetic, register pressure and the
+removed 384 MiB reread. The ~4.2 ms traffic scale / -2 to -4 ms net estimate
+are not measured gains. Integrate and measure if the count survives.
+Coordinate with T1: carry-save changes C from identity and adds a witness
+point. Re-derive that variant separately; do not transplant identity-C code.
+If carry-save fails, still finish the original-layout fusion track.
+
+T4 — AG MASKING PROOF AND REVIEW
+
+Specify the simulator for the COMPLETE transcript: 158 masked cells, later
+messages, hidden linear claims, statistics, openings and every subsequently
+revealed mask functional. Prove conditional distribution/rank statements
+and necessary independence from opening masks. Check adaptive challenges.
+Uniformity of the first message alone is insufficient. Produce explicit
+lemmas mapped to code and obtain independent review. Preserve the passed
+Sage certificate; do not rerun it as a substitute for this missing proof.
+
+T5 — C EMBEDDING / BINDING PROOF AND REVIEW
+
+Show how the certified AG product code with iota(c)=(c,0) detects a nonzero
+constraint residual, and how the final statistics/HLC/opening binds that
+same C claim to the committed witness. Address adversarial messages, not
+only honest polynomial identities. Review T3's inferred-C construction.
+If T1 survives, extend the statement to non-identity C, virtual W and both
+witness evaluation points. Keep original and changed-circuit results separate.
+
+T6 — 28-BYTE MERKLE CONSTRUCTION / COMPOSITION PROOF AND REVIEW
+
+Pin the exact leaf/parent/root encodings, domain separation, padding,
+non-root BLAKE3 usage, truncation and salt binding in the measured binary.
+State cryptographic assumptions. Derive the binding/hiding and relevant
+extraction/Fiat-Shamir composition bounds with explicit query counts,
+multi-target salt terms and all other error contributions.
+"224 output bits means 112 collision bits" does not establish the system's
+security. Check parsers against the stated construction. Build one complete
+ledger consistent with T4/T5 and any new protocol; identify modelling choices.
+
+T4-T6 COMPLETION RULE
+
+Attempt the missing arguments, inspect the actual implementation, and seek
+independent adversarial review. Deliver a reviewed proof, a counterexample
+with a repair/rejection, or a precisely stated unresolved lemma/assumption
+and the attempted approaches. An audit can be complete with a proof gap;
+the SECURITY REQUIREMENT is then unresolved. Never label that property
+proved, machine-checked or satisfied just to close the task. Continue all
+unaffected performance tasks with accurately labelled experimental status.
+
+T7 — AFFINE-COMBINER OPENING LEDGER; STUDY FIRST
+
+Read the actual theorem and adaptations:
+https://arxiv.org/html/2611.15128v2
+Compare its error bound with LD_IMPL.md and the current halved-UD-L1 build.
+Account for degree growth, interleaving agreement loss, linear claims
+involving X, masks, new basis work, sampling and Fiat-Shamir composition.
+Do not automatically remove all grinding or OOD work.
+
+Recompute L0 and later levels for BOTH current and viable carry-save/GKR
+geometries. Identify exactly what any freed bytes buy. The old rejected LD
+encoding gain is mostly already captured by zx6-comb; do not count it twice.
+Deliver a complete feasible profile and net cost, or a bounded negative
+result. Implement only if it buys concrete time or enables a surviving
+design under the cap; then follow the full validation/measurement gates.
+Polygero 2026/2481 is a secondary comparison only if this mapping needs it.
+
+T8 — TRACE-BASED FRONT-END LINK CONTRACT
+
+Read the full Sumcheck bit packing paper (2026/2770), not only its abstract.
+Compare its assumptions and interface against the 127-step Frobenius chain,
+129-cell auxiliary commitment and ALL downstream claims in the current code.
+List what would disappear and what replaces it, including ZK obligations.
+If it removes a substantial pass, claim or restrictive geometry, produce
+the complete design and advance it. Otherwise close with the exact limited
+opportunity; deleting a tiny chain is not a large speedup. A missing PDF is
+a dependency to resolve from primary author/archive sources, not a reason
+to abandon independent tasks or invent the paper's contents.
+
+T9 — SMALL BACKLOG; EACH SUBTASK GETS ITS OWN OUTCOME
+
+T9a: AG dead-word and constant-one row specialization. The current source has
+22 full B=1,A=z words per256-word block. Derive canonical-row contributions
+and preserve group weights/pinned coordinates. SIMD masking alone saves no
+instructions. Count extraction/packing overhead before building. Do not
+repeat the slower synthesized XOR circuit unchanged.
+
+T9b: Persistent byte-planar A/B layout shared by generator, AG, R2 and R345.
+Count every conversion across the complete pipeline. Moving one transpose
+earlier alone is not a gain. Coordinate with any changed carry-save layout.
+
+T9c: Remove per-parent-batch tiny heap allocations; then screen constructing
+lower Merkle subtrees while leaf blocks are hot. Keep roots/multiproofs
+identical. The whole current parent stage is only about 2.5 ms.
+
+T9d: Reconcile any remaining Round4 source-derived item with an existing
+outcome. Do not add open-ended literature exploration or reopen tower,
+unchanged LD, regeneration, old geometry or sparse sketch without naming
+the changed mechanism and why the recorded rejection no longer applies.
+
+Small cheap fixes may be retained if repeatably positive even below 1 ms.
+Do not impose the old blanket 10 ms filter. Expensive redesigns need a
+complete budget that justifies integration; do not extrapolate tiny wins.
+
+T10 — COMBINATION, VALIDATION AND FINAL COMPARISON
+
+Integrate compatible winners incrementally into a new isolated combined
+copy. Preserve independent candidate results. Recheck interactions, proof
+budget, masks/security ledger and changed C/layout assumptions. Never add
+overlapping or mutually exclusive savings.
+
+For changed valid candidates, use same-session alternating A/B/B/A runs,
+5 warmups then21 proofs per arm, against the current incumbent. Verify every
+timed proof. Record prover distributions/medians, proof sizes, verifier time,
+source/binary fingerprints, build flags, thread settings, exact commands
+and raw logs. Run Flock's official pinned harness before/after the final
+comparison. Do not introduce a no-ZK, fixed-randomness or simpler-workload
+shortcut into the performance claim.
+
+If every candidate is rejected without changing the incumbent, retain the
+existing final2 result; no redundant final rerun is required merely for
+appearance. Report the work-order outcomes and unchanged best result.
+
+SERVER AND FILE OWNERSHIP
+
+The latest CURRENT_STATE and user authorization override stale SERVER_RULES
+baseline/stop-start text. Use zx6-comb, not zx6-ag, as the current incumbent
+unless newer evidence supersedes it. Add it to the immutable/read-only set.
+Use the documented server/container paths and host-key verification; never
+print key material. Every remote heavy build, test, screen or timing goes
+through the exclusive ~/bench-run wrapper, not just final timed runs.
+The coordinator schedules work so no competing heavy job contaminates it.
+Only terminate an identified task-owned hung job, after preserving logs;
+do not kill another user's/worker's work or broadly kill processes.
+
+Existing-instance stop/start was authorized, but its diagnostic is finished.
+Do not schedule it again without new causal evidence. No new instance,
+resize, termination, publication, submission or external push is authorized.
+Experimental circuit/protocol/verifier changes in isolated copies were
+authorized; new proof obligations are work, not a routine permission barrier.
+
+Workers edit only assigned source copies and their own notes. The coordinator
+alone reconciles CURRENT_STATE, CHECKPOINT, IDEA_LOG and ROUND5_STATUS. Preserve
+historical measurements and label every number measured/counted/modelled/
+estimated. Record exact changed-build comparisons instead of reopening work.
+
+PERSISTENCE / FINAL ACCEPTANCE
+
+Passing a gate automatically starts the next gate. A failed test starts
+debugging; a supported rejection closes that variant and starts the next
+queued task. A completed worker report is not a reason for the coordinator
+to end its turn. Reassign idle workers and keep moving while work is possible.
+
+Each task must end with an artifact-backed outcome: integrated and measured;
+rejected with reproducible count/measurement; or, for a study, a reviewed
+conclusion with exact assumptions and any explicitly unresolved obligation.
+"Estimated", "looks hard", "out of time" and "not attempted" are not
+completed implementation outcomes. Any unresolved implementation/external
+dependency remains visibly open; finish all independent work first.
+
+Separate three claims in the final report: queue completion, performance
+target achievement, and security requirement satisfaction. One does not
+imply another. If a hard runtime/context/tool limit forces a pause, checkpoint
+files, worker states, commands and next executable actions; report incomplete
+work honestly and resume from that checkpoint when execution becomes possible.
+Never invent completion or claim a proof to satisfy a persistence instruction.

@@ -1,0 +1,4 @@
+ 16:46:25 up  3:08,  0 user,  load average: 4.09, 2.14, 1.25
+ 16:46:44 up  3:09,  0 user,  load average: 5.66, 2.61, 1.41
+44a5577887e6d8ca72383e83aeaa44db0ecd06a25b26632c6e446a065e8c3892  /work/zx6-comb/tree/target/challenge/examples/qe2e_p4
+3d98257922130f3b923f4f1f7a693eaf2e2623424981d6ab87d797cab807dd38  /work/zx7-cf/tree/target/challenge/examples/qe2e_p4

@@ -1,0 +1,127 @@
+{
+ "F03": {
+  "files": [
+   "Review.lean",
+   "Review/Conformance.lean",
+   "Review/Encoding.lean",
+   "Review/IOPContract.lean",
+   "Review/ProofTargets.lean",
+   "Review/R1CS.lean",
+   "Zook/Char2/Capstone/GenericTargets.lean",
+   "Zook/Char2/Capstone/InterfacesRev2.lean",
+   "Zook/Char2/Capstone/Targets.lean",
+   "Zook/Char2/Capstone/TargetsProfiles.lean",
+   "Zook/Char2/Capstone/TargetsRev2.lean",
+   "Zook/Char2/Capstone/Work/F02.lean",
+   "Zook/Char2/Capstone/Work/F03.lean",
+   "Zook/Char2/Capstone/Work/F05.lean",
+   "Zook/Char2/Capstone/Work/F07.lean",
+   "Upstreaming/Lift.lean"
+  ],
+  "theme": "Relation bridges, contract transport and specification machinery"
+ },
+ "F04": {
+  "files": [
+   "Zook/Char2/Capstone/Work/C00.lean",
+   "Zook/Char2/Capstone/Work/C01.lean",
+   "Zook/Char2/Capstone/Work/C02.lean",
+   "Zook/Char2/Capstone/Work/C03.lean",
+   "Zook/Char2/Capstone/Work/C04.lean",
+   "Zook/Char2/Capstone/Work/C05.lean",
+   "Zook/Char2/Capstone/Work/C06.lean",
+   "Zook/Char2/Capstone/Work/C07.lean",
+   "Zook/Char2/Capstone/Work/C08.lean",
+   "Zook/Char2/Capstone/Work/C09.lean",
+   "Zook/Char2/Capstone/Work/F04.lean",
+   "Upstreaming/NovelBasis.lean",
+   "Upstreaming/NovelBasisDegree.lean",
+   "Upstreaming/NovelBasisFFT.lean",
+   "Upstreaming/NovelBasisPad.lean",
+   "Upstreaming/NovelBasisRank.lean",
+   "Upstreaming/InterleavedDistance.lean",
+   "Upstreaming/CodeSampling.lean"
+  ],
+  "theme": "Code implementations, local code reductions, code tests (C04-C06/C09) and padded-query code privacy (C08)"
+ },
+ "F05": {
+  "files": [
+   "Zook/Char2/Capstone/Work/R01.lean",
+   "Zook/Char2/Capstone/Work/R02.lean",
+   "Zook/Char2/Capstone/Work/R03.lean",
+   "Zook/Char2/Capstone/Work/R04.lean",
+   "Zook/Char2/Capstone/Work/R05.lean",
+   "Zook/Char2/Capstone/Work/R06.lean",
+   "Zook/Char2/Capstone/Work/R07.lean",
+   "Zook/Char2/Capstone/Work/R08.lean",
+   "Zook/Char2/Capstone/Work/R09.lean",
+   "Zook/Char2/Capstone/Work/M01.lean",
+   "Upstreaming/SuffixMask.lean",
+   "Upstreaming/Folding.lean",
+   "Upstreaming/SumcheckAgreement.lean"
+  ],
+  "theme": "Sumcheck, masking algebra and polynomial reductions"
+ },
+ "F06": {
+  "files": [
+   "Zook/Char2/Capstone/Work/R00.lean",
+   "Zook/Char2/Capstone/Work/M02.lean",
+   "Zook/Char2/Capstone/Work/P00.lean",
+   "Zook/Char2/Capstone/Work/P01.lean",
+   "Zook/Char2/Capstone/Work/P02.lean",
+   "Zook/Char2/Capstone/Work/P03.lean",
+   "Zook/Char2/Capstone/Work/P04.lean",
+   "Zook/Char2/Capstone/Work/P05.lean",
+   "Zook/Char2/Capstone/Work/I02.lean",
+   "Zook/Char2/Capstone/Work/I03.lean",
+   "Zook/Char2/Capstone/Work/S01.lean"
+  ],
+  "theme": "Execution, observations and completeness"
+ },
+ "F07": {
+  "files": [
+   "Zook/Char2/Capstone/Work/I00.lean",
+   "Zook/Char2/Capstone/Work/I01.lean",
+   "Zook/Char2/Capstone/Work/I04.lean",
+   "Zook/Char2/Capstone/Work/I05.lean",
+   "Zook/Char2/Capstone/Work/I06.lean",
+   "Zook/Char2/Capstone/Work/I07.lean",
+   "Zook/Char2/Capstone/Work/S02.lean",
+   "Zook/Char2/Capstone/Work/S03.lean",
+   "Zook/Char2/Capstone/Work/S04.lean",
+   "Zook/Char2/Capstone/Work/S05.lean",
+   "Zook/Char2/Capstone/Work/S06.lean",
+   "Zook/Char2/Capstone/Work/V00.lean",
+   "Zook/Char2/Capstone/Work/V01.lean",
+   "Zook/Char2/Capstone/Work/V02.lean",
+   "Zook/Char2/Capstone/Work/V02a.lean",
+   "Zook/Char2/Capstone/Work/V03.lean",
+   "Zook/Char2/Capstone/Work/V04.lean",
+   "Zook/Char2/Capstone/Work/V04All.lean",
+   "Zook/Char2/Capstone/Work/H00.lean",
+   "Zook/Char2/Capstone/Work/H04.lean",
+   "Zook/Char2/Capstone/Work/H04All.lean",
+   "Zook/Char2/Capstone/Field.lean",
+   "Zook/Char2/Schedule.lean",
+   "Zook/Char2/ScheduleTests.lean",
+   "Zook.lean",
+   "Zook/Char2.lean",
+   "Upstreaming.lean",
+   "scripts/CheckAxioms.lean",
+   "scripts/CheckClaimChainReuse.lean",
+   "scripts/CheckSumcheckReuse.lean"
+  ],
+  "theme": "Knowledge composition, query semantics, parameter verification, assembly, barrels and checks"
+ },
+ "F08": {
+  "files": [
+   "Zook/Char2/Capstone/Work/M00.lean",
+   "Zook/Char2/Capstone/Work/M03.lean",
+   "Zook/Char2/Capstone/Work/M04.lean",
+   "Zook/Char2/Capstone/Work/M05.lean",
+   "Zook/Char2/Capstone/Work/M07.lean",
+   "Zook/Char2/Capstone/Work/M08.lean",
+   "Upstreaming/UniformMask.lean"
+  ],
+  "theme": "Privacy, simulation and HVZK"
+ }
+}

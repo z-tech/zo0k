@@ -1,0 +1,17 @@
+threads=16 m=30 sub-instances=3 x 2^16 blocks (2^18 tight compressions); warm-up runs 5; load average at start [0.61572265625, 1.42919921875, 3.814453125]
+RUNS 11  disturbed (cpu/wall < 0.97 or more than 2000 minor faults) 0  load average at end [1.76806640625, 1.65478515625, 3.875]  peak rss 2576 MiB
+threads=16 m=30 sub-instances=3 x 2^16 blocks (2^18 tight compressions); warm-up runs 5; load average at start [3.95703125, 2.12744140625, 4.00537109375]
+RUNS 11  disturbed (cpu/wall < 0.97 or more than 2000 minor faults) 0  load average at end [4.921875, 2.35791015625, 4.06982421875]  peak rss 2576 MiB
+threads=16 m=30 sub-instances=3 x 2^16 blocks (2^18 tight compressions); warm-up runs 5; load average at start [3.95703125, 2.12744140625, 4.00537109375]
+RUNS 11  disturbed (cpu/wall < 0.97 or more than 2000 minor faults) 0  load average at end [3.95703125, 2.12744140625, 4.00537109375]  peak rss 2579 MiB
+threads=16 m=30 sub-instances=3 x 2^16 blocks (2^18 tight compressions); warm-up runs 5; load average at start [1.76806640625, 1.65478515625, 3.875]
+RUNS 11  disturbed (cpu/wall < 0.97 or more than 2000 minor faults) 0  load average at end [1.76806640625, 1.65478515625, 3.875]  peak rss 2579 MiB
+threads=16 m=30 sub-instances=3 x 2^16 blocks (2^18 tight compressions); warm-up runs 5; load average at start [2.908203125, 1.89306640625, 3.9404296875]
+RUNS 11  disturbed (cpu/wall < 0.97 or more than 2000 minor faults) 0  load average at end [3.95703125, 2.12744140625, 4.00537109375]  peak rss 2579 MiB
+threads=16 m=30 sub-instances=3 x 2^16 blocks (2^18 tight compressions); warm-up runs 5; load average at start [1.76806640625, 1.65478515625, 3.875]
+RUNS 11  disturbed (cpu/wall < 0.97 or more than 2000 minor faults) 0  load average at end [2.908203125, 1.89306640625, 3.9404296875]  peak rss 2579 MiB
+c6579c628d5ae9dea2774633c8b6781fd7da391834c40763bd081799cc01918e  /home/ec2-user/zx6-tower/tree/target/challenge/examples/qe2e_p4
+2026-11-30T14:20:01Z start: docker exec bench bash -lc cd /work/zx6-tower && src/run.sh vector /work/zx6-tower/vec-t0.proof | tail -1; cmp vec-t0.proof /work/zx6-comb/vec.proof && echo IDENTICAL; ZC_TOWER=1 Q_WARM=1 src/run.sh time 3 2>&1 | grep -v "^     " | tail -30
+2026-11-30T14:20:03Z end rc=0: docker exec bench bash -lc cd /work/zx6-tower && src/run.sh vector /work/zx6-tower/vec-t0.proof | tail -1; cmp vec-t0.proof /work/zx6-comb/vec.proof && echo IDENTICAL; ZC_TOWER=1 Q_WARM=1 src/run.sh time 3 2>&1 | grep -v "^     " | tail -30
+2026-11-30T14:20:15Z start: docker exec bench bash -lc cd /work/zx6-tower && for m in 0 1 2 2 1 0; do ZC_TOWER=$m Q_WARM=5 src/run.sh time 11 > logs/tower/g1-$m-$RANDOM.log 2>&1; done; for f in logs/tower/g1-*.log; do echo $f; grep -E "MEDIAN (TOTAL|witness|level-0 comm|  transform|  salted|opening)" $f; done
+2026-11-30T14:20:34Z end rc=0: docker exec bench bash -lc cd /work/zx6-tower && for m in 0 1 2 2 1 0; do ZC_TOWER=$m Q_WARM=5 src/run.sh time 11 > logs/tower/g1-$m-$RANDOM.log 2>&1; done; for f in logs/tower/g1-*.log; do echo $f; grep -E "MEDIAN (TOTAL|witness|level-0 comm|  transform|  salted|opening)" $f; done

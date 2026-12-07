@@ -1,0 +1,80 @@
+{
+ "task": "F00",
+ "captured": "2026-11-29T13:15:21",
+ "zook": {
+  "path": "/Users/zitek/Documents/GitHub/bizook",
+  "commit": "7f0323419bac5a5707f170655e4fd4fa12af3ae3",
+  "branch": "main",
+  "remotes": "NONE (no git remote configured; remote_reference_heads cknabs/flock-* cannot be checked from this checkout)",
+  "dirty_tracked": "clean",
+  "untracked": "?? planning/",
+  "toolchain": "leanprover/lean4:v4.35.0",
+  "dependency_resolution": {
+   "sumcheck (z-lean)": "PATH OVERRIDE ../z-lean (not a Git pin); intended commit recorded in lakefile.toml comment = 3fe5c10c40ff52e81f3cac70d019f54fa8e6dbe8",
+   "mathlib": "56a005855ea1 (v4.35.0)",
+   "Arklib": "51a35e417c2e",
+   "CompPoly": "a1ac8925bde7",
+   "VCVio": "fc54dd3d7691"
+  },
+  "build": {
+   "command": "lake build",
+   "result": "exit 0, Build completed successfully (4117 jobs) (cached)"
+  },
+  "checks": {
+   "scripts/CheckAxioms.lean": "exit 0, 9 names, all [propext, Classical.choice, Quot.sound] (foldsN_congr: [propext, Quot.sound])",
+   "scripts/CheckClaimChainReuse.lean": "exit 0: corollary_profileAll and capstone_profileAll128 reach IOPKnowledge.ClaimChain.knowledgeSoundWith_of_claimChain_of_terminal",
+   "scripts/CheckSumcheckReuse.lean": "exit 0: R06.alpha_holds and corollary_profileAll reach agreement_set_card_le"
+  },
+  "loc": {
+   "physical": 33280,
+   "code": 22411,
+   "source": "component-map.json at 7f03234; recount in F02b"
+  }
+ },
+ "z_lean": {
+  "path": "/Users/zitek/Documents/GitHub/z-lean",
+  "commit": "3fe5c10c40ff52e81f3cac70d019f54fa8e6dbe8",
+  "branch": "z-tech/iop-knowledge",
+  "remote_main": "d6202f1fd5d51d001158313e20a66bc26a0be414",
+  "branch_base": "3920a94 (local v4.35.0 bump); origin/main d6202f1 is the squash-merge of the same bump (#33) with an identical tree (git diff 3920a94 d6202f1 is empty). Publishing requires rebasing z-tech/iop-knowledge onto d6202f1.",
+  "iop_knowledge_on_remote": false,
+  "dirty": "?? LinearCodes/NovelBasis.lean",
+  "untracked_note": "LinearCodes/NovelBasis.lean is pre-existing untracked work (preserve; C02 reconciles it)",
+  "build": {
+   "command": "lake build (default targets)",
+   "result": "exit 0, 2616 jobs, 41 s"
+  },
+  "instructions": "AGENTS.md: no sorry/axiom in LinearCodes/Upstream/SumcheckProtocol/InteractiveProtocol; native_decide only in */Tests; Type* binders unless Type 0 needed; one concern per PR; heartbeats >1M need root-cause comment; narrowed theorems state qualifier in first docstring line; z-lean commits user-authored (no Claude attribution)."
+ },
+ "capstone": {
+  "theorems": [
+   "Zook.Char2.Capstone.H04All.corollary_profileAll",
+   "Zook.Char2.Capstone.H04All.corollary_profileAll_both",
+   "Zook.Char2.Capstone.H04All.capstone_profileAll128"
+  ],
+  "types": "planning/reusable-lean/baseline-capstone-types.txt",
+  "statement_fingerprint": {
+   "tool": "planning/reusable-lean/tools/SpecFingerprint.lean",
+   "file": "planning/reusable-lean/baseline-spec-fingerprint.txt",
+   "owned_constants": 686,
+   "sha256": "c518beb96b450f2cd3164d6d70a60a28d42ecb0ba8990d0483a0bd4879714659",
+   "meaning": "hash of type+definition value of every project-owned constant reachable from the capstone statements (proofs excluded)"
+  },
+  "axioms": "[propext, Classical.choice, Quot.sound] for all three",
+  "named_algorithms": {
+   "model": "P05.zookModel128 (rsParamsAll mode k)",
+   "prover": "P05.zookProver (P00)",
+   "verifier": "P05.zookVerifier (P01)",
+   "extractor": "G06R2.EB with Unit coins",
+   "state": "G06R2.nativeState on P05.zookChain",
+   "simulator": "P05.zookSim",
+   "knowledge error": "model.bounds.knowledgeError = V02a.declaredLedger",
+   "zk error": "0 (privacyWithFor, exact)"
+  },
+  "profiles": "G4Mode {factor1, columnUnion} x k in [16,24], Field128, p=64 public inputs, q=2^k-64"
+ },
+ "existing_examples": [
+  "z-lean IOPKnowledge/Example.lean: trivialIOP (smoke, R=True) and TwoRound (w=0 relation, 1/|F| bounds, hstep fires)"
+ ],
+ "preservation": "No checkout/stash/reset performed. Only planning/ is untracked in Zook (this program's files)."
+}

@@ -1,0 +1,234 @@
+[zc-timing] round1 AB 17.85 ms || identity-C fold 16.63 ms -> 17.89 ms
+[zc-timing] round1 URM: 17.96 ms
+[zc-timing] round2 fused fold: 16.22 ms
+[zc-timing] tail rounds (log_n:ms): n26:14.39 n24:6.01 n22:1.54 n20:0.44 n18:0.11 n16:0.03 n14:0.01 n12:0.01 n10:0.00 n8:0.00 n6:0.01 n4:0.00 n2:0.00
+[zc-timing] rounds 3+ tail: 22.62 ms
+[zc-timing] round1 AB 7.92 ms || identity-C fold 8.10 ms -> 8.11 ms
+[zc-timing] round1 URM: 8.14 ms
+[zc-timing] round2 fused fold: 14.63 ms
+[zc-timing] rounds 3+4+5 pass: b_canonical=true c3=true
+[zc-timing] tail rounds (log_n:ms): n26:10.91 n23:2.61 n20:0.39 n18:0.08 n16:0.03 n14:0.01 n12:0.01 n10:0.00 n8:0.00 n6:0.01 n4:0.00 n2:0.00
+[zc-timing] rounds 3+ tail: 14.12 ms
+[zc-timing] round1 AB 7.47 ms || identity-C fold 7.63 ms -> 7.64 ms
+[zc-timing] round1 URM: 7.68 ms
+[zc-timing] round2 fused fold: 14.25 ms
+[zc-timing] rounds 3+4+5 pass: b_canonical=true c3=true
+[zc-timing] tail rounds (log_n:ms): n26:10.82 n23:2.58 n20:0.39 n18:0.08 n16:0.03 n14:0.01 n12:0.01 n10:0.00 n8:0.00 n6:0.01 n4:0.00 n2:0.00
+[zc-timing] rounds 3+ tail: 13.99 ms
+[zc-timing] round1 AB 7.94 ms || identity-C fold 8.09 ms -> 8.10 ms
+[zc-timing] round1 URM: 8.14 ms
+[zc-timing] round2 fused fold: 14.59 ms
+[zc-timing] rounds 3+4+5 pass: b_canonical=true c3=true
+[zc-timing] tail rounds (log_n:ms): n26:11.03 n23:2.62 n20:0.41 n18:0.08 n16:0.03 n14:0.01 n12:0.01 n10:0.01 n8:0.00 n6:0.01 n4:0.00 n2:0.00
+[zc-timing] rounds 3+ tail: 14.28 ms
+[zc-timing] round1 AB 7.83 ms || identity-C fold 7.99 ms -> 8.00 ms
+[zc-timing] round1 URM: 8.04 ms
+[zc-timing] round2 fused fold: 14.71 ms
+[zc-timing] rounds 3+4+5 pass: b_canonical=true c3=true
+[zc-timing] tail rounds (log_n:ms): n26:11.23 n23:2.61 n20:0.38 n18:0.08 n16:0.03 n14:0.01 n12:0.01 n10:0.01 n8:0.00 n6:0.01 n4:0.00 n2:0.00
+[zc-timing] rounds 3+ tail: 14.43 ms
+[zc-timing] round1 AB 7.54 ms || identity-C fold 7.64 ms -> 7.65 ms
+[zc-timing] round1 URM: 7.69 ms
+[zc-timing] round2 fused fold: 14.07 ms
+[zc-timing] rounds 3+4+5 pass: b_canonical=true c3=true
+[zc-timing] tail rounds (log_n:ms): n26:10.81 n23:2.59 n20:0.38 n18:0.08 n16:0.03 n14:0.01 n12:0.01 n10:0.00 n8:0.00 n6:0.01 n4:0.00 n2:0.00
+[zc-timing] rounds 3+ tail: 13.97 ms
+[zc-timing] round1 AB 7.70 ms || identity-C fold 7.84 ms -> 7.85 ms
+[zc-timing] round1 URM: 7.89 ms
+[zc-timing] round2 fused fold: 13.70 ms
+[zc-timing] rounds 3+4+5 pass: b_canonical=true c3=true
+[zc-timing] tail rounds (log_n:ms): n26:10.80 n23:2.64 n20:0.39 n18:0.08 n16:0.03 n14:0.01 n12:0.01 n10:0.00 n8:0.00 n6:0.01 n4:0.00 n2:0.00
+[zc-timing] rounds 3+ tail: 14.04 ms
+[zc-timing] round1 AB 7.73 ms || identity-C fold 7.92 ms -> 7.93 ms
+[zc-timing] round1 URM: 7.97 ms
+[zc-timing] round2 fused fold: 15.14 ms
+[zc-timing] rounds 3+4+5 pass: b_canonical=true c3=true
+[zc-timing] tail rounds (log_n:ms): n26:11.27 n23:2.60 n20:0.38 n18:0.08 n16:0.04 n14:0.01 n12:0.01 n10:0.01 n8:0.00 n6:0.01 n4:0.00 n2:0.00
+[zc-timing] rounds 3+ tail: 14.48 ms
+[zc-timing] round1 AB 7.73 ms || identity-C fold 7.83 ms -> 7.84 ms
+[zc-timing] round1 URM: 7.88 ms
+[zc-timing] round2 fused fold: 13.91 ms
+[zc-timing] rounds 3+4+5 pass: b_canonical=true c3=true
+[zc-timing] tail rounds (log_n:ms): n26:10.80 n23:2.59 n20:0.38 n18:0.08 n16:0.03 n14:0.01 n12:0.01 n10:0.00 n8:0.00 n6:0.01 n4:0.00 n2:0.00
+[zc-timing] rounds 3+ tail: 13.98 ms
+[zc-timing] round1 AB 7.27 ms || identity-C fold 7.36 ms -> 7.37 ms
+[zc-timing] round1 URM: 7.41 ms
+[zc-timing] round2 fused fold: 13.98 ms
+[zc-timing] rounds 3+4+5 pass: b_canonical=true c3=true
+[zc-timing] tail rounds (log_n:ms): n26:10.77 n23:2.61 n20:0.39 n18:0.08 n16:0.03 n14:0.01 n12:0.01 n10:0.00 n8:0.00 n6:0.01 n4:0.00 n2:0.00
+[zc-timing] rounds 3+ tail: 13.96 ms
+[zc-timing] round1 AB 7.81 ms || identity-C fold 7.91 ms -> 7.92 ms
+[zc-timing] round1 URM: 7.97 ms
+[zc-timing] round2 fused fold: 13.89 ms
+[zc-timing] rounds 3+4+5 pass: b_canonical=true c3=true
+[zc-timing] tail rounds (log_n:ms): n26:10.69 n23:2.60 n20:0.38 n18:0.08 n16:0.03 n14:0.01 n12:0.01 n10:0.00 n8:0.00 n6:0.01 n4:0.00 n2:0.00
+[zc-timing] rounds 3+ tail: 13.88 ms
+[zc-timing] round1 AB 11.53 ms || identity-C fold 16.54 ms -> 16.54 ms
+[zc-timing] round1 URM: 16.60 ms
+[zc-timing] round2 fused fold: 16.29 ms
+[zc-timing] rounds 3+4+5 pass: b_canonical=true c3=true
+[zc-timing] tail rounds (log_n:ms): n26:13.02 n23:2.60 n20:0.38 n18:0.08 n16:0.03 n14:0.01 n12:0.01 n10:0.01 n8:0.00 n6:0.01 n4:0.00 n2:0.00
+[zc-timing] rounds 3+ tail: 16.20 ms
+[zc-timing] round1 AB 7.57 ms || identity-C fold 7.64 ms -> 7.67 ms
+[zc-timing] round1 URM: 7.70 ms
+[zc-timing] round2 fused fold: 13.96 ms
+[zc-timing] rounds 3+4+5 pass: b_canonical=true c3=true
+[zc-timing] tail rounds (log_n:ms): n26:11.13 n23:2.66 n20:0.39 n18:0.08 n16:0.03 n14:0.01 n12:0.01 n10:0.01 n8:0.00 n6:0.01 n4:0.00 n2:0.00
+[zc-timing] rounds 3+ tail: 14.40 ms
+[zc-timing] round1 AB 7.92 ms || identity-C fold 8.01 ms -> 8.02 ms
+[zc-timing] round1 URM: 8.06 ms
+[zc-timing] round2 fused fold: 13.91 ms
+[zc-timing] rounds 3+4+5 pass: b_canonical=true c3=true
+[zc-timing] tail rounds (log_n:ms): n26:11.14 n23:2.61 n20:0.39 n18:0.08 n16:0.03 n14:0.01 n12:0.01 n10:0.00 n8:0.00 n6:0.01 n4:0.00 n2:0.00
+[zc-timing] rounds 3+ tail: 14.35 ms
+[zc-timing] round1 AB 7.62 ms || identity-C fold 7.70 ms -> 7.73 ms
+[zc-timing] round1 URM: 7.77 ms
+[zc-timing] round2 fused fold: 14.19 ms
+[zc-timing] rounds 3+4+5 pass: b_canonical=true c3=true
+[zc-timing] tail rounds (log_n:ms): n26:11.04 n23:2.65 n20:0.40 n18:0.09 n16:0.04 n14:0.01 n12:0.01 n10:0.01 n8:0.00 n6:0.01 n4:0.00 n2:0.00
+[zc-timing] rounds 3+ tail: 14.31 ms
+[zc-timing] round1 AB 7.76 ms || identity-C fold 7.87 ms -> 7.88 ms
+[zc-timing] round1 URM: 7.92 ms
+[zc-timing] round2 fused fold: 14.71 ms
+[zc-timing] rounds 3+4+5 pass: b_canonical=true c3=true
+[zc-timing] tail rounds (log_n:ms): n26:11.19 n23:2.68 n20:0.39 n18:0.08 n16:0.03 n14:0.01 n12:0.01 n10:0.01 n8:0.00 n6:0.01 n4:0.00 n2:0.00
+[zc-timing] rounds 3+ tail: 14.46 ms
+[zc-timing] round1 AB 7.85 ms || identity-C fold 7.97 ms -> 8.00 ms
+[zc-timing] round1 URM: 8.04 ms
+[zc-timing] round2 fused fold: 14.36 ms
+[zc-timing] rounds 3+4+5 pass: b_canonical=true c3=true
+[zc-timing] tail rounds (log_n:ms): n26:10.98 n23:2.61 n20:0.39 n18:0.08 n16:0.03 n14:0.01 n12:0.01 n10:0.01 n8:0.00 n6:0.01 n4:0.00 n2:0.00
+[zc-timing] rounds 3+ tail: 14.19 ms
+[zc-timing] round1 AB 7.55 ms || identity-C fold 7.63 ms -> 7.66 ms
+[zc-timing] round1 URM: 7.70 ms
+[zc-timing] round2 fused fold: 14.45 ms
+[zc-timing] rounds 3+4+5 pass: b_canonical=true c3=true
+[zc-timing] tail rounds (log_n:ms): n26:11.04 n23:2.63 n20:0.40 n18:0.08 n16:0.04 n14:0.01 n12:0.01 n10:0.01 n8:0.00 n6:0.01 n4:0.00 n2:0.00
+[zc-timing] rounds 3+ tail: 14.28 ms
+[zc-timing] round1 AB 7.72 ms || identity-C fold 7.82 ms -> 7.83 ms
+[zc-timing] round1 URM: 7.87 ms
+[zc-timing] round2 fused fold: 14.68 ms
+[zc-timing] rounds 3+4+5 pass: b_canonical=true c3=true
+[zc-timing] tail rounds (log_n:ms): n26:11.23 n23:2.62 n20:0.39 n18:0.08 n16:0.03 n14:0.01 n12:0.01 n10:0.00 n8:0.00 n6:0.01 n4:0.00 n2:0.00
+[zc-timing] rounds 3+ tail: 14.46 ms
+[zc-timing] round1 AB 8.03 ms || identity-C fold 8.13 ms -> 8.16 ms
+[zc-timing] round1 URM: 8.20 ms
+[zc-timing] round2 fused fold: 14.00 ms
+[zc-timing] rounds 3+4+5 pass: b_canonical=true c3=true
+[zc-timing] tail rounds (log_n:ms): n26:11.08 n23:2.64 n20:0.38 n18:0.08 n16:0.04 n14:0.01 n12:0.01 n10:0.01 n8:0.00 n6:0.01 n4:0.00 n2:0.00
+[zc-timing] rounds 3+ tail: 14.32 ms
+[zc-timing] round1 AB 7.44 ms || identity-C fold 7.55 ms -> 7.57 ms
+[zc-timing] round1 URM: 7.61 ms
+[zc-timing] round2 fused fold: 14.59 ms
+[zc-timing] rounds 3+4+5 pass: b_canonical=true c3=true
+[zc-timing] tail rounds (log_n:ms): n26:10.98 n23:2.62 n20:0.39 n18:0.09 n16:0.04 n14:0.02 n12:0.01 n10:0.01 n8:0.00 n6:0.01 n4:0.00 n2:0.00
+[zc-timing] rounds 3+ tail: 14.23 ms
+[zc-timing] round1 AB 7.72 ms || identity-C fold 7.81 ms -> 7.84 ms
+[zc-timing] round1 URM: 7.88 ms
+[zc-timing] round2 fused fold: 14.78 ms
+[zc-timing] rounds 3+4+5 pass: b_canonical=true c3=true
+[zc-timing] tail rounds (log_n:ms): n26:11.16 n23:2.62 n20:0.38 n18:0.08 n16:0.03 n14:0.01 n12:0.01 n10:0.00 n8:0.00 n6:0.01 n4:0.00 n2:0.00
+[zc-timing] rounds 3+ tail: 14.36 ms
+[zc-timing] round1 AB 7.67 ms || identity-C fold 7.77 ms -> 7.78 ms
+[zc-timing] round1 URM: 7.83 ms
+[zc-timing] round2 fused fold: 14.44 ms
+[zc-timing] rounds 3+4+5 pass: b_canonical=true c3=true
+[zc-timing] tail rounds (log_n:ms): n26:10.96 n23:2.61 n20:0.39 n18:0.08 n16:0.03 n14:0.01 n12:0.01 n10:0.00 n8:0.00 n6:0.00 n4:0.00 n2:0.00
+[zc-timing] rounds 3+ tail: 14.16 ms
+[zc-timing] round1 AB 7.67 ms || identity-C fold 7.83 ms -> 7.84 ms
+[zc-timing] round1 URM: 7.87 ms
+[zc-timing] round2 fused fold: 14.24 ms
+[zc-timing] rounds 3+4+5 pass: b_canonical=true c3=true
+[zc-timing] tail rounds (log_n:ms): n26:10.96 n23:2.65 n20:0.43 n18:0.08 n16:0.04 n14:0.01 n12:0.01 n10:0.01 n8:0.00 n6:0.01 n4:0.01 n2:0.00
+[zc-timing] rounds 3+ tail: 14.27 ms
+[zc-timing] round1 AB 7.35 ms || identity-C fold 7.44 ms -> 7.47 ms
+[zc-timing] round1 URM: 7.51 ms
+[zc-timing] round2 fused fold: 14.17 ms
+[zc-timing] rounds 3+4+5 pass: b_canonical=true c3=true
+[zc-timing] tail rounds (log_n:ms): n26:11.34 n23:2.69 n20:0.43 n18:0.08 n16:0.04 n14:0.01 n12:0.01 n10:0.01 n8:0.00 n6:0.01 n4:0.00 n2:0.00
+[zc-timing] rounds 3+ tail: 14.69 ms
+[zc-timing] round1 AB 7.79 ms || identity-C fold 7.88 ms -> 7.90 ms
+[zc-timing] round1 URM: 7.94 ms
+[zc-timing] round2 fused fold: 15.02 ms
+[zc-timing] rounds 3+4+5 pass: b_canonical=true c3=true
+[zc-timing] tail rounds (log_n:ms): n26:11.15 n23:2.63 n20:0.38 n18:0.08 n16:0.04 n14:0.01 n12:0.01 n10:0.00 n8:0.00 n6:0.01 n4:0.00 n2:0.00
+[zc-timing] rounds 3+ tail: 14.38 ms
+[zc-timing] round1 AB 7.80 ms || identity-C fold 7.88 ms -> 7.90 ms
+[zc-timing] round1 URM: 7.94 ms
+[zc-timing] round2 fused fold: 14.11 ms
+[zc-timing] rounds 3+4+5 pass: b_canonical=true c3=true
+[zc-timing] tail rounds (log_n:ms): n26:10.81 n23:2.62 n20:0.39 n18:0.08 n16:0.03 n14:0.01 n12:0.01 n10:0.00 n8:0.00 n6:0.01 n4:0.00 n2:0.00
+[zc-timing] rounds 3+ tail: 14.04 ms
+[zc-timing] round1 AB 7.40 ms || identity-C fold 7.49 ms -> 7.51 ms
+[zc-timing] round1 URM: 7.55 ms
+[zc-timing] round2 fused fold: 14.18 ms
+[zc-timing] rounds 3+4+5 pass: b_canonical=true c3=true
+[zc-timing] tail rounds (log_n:ms): n26:10.99 n23:2.70 n20:0.42 n18:0.09 n16:0.03 n14:0.01 n12:0.01 n10:0.01 n8:0.00 n6:0.01 n4:0.00 n2:0.00
+[zc-timing] rounds 3+ tail: 14.32 ms
+[zc-timing] round1 AB 7.80 ms || identity-C fold 7.91 ms -> 7.93 ms
+[zc-timing] round1 URM: 7.97 ms
+[zc-timing] round2 fused fold: 13.77 ms
+[zc-timing] rounds 3+4+5 pass: b_canonical=true c3=true
+[zc-timing] tail rounds (log_n:ms): n26:11.28 n23:2.66 n20:0.39 n18:0.08 n16:0.04 n14:0.01 n12:0.01 n10:0.01 n8:0.00 n6:0.01 n4:0.00 n2:0.00
+[zc-timing] rounds 3+ tail: 14.55 ms
+[zc-timing] round1 AB 7.48 ms || identity-C fold 7.56 ms -> 7.59 ms
+[zc-timing] round1 URM: 7.62 ms
+[zc-timing] round2 fused fold: 14.27 ms
+[zc-timing] rounds 3+4+5 pass: b_canonical=true c3=true
+[zc-timing] tail rounds (log_n:ms): n26:10.77 n23:2.62 n20:0.38 n18:0.08 n16:0.03 n14:0.01 n12:0.01 n10:0.00 n8:0.00 n6:0.01 n4:0.00 n2:0.00
+[zc-timing] rounds 3+ tail: 13.98 ms
+[zc-timing] round1 AB 7.78 ms || identity-C fold 7.87 ms -> 7.90 ms
+[zc-timing] round1 URM: 7.94 ms
+[zc-timing] round2 fused fold: 14.37 ms
+[zc-timing] rounds 3+4+5 pass: b_canonical=true c3=true
+[zc-timing] tail rounds (log_n:ms): n26:11.02 n23:2.62 n20:0.38 n18:0.08 n16:0.04 n14:0.01 n12:0.01 n10:0.00 n8:0.00 n6:0.01 n4:0.00 n2:0.00
+[zc-timing] rounds 3+ tail: 14.24 ms
+[zc-timing] round1 AB 7.62 ms || identity-C fold 7.70 ms -> 7.72 ms
+[zc-timing] round1 URM: 7.76 ms
+[zc-timing] round2 fused fold: 14.03 ms
+[zc-timing] rounds 3+4+5 pass: b_canonical=true c3=true
+[zc-timing] tail rounds (log_n:ms): n26:10.91 n23:2.60 n20:0.39 n18:0.08 n16:0.03 n14:0.01 n12:0.01 n10:0.01 n8:0.00 n6:0.01 n4:0.00 n2:0.00
+[zc-timing] rounds 3+ tail: 14.11 ms
+[zc-timing] round1 AB 7.39 ms || identity-C fold 7.50 ms -> 7.51 ms
+[zc-timing] round1 URM: 7.54 ms
+[zc-timing] round2 fused fold: 14.20 ms
+[zc-timing] rounds 3+4+5 pass: b_canonical=true c3=true
+[zc-timing] tail rounds (log_n:ms): n26:11.18 n23:2.64 n20:0.38 n18:0.08 n16:0.03 n14:0.01 n12:0.01 n10:0.01 n8:0.00 n6:0.01 n4:0.00 n2:0.00
+[zc-timing] rounds 3+ tail: 14.41 ms
+[zc-timing] round1 AB 7.98 ms || identity-C fold 8.10 ms -> 8.11 ms
+[zc-timing] round1 URM: 8.15 ms
+[zc-timing] round2 fused fold: 14.21 ms
+[zc-timing] rounds 3+4+5 pass: b_canonical=true c3=true
+[zc-timing] tail rounds (log_n:ms): n26:11.07 n23:2.62 n20:0.39 n18:0.08 n16:0.03 n14:0.01 n12:0.01 n10:0.00 n8:0.00 n6:0.01 n4:0.00 n2:0.00
+[zc-timing] rounds 3+ tail: 14.29 ms
+[zc-timing] round1 AB 7.77 ms || identity-C fold 7.87 ms -> 7.90 ms
+[zc-timing] round1 URM: 7.94 ms
+[zc-timing] round2 fused fold: 14.41 ms
+[zc-timing] rounds 3+4+5 pass: b_canonical=true c3=true
+[zc-timing] tail rounds (log_n:ms): n26:10.79 n23:2.61 n20:0.41 n18:0.08 n16:0.03 n14:0.01 n12:0.01 n10:0.01 n8:0.00 n6:0.01 n4:0.00 n2:0.00
+[zc-timing] rounds 3+ tail: 14.02 ms
+[zc-timing] round1 AB 7.91 ms || identity-C fold 8.01 ms -> 8.02 ms
+[zc-timing] round1 URM: 8.07 ms
+[zc-timing] round2 fused fold: 14.21 ms
+[zc-timing] rounds 3+4+5 pass: b_canonical=true c3=true
+[zc-timing] tail rounds (log_n:ms): n26:10.95 n23:2.61 n20:0.38 n18:0.08 n16:0.03 n14:0.01 n12:0.01 n10:0.01 n8:0.00 n6:0.01 n4:0.00 n2:0.00
+[zc-timing] rounds 3+ tail: 14.15 ms
+[zc-timing] round1 AB 7.82 ms || identity-C fold 7.92 ms -> 7.94 ms
+[zc-timing] round1 URM: 7.98 ms
+[zc-timing] round2 fused fold: 14.66 ms
+[zc-timing] rounds 3+4+5 pass: b_canonical=true c3=true
+[zc-timing] tail rounds (log_n:ms): n26:10.97 n23:2.61 n20:0.38 n18:0.08 n16:0.03 n14:0.01 n12:0.01 n10:0.01 n8:0.00 n6:0.00 n4:0.00 n2:0.00
+[zc-timing] rounds 3+ tail: 14.17 ms
+[zc-timing] round1 AB 7.75 ms || identity-C fold 7.86 ms -> 7.90 ms
+[zc-timing] round1 URM: 7.93 ms
+[zc-timing] round2 fused fold: 14.21 ms
+[zc-timing] rounds 3+4+5 pass: b_canonical=true c3=true
+[zc-timing] tail rounds (log_n:ms): n26:10.83 n23:2.62 n20:0.39 n18:0.08 n16:0.04 n14:0.01 n12:0.01 n10:0.01 n8:0.00 n6:0.00 n4:0.00 n2:0.00
+[zc-timing] rounds 3+ tail: 14.04 ms
+[zc-timing] round1 AB 7.18 ms || identity-C fold 7.28 ms -> 7.29 ms
+[zc-timing] round1 URM: 7.32 ms
+[zc-timing] round2 fused fold: 14.69 ms
+[zc-timing] rounds 3+4+5 pass: b_canonical=true c3=true
+[zc-timing] tail rounds (log_n:ms): n26:11.05 n23:2.61 n20:0.38 n18:0.08 n16:0.04 n14:0.01 n12:0.01 n10:0.00 n8:0.00 n6:0.01 n4:0.00 n2:0.00
+[zc-timing] rounds 3+ tail: 14.24 ms
+Error: "missing seed on stdin"

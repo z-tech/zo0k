@@ -1,0 +1,10 @@
+ARITHMETIC WHAT-IF; no theorem has been matched to it; not a parameter proposal.
+level-0 domain        factor                     L0 queries      bits  expected B    max B
+9 sixteenths (rate 0.667)  model: 1-floor((n-k)/2)/n         320   100.785      475412   496192
+                      sqrt(rate) + 0.0                  288   100.797      448699   469056
+                      sqrt(rate) + 0.01                 306   100.773      463744   484320
+                      sqrt(rate) + 0.02                 327   100.791      481235   502128
+8 sixteenths (rate 0.750)  model: 1-floor((n-k)/2)/n         437   100.809      569499   593328
+                      sqrt(rate) + 0.0                  406   100.823      544259   567040
+                      sqrt(rate) + 0.01                 441   100.809      572748   596720
+                      sqrt(rate) + 0.02                 483   100.825      606764   632336

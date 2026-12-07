@@ -1,0 +1,72 @@
+UNPROVED MODEL ARITHMETIC. No prover run. Model functions unchanged; see sweep.py.
+combinations 990; feasible 990; at least 100 bits and maximum under 500000: 634
+
+current profile (as the model reproduces it):
+f1 six=9 n1=2^18 n2=2^14 n3=2^11             pow 19  bits  100.785  exp    475412  max  496192 fits  L0 cells  37.75M  later  4.49M  rate0 0.667  q [320, 112, 114, 111, 102]
+
+== fitting profiles with FEWER level-0 encoded cells than today ==
+f2 lanes=16 six=8                            pow 22  bits  100.823  exp    469778  max  493008 fits  L0 cells  33.55M  later  8.95M  rate0 0.750  q [421, 108, 109, 120, 99]
+f2 lanes=16 six=8                            pow 20  bits  100.870  exp    476025  max  498768 fits  L0 cells  33.55M  later  8.98M  rate0 0.750  q [432, 111, 112, 100, 101]
+f2 lanes=16 six=8                            pow 21  bits  100.825  exp    470647  max  493008 fits  L0 cells  33.55M  later  8.98M  rate0 0.750  q [427, 110, 110, 98, 100]
+f2 lanes=8 six=8                             pow 19  bits  100.623  exp    470997  max  497672 fits  L0 cells  33.55M  later 17.90M  rate0 0.750  q [437, 112, 113, 118, 111, 103]
+f2 lanes=8 six=8                             pow 20  bits  101.284  exp    470997  max  497672 fits  L0 cells  33.55M  later 17.90M  rate0 0.750  q [437, 112, 113, 118, 111, 103]
+f2 lanes=8 six=8                             pow 21  bits  100.588  exp    460894  max  486680 fits  L0 cells  33.55M  later 17.90M  rate0 0.750  q [426, 110, 110, 115, 108, 100]
+f2 lanes=8 six=8                             pow 22  bits  100.579  exp    455854  max  481224 fits  L0 cells  33.55M  later 17.90M  rate0 0.750  q [421, 108, 109, 114, 106, 99]
+
+== fitting profiles with the SAME level-0 cells and fewer later-level cells ==
+f1 six=9 n1=2^17 n2=2^14 n3=2^11             pow 22  bits  100.769  exp    478485  max  499584 fits  L0 cells  37.75M  later  2.39M  rate0 0.667  q [309, 151, 109, 106, 99]
+f1 six=9 n1=2^17 n2=2^14 n3=2^12             pow 22  bits  100.782  exp    476577  max  496928 fits  L0 cells  37.75M  later  2.42M  rate0 0.667  q [309, 151, 109, 92, 99]
+f1 six=9 n1=2^17 n2=2^15 n3=2^11             pow 22  bits  100.849  exp    475052  max  495632 fits  L0 cells  37.75M  later  2.65M  rate0 0.667  q [309, 151, 94, 106, 99]
+f1 six=9 n1=2^17 n2=2^15 n3=2^12             pow 21  bits  100.923  exp    478894  max  498944 fits  L0 cells  37.75M  later  2.69M  rate0 0.667  q [313, 153, 95, 94, 100]
+f1 six=9 n1=2^17 n2=2^15 n3=2^12             pow 22  bits  100.863  exp    473143  max  492976 fits  L0 cells  37.75M  later  2.69M  rate0 0.667  q [309, 151, 94, 92, 99]
+f1 six=9 n1=2^18 n2=2^13 n3=2^11             pow 22  bits  100.722  exp    474274  max  495616 fits  L0 cells  37.75M  later  4.36M  rate0 0.667  q [309, 108, 156, 106, 99]
+f1 six=9 n1=2^18 n2=2^13 n3=2^12             pow 21  bits  100.875  exp    478498  max  499360 fits  L0 cells  37.75M  later  4.39M  rate0 0.667  q [313, 110, 158, 94, 100]
+f1 six=9 n1=2^18 n2=2^13 n3=2^12             pow 22  bits  100.734  exp    472366  max  492960 fits  L0 cells  37.75M  later  4.39M  rate0 0.667  q [309, 108, 156, 92, 99]
+f1 six=9 n1=2^18 n2=2^14 n3=2^10             pow 22  bits  100.746  exp    472077  max  495152 fits  L0 cells  37.75M  later  4.47M  rate0 0.667  q [309, 108, 109, 160, 99]
+
+== smallest modeled maximum per (lanes, level-0 sixteenths), at 19-bit grinding ==
+f2 lanes=8 six=7                             pow 19  bits  100.627  exp    633423  max  669640 OVER  L0 cells  29.36M  later 17.90M  rate0 0.857  q [787, 112, 113, 118, 111, 103]
+f2 lanes=8 six=8                             pow 19  bits  100.623  exp    470997  max  497672 fits  L0 cells  33.55M  later 17.90M  rate0 0.750  q [437, 112, 113, 118, 111, 103]
+f2 lanes=8 six=9                             pow 19  bits  100.594  exp    414330  max  437976 fits  L0 cells  37.75M  later 17.90M  rate0 0.667  q [320, 112, 113, 118, 111, 103]
+f2 lanes=8 six=10                            pow 19  bits  100.540  exp    385095  max  406984 fits  L0 cells  41.94M  later 17.90M  rate0 0.600  q [261, 112, 113, 118, 111, 103]
+f2 lanes=8 six=11                            pow 19  bits  100.519  exp    367571  max  388440 fits  L0 cells  46.14M  later 17.90M  rate0 0.545  q [226, 112, 113, 118, 111, 103]
+f2 lanes=8 six=12                            pow 19  bits  100.522  exp    355929  max  376552 fits  L0 cells  50.33M  later 17.90M  rate0 0.500  q [203, 112, 113, 118, 111, 103]
+f2 lanes=16 six=7                            pow 19  bits  100.874  exp    677773  max  710496 OVER  L0 cells  29.36M  later  8.98M  rate0 0.858  q [789, 112, 113, 101, 103]
+f2 lanes=16 six=8                            pow 19  bits  100.842  exp    480656  max  503744 OVER  L0 cells  33.55M  later  8.98M  rate0 0.750  q [437, 112, 113, 101, 103]
+f2 lanes=16 six=9                            pow 19  bits  100.810  exp    412760  max  432816 fits  L0 cells  37.75M  later  8.98M  rate0 0.667  q [320, 112, 113, 101, 103]
+f2 lanes=16 six=10                           pow 19  bits  100.808  exp    378485  max  396816 fits  L0 cells  41.94M  later  8.98M  rate0 0.600  q [262, 112, 113, 101, 103]
+f2 lanes=16 six=11                           pow 19  bits  100.721  exp    356980  max  374256 fits  L0 cells  46.14M  later  8.98M  rate0 0.546  q [226, 112, 113, 101, 103]
+f2 lanes=16 six=12                           pow 19  bits  100.722  exp    343130  max  360160 fits  L0 cells  50.33M  later  8.98M  rate0 0.500  q [203, 112, 113, 101, 103]
+f2 lanes=32 six=7                            pow 19  bits  100.941  exp    847130  max  880784 OVER  L0 cells  29.36M  later  4.49M  rate0 0.858  q [791, 112, 114, 111, 103]
+f1 six=8 n1=2^19 n2=2^15 n3=2^12             pow 19  bits  100.711  exp    557970  max  579840 OVER  L0 cells  33.55M  later  8.98M  rate0 0.750  q [437, 97, 97, 96, 102]
+f1 six=9 n1=2^19 n2=2^15 n3=2^12             pow 19  bits  100.688  exp    463883  max  482704 fits  L0 cells  37.75M  later  8.98M  rate0 0.667  q [320, 97, 97, 96, 102]
+f1 six=10 n1=2^19 n2=2^15 n3=2^12            pow 19  bits  100.688  exp    416621  max  433712 fits  L0 cells  41.94M  later  8.98M  rate0 0.600  q [262, 97, 97, 96, 102]
+f1 six=11 n1=2^19 n2=2^15 n3=2^12            pow 19  bits  100.609  exp    387054  max  403088 fits  L0 cells  46.14M  later  8.98M  rate0 0.546  q [226, 97, 97, 96, 102]
+f1 six=12 n1=2^19 n2=2^15 n3=2^12            pow 19  bits  100.610  exp    368054  max  383840 fits  L0 cells  50.33M  later  8.98M  rate0 0.500  q [203, 97, 97, 96, 102]
+f2 lanes=64 six=7                            pow 19  bits  100.883  exp   1211856  max 1245936 OVER  L0 cells  29.36M  later  2.24M  rate0 0.859  q [796, 112, 115, 111, 103]
+f2 lanes=64 six=8                            pow 19  bits  100.865  exp    759866  max  783632 OVER  L0 cells  33.55M  later  2.24M  rate0 0.751  q [438, 112, 115, 111, 103]
+f2 lanes=64 six=9                            pow 19  bits  100.814  exp    608397  max  629008 OVER  L0 cells  37.75M  later  2.24M  rate0 0.667  q [320, 112, 115, 111, 103]
+f2 lanes=64 six=10                           pow 19  bits  100.822  exp    533320  max  552176 OVER  L0 cells  41.94M  later  2.24M  rate0 0.600  q [262, 112, 115, 111, 103]
+f2 lanes=64 six=11                           pow 19  bits  100.805  exp    487823  max  505632 OVER  L0 cells  46.14M  later  2.24M  rate0 0.546  q [227, 112, 115, 111, 103]
+f2 lanes=64 six=12                           pow 19  bits  100.738  exp    456452  max  473984 fits  L0 cells  50.33M  later  2.24M  rate0 0.500  q [203, 112, 115, 111, 103]
+f2 lanes=128 six=7                           pow 19  bits  100.990  exp   2011341  max 2048096 OVER  L0 cells  29.36M  later  1.12M  rate0 0.861  q [807, 113, 118, 111, 103]
+f2 lanes=128 six=8                           pow 19  bits  100.987  exp   1185613  max 1210128 OVER  L0 cells  33.55M  later  1.12M  rate0 0.752  q [440, 113, 118, 111, 103]
+f2 lanes=128 six=9                           pow 19  bits  100.941  exp    915114  max  936128 OVER  L0 cells  37.75M  later  1.12M  rate0 0.668  q [321, 113, 118, 111, 103]
+f2 lanes=128 six=10                          pow 19  bits  100.905  exp    780302  max  799440 OVER  L0 cells  41.94M  later  1.12M  rate0 0.601  q [262, 113, 118, 111, 103]
+f2 lanes=128 six=11                          pow 19  bits  100.906  exp    700135  max  718176 OVER  L0 cells  46.14M  later  1.12M  rate0 0.546  q [227, 113, 118, 111, 103]
+f2 lanes=128 six=12                          pow 19  bits  100.836  exp    644984  max  662720 OVER  L0 cells  50.33M  later  1.12M  rate0 0.501  q [203, 113, 118, 111, 103]
+
+== effect of grinding bits on today's geometry ==
+f1 six=9 n1=2^18 n2=2^14 n3=2^11             pow 17  bits  100.828  exp    486029  max  507360 OVER  L0 cells  37.75M  later  4.49M  rate0 0.667  q [328, 115, 116, 114, 105]
+f1 six=9 n1=2^18 n2=2^14 n3=2^11             pow 18  bits  100.894  exp    480888  max  501952 OVER  L0 cells  37.75M  later  4.49M  rate0 0.667  q [324, 114, 115, 112, 104]
+f1 six=9 n1=2^18 n2=2^14 n3=2^11             pow 19  bits  100.785  exp    475412  max  496192 fits  L0 cells  37.75M  later  4.49M  rate0 0.667  q [320, 112, 114, 111, 102]
+f1 six=9 n1=2^18 n2=2^14 n3=2^11             pow 20  bits  100.768  exp    469834  max  490320 fits  L0 cells  37.75M  later  4.49M  rate0 0.667  q [316, 111, 112, 109, 101]
+f1 six=9 n1=2^18 n2=2^14 n3=2^11             pow 21  bits  100.965  exp    465866  max  486160 fits  L0 cells  37.75M  later  4.49M  rate0 0.667  q [313, 110, 111, 108, 100]
+f1 six=9 n1=2^18 n2=2^14 n3=2^11             pow 22  bits  100.711  exp    459721  max  479696 fits  L0 cells  37.75M  later  4.49M  rate0 0.667  q [309, 108, 109, 106, 99]
+
+== closest misses: fewer level-0 cells, maximum within 40,000 bytes over the cap ==
+f2 lanes=8 six=8                             pow 18  bits  100.561  exp    475861  max  502936 OVER  L0 cells  33.55M  later 17.90M  rate0 0.750  q [442, 114, 114, 119, 112, 104]
+f2 lanes=16 six=8                            pow 19  bits  100.842  exp    480656  max  503744 OVER  L0 cells  33.55M  later  8.98M  rate0 0.750  q [437, 112, 113, 101, 103]
+f2 lanes=8 six=8                             pow 17  bits  100.598  exp    480724  max  508280 OVER  L0 cells  33.55M  later 17.90M  rate0 0.750  q [447, 115, 115, 121, 114, 106]
+f2 lanes=16 six=8                            pow 18  bits  100.842  exp    485755  max  509200 OVER  L0 cells  33.55M  later  8.98M  rate0 0.750  q [442, 114, 114, 102, 104]
+f2 lanes=16 six=8                            pow 17  bits  100.829  exp    490736  max  514544 OVER  L0 cells  33.55M  later  8.98M  rate0 0.750  q [447, 115, 116, 103, 105]

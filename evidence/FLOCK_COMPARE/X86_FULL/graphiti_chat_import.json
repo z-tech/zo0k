@@ -1,0 +1,62 @@
+[
+  {
+    "group_id": "zurkon",
+    "name": "Zook/Flock chat history — Benchmark contract and evolving goals",
+    "episode_body": "The original x86 goal for 2^18 BLAKE3 compressions was prover latency <= same-session top Flock/1.5, with HVZK, >100-bit security target and proofs <=500,000 B. Historical targets about 78 ms and 95.7 ms belong to different sessions. On Nov 30 the user changed the working finish line to faster than top Flock with zero knowledge on the same server. Preserve optimized Zook alongside clean-sheet research. State whether security is modeled or proved. Flock is non-ZK and binds seed-derived inputs; current packed Zook lacks equivalent public-input binding. The challenge pinned verifier accepts Flock-compatible proofs; Zook comparisons are external. A clean-sheet claim must also specify statement, verifier cost, setup, preprocessing and hardware."
+  },
+  {
+    "group_id": "zurkon",
+    "name": "Zook/Flock chat history — Early x86 pipeline and portability",
+    "episode_body": "Early Zook went from 490 to 210.2 ms versus Flock 116.2 ms, with a stacked zero-check, AVX-512 witness and fused projection, NTT/cache-local leaf hashing, opening-buffer reuse. Fable later reduced Astra's 197.5/195.1 ms to 158.5/157.7 ms versus 116.6 ms Flock. Commitment 64→29 ms by doing early transform layers in witness generation, at ~9 ms added witness cost; skipping dummy quarter cut zero-check 48→38 ms. Fixed-vector proof byte identical and false/tamper tests passed. Apple techniques depend on matching kernel layout and memory schedule; faster isolated arithmetic, prefetch and huge pages failed to translate. Six local Flock bench edits were reported overwritten; recovery was not established. See X86_PIPELINE."
+  },
+  {
+    "group_id": "zurkon",
+    "name": "Zook/Flock chat history — AG skip adoption and proof evidence",
+    "episode_body": "Nov 30: generic AG GFNI first-round screen saved ~12.4 ms against old control. Integrated AG masked 158-cell first message, curve-point sampler, C embedding and changed R2 reduced ~182 ms to ~171 ms. Specialized streaming/deferred-reduction AG kernel ~19.3 ms, ~6.7 ms further end-to-end, fixed-input proof identical versus generic AG. Synthesized XOR circuit slower due to spills. SageMath 10.8 certificate passed equation-level 2^-116 bound. Independent scalar oracle passed 16 cases incl false-witness checks. Neither establishes packed system soundness. Opening scheduling fixes and removing dummy later-quarter materialization were adopted. See AG_DESIGN.md, AG_VALIDATION.md and AG_KERNEL.md."
+  },
+  {
+    "group_id": "zurkon",
+    "name": "Zook/Flock chat history — Opening geometry, measured rejections and host shift",
+    "episode_body": "Nov 30 zx6-comb combined AG, shorter 28-byte Merkle nodes with halved UD level 1 (-2.9 ms), opening scheduling and dummy-tail fixes. Fresh session incumbent 160.2/159.7 ms vs accepted zx4 185.2/184.6 and Flock 143.8/143.5; largest Zook proof 473,576 B, verifier 4.5–4.6 ms, modeled max 489,884 B, 100.789 modeled bits. Integrated later-level list decoding saved ~3.8 ms encoding but added 2.2 ms grinding and 0.85 ms OOD, net -0.28 ms within noise. 16-lane profiles and 35/64 geometry lost under then-current budget. A/B regeneration cost ~8 ms/pass, eliminating read benefit. KS5 and carry-aligned circuit slower; RMFE rejected by instruction count. Stop/start was authorized and completed; slowdown persisted across hosts for both provers, cause unknown. Do not compare absolute times across host sessions."
+  },
+  {
+    "group_id": "zurkon",
+    "name": "Zook/Flock chat history — Tower packing and sparse codes",
+    "episode_body": "Nov 30 tower-basis stand-alone screen with inputs already planar and no interleaved hashing saved 8.6–9.2 ms. In real pipeline timing-only G1 screen raw planar input saved 1.65 ms on witness+commitment, with transpose 0.3 ms, no end-to-end gain; tower integration rejected. Bolt-style GF256 sparse sketch plus RS syndrome needed 3–6x queries by count and costly scattered reads (~33.6 ms estimated). Canopy's smaller proofs alone do not remove that encoding cost. These rejections concern the tested mechanisms. See TOWER_PACKING.md, SPARSE_SKETCH.md, IDEA_LOG S5."
+  },
+  {
+    "group_id": "zurkon",
+    "name": "Zook/Flock chat history — Carry-save, GKR and product-check opportunity",
+    "episode_body": "Round 5 superseded optimistic designs. Two-layer carry-save used uncommitted majority W and committed sum bits 1–31, reducing 11,312 to 7,840 useful bits/compression, 31,361/32,768 slots per quadruple. Scalar circuit and small two-layer tests passed. Forgery shows W cannot use pinned challenge. Actual stage screens: virtual layer +31.9 ms, net budget +15.2 ms; rejected, not timed complete prover. Checkpoint GKR compared 30 full/half/G blocks and adder variants: ALL fit byte cap, best estimated ~198 ms; multi-point claim costs dominate. 121–137 ms estimates even with multi-point work free are model estimates. Fresh leads: cheap arbitrary-point check of sum eq(r,i) A_i B_i bound to same witness, selective intermediate commitments coalescing claim points. C-pass fusion preserved proof bytes but lost 0.5–0.8 ms; later variants also lost. See CARRY_SAVE.md, GKR_COUNT.md, C_FUSION.md."
+  },
+  {
+    "group_id": "zurkon",
+    "name": "Zook/Flock chat history — Security audit and later small optimizations",
+    "episode_body": "Round 5 independent review: AG-specific mask distribution conditional on inherited opening privacy lemma M6 and transcript ordering. C embedding lemmas conditional on packed round-by-round soundness; distinguish knowledge soundness from binding a public instance. 28-byte-node binding established in ideal compression model; full Fiat–Shamir and hiding composition unresolved. Lean capstone excludes packed front end. Timed-mode input seed was derived from prover randomness; separate OS draw fix passed tests, to integrate. Affine-combiner opening study closed without usable improvement on current UD geometry; trace link small opportunity, full paper inaccessible then. Hot Merkle subtrees and interleaved Frobenius squarings gave zx7-small -1.125 ms across four sessions byte identical. Optional grinding profile -0.92 ms with smaller modeled margin 100.562 bits. AG constant-row specialization and persistent byte-planar arms rejected. See SEC_REVIEW.md, T9.md, AFFINE.md."
+  },
+  {
+    "group_id": "zurkon",
+    "name": "Zook/Flock chat history — Matched harness and current engineering wins",
+    "episode_body": "Nov 30 matched fresh-worker harness: Zook zx8-match 166.177/166.659 ms vs historical Flock 4e7f729f 143.311 ms, 5 warmups +20 measured, all verified, largest Zook 472,716 B. Gap ~23 ms on that server, superseding in-process ~16 ms for the comparison. Official ranked run 20+100 unperformed for Zook. Flock opening 7.3 ms vs Zook ~24 ms; prior 15.1 ms Flock was unpinned in slower mode. Zook witness+commitment ~15 ms faster. T11 zx8-commit pinned pool+sibling-paired pass 2 saved 1.64 ms across five sessions. T12 utilization fixes 159.25→154.45 ms in one unpinned session (opening had been outside pool); replication pending. Combination unmeasured. Server SSH unavailable at last check. Preserve historical builds; all heavy server work serialized by bench-run. See COMMIT_EFF.md, UTILIZATION.md, ROUND5_STATUS.md."
+  },
+  {
+    "group_id": "zurkon",
+    "name": "Zook/Flock chat history — Code families and conditional bounds",
+    "episode_body": "Dec 1–2: RAA means repeat-accumulate-accumulate. Binary Blaze and weighted large-field RAA, BAA, ERA investigated. Rate 1/4 and 1/2 inflate fixed-witness codeword 2.67x and 1.33x vs current rate 2/3. Binary-code distance obstruction applies to same 0/1 matrix on each bit plane; within-symbol XOR/GFNI mixing escapes. Finite Hamming check N=1,179,648 K>=786,432 gives relative distance <=0.123201159. Singleton d<=N-K+1. Isolated 32-bit modular addition needs 31 ANDs in XOR-AND model; this implies neither committed bits nor proving time. RAA 2026/524 weighted large-field result differs from binary rejection. Chosen-block BAA 2026/1903 gives rate 1/2 distance .30 bad-code probability <2^-137 at k=2^20 and q>=2^127, no complete half-distance ZK IOPP here. Sampling counts need full error allocation: at 84 raw bits RAA .5 needs 203/320 and BAA .3 needs 359/553 half/third-distance queries, vs old optimistic 81-bit figures. ERA generic cube-root agreement needs finite MCA slack and composition. Stub 20.9 ms hash +18.2 ms transform vs fused 31.3 ms means 7.8 ms fusion benefit; 56 ms RAA hash extrapolation and 20–25 ms code-swap ceiling are estimates. No universal 50/95 ms lower bound. See LOWER_BOUND_AUDIT.txt and src/lower_bound_audit.py."
+  },
+  {
+    "group_id": "zurkon",
+    "name": "Zook/Flock chat history — December 2 landscape and moving Flock comparator",
+    "episode_body": "Dated official-runner snapshot: 50eb6413 first at 107.885 ms; 4e7f729f sixth at 114.098 ms. Historical local Flock 143.311 ms applies only to old commit. Refresh leader/full SHA and measure locally when server returns. Inspect winning shared-kernel changes. Upstream moves degree-one rows from zero-check to lincheck; Apple M4 report 140→129 ms combined with live-span lookahead, distinct from rejected prover-only T9a. Need exact Zook rows and added lincheck masks/claims. Mikros 2026/2646 logs show 1.45x product-check vs research Flock on one thread, 1.51x end-to-end at 256 compressions, non-ZK; comparison against specialized multicore AG pending. SPIN abstract reports 1.63–2.29x throughput but full manuscript profiles have multi-MiB proofs and conditional interactive security excluding setup/extraction/FS. Not a qualifying drop-in. See LANDSCAPE_DEC2.md."
+  },
+  {
+    "group_id": "zurkon",
+    "name": "Zook/Flock chat history — December 2 merge, preservation and resumption",
+    "episode_body": "Four patch inputs individually applied; overlapping files three-way merged, plain tree cross-target cargo check only. T11 split falls back whenever invoked on a Rayon worker; T12 runs prover on-worker, silently disabling split. Recommended implementation permits only top-level global-pool owner, restores scope, retains safe fallback and logs actual branch. Verify proof identity/no hang and all-pinned 2x2 on-worker × split before combining claims. T12 one-session gain came from unpinned pool. Final assembled tree, runtime tests and current-leader matched comparison pending. Preserve base and plain merge snapshot X86_FULL/src/t10/review-checkpoint2-20261202.tgz with manifest; SHA256 998a4aa3d897c2ef8ae5d48dcf501f4554413bab2b6f99e92064d3c389489004. Earlier zx7-small fork tarball needs separate frontend mirror. Dec 2 workers interrupted; literature and merge saved checkpoints, virtual-layer study saved none. Restart virtual study from existing carry-save counterexample and GKR graph counts. Reported worker usage reset Dec 5 noon Zurich."
+  },
+  {
+    "group_id": "zurkon",
+    "name": "Zook/Flock chat history — Zurkon continuity and execution preferences",
+    "episode_body": "For future Zurkon sessions use Graphiti group zurkon for decisions, retrieve scoped facts before relying on history, verify current code and instructions. Read bizook evidence/FLOCK_COMPARE/CURRENT_STATE.md before performance claims. User wants optimized Zook retained alongside ground-up designs, with evidence-backed outcomes and honest proof gaps. For delegated work: one coordinator, independent workers, refill slots, automatically advance successful screens to implementation, validation, matched measurement. Preserve isolated source copies; fixed randomness proof identity for implementation-only changes, scalar reference plus false-witness/sparse/tamper tests for protocol changes; verify every timed proof. Stop/start existing instance was authorized for a completed diagnostic. New resources/push/submission not authorized. Label estimates, counts, measurements, model bits and certified proofs distinctly. Archive checkpoints early and continue independent work around blockers. Key work orders X86_FULL/ROUND4_PRIORITIES.txt, ROUND5_TASKS.txt, ROUND5_PROMPT.txt and ROUND5_STATUS.md."
+  }
+]
