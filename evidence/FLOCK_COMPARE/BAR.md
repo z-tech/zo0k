@@ -68,7 +68,7 @@ From `crates/flock-core/src/pcs/ligerito.rs` (`validate`), read 2026-11-23:
 Zook's ledger requires the **sum** of all terms to be at most 2^-100, which is stricter than Flock's
 per-term rule.
 
-## Sources (copies kept in `challenge_page/` so they survive a reboot)
+## Sources (copies kept in `challenge_page/` so they survive a reboot, except the leaderboard pages)
 
 - `flock-challenge_README_at_13f9c4b2.md`: the challenge repository's README. Its "Ranked contract" table
   gives: work per timed proof `2^18 = 262,144` BLAKE3 compressions; score
@@ -77,8 +77,9 @@ per-term rule.
   36 GB, 10 performance cores. It also says: "Proof size is a reported secondary metric, not part of
   the ranking formula. At the ranked size, sampled valid proofs were approximately 436–438 kB."
 - `m32_fast_at_13f9c4b2.toml`: the ranked parameter file (`target_security_bits = 100`).
-- `yukon_flock_apple-silicon_saved_2026-11-23.html` and `snarkfast_flock_saved_2026-11-21.html`: the saved
-  leaderboard pages. Visible text: "Official throughput is 262,144 / median of 100 measured trial times
+- The leaderboard pages ([yukon.org/flock](https://www.yukon.org/flock?benchmark=apple-silicon), viewed
+  2026-11-23, and snark.fast, viewed 2026-11-21; the saved copies were removed when this repository was
+  made public). Visible text: "Official throughput is 262,144 / median of 100 measured trial times
   across 100 fresh worker runs, with every proof checked by the pinned trusted verifier." The 500,000-byte
   limit appears there in the submission notes ("Proof ≤ 500,000 bytes", "stay under 500,000 bytes").
 
