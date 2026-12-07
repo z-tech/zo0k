@@ -24,7 +24,7 @@ rev = "a1ac8925bde72472724e978d7aa9b94bef3149d9"
 [[require]]
 name = "sumcheck"
 git = "https://github.com/z-tech/z-lean"
-rev = "8a16375bf4ba4e77d189d797f432b246f3882bcb"
+rev = "0549f1980f5ebc3cdfdc706b42cf80b20041f9a8"
 
 # G01 (proposed): last ArkLib commit on Lean v4.35.0 / Mathlib 56a00585
 # (parent of 608f550b, the v4.36.0 bump). Package name is "Arklib".
