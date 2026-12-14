@@ -1,6 +1,6 @@
 //! qopen_leaf: the tree over salted rows of an opening oracle. Leaves and parents are ark-mc nodes (zc.rs, `mc`).
 use crate::qopen_code::{F, cells_as_bytes};
-use flock_core::merkle::Hash;
+use crate::zc::Hash;
 
 /// `out[i]` = leaf `i` of a tree of `out.len()` leaves over `rows[i*lanes..(i+1)*lanes]` and `salts[16 i..16 i + 16]`.
 pub fn hash_salted_rows(rows: &[F], lanes: usize, salts: &[u8], out: &mut [Hash]) {

@@ -14,7 +14,7 @@ use crate::qverify_fold::Level0Kernel;
 use crate::qverify_params::{LevelShape, Params, W2Shape};
 use crate::qverify_proof::{Opening, Proof};
 use flock_core::challenger::{Challenger, FsChallenger};
-use flock_core::merkle::Hash;
+use crate::zc::Hash;
 
 fn conv_open(o: &QOpening) -> Opening { Opening { cells: o.rows.clone(), salts: o.salts.clone(), siblings: o.flat_siblings() } }
 

@@ -67,10 +67,13 @@ Benedikt Bunz and William Wang; the licence files are in that tree).
 ## Merkle hashing: `ark-mc`
 
 Every leaf and every internal node is hashed by [`ark-mc`](https://github.com/arkworks-rs/pq) (keyed BLAKE3, 28-byte
-digests, one key per tree size and level, the node index in every hash). This prover keeps its own tree layout,
-proof format and multiproof order; it calls the library's range entries (`hash_leaf_slots_into_keyed`,
-`hash_vertex_slots_into_keyed`) on its own storage. The earlier hand-written AVX-512 leaf and parent kernels are
-gone: 853 lines removed, 184 added.
+digests, one key per tree size and level, the node index in every hash). It calls the library's range entries
+(`hash_leaf_slots_into_keyed`, `hash_vertex_slots_into_keyed`) on its own storage, builds multiproofs with the
+library's `select_siblings` and checks them with its `reconstruct_parents`. This prover keeps its own flat tree
+layout and proof format. The earlier hand-written AVX-512 leaf and parent kernels are gone.
+
+No code path uses Flock's Merkle module (`flock_core::merkle`) any more. One unit test in `pk/qopen_merkle.rs`
+still names it as a reference.
 
 Measured in one session against the previous code (c7i.4xlarge, 16 threads, zero knowledge on, 2026-12-14, median
 of 6 harness trials): 124.33 ms with `ark-mc`, 124.48 ms before. Proofs made before this change do not verify

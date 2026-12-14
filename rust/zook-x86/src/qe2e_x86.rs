@@ -44,7 +44,7 @@ include!("/work/zx9-nzmatched/src/zfront.rs");
 #[path = "/work/zx9-nzmatched/src/pk/qverify_fold.rs"] #[allow(dead_code, unused_imports, unused_variables, unused_mut)] mod qverify_fold;
 #[path = "/work/zx9-nzmatched/src/pk/qverify_factored.rs"] #[allow(dead_code, unused_imports, unused_variables, unused_mut)] mod qverify_factored;
 
-use flock_core::merkle::Hash;
+use crate::zc::Hash;
 use qopen_code::{Encoded, QRand};
 use qopen_fold::{L0Kernel, claim_from_point};
 use qopen_merkle::Oracle;

@@ -30,7 +30,7 @@ use crate::qopen_fold::*;
 use crate::qopen_merkle::{Opening, Oracle, SALT_BYTES, opened_row};
 use crate::qopen_params::OpenShape;
 use flock_core::challenger::Challenger;
-use flock_core::merkle::Hash;
+use crate::zc::Hash;
 use std::time::Instant;
 
 /// Query index: `lo mod n` of one transcript sample (INTERFACES section 0, row 2; `qverify_transcript::draw_queries`).

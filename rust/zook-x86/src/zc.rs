@@ -3,7 +3,8 @@
 #[allow(dead_code)]
 pub mod zc {
     use flock_core::field::F128;
-    use flock_core::merkle::Hash;
+    /// A Merkle node in memory: 28 digest bytes and four zero bytes.
+    pub type Hash = [u8; 32];
     use flock_core::zerocheck::{self, PaddingSpec};
     use flock_core::zerocheck::univariate_skip_optimized::Round1AbInner;
     use flock_core::challenger::Challenger;
@@ -369,8 +370,16 @@ pub mod zc {
     }
 
     pub fn merkle_multi_proof_sorted(tree: &[Hash], n: usize, pos: &[usize]) -> Vec<Hash> {
-        if pos.is_empty() { return Vec::new(); }
-        flock_core::merkle::merkle_multi_proof(tree, n, pos)
+        // ark-mc's sibling selection, level by level over the flat tree: each level's siblings left to right, leaves first.
+        let (mut out, mut tracked, mut off, mut len) = (Vec::new(), pos.to_vec(), 0usize, n);
+        while len > 1 && !tracked.is_empty() {
+            let (siblings, _, parents) = ark_mc::tree::open::select_siblings(&tree[off..off + len], &[], len / 2, &tracked, 2, false);
+            out.extend(siblings);
+            tracked = parents;
+            off += len;
+            len /= 2;
+        }
+        out
     }
 
     #[inline(always)]

@@ -15,7 +15,7 @@ use crate::qverify_proof::{Opening, Proof};
 use crate::qverify_transcript::{check_pow, draw_queries, draw_zetas, new_challenger};
 use flock_core::challenger::Challenger;
 use std::borrow::Cow;
-use flock_core::merkle::Hash;
+use crate::zc::Hash;
 
 /// The level-0 kernel `sigma1` as the verifier uses it (INTERFACES 5.1): never a dense `3 * 2^23`-cell object. After the five lane
 /// challenges the verifier needs only `folded` = the lane-folded kernel on the `K_0` rows of level 0 (body rows: MATERIALISED, `3 * 2^18`

@@ -1,9 +1,9 @@
 //! qopen_merkle: salted row oracles with Merkle multiproofs (one tree per range of a `QDomain`).
 //! UNPROVED prototype. Leaf `pos` of a tree is `BLAKE3-leaf( row bytes (16 * lanes) || salt (16 bytes) )`, parents are BLAKE3 parent
-//! nodes, exactly the vendored `flock_core::merkle` tree (flat layout, leaves first); multiproofs are the vendored ones (sorted unique
+//! nodes hashed by ark-mc (flat layout, leaves first); multiproofs are built by ark-mc's sibling selection (sorted unique
 //! positions, bottom-up). W2, G2 and G_a are one-lane oracles (32-byte leaves).
 use crate::qopen_code::{Encoded, QDomain, F, cells_as_bytes, f_from_bytes};
-use flock_core::merkle::Hash;
+use crate::zc::Hash;
 
 pub const SALT_BYTES: usize = 16;
 

@@ -1,10 +1,10 @@
 //! qverify: salted leaves, Merkle forests and multiproof checking for Design Q's oracles.
 //!
 //! PQ-MC: leaves and internal nodes are ark-mc (arkworks-rs/pq) BLAKE3 nodes with 28-byte digests, computed through the adapter
-//! in zc.rs (`zc::mc`). A node is bound to its tree size, height and index. The flat tree layout and the multiproof order are
-//! Flock's (`merkle_multi_proof_sorted`), reused unchanged.
+//! in zc.rs (`zc::mc`). A node is bound to its tree size, height and index. Multiproofs are built with ark-mc's sibling selection
+//! and checked with its parent reconstruction; the flat tree layout (leaves, then each level up) is this prover's.
 use crate::qverify_code::{Domain, F};
-use flock_core::merkle::Hash; use crate::zc::merkle_multi_proof_sorted;
+use crate::zc::{Hash, merkle_multi_proof_sorted};
 
 pub const SALT_BYTES: usize = 16;
 
@@ -28,7 +28,7 @@ pub fn leaf_of_cells(n: usize, idx: usize, cells: &[F], salt: &[u8; SALT_BYTES])
     leaf_hash(n, idx, &cells_to_bytes(cells), Some(salt))
 }
 
-/// Flat tree (leaves, then each level up, root last), as `flock_core::merkle::merkle_tree` lays it out.
+/// Flat tree (leaves, then each level up, root last).
 pub fn build_tree(leaves: &[Hash]) -> Vec<Hash> { crate::zc::tree_from_leaves(leaves.to_vec()) }
 
 /// Number of sibling hashes `merkle_multi_proof_sorted` emits for sorted unique `positions` in a tree of `n` leaves.
@@ -93,8 +93,8 @@ pub fn leaf_hashes_batched(rows: &[&[F]], salts: &[[u8; SALT_BYTES]], ns: &[usiz
     out
 }
 
-/// Multiproof check in the order of `flock_core::merkle::verify_merkle_multi_proof` (same exact-consumption rule), each level's
-/// parents in one ark-mc call. `positions` strictly ascending and in range, `proof` consumed exactly.
+/// Multiproof check: ark-mc's parent reconstruction, level by level (each level's siblings left to right, leaves first), each
+/// level's parents in one ark-mc hashing call. `positions` strictly ascending and in range, `proof` consumed exactly.
 pub fn verify_multiproof_batched(root: &Hash, n: usize, positions: &[usize], leaf_hashes: &[Hash], proof: &[Hash]) -> bool {
     if !n.is_power_of_two() || positions.len() != leaf_hashes.len() {
         return false;
@@ -102,54 +102,28 @@ pub fn verify_multiproof_batched(root: &Hash, n: usize, positions: &[usize], lea
     if positions.is_empty() {
         return proof.is_empty();
     }
-    if positions.windows(2).any(|w| w[0] >= w[1]) || positions[positions.len() - 1] >= n {
+    // a node is 28 bytes; its in-memory zero tail must be zero (it is not part of the hash input)
+    if proof.iter().chain(leaf_hashes).any(|h| h[crate::zc::NODE_BYTES..] != [0u8; 4]) {
         return false;
     }
-    // a node is 28 bytes; its in-memory zero tail must be zero (the baseline rejected a set tail through the hash input)
-    if proof.iter().any(|h| h[crate::zc::NODE_BYTES..] != [0u8; 4]) {
-        return false;
-    }
-    if n == 1 {
-        return proof.is_empty() && leaf_hashes[0] == *root;
-    }
-    let mut act: Vec<(usize, Hash)> = positions.iter().copied().zip(leaf_hashes.iter().copied()).collect();
-    let mut pi = 0usize;
-    let mut len = n;
-    let mut pairs: Vec<Hash> = Vec::with_capacity(2 * act.len());
-    let mut next: Vec<(usize, Hash)> = Vec::with_capacity(act.len());
-    let (mut k, mut pidx, mut hs) = (1usize, Vec::with_capacity(act.len()), Vec::with_capacity(act.len()));
-    while len > 1 {
-        pairs.clear();
-        next.clear();
-        let mut i = 0;
-        while i < act.len() {
-            let (p, h) = act[i];
-            if i + 1 < act.len() && act[i + 1].0 == (p ^ 1) {
-                pairs.push(h); pairs.push(act[i + 1].1);
-                i += 2;
-            } else {
-                if pi >= proof.len() {
-                    return false;
-                }
-                let sib = proof[pi];
-                pi += 1;
-                if p & 1 == 0 { pairs.push(h); pairs.push(sib); } else { pairs.push(sib); pairs.push(h); }
-                i += 1;
-            }
-            next.push((p >> 1, [0u8; 32]));
+    let (mut items, mut idx, mut rest) = (leaf_hashes.to_vec(), positions.to_vec(), proof);
+    let (mut width, mut k) = (n, 1usize);
+    while width > 1 {
+        // siblings this level needs: one per tracked node whose partner is not tracked
+        let need = (0..idx.len()).filter(|&i| !(i + 1 < idx.len() && idx[i + 1] == idx[i] ^ 1) && !(i > 0 && idx[i - 1] == idx[i] ^ 1)).count();
+        if need > rest.len() {
+            return false;
         }
-        pidx.clear();
-        pidx.extend(next.iter().map(|x| x.0));
-        hs.resize(next.len(), [0u8; 32]);
-        crate::zc::mc::parents_at(n, k, &pidx, &pairs, &mut hs);
-        for (nx, h) in next.iter_mut().zip(&hs) {
-            nx.1 = *h;
-        }
-        std::mem::swap(&mut act, &mut next);
-        len >>= 1;
+        let (level, tail) = rest.split_at(need);
+        let Some((parents, pidx, w)) = ark_mc::tree::verify::reconstruct_parents(&items, level, None::<&[Hash]>, &idx, width, 2, false, |pairs, at| {
+            let mut hs = vec![[0u8; 32]; at.len()];
+            crate::zc::mc::parents_at(n, k, at, pairs, &mut hs);
+            Some(hs)
+        }) else { return false };
+        (items, idx, rest, width) = (parents, pidx, tail, w);
         k += 1;
     }
-    pi == proof.len() && act.len() == 1 && act[0].1 == *root
+    rest.is_empty() && idx.len() == 1 && ark_mc::tree::verify::is_valid_query(positions, n) && items[0] == *root
 }
 
 /// Prover side: the trees of one oracle.

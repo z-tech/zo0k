@@ -250,7 +250,7 @@ pub fn encode_upper_fast(coeffs: &[F], lanes: usize, d: usize) -> Encoded {
 /// tree buffer with its `2^d` leaves filled (`leaf i = chunk CV of row_i || salt_i`; the caller fills the parents). The top four
 /// layers and the coefficient load share one pass; every block is then finished depth-first and its leaves are hashed while they
 /// are in the first-level cache. Same rows as `encode_upper_fast`, same leaves as `salted_tree`.
-pub fn encode_upper_hashed(coeffs: &[F], lanes: usize, d: usize, salts: &[u8]) -> (Encoded, Vec<flock_core::merkle::Hash>) {
+pub fn encode_upper_hashed(coeffs: &[F], lanes: usize, d: usize, salts: &[u8]) -> (Encoded, Vec<crate::zc::Hash>) {
     let k = coeffs.len() / lanes;
     assert!(k >= 1 && coeffs.len() == k * lanes && k <= (1usize << d));
     let n = 1usize << d;
