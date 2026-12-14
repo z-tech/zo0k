@@ -138,8 +138,7 @@ fn profile_digest(p: &Par, dom: &Dom, pp: &Params) -> [u8; 32] {
     let mut h = blake3::Hasher::new();
     h.update(format!("PROTOCOL_Q v0.3 / INTERFACES 0.4; KS={} CB={} NB={} LB={}; coins={NCOIN}; K0={K0}; AG={AG}; ", p.ks, p.cb, p.nb, p.lb).as_bytes());
     if AG { h.update(b"AG code: ePrint 2026/2494 App. A, certificate commit 84f045a0; sampler rule ag_code.rs; C prefix embedding; additive 158-coin mask"); }
-    if crate::zc::SALT_IV { h.update(format!("HASH_GEOM merkle: {} | node bytes {} | leaf = T28(keyed chunk CV(row) under key K xor (salt||0^16)), parent = T28(keyed parent CV(l||0^4||r||0^4)), FS absorbs root28||0^4", crate::zc::NODE_CONTEXT, crate::zc::NODE_BYTES).as_bytes()); }
-    else { h.update(format!("HASH_GEOM merkle: {} | node bytes {} | leaf = T28(keyed chunk CV(row||salt)), parent = T28(keyed parent CV(l||0^4||r||0^4)), FS absorbs root28||0^4", crate::zc::NODE_CONTEXT, crate::zc::NODE_BYTES).as_bytes()); }
+    h.update(format!("PQ-MC merkle: {} | node bytes {} | ark-mc layer-keyed leaves and binary nodes with index tags, FS absorbs root28||0^4", crate::zc::NODE_CONTEXT, crate::zc::NODE_BYTES).as_bytes());
     h.update(bytes_of(&p.pins)); h.update(bytes_of(&dom.s)); h.update(bytes_of(&dom.lam));
     // ZK_OFF != 0: another protocol, another profile id (mode 0 hashes exactly what the baseline build hashes)
     match crate::zc::zk_off() {
@@ -247,7 +246,7 @@ fn commit_l0(cx: &Ctx, msg: crate::zc::Src, mut data: Vec<F>, salts: Vec<u8>, p1
             // SAFETY: the blocks are disjoint row ranges of the upper half; leaves [r0, r0 + nr) of the tree belong to this block
             let out = unsafe { std::slice::from_raw_parts_mut(hip.0.add(r0), nr) };
             let t0 = crate::zc::prof::t0();
-            crate::zc::leaves_serial(bytes_of(blk), row, crate::zc::salt_rows(s_hi, r0, nr), out);
+            crate::zc::leaves_serial(h, r0, bytes_of(blk), row, crate::zc::salt_rows(s_hi, r0, nr), out);
             crate::zc::prof::add(3, t0);
             let t0 = crate::zc::prof::t0();
             if let Some(t) = hot_hi { t.leaves_done(r0, nr); }
@@ -258,7 +257,7 @@ fn commit_l0(cx: &Ctx, msg: crate::zc::Src, mut data: Vec<F>, salts: Vec<u8>, p1
             let (r0, nr) = (off / lanes, blk.len() / lanes);
             let out = unsafe { std::slice::from_raw_parts_mut(lop.0.add(r0), nr) };
             let t0 = crate::zc::prof::t0();
-            crate::zc::leaves_serial(bytes_of(blk), row, crate::zc::salt_rows(s_lo, r0, nr), out);
+            crate::zc::leaves_serial(lo_rows, r0, bytes_of(blk), row, crate::zc::salt_rows(s_lo, r0, nr), out);
             crate::zc::prof::add(3, t0);
             let t0 = crate::zc::prof::t0();
             if let Some(t) = hot_lo { t.leaves_done(r0, nr); }
@@ -359,12 +358,12 @@ fn commit_l0_old(cx: &Ctx, msg: crate::zc::Src, mut data: Vec<F>, salts: Vec<u8>
             let (r0, nr) = (off / lanes, blk.len() / lanes);
             // SAFETY: the blocks are disjoint row ranges of the upper half; leaves [r0, r0 + nr) of the tree belong to this block
             let out = unsafe { std::slice::from_raw_parts_mut(hip.0.add(r0), nr) };
-            crate::zc::leaves_serial(bytes_of(blk), row, crate::zc::salt_rows(s_hi, r0, nr), out);
+            crate::zc::leaves_serial(h, r0, bytes_of(blk), row, crate::zc::salt_rows(s_hi, r0, nr), out);
         };
         let post_lo = |off: usize, blk: &[F]| {
             let (r0, nr) = (off / lanes, blk.len() / lanes);
             let out = unsafe { std::slice::from_raw_parts_mut(lop.0.add(r0), nr) };
-            crate::zc::leaves_serial(bytes_of(blk), row, crate::zc::salt_rows(s_lo, r0, nr), out);
+            crate::zc::leaves_serial(lo_rows, r0, bytes_of(blk), row, crate::zc::salt_rows(s_lo, r0, nr), out);
         };
         crate::zc::ntt_fused_post(ntt, &mut data[h * lanes..], lanes, LOG_D, 1, LOG_D, 1, Some(msg), Some(&post_hi));
         // Only the high child (sixteenth 7) of layer-3 block 3 is committed.
@@ -886,14 +885,14 @@ fn leaf_selfcheck() -> bool {
         let rows = rng.vec(n * lanes);
         let salts: Vec<u8> = if crate::zc::salted() { let mut s = vec![0u8; n * 16]; rng.fill(&mut s); s } else { Vec::new() };
         let mut got = vec![[0u8; 32]; n];
-        crate::zc::leaves_serial(bytes_of(&rows), lanes * 16, &salts, &mut got);
+        crate::zc::leaves_serial(64, 0, bytes_of(&rows), lanes * 16, &salts, &mut got);
         let refs: Vec<&[F]> = (0..n).map(|i| &rows[i * lanes..(i + 1) * lanes]).collect();
         let vs: Vec<[u8; 16]> = salts.chunks_exact(16).map(|c| c.try_into().unwrap()).collect();
-        let ver = qverify_merkle::leaf_hashes_batched(&refs, &vs);
+        let ver = qverify_merkle::leaf_hashes_batched(&refs, &vs, &vec![64usize; n], &(0..n).collect::<Vec<_>>());
         for i in 0..n {
             let mut buf = bytes_of(&rows[i * lanes..(i + 1) * lanes]).to_vec();
             buf.extend_from_slice(crate::zc::salt_rows(&salts, i, 1));
-            let want = crate::zc::leaf28(&buf);
+            let want = crate::zc::leaf28(64, i, &buf);
             ok &= got[i] == want && ver[i] == want;
         }
     }

@@ -1,8 +1,66 @@
 diff --git a/Cargo.lock b/Cargo.lock
-index bbbe9a1f..5c3a2f95 100644
+index bbbe9a1f..99cb5919 100644
 --- a/Cargo.lock
 +++ b/Cargo.lock
-@@ -157,9 +157,6 @@ version = "0.1.0"
+@@ -3,10 +3,24 @@
+ version = 4
+ 
+ [[package]]
+-name = "arrayref"
+-version = "0.3.9"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "76a2e8124351fda1ef8aaaa3bbd7ebbcb486bbcd4225aca0aa0d84bb2db8fecb"
++name = "ark-hardware"
++version = "0.1.0"
++dependencies = [
++ "ark-hashers",
++ "blake3",
++]
++
++[[package]]
++name = "ark-hashers"
++version = "0.1.0"
++
++[[package]]
++name = "ark-mc"
++version = "0.1.0"
++dependencies = [
++ "ark-hardware",
++ "ark-hashers",
++]
+ 
+ [[package]]
+ name = "arrayvec"
+@@ -25,11 +39,10 @@ dependencies = [
+ 
+ [[package]]
+ name = "blake3"
+-version = "1.8.6"
++version = "1.8.9"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "76ae7bad254120e9e4c63bafc385310756f90c484eac0e36b8317cf09cb92a77"
++checksum = "68fe79e887dd9b3d00ffb29973ff39df3d99b81e6fefbde49636989bd56264d6"
+ dependencies = [
+- "arrayref",
+  "arrayvec",
+  "cc",
+  "cfg-if",
+@@ -64,9 +77,12 @@ checksum = "9330f8b2ff13f34540b44e946ef35111825727b38d33286ef986142615121801"
+ 
+ [[package]]
+ name = "constant_time_eq"
+-version = "0.4.2"
++version = "0.6.2"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "3d52eff69cd5e647efe296129160853a42795992097e8af39800e1060caeea9b"
++checksum = "144e7f1de087984240b7816d47f698b414979faa6f40839c5b86d6bd47db57b7"
++dependencies = [
++ "rustversion",
++]
+ 
+ [[package]]
+ name = "cpufeatures"
+@@ -157,9 +173,6 @@ version = "0.1.0"
  name = "flock-benchmark-harness"
  version = "0.1.0"
  dependencies = [
@@ -12,6 +70,27 @@ index bbbe9a1f..5c3a2f95 100644
   "libc",
   "serde",
   "serde_json",
+@@ -190,6 +203,7 @@ dependencies = [
+ name = "flock-prover"
+ version = "0.1.0"
+ dependencies = [
++ "ark-mc",
+  "bincode",
+  "blake3",
+  "flock-core",
+@@ -291,6 +305,12 @@ dependencies = [
+  "crossbeam-utils",
+ ]
+ 
++[[package]]
++name = "rustversion"
++version = "1.0.23"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
++
+ [[package]]
+ name = "serde"
+ version = "1.0.229"
 diff --git a/benchmark-tools/harness/Cargo.toml b/benchmark-tools/harness/Cargo.toml
 index f1cf3281..d3989652 100644
 --- a/benchmark-tools/harness/Cargo.toml
@@ -1115,6 +1194,18 @@ index e4278355..3b543cfb 100644
              .into_par_iter()
              .fold(WorkerStateAbOnly::new, |mut state, x_hi| {
                  band(&mut state, x_hi);
+diff --git a/crates/flock-prover/Cargo.toml b/crates/flock-prover/Cargo.toml
+index 8565b20a..dd879e1f 100644
+--- a/crates/flock-prover/Cargo.toml
++++ b/crates/flock-prover/Cargo.toml
+@@ -16,6 +16,7 @@ flock-core = { path = "../flock-core" }
+ rayon = { workspace = true }
+ sha2 = { workspace = true }
+ blake3 = { workspace = true }
++ark-mc = { path = "/work/pq-mc-fix/crates/merkle-commitment", features = ["blake3", "hardware", "std"] }
+ serde = { workspace = true }
+ bincode = { workspace = true }
+ 
 diff --git a/crates/flock-prover/src/r1cs_hashes/blake3.rs b/crates/flock-prover/src/r1cs_hashes/blake3.rs
 index 0a969cff..ce9463f0 100644
 --- a/crates/flock-prover/src/r1cs_hashes/blake3.rs

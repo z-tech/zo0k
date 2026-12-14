@@ -271,7 +271,7 @@ pub fn encode_upper_hashed(coeffs: &[F], lanes: usize, d: usize, salts: &[u8]) -
         let (r0, nr) = (off / lanes, blk.len() / lanes);
         // SAFETY: blocks are disjoint row ranges of the domain; leaves [r0, r0 + nr) belong to this block
         let out = unsafe { std::slice::from_raw_parts_mut(tp.0.add(r0), nr) };
-        crate::zc::leaves_serial(cells_as_bytes(blk), row, crate::zc::salt_rows(salts, r0, nr), out);
+        crate::zc::leaves_serial(n, r0, cells_as_bytes(blk), row, crate::zc::salt_rows(salts, r0, nr), out);
     };
     let region = &mut data[b0 * top..b1 * top];
     let big = kb >= 8 && top * 16 > (4 << 20);

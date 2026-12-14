@@ -94,7 +94,7 @@ pub fn verify_opening(roots: &[Hash], domain: &QDomain, lanes: usize, op: &Openi
         else { leaf_bytes_into(&mut buf, &op.rows[i * lanes..(i + 1) * lanes], &op.salts[i]); }
         let (t, idx) = domain.locate(p);
         per_tree[t].0.push(idx);
-        per_tree[t].1.push(crate::zc::leaf28(&buf));
+        per_tree[t].1.push(crate::zc::leaf28(domain.trees[t].1, idx, &buf));
     }
     for t in 0..roots.len() {
         let (idx, hs) = &per_tree[t];
@@ -164,7 +164,7 @@ mod tests {
         for &(lanes, d) in &[(16usize, 7usize), (1, 6), (32, 6)] {
             let o = make(lanes, d, 11);
             let n = o.domain.n();
-            let leaves: Vec<Hash> = (0..n).map(|p| qm::leaf_of_cells(o.row(p), &o.salt(p))).collect();
+            let leaves: Vec<Hash> = (0..n).map(|p| qm::leaf_of_cells(n, p, o.row(p), &o.salt(p))).collect();
             assert_eq!(qm::build_tree(&leaves), o.trees[0], "lanes {lanes}");
             let pos = vec![1usize, 2, 9, n / 2, n - 1];
             let op = o.open(&pos);
