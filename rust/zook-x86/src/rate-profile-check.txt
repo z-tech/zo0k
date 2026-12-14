@@ -1,0 +1,5 @@
+PASS: prover and verifier parameter tuples match retained independent model.
+PASS: level-0 domain trees are sixteenth 7 plus sixteenths 8..15.
+PASS: all fresh pad budgets cover query counts, including W2.
+PASS: main KAPPA0 is 320.
+No Rust build, proof generation, or server benchmark performed by this check.

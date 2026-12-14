@@ -46,6 +46,8 @@ AWS c7i.4xlarge, 16 threads, one session (2026-12-07). Prover: 20 measured trial
 | Zook | 131.73 ms | 4.1 ms | 467,224–472,812 B | 100.8 bits (modeled) |
 | Zook (no zk) | 123.55 ms | 3.7 ms | 475,520–480,372 B | 101.6 bits (modeled) |
 
+The source of the Zook row is in [`rust/zook-x86`](rust/zook-x86).
+
 
 ### ECDSA P-256 signature verification (alas, for reference)
 
