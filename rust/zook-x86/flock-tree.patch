@@ -1,8 +1,8 @@
 diff --git a/Cargo.lock b/Cargo.lock
-index bbbe9a1f..99cb5919 100644
+index bbbe9a1f..9c3cd10d 100644
 --- a/Cargo.lock
 +++ b/Cargo.lock
-@@ -3,10 +3,24 @@
+@@ -3,10 +3,25 @@
  version = 4
  
  [[package]]
@@ -27,11 +27,12 @@ index bbbe9a1f..99cb5919 100644
 +dependencies = [
 + "ark-hardware",
 + "ark-hashers",
++ "rayon",
 +]
  
  [[package]]
  name = "arrayvec"
-@@ -25,11 +39,10 @@ dependencies = [
+@@ -25,11 +40,10 @@ dependencies = [
  
  [[package]]
  name = "blake3"
@@ -45,7 +46,7 @@ index bbbe9a1f..99cb5919 100644
   "arrayvec",
   "cc",
   "cfg-if",
-@@ -64,9 +77,12 @@ checksum = "9330f8b2ff13f34540b44e946ef35111825727b38d33286ef986142615121801"
+@@ -64,9 +78,12 @@ checksum = "9330f8b2ff13f34540b44e946ef35111825727b38d33286ef986142615121801"
  
  [[package]]
  name = "constant_time_eq"
@@ -60,7 +61,7 @@ index bbbe9a1f..99cb5919 100644
  
  [[package]]
  name = "cpufeatures"
-@@ -157,9 +173,6 @@ version = "0.1.0"
+@@ -157,9 +174,6 @@ version = "0.1.0"
  name = "flock-benchmark-harness"
  version = "0.1.0"
  dependencies = [
@@ -70,7 +71,7 @@ index bbbe9a1f..99cb5919 100644
   "libc",
   "serde",
   "serde_json",
-@@ -190,6 +203,7 @@ dependencies = [
+@@ -190,6 +204,7 @@ dependencies = [
  name = "flock-prover"
  version = "0.1.0"
  dependencies = [
@@ -78,7 +79,7 @@ index bbbe9a1f..99cb5919 100644
   "bincode",
   "blake3",
   "flock-core",
-@@ -291,6 +305,12 @@ dependencies = [
+@@ -291,6 +306,12 @@ dependencies = [
   "crossbeam-utils",
  ]
  
@@ -1195,14 +1196,14 @@ index e4278355..3b543cfb 100644
              .fold(WorkerStateAbOnly::new, |mut state, x_hi| {
                  band(&mut state, x_hi);
 diff --git a/crates/flock-prover/Cargo.toml b/crates/flock-prover/Cargo.toml
-index 8565b20a..dd879e1f 100644
+index 8565b20a..d6cded21 100644
 --- a/crates/flock-prover/Cargo.toml
 +++ b/crates/flock-prover/Cargo.toml
 @@ -16,6 +16,7 @@ flock-core = { path = "../flock-core" }
  rayon = { workspace = true }
  sha2 = { workspace = true }
  blake3 = { workspace = true }
-+ark-mc = { path = "/work/pq-mc-fix/crates/merkle-commitment", features = ["blake3", "hardware", "std"] }
++ark-mc = { path = "/work/pq-mc-fix/crates/merkle-commitment", features = ["blake3", "hardware", "parallel", "std"] }
  serde = { workspace = true }
  bincode = { workspace = true }
  

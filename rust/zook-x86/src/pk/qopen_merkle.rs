@@ -1,6 +1,6 @@
 //! qopen_merkle: salted row oracles with Merkle multiproofs (one tree per range of a `QDomain`).
 //! UNPROVED prototype. Leaf `pos` of a tree is `BLAKE3-leaf( row bytes (16 * lanes) || salt (16 bytes) )`, parents are BLAKE3 parent
-//! nodes hashed by ark-mc (flat layout, leaves first); multiproofs are built by ark-mc's sibling selection (sorted unique
+//! nodes: ark-mc's tree (`zc::mc`), committed, opened and verified by the library; multiproofs are its openings (sorted unique
 //! positions, bottom-up). W2, G2 and G_a are one-lane oracles (32-byte leaves).
 use crate::qopen_code::{Encoded, QDomain, F, cells_as_bytes, f_from_bytes};
 use crate::zc::Hash;
@@ -12,9 +12,8 @@ pub struct Oracle {
     pub lanes: usize,
     pub domain: QDomain,
     pub enc: Encoded,
-    /// salts in domain-position order, `n * 16` bytes
-    pub salts: Vec<u8>,
-    pub trees: Vec<Vec<Hash>>,
+    /// one ark-mc tree per range of the domain; a tree holds its rows' salts
+    pub trees: Vec<crate::zc::mc::Tree>,
 }
 
 /// The rows a verifier needs for a set of sorted, unique positions.
@@ -35,32 +34,22 @@ impl Opening {
     pub fn bytes(&self) -> usize { self.rows.len() * 16 + self.salts.len() * SALT_BYTES + self.proofs.iter().map(|p| p.len() * crate::zc::NODE_BYTES).sum::<usize>() }
 }
 
-fn leaf_bytes_into(out: &mut [u8], row: &[F], salt: &[u8]) {
-    let rb = row.len() * 16;
-    out[..rb].copy_from_slice(cells_as_bytes(row));
-    out[rb..rb + SALT_BYTES].copy_from_slice(salt);
-}
-
 impl Oracle {
-    /// Build the trees (BLAKE3). `salts` must hold `16 * n` bytes in position order. Takes ownership of the encoded buffer.
+    /// Build the trees. `salts` must hold `16 * n` bytes in position order (empty: unsalted). Takes ownership of the encoded buffer.
     pub fn commit(enc: Encoded, domain: QDomain, salts: Vec<u8>) -> Self {
         let lanes = enc.lanes;
         assert_eq!(salts.len(), if crate::zc::salted() { domain.n() * SALT_BYTES } else { 0 });
-        let mut trees = Vec::with_capacity(domain.trees.len());
         let offs = domain.tree_offsets();
-        for (t, &(start, len)) in domain.trees.iter().enumerate() {
-            let salt_t = crate::zc::salt_rows(&salts, offs[t], len);
-            // rows are contiguous in the encoded buffer: hash them in place (batched kernel on Apple AArch64)
-            trees.push(crate::qopen_leaf::salted_tree(&enc.data[start * lanes..(start + len) * lanes], lanes, salt_t, len));
-        }
-        Self { lanes, domain, enc, salts, trees }
+        let trees = domain.trees.iter().enumerate().map(|(t, &(start, len))| {
+            // rows are contiguous in the encoded buffer: hashed where they lie
+            crate::zc::mc::commit_rows(cells_as_bytes(&enc.data[start * lanes..(start + len) * lanes]), lanes * 16, if salts.is_empty() { Vec::new() } else { salts[offs[t] * SALT_BYTES..(offs[t] + len) * SALT_BYTES].to_vec() })
+        }).collect();
+        Self { lanes, domain, enc, trees }
     }
 
-    pub fn roots(&self) -> Vec<Hash> { self.trees.iter().map(|t| *t.last().unwrap()).collect() }
+    pub fn roots(&self) -> Vec<Hash> { self.trees.iter().map(|t| t.root()).collect() }
 
     pub fn row(&self, pos: usize) -> &[F] { self.enc.row(self.domain.ambient(pos)) }
-
-    pub fn salt(&self, pos: usize) -> [u8; SALT_BYTES] { self.salts[pos * SALT_BYTES..(pos + 1) * SALT_BYTES].try_into().unwrap() }
 
     /// Open sorted, unique positions: rows, salts and one multiproof per tree.
     pub fn open(&self, positions: &[usize]) -> Opening {
@@ -70,12 +59,15 @@ impl Oracle {
         let mut per_tree: Vec<Vec<usize>> = vec![Vec::new(); self.trees.len()];
         for &p in positions {
             rows.extend_from_slice(self.row(p));
-            if !self.salts.is_empty() { salts.push(self.salt(p)); }
             let (t, i) = self.domain.locate(p);
+            if let Some(s) = self.trees[t].salt(i) { salts.push(s); }
             per_tree[t].push(i);
         }
         let proofs = per_tree.iter().enumerate().map(|(t, idx)| {
-            if idx.is_empty() { Vec::new() } else { crate::zc::merkle_multi_proof_sorted(&self.trees[t], self.domain.trees[t].1, idx) }
+            if idx.is_empty() { return Vec::new(); }
+            let (start, len) = self.domain.trees[t];
+            let opened: Vec<&[u8]> = idx.iter().map(|&i| cells_as_bytes(self.enc.row(start + i))).collect();
+            self.trees[t].open(len, self.lanes * 16, idx, &opened)
         }).collect();
         Opening { pos: positions.to_vec(), rows, salts, proofs }
     }
@@ -87,22 +79,18 @@ pub fn verify_opening(roots: &[Hash], domain: &QDomain, lanes: usize, op: &Openi
     let unsalted = !crate::zc::salted();
     if op.rows.len() != op.pos.len() * lanes || op.salts.len() != if unsalted { 0 } else { op.pos.len() } { return false; }
     if op.pos.windows(2).any(|w| w[0] >= w[1]) || op.pos.iter().any(|&p| p >= domain.n()) { return false; }
-    let mut per_tree: Vec<(Vec<usize>, Vec<Hash>)> = vec![(Vec::new(), Vec::new()); roots.len()];
-    let mut buf = vec![0u8; lanes * 16 + if unsalted { 0 } else { SALT_BYTES }];
-    for (i, &p) in op.pos.iter().enumerate() {
-        if unsalted { buf.copy_from_slice(cells_as_bytes(&op.rows[i * lanes..(i + 1) * lanes])); }
-        else { leaf_bytes_into(&mut buf, &op.rows[i * lanes..(i + 1) * lanes], &op.salts[i]); }
-        let (t, idx) = domain.locate(p);
-        per_tree[t].0.push(idx);
-        per_tree[t].1.push(crate::zc::leaf28(domain.trees[t].1, idx, &buf));
-    }
-    for t in 0..roots.len() {
-        let (idx, hs) = &per_tree[t];
-        if idx.is_empty() {
+    let mut at = 0usize;
+    for (t, tree) in domain.trees.iter().enumerate() {
+        let cnt = op.pos[at..].iter().take_while(|&&p| domain.locate(p).0 == t).count();
+        if cnt == 0 {
             if !op.proofs[t].is_empty() { return false; }
             continue;
         }
-        if !crate::qverify_merkle::verify_multiproof_batched(&roots[t], domain.trees[t].1, idx, hs, &op.proofs[t]) { return false; }
+        let idx: Vec<usize> = op.pos[at..at + cnt].iter().map(|&p| domain.locate(p).1).collect();
+        let rows: Vec<&[u8]> = (at..at + cnt).map(|i| cells_as_bytes(&op.rows[i * lanes..(i + 1) * lanes])).collect();
+        let salts = if unsalted { &op.salts[..] } else { &op.salts[at..at + cnt] };
+        if !crate::zc::mc::verify_rows(&roots[t], tree.1, lanes * 16, &idx, &rows, salts, &op.proofs[t]) { return false; }
+        at += cnt;
     }
     true
 }
@@ -120,7 +108,6 @@ fn _unused(b: &[u8]) -> F { f_from_bytes(b) }
 mod tests {
     use super::*;
     use crate::qopen_code::*;
-    use flock_core::merkle;
 
     fn make(lanes: usize, d: usize, seed: u8) -> Oracle {
         let mut r = QRand::from_seed([seed; 32]);
@@ -158,21 +145,6 @@ mod tests {
 
     /// Interoperability with the verifier worker's `qverify_merkle`: same leaf hash (cells little-endian || 16-byte salt), same flat trees,
     /// same multiproof siblings (flattened tree by tree), for 16-lane rows and for one-cell oracles.
-    #[test]
-    fn matches_qverify_merkle_leaves_trees_and_siblings() {
-        use crate::qverify_merkle as qm;
-        for &(lanes, d) in &[(16usize, 7usize), (1, 6), (32, 6)] {
-            let o = make(lanes, d, 11);
-            let n = o.domain.n();
-            let leaves: Vec<Hash> = (0..n).map(|p| qm::leaf_of_cells(n, p, o.row(p), &o.salt(p))).collect();
-            assert_eq!(qm::build_tree(&leaves), o.trees[0], "lanes {lanes}");
-            let pos = vec![1usize, 2, 9, n / 2, n - 1];
-            let op = o.open(&pos);
-            let want = crate::zc::merkle_multi_proof_sorted(&qm::build_tree(&leaves), n, &pos);
-            assert_eq!(op.flat_siblings(), want);
-            assert_eq!(qm::multiproof_len(n, &pos), want.len());
-        }
-    }
 
     #[test]
     fn forest_openings_across_trees() {

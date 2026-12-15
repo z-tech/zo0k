@@ -167,7 +167,7 @@ impl QOpenProver {
         assert!(!crate::zc::hidden());
         shape.validate().expect("shape");
         let coins: Vec<Vec<F>> = shape.levels.iter().map(|l| vec![F::ZERO; 2 * l.mu]).collect();
-        let w2 = Oracle { lanes: 1, domain: shape.w2.domain.clone(), enc: Encoded { data: Vec::new(), lanes: 1 }, salts: Vec::new(), trees: Vec::new() };
+        let w2 = Oracle { lanes: 1, domain: shape.w2.domain.clone(), enc: Encoded { data: Vec::new(), lanes: 1 }, trees: Vec::new() };
         Self { shape, rng, coins, f2: Vec::new(), g2: Vec::new(), w2, timings: Vec::new() }
     }
 
@@ -247,15 +247,12 @@ impl QOpenProver {
                 let salts = rand_salts(&mut self.rng, nx.n());
                 crate::zc::um("salts (XOF)");
                 grind_warm();
-                let (enc, mut tree) = encode_upper_hashed(&cols, m1, log2_exact(nx.n()), &salts);
+                let (enc, tree) = encode_upper_hashed(&cols, m1, log2_exact(nx.n()), salts);
                 tm.push((format!("L{lv} encode ({} lanes, n = {})", lanes, nx.n()), secs(t)));
                 tm.push((format!("L{lv} salts"), 0.0));
-                crate::zc::um("encode + leaf hashes");
-                let t = Instant::now();
-                crate::zc::tree_fill_parents_sub(&mut tree, nx.n());
-                tm.push((format!("L{lv} salted leaves + Merkle tree"), secs(t)));
-                crate::zc::um("tree parents (level by level)");
-                Oracle { lanes: m1, domain: nx.domain.clone(), enc, salts, trees: vec![tree] }
+                tm.push((format!("L{lv} salted leaves + Merkle tree"), 0.0));
+                crate::zc::um("encode + tree (ark-mc block commit)");
+                Oracle { lanes: m1, domain: nx.domain.clone(), enc, trees: vec![tree] }
             } else {
                 let enc = if is_last && !plain {
                     g_a = self.rng.vec(nx.k());

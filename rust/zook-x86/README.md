@@ -16,11 +16,11 @@ arithmetic, the NTT and the zero-check.
 | Path | What it is |
 |---|---|
 | `src/qe2e_x86.rs` | Entry point: prover, verifier, proof format, test and timing modes. It includes the other files. |
-| `src/zc.rs` | The x86 layer: the level-0 commitment (fused encode, leaf and Merkle pass), the adapter to `ark-mc` (`zc::mc`) and the zero-check wrappers. |
+| `src/zc.rs` | The x86 layer: the level-0 commitment (the encoding pass, which hands finished blocks of rows to `ark-mc`), the wrapper around `ark-mc` (`zc::mc`) and the zero-check wrappers. |
 | `src/zfront.rs`, `src/qe2e_fe_x86.rs` | The front end: prover and the verifier's recomputation, as one stacked zero-check instance. |
 | `src/q4_triple.rs`, `src/direct_t.rs`, `src/partial_ab.rs` | Witness generation for the BLAKE3 circuit, its bit-to-field transform, and row pruning in the first zero-check round. |
 | `src/ag_code.rs`, `src/ag_code_consts.rs`, `src/ag_kernel.rs`, `src/ag_cert/` | The algebraic-geometry code of ePrint 2026/2494 and its first-round kernel (AVX-512 VBMI, GFNI). |
-| `src/pk/` | The opening (prover and verifier). `qverify_merkle.rs` holds the tree layout and multiproof checking; the hashing is `ark-mc`'s. |
+| `src/pk/` | The opening (prover and verifier). The Merkle trees are `ark-mc`'s; `qverify_merkle.rs` only maps opened positions to trees. |
 | `src/run.sh` | Build, test and timing commands, with the environment the benchmark used. |
 | `src/flock_verify_time.rs` | Times Flock's verifier on a proof file (used for the Flock row's verifier time). |
 | `flock-tree.patch` | The changes to the Flock tree this build needs. |
@@ -38,7 +38,7 @@ git clone https://github.com/Layr-Labs/flock-challenge-multi.git tree
 git -C tree checkout 4e7f729f
 git -C tree apply /path/to/zo0k/rust/zook-x86/flock-tree.patch
 git clone https://github.com/arkworks-rs/pq.git /work/pq-mc-fix
-git -C /work/pq-mc-fix checkout 47063a9e
+git -C /work/pq-mc-fix checkout 9c93b422   # branch block-commit-reuse (arkworks-rs/pq PR #18)
 cp -R /path/to/zo0k/rust/zook-x86/src src
 cd src
 ./run.sh build        # Rust 1.97.0, -C target-cpu=native, profile "challenge"
@@ -57,38 +57,37 @@ Benedikt Bunz and William Wang; the licence files are in that tree).
 
 - `flock-core`: hooks the prover uses in the zero-check and NTT (a live-quarters switch, the hook for the
   first-round message, a section timer for diagnostics), and kernel additions.
-- `flock-prover`: the dependency on `ark-mc` (a path dependency on `/work/pq-mc-fix`, as in the measured build;
-  `Cargo.lock` moves `blake3` to 1.8.9); one method made public (`r1cs_hashes/blake3.rs`); the allocator keeps blocks of 1 MiB and more for
+- `flock-prover`: the dependency on `ark-mc` with its `parallel` feature (a path dependency on `/work/pq-mc-fix`, as in
+  the measured build; `Cargo.lock` moves `blake3` to 1.8.9); one method made public (`r1cs_hashes/blake3.rs`); the allocator keeps blocks of 1 MiB and more for
   the next proof and asks for huge pages on blocks of 2 MiB and more (`recycle_alloc.rs`).
 - `benchmark-tools/harness`: Flock's trusted driver with one change. The timer, sandbox, seed write, proof
   capture and score arithmetic are Flock's. Verification, which happens after the timed interval, calls this
   prover's own `verify-file` mode instead of Flock's compiled-in verifier.
 
-## Merkle hashing: `ark-mc`
+## Merkle trees: `ark-mc`
 
-Every leaf and every internal node is hashed by [`ark-mc`](https://github.com/arkworks-rs/pq) (keyed BLAKE3, 28-byte
-digests, one key per tree size and level, the node index in every hash). It calls the library's range entries
-(`hash_leaf_slots_into_keyed`, `hash_vertex_slots_into_keyed`) on its own storage, builds multiproofs with the
-library's `select_siblings` and checks them with its `reconstruct_parents`. This prover keeps its own flat tree
-layout and proof format. The earlier hand-written AVX-512 leaf and parent kernels are gone.
+Every Merkle tree of this prover is built, opened and checked by [`ark-mc`](https://github.com/arkworks-rs/pq): its
+binary BLAKE3 tree over rows of a length set at run time (`Blake3RowsConfig`; keyed BLAKE3, 28-byte digests, one key per
+tree size and level, the node index in every hash). The prover calls three things, all through one wrapper (`zc::mc`,
+about 120 lines):
 
-No code path uses Flock's Merkle module (`flock_core::merkle`) any more. One unit test in `pk/qopen_merkle.rs`
-still names it as a reference.
+- **commit**: `commit_blocks_reusing`. The encoding pass hands each finished block of 256 rows to the library, which hashes
+  its leaves and the tree levels inside it while they are in cache, and builds the levels above when the pass returns.
+  The digest storage of the previous proof's trees is handed back to the library instead of being allocated and zeroed
+  again.
+- **open**: `open_based`.
+- **verify**: `verify_based`.
 
-Measured in one session against the previous code (c7i.4xlarge, 16 threads, zero knowledge on, 2026-12-14, median
-of 6 harness trials): 124.33 ms with `ark-mc`, 124.48 ms before. Proofs made before this change do not verify
-after it, and the reverse: the node hash is different.
+The prover has no tree layout, leaf or node hashing, or multiproof code of its own, and nothing in it names Flock's
+Merkle module (`flock_core::merkle`). The proof format is the same as before: the siblings of a tree are the library's
+sibling lists, level by level from the leaves, written end to end.
 
-## How the README row was measured
+Diagnostic paths that depended on the old tree code are gone: `ZC_COMMIT=old`, `ZC_SUBTREE`, the timing stubs
+`ZC_P2_MODE` 1, 3 and 5, and the leaf self-check.
 
-AWS c7i.4xlarge, 16 threads, 2026-12-07. `zook-bench.sh` with this build as the worker (`ZK_OFF=0`), two passes
-of 2 warm-ups and 10 trials, run in opposite orders against Flock `e019293e` in the same session. Every proof
-was verified. That session ran the code before the switch to `ark-mc` (commit `471740a` of this repository).
-
-## Limits
-
-- The statement does not bind the trial's inputs into the transcript; Flock's does.
-- The security level (100.8 bits) is modeled from the parameters, not proved.
-- The "Zook (no zk)" row of the README table came from a different build, which is not in this directory.
-- Comments in the sources cite design notes and experiment records by path (`X86_FULL/...`, `DESIGN_Q/...`).
-  Those records are not published in this repository.
+Measured against the previous code (hashing through `ark-mc`, tree and multiproofs the prover's own) in one session
+(c7i.4xlarge, 16 threads, zero knowledge on, 2026-12-15, in-process, 2 warm-ups and 3 runs per pass, four passes each):
+prover 137.3 to 139.4 ms against 136.5 to 138.5 ms; level-0 commitment 28.0 to 28.4 ms against 27.6 to 27.8 ms;
+verifier 3.3 to 3.4 ms against 3.7 to 3.8 ms; proof 469 to 472 KB in both. The server had been restarted, and every
+time in that session is about 13 ms above the 2026-12-14 sessions for the same binary. Proofs made before the move to
+`ark-mc` do not verify after it, and the reverse: the node hash is different.

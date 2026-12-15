@@ -30,7 +30,6 @@ include!("/work/zx9-nzmatched/src/zfront.rs");
 #[path = "/work/zx9-nzmatched/src/pk/open_sigma.rs"] #[allow(dead_code, unused_imports, unused_variables, unused_mut)] mod open_sigma;
 #[path = "/work/zx9-nzmatched/src/pk/qopen_code.rs"] #[allow(dead_code, unused_imports, unused_variables, unused_mut)] mod qopen_code;
 #[path = "/work/zx9-nzmatched/src/pk/qopen_fold.rs"] #[allow(dead_code, unused_imports, unused_variables, unused_mut)] mod qopen_fold;
-#[path = "/work/zx9-nzmatched/src/pk/qopen_leaf.rs"] #[allow(dead_code, unused_imports, unused_variables, unused_mut)] mod qopen_leaf;
 #[path = "/work/zx9-nzmatched/src/pk/qopen_merkle.rs"] #[allow(dead_code, unused_imports, unused_variables, unused_mut)] mod qopen_merkle;
 #[path = "/work/zx9-nzmatched/src/pk/qopen_params.rs"] #[allow(dead_code, unused_imports, unused_variables, unused_mut)] mod qopen_params;
 #[path = "/work/zx9-nzmatched/src/pk/qopen_prover.rs"] #[allow(dead_code, unused_imports, unused_variables, unused_mut)] mod qopen_prover;
@@ -199,73 +198,44 @@ fn p1_fused() -> bool {
     static ON: std::sync::LazyLock<bool> = std::sync::LazyLock::new(|| std::env::var("ZC_P1_FUSED").map(|v| v != "0").unwrap_or(true));
     *ON
 }
-/// T9c: build L0 lower subtrees in the transform's leaf callbacks (ZC_SUBTREE=0: level by level after the transform).
-fn subtree_enabled() -> bool {
-    static ON: std::sync::LazyLock<bool> = std::sync::LazyLock::new(|| std::env::var("ZC_SUBTREE").map(|v| v != "0").unwrap_or(true));
-    *ON
-}
-fn commit_two_pass() -> bool {
-    static ON: std::sync::LazyLock<bool> = std::sync::LazyLock::new(|| std::env::var("ZC_COMMIT").map(|v| v != "old").unwrap_or(true));
-    *ON
-}
 /// Two-pass level-0 commitment (see zc.rs). `p1_done`: pass 1 already ran (fused into the witness generator); otherwise it runs
-/// here from the stacked witness. Same codeword, salts and trees as `commit_l0_old`.
-fn commit_l0(cx: &Ctx, msg: crate::zc::Src, mut data: Vec<F>, salts: Vec<u8>, p1_done: bool) -> (Oracle, [f64; 3]) {
-    if !commit_two_pass() { assert!(!p1_done); return commit_l0_old(cx, msg, data, salts); }
+/// here from the stacked witness. `salts`: those of the low tree, then those of the high tree. The two trees are ark-mc's
+/// (`zc::mc::commit_blocks`): pass 2 hands every finished block of rows to the library, which hashes its leaves and the tree
+/// levels inside it while they are in cache, and builds the levels above when the pass returns.
+fn commit_l0(cx: &Ctx, msg: crate::zc::Src, mut data: Vec<F>, salts: [Vec<u8>; 2], p1_done: bool) -> (Oracle, [f64; 3]) {
     let lanes = LANES;
     let n = 1usize << LOG_D;
     let (h, lo_rows) = (n / 2, n / 16);
     assert_eq!(msg.a.len(), B0 * lanes);
     assert_eq!(msg.a.len() + msg.b.len(), k0() * lanes);
     assert_eq!(data.len(), n * lanes);
+    let [s_lo, s_hi] = salts;
     // ZK_OFF >= 1: unsalted leaves (no salt bytes at all)
-    assert_eq!(salts.len(), if crate::zc::salted() { (16 - FIRST16) * (n / 16) * 16 } else { 0 });
+    assert!(if crate::zc::salted() { s_lo.len() == lo_rows * 16 && s_hi.len() == h * 16 } else { s_lo.is_empty() && s_hi.is_empty() });
     assert_eq!(FIRST16, 7);
+    assert!(!matches!(crate::zc::p2_mode(), 1 | 3 | 5), "the timing stubs that skip hashing (ZC_P2_MODE 1, 3, 5) cannot produce a commitment");
     let ntt = &cx.ntt;
     let p1 = crate::zc::P1::new(ntt, p1_sb(), lanes, LOG_D);
     let t = Instant::now();
     if !p1_done { crate::zc::p1_from_memory(ntt, &p1, msg.a, msg.b, &mut data); }
     let fill = t.elapsed().as_secs_f64();
     let t = Instant::now();
-    let mut lo = crate::zc::tree_buf(lo_rows);
-    let mut hi = crate::zc::tree_buf(h);
-    // T9c: lower subtrees (levels 1..=12) built inside the transform's leaf callbacks while the leaf hashes are hot
-    let hot = subtree_enabled() && !matches!(crate::zc::p2_mode(), 1 | 3 | 5);
-    let (hot_lo, hot_hi) = if hot { (Some(crate::zc::HotTree::new(&mut lo, lo_rows)), Some(crate::zc::HotTree::new(&mut hi, h))) } else { (None, None) };
-    {
-        let (hot_lo, hot_hi) = (&hot_lo, &hot_hi);
-        let row = lanes * 16;
-        let (lop, hip) = (crate::zc::SendPtr(lo.as_mut_ptr()), crate::zc::SendPtr(hi.as_mut_ptr()));
-        let (lop, hip) = (&lop, &hip);
-        let (s_lo, s_hi) = if salts.is_empty() { (&salts[..], &salts[..]) } else { (&salts[..lo_rows * 16], &salts[lo_rows * 16..]) };
-        // T11 timing stub (ZC_P2_MODE=1, 3, 5: no hashing; the trees are then garbage and the proof is invalid)
-        let hash_on = !matches!(crate::zc::p2_mode(), 1 | 3 | 5);
+    let row = lanes * 16;
+    let l0 = p1.next_layer();
+    let block_rows = crate::zc::p2_post_rows(LOG_D, l0);
+    let mut pass2 = |b_hi: &dyn crate::zc::mc::Blocks, b_lo: &dyn crate::zc::mc::Blocks| {
         let post_hi = |off: usize, blk: &[F]| {
-            if !hash_on { return; }
-            let (r0, nr) = (off / lanes, blk.len() / lanes);
-            // SAFETY: the blocks are disjoint row ranges of the upper half; leaves [r0, r0 + nr) of the tree belong to this block
-            let out = unsafe { std::slice::from_raw_parts_mut(hip.0.add(r0), nr) };
             let t0 = crate::zc::prof::t0();
-            crate::zc::leaves_serial(h, r0, bytes_of(blk), row, crate::zc::salt_rows(s_hi, r0, nr), out);
+            b_hi.hash(off / lanes, bytes_of(blk));
             crate::zc::prof::add(3, t0);
-            let t0 = crate::zc::prof::t0();
-            if let Some(t) = hot_hi { t.leaves_done(r0, nr); }
-            crate::zc::prof::add(4, t0);
         };
         let post_lo = |off: usize, blk: &[F]| {
-            if !hash_on { return; }
-            let (r0, nr) = (off / lanes, blk.len() / lanes);
-            let out = unsafe { std::slice::from_raw_parts_mut(lop.0.add(r0), nr) };
             let t0 = crate::zc::prof::t0();
-            crate::zc::leaves_serial(lo_rows, r0, bytes_of(blk), row, crate::zc::salt_rows(s_lo, r0, nr), out);
+            b_lo.hash(off / lanes, bytes_of(blk));
             crate::zc::prof::add(3, t0);
-            let t0 = crate::zc::prof::t0();
-            if let Some(t) = hot_lo { t.leaves_done(r0, nr); }
-            crate::zc::prof::add(4, t0);
         };
         static PAR: std::sync::LazyLock<usize> = std::sync::LazyLock::new(|| std::env::var("ZC_P2_PAR").ok().and_then(|s| s.parse().ok()).unwrap_or(131072));
         let par = *PAR / 16;
-        let l0 = p1.next_layer();
         let (below, upper) = data.split_at_mut(h * lanes);
         let low7 = &mut below[7 * lo_rows * lanes..8 * lo_rows * lanes];
         if crate::zc::prof::on() { let _ = crate::zc::prof::take_all(); }
@@ -279,8 +249,8 @@ fn commit_l0(cx: &Ctx, msg: crate::zc::Src, mut data: Vec<F>, salts: Vec<u8>, p1
         let paired = if crate::zc::p2_split_enabled() { crate::zc::p2_split(ntt, &regions, lanes, LOG_D, l0) } else { crate::zc::p2_sched_set(2); false };
         if !paired {
             rayon::join(
-                || crate::zc::p2(ntt, upper, lanes, LOG_D, l0, 1usize << (l0 - 1), par, &post_hi),
-                || crate::zc::p2(ntt, low7, lanes, LOG_D, l0, 7usize << (l0 - 4), par, &post_lo));
+                || crate::zc::p2(ntt, upper, lanes, LOG_D, l0, 1usize << (l0 - 1), par, block_rows, &post_hi),
+                || crate::zc::p2(ntt, low7, lanes, LOG_D, l0, 7usize << (l0 - 4), par, block_rows, &post_lo));
         }
         let (wall, ticks) = (tp.elapsed().as_secs_f64() * 1e3, crate::zc::prof::tsc().wrapping_sub(c0));
         crate::zc::perfctl::window("p2", false);
@@ -299,95 +269,15 @@ fn commit_l0(cx: &Ctx, msg: crate::zc::Src, mut data: Vec<F>, salts: Vec<u8>, p1
             for a in &acc { line += &format!(" {:.1}", ms(a[3] + a[4])); }
             println!("{line}");
         }
-    }
+    };
+    let (hi, (lo, ())) = crate::zc::mc::commit_blocks(h, row, block_rows, s_hi, |b_hi| crate::zc::mc::commit_blocks(lo_rows, row, block_rows, s_lo, |b_lo| pass2(b_hi, b_lo)));
     let nt = t.elapsed().as_secs_f64();
-    crate::zc::um("commit pass 2: transform + leaves + hot subtrees (join of 2 regions)");
-    let t = Instant::now();
-    match (hot_lo, hot_hi) {
-        (Some(a), Some(b)) => {
-            a.finish(&mut lo);
-            b.finish(&mut hi);
-            // once per process: the hot-subtree trees equal the level-by-level construction from the same leaves
-            static CHECKED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-            if !CHECKED.swap(true, std::sync::atomic::Ordering::Relaxed) {
-                for (t, n) in [(&lo, lo_rows), (&hi, h)] {
-                    let mut r = crate::zc::tree_buf(n);
-                    r[..n].copy_from_slice(&t[..n]);
-                    crate::zc::tree_fill_parents(&mut r, n);
-                    assert!(r[..] == t[..], "T9c hot-subtree tree differs from the level-by-level tree");
-                }
-                println!("T9c self-check: hot-subtree L0 trees equal the level-by-level trees (2^17 and 2^20 leaves)");
-            }
-        }
-        _ if matches!(crate::zc::p2_mode(), 1 | 3 | 5) => {} // T11 timing stub without hashing: the trees stay unspecified
-        _ => {
-            crate::zc::tree_fill_parents(&mut lo, lo_rows);
-            crate::zc::tree_fill_parents(&mut hi, h);
-        }
-    }
-    let mer = t.elapsed().as_secs_f64();
+    crate::zc::um("commit pass 2: transform + leaves + trees (join of 2 regions)");
     let domain = cx.shape.levels[0].domain.clone();
     assert_eq!(domain.trees, vec![(7 * lo_rows, lo_rows), (h, h)]);
-    (Oracle { lanes, domain, enc: Encoded { data, lanes }, salts, trees: vec![lo, hi] }, [fill, nt, mer])
+    (Oracle { lanes, domain, enc: Encoded { data, lanes }, trees: vec![lo, hi] }, [fill, nt, 0.0])
 }
 
-fn commit_l0_old(cx: &Ctx, msg: crate::zc::Src, mut data: Vec<F>, salts: Vec<u8>) -> (Oracle, [f64; 3]) {
-    let lanes = LANES;
-    let n = 1usize << LOG_D;
-    let (h, q3, lo_rows) = (n / 2, n / 8, n / 16);
-    assert_eq!(msg.a.len() + msg.b.len(), k0() * lanes);
-    assert_eq!(data.len(), n * lanes);
-    assert_eq!(salts.len(), if crate::zc::salted() { (16 - FIRST16) * (n / 16) * 16 } else { 0 });
-    let ntt = &cx.ntt;
-    let t = Instant::now();
-    // lower half: only layer-3 block 3 (sixteenths 6-7) is ever read; compute it straight from the coefficients (layers 1, 2 fused)
-    crate::zc::l0_lower_block3(ntt, &mut data, msg, lanes, LOG_D);
-    let fill = t.elapsed().as_secs_f64();
-    let t = Instant::now();
-    // upper half: layer 0 is a copy (coefficients beyond 2^20 are zero; rows above K0 are zero); load fused into the first pass
-    // two trees, in ascending ambient order (INTERFACES section 0 row 4): sixteenth 7 (2^17 leaves), sixteenths 8-15 (2^20 leaves).
-    // x86 port: the leaves of every cache-resident block are hashed right after its last transform layer (still in cache).
-    let mut lo = crate::zc::tree_buf(lo_rows);
-    let mut hi = crate::zc::tree_buf(h);
-    {
-        let row = lanes * 16;
-        let (lop, hip) = (crate::zc::SendPtr(lo.as_mut_ptr()), crate::zc::SendPtr(hi.as_mut_ptr()));
-        let (lop, hip) = (&lop, &hip);
-        let (s_lo, s_hi) = if salts.is_empty() { (&salts[..], &salts[..]) } else { (&salts[..lo_rows * 16], &salts[lo_rows * 16..]) };
-        let post_hi = |off: usize, blk: &[F]| {
-            let (r0, nr) = (off / lanes, blk.len() / lanes);
-            // SAFETY: the blocks are disjoint row ranges of the upper half; leaves [r0, r0 + nr) of the tree belong to this block
-            let out = unsafe { std::slice::from_raw_parts_mut(hip.0.add(r0), nr) };
-            crate::zc::leaves_serial(h, r0, bytes_of(blk), row, crate::zc::salt_rows(s_hi, r0, nr), out);
-        };
-        let post_lo = |off: usize, blk: &[F]| {
-            let (r0, nr) = (off / lanes, blk.len() / lanes);
-            let out = unsafe { std::slice::from_raw_parts_mut(lop.0.add(r0), nr) };
-            crate::zc::leaves_serial(lo_rows, r0, bytes_of(blk), row, crate::zc::salt_rows(s_lo, r0, nr), out);
-        };
-        crate::zc::ntt_fused_post(ntt, &mut data[h * lanes..], lanes, LOG_D, 1, LOG_D, 1, Some(msg), Some(&post_hi));
-        // Only the high child (sixteenth 7) of layer-3 block 3 is committed.
-        // Compute layer 3 before descending from absolute layer-4 block 7.
-        {
-            use rayon::prelude::*;
-            let block = &mut data[3 * q3 * lanes..4 * q3 * lanes];
-            let (low, high) = block.split_at_mut(lo_rows * lanes);
-            let tw = ntt.twiddle(3, 3);
-            low.par_chunks_mut(16384).zip(high.par_chunks_mut(16384)).for_each(|(a, b)| {
-                flock_core::ntt::AdditiveNttF128::zook_butterfly(a, b, tw);
-            });
-        }
-        crate::zc::ntt_fused_post(ntt, &mut data[7 * lo_rows * lanes..8 * lo_rows * lanes], lanes, LOG_D, 4, LOG_D, 7, None, Some(&post_lo));
-    }
-    let nt = t.elapsed().as_secs_f64();
-    let t = Instant::now();
-    crate::zc::tree_fill_parents(&mut lo, lo_rows);
-    crate::zc::tree_fill_parents(&mut hi, h);
-    let mer = t.elapsed().as_secs_f64();
-    let domain = cx.shape.levels[0].domain.clone();
-    assert_eq!(domain.trees, vec![(7 * lo_rows, lo_rows), (h, h)]);
-    (Oracle { lanes, domain, enc: Encoded { data, lanes }, salts, trees: vec![lo, hi] }, [fill, nt, mer])
-}
 
 // ---------------------------------------------------------------------------------------------------------------------------------
 // Front end at full size with the W2 commitment and the circuit supplied by the caller (front_real of qfe_front.rs has a hash
@@ -529,8 +419,9 @@ fn prove_source_inner(cx: &Ctx, st: &Stmt, circ: &Circuit, pools: &[rayon::Threa
     let o = cx.p.nmsg + 3 * cx.p.l();
     list[o + 2] = list[o] * list[o + 1]; // pi = rho1 * rho2 is a cell, not a coin
     let rho_sq = if hidden { rng.f128() } else { Z0 };
-    let mut salts = if salted { crate::zc::take_u8((16 - FIRST16) * (1usize << (LOG_D - 4)) * 16) } else { Vec::new() }; // every byte is written by the fill
-    if salted { rng.fill(&mut salts); }
+    // the salts of the low tree (sixteenth 7), then those of the high tree (sixteenths 8..15); every byte is written by the fill
+    let mut salts = if salted { [crate::zc::take_u8((1usize << (LOG_D - 4)) * 16), crate::zc::take_u8((1usize << (LOG_D - 1)) * 16)] } else { [Vec::new(), Vec::new()] };
+    if salted { for s in &mut salts { rng.fill(s); } }
     let mut seed_open = [0u8; 32];
     rng.fill(&mut seed_open);
     tm.rand = t.elapsed().as_secs_f64();
@@ -568,7 +459,7 @@ fn prove_source_inner(cx: &Ctx, st: &Stmt, circ: &Circuit, pools: &[rayon::Threa
             let mut ab = if q4::compact_ab_enabled() {
                 flock_core::zerocheck::univariate_skip_optimized::Round1AbInner::take_ranked_compact_uninit(1usize << 29)
             } else { flock_core::zerocheck::univariate_skip_optimized::Round1AbInner::take_uninit(1usize << 29) };
-            if commit_two_pass() && p1_fused() {
+            if p1_fused() {
                 let p1 = crate::zc::P1::new(&cx.ntt, p1_sb(), LANES, LOG_D);
                 q4::generate_stacked_fast_source(bl, &mut ws.zs, &mut ws.az, &mut ws.bz, if AG { None } else { Some(ab.as_bytes_mut()) },
                     Some(q4::P1Ctx { ntt: &cx.ntt, p1: &p1, tail: &ws.tail[..tail_len], data: &mut ws.data }), live3_enabled());
@@ -875,30 +766,6 @@ fn setup() -> Env {
     Env { cx, pools, ws: Work::new(), st }
 }
 
-/// This mode's leaf rule (salted: chunk CV of row || salt; ZK_OFF >= 1: chunk CV of the row alone): the prover's 16-way path and the
-/// verifier's batched path against the `leaf28` specification, for 512-, 256- and 64-byte rows (two full groups and a scalar tail).
-fn leaf_selfcheck() -> bool {
-    let mut rng = QRand::from_seed([0x4C; 32]);
-    let mut ok = true;
-    for &lanes in &[32usize, 16, 4] {
-        let n = 37;
-        let rows = rng.vec(n * lanes);
-        let salts: Vec<u8> = if crate::zc::salted() { let mut s = vec![0u8; n * 16]; rng.fill(&mut s); s } else { Vec::new() };
-        let mut got = vec![[0u8; 32]; n];
-        crate::zc::leaves_serial(64, 0, bytes_of(&rows), lanes * 16, &salts, &mut got);
-        let refs: Vec<&[F]> = (0..n).map(|i| &rows[i * lanes..(i + 1) * lanes]).collect();
-        let vs: Vec<[u8; 16]> = salts.chunks_exact(16).map(|c| c.try_into().unwrap()).collect();
-        let ver = qverify_merkle::leaf_hashes_batched(&refs, &vs, &vec![64usize; n], &(0..n).collect::<Vec<_>>());
-        for i in 0..n {
-            let mut buf = bytes_of(&rows[i * lanes..(i + 1) * lanes]).to_vec();
-            buf.extend_from_slice(crate::zc::salt_rows(&salts, i, 1));
-            let want = crate::zc::leaf28(64, i, &buf);
-            ok &= got[i] == want && ver[i] == want;
-        }
-    }
-    println!("leaf rule self-check ({}): prover 16-way path and verifier batched path equal leaf28 on 3 row sizes x 37 rows: {ok}", if crate::zc::salted() { "salted: row || 16-byte salt" } else { "UNSALTED: row only" });
-    ok
-}
 
 // ---------------------------------------------------------------------------------------------------------------------------------
 // test: honest proof, cross-check, tampering, other statements
@@ -914,7 +781,6 @@ fn test() -> bool {
     println!("ZK_OFF mode {} ({}); shape {}: t {:?} pow {:?} K {:?} n {:?} front cells {}", crate::zc::zk_off(),
         match crate::zc::zk_off() { 0 => "zero knowledge, baseline protocol", 1 => "DIAGNOSTIC, not ZK: unsalted leaves", 2 => "DIAGNOSTIC, not ZK: unsalted leaves + revealed claims", _ => "DIAGNOSTIC, not ZK: revealed claims, retuned profile" },
         e.cx.shape.name, e.cx.shape.levels.iter().map(|l| l.t).collect::<Vec<_>>(), e.cx.shape.pow_bits, e.cx.shape.levels.iter().map(|l| l.k()).collect::<Vec<_>>(), e.cx.shape.levels.iter().map(|l| l.n()).collect::<Vec<_>>(), e.cx.params.front_cells);
-    ok &= leaf_selfcheck();
     let pv = prove(&e.cx, &e.st, &circ, &e.pools, &mut e.ws, &bl, seed, Bad2::None, true);
     println!("honest proof: {} compressions, {} bytes; prover self-checks (*, R1, R2, chain, statistics, claim) {:?}; lockstep mismatches {}; opening self-check (claim chain replay inside qopen_prover) passed", bl.len(), pv.bytes.len(), pv.selfchecks, pv.mism);
     ok &= pv.selfchecks.iter().all(|x| *x) && pv.mism == 0;

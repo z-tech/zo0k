@@ -369,7 +369,7 @@ pub fn verify_factored<C: flock_core::challenger::Challenger>(p: &Params, mu: F,
 
 /// ENTRY POINT 3 (single pass): as `verify_factored` but on the wire bytes of the opening part (from the first fold message to the end,
 /// after the level-0 roots, the front cells, the W2 root and `z_sq`, which the front-end parser consumes). Verifies while parsing.
-pub fn verify_factored_bytes<C: flock_core::challenger::Challenger>(p: &Params, mu: F, sigma2: &[F], spec: &LinkSpec, w1_roots: &[flock_core::merkle::Hash], w2_roots: &[flock_core::merkle::Hash], opening: &[u8], ch: &mut C) -> Result<(), VerifyError> {
+pub fn verify_factored_bytes<C: flock_core::challenger::Challenger>(p: &Params, mu: F, sigma2: &[F], spec: &LinkSpec, w1_roots: &[crate::zc::Hash], w2_roots: &[crate::zc::Hash], opening: &[u8], ch: &mut C) -> Result<(), VerifyError> {
     let mut e = FactoredEngine::new(spec.clone());
     crate::qverify_fold::verify_bytes_with_engine(p, mu, sigma2, &mut e, w1_roots, w2_roots, opening, ch)
 }

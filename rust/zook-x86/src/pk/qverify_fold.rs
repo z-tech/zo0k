@@ -244,13 +244,8 @@ pub fn rows_ok(dom: &Domain, roots: &[Hash], pos: &[usize], cpr: usize, op: &Ope
     if op.cells.len() != pos.len() * cpr || op.salts.len() != if crate::zc::salted() { pos.len() } else { 0 } {
         return false;
     }
-    let g = span("merkle: leaf hashes");
-    let refs: Vec<&[F]> = (0..pos.len()).map(|i| &op.cells[i * cpr..(i + 1) * cpr]).collect();
-    let (ns, idx): (Vec<usize>, Vec<usize>) = pos.iter().map(|&p| { let (t, i) = dom.locate(p); (dom.trees[t].1, i) }).unzip();
-    let lh = crate::qverify_merkle::leaf_hashes_batched(&refs, &op.salts, &ns, &idx);
-    drop(g);
-    let _g = span("merkle: paths");
-    verify_forest(dom, roots, pos, &lh, &op.siblings)
+    let _g = span("merkle: leaves and paths");
+    verify_forest(dom, roots, pos, &op.cells, cpr, &op.salts, &op.siblings)
 }
 
 /// z for each distinct position: `<eqw, row>` (the folded read row).
