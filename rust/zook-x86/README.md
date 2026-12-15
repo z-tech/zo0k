@@ -86,9 +86,10 @@ sibling lists, level by level from the leaves, written end to end.
 Diagnostic paths that depended on the old tree code are gone: `ZC_COMMIT=old`, `ZC_SUBTREE`, the timing stubs
 `ZC_P2_MODE` 1, 3 and 5, and the leaf self-check.
 
-The wrapper has one `unsafe` block: the pass's threads reach the library's blocks by index through a raw pointer,
+The wrapper uses `unsafe` in two places. The pass's threads reach the library's blocks by index through a raw pointer,
 because the pass hands every block over exactly once and a lock per block would cost a second list of 4,096 entries
-before the pass can start. The old code reached its tree storage the same way.
+before the pass can start; the old code reached its tree storage the same way. And the flat salt buffer becomes the
+library's list of 16-byte salts without a copy.
 
 Measured against the previous code (hashing through `ark-mc`, tree and multiproofs the prover's own) in one session
 (c7i.4xlarge, 16 threads, zero knowledge on, 2026-12-15, in-process, 2 warm-ups and 3 runs per pass, four passes each):
