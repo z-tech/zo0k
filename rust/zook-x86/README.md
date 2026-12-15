@@ -38,7 +38,7 @@ git clone https://github.com/Layr-Labs/flock-challenge-multi.git tree
 git -C tree checkout 4e7f729f
 git -C tree apply /path/to/zo0k/rust/zook-x86/flock-tree.patch
 git clone https://github.com/arkworks-rs/pq.git /work/pq-mc-fix
-git -C /work/pq-mc-fix checkout 2c1c42f8   # branch block-commit-reuse (arkworks-rs/pq PR #18)
+git -C /work/pq-mc-fix checkout 8458bd2a   # branch block-commit-reuse (arkworks-rs/pq PR #18)
 cp -R /path/to/zo0k/rust/zook-x86/src src
 cd src
 ./run.sh build        # Rust 1.97.0, -C target-cpu=native, profile "challenge"
