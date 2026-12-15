@@ -38,7 +38,7 @@ git clone https://github.com/Layr-Labs/flock-challenge-multi.git tree
 git -C tree checkout 4e7f729f
 git -C tree apply /path/to/zo0k/rust/zook-x86/flock-tree.patch
 git clone https://github.com/arkworks-rs/pq.git /work/pq-mc-fix
-git -C /work/pq-mc-fix checkout 9c93b422   # branch block-commit-reuse (arkworks-rs/pq PR #18)
+git -C /work/pq-mc-fix checkout 2c1c42f8   # branch block-commit-reuse (arkworks-rs/pq PR #18)
 cp -R /path/to/zo0k/rust/zook-x86/src src
 cd src
 ./run.sh build        # Rust 1.97.0, -C target-cpu=native, profile "challenge"
@@ -69,12 +69,13 @@ Benedikt Bunz and William Wang; the licence files are in that tree).
 Every Merkle tree of this prover is built, opened and checked by [`ark-mc`](https://github.com/arkworks-rs/pq): its
 binary BLAKE3 tree over rows of a length set at run time (`Blake3RowsConfig`; keyed BLAKE3, 28-byte digests, one key per
 tree size and level, the node index in every hash). The prover calls three things, all through one wrapper (`zc::mc`,
-about 120 lines):
+about 130 lines):
 
 - **commit**: `commit_blocks_reusing`. The encoding pass hands each finished block of 256 rows to the library, which hashes
-  its leaves and the tree levels inside it while they are in cache, and builds the levels above when the pass returns.
-  The digest storage of the previous proof's trees is handed back to the library instead of being allocated and zeroed
-  again.
+  its leaves and the tree levels inside it while they are in cache. The thread that finishes the sixteenth block of a
+  group also hashes the four levels above those blocks, and the few levels above the groups are built when the pass
+  returns. The digest storage of the previous proof's trees is handed back to the library instead of being allocated
+  and zeroed again.
 - **open**: `open_based`.
 - **verify**: `verify_based`.
 
@@ -85,9 +86,13 @@ sibling lists, level by level from the leaves, written end to end.
 Diagnostic paths that depended on the old tree code are gone: `ZC_COMMIT=old`, `ZC_SUBTREE`, the timing stubs
 `ZC_P2_MODE` 1, 3 and 5, and the leaf self-check.
 
+The wrapper has one `unsafe` block: the pass's threads reach the library's blocks by index through a raw pointer,
+because the pass hands every block over exactly once and a lock per block would cost a second list of 4,096 entries
+before the pass can start. The old code reached its tree storage the same way.
+
 Measured against the previous code (hashing through `ark-mc`, tree and multiproofs the prover's own) in one session
 (c7i.4xlarge, 16 threads, zero knowledge on, 2026-12-15, in-process, 2 warm-ups and 3 runs per pass, four passes each):
-prover 137.3 to 139.4 ms against 136.5 to 138.5 ms; level-0 commitment 28.0 to 28.4 ms against 27.6 to 27.8 ms;
-verifier 3.3 to 3.4 ms against 3.7 to 3.8 ms; proof 469 to 472 KB in both. The server had been restarted, and every
-time in that session is about 13 ms above the 2026-12-14 sessions for the same binary. Proofs made before the move to
+prover 134.4 to 136.4 ms against 134.9 to 136.2 ms; level-0 commitment 27.6 to 27.9 ms against 27.1 to 27.5 ms;
+verifier 3.2 to 3.4 ms against 3.7 to 3.8 ms; proof 469 to 472 KB in both; security level unchanged. The 0.5 ms left
+in the commitment is the library's two lock operations per block. Proofs made before the move to
 `ark-mc` do not verify after it, and the reverse: the node hash is different.

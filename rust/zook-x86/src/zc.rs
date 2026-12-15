@@ -227,20 +227,35 @@ pub mod zc {
         /// Where a transform pass hands its finished rows: `hash(r0, rows)` hashes rows `r0..` (whole blocks, aligned) and the
         /// tree levels inside each block, on the calling thread, while they are in cache.
         pub trait Blocks: Sync { fn hash(&self, r0: usize, rows: &[u8]); }
-        struct Sink<'a, const SALT: usize> { block_rows: usize, block_bytes: usize, blocks: Vec<std::sync::Mutex<RowBlock<'a, SALT>>> }
+        /// ark-mc's blocks, reached by index from the pass's threads (`base` points into `_blocks`).
+        struct Sink<'a, const SALT: usize> { block_rows: usize, block_bytes: usize, len: usize, base: *mut RowBlock<'a, SALT>, _blocks: Vec<RowBlock<'a, SALT>> }
+        impl<'a, const SALT: usize> Sink<'a, SALT> {
+            fn new(block_rows: usize, row_len: usize, mut blocks: Vec<RowBlock<'a, SALT>>) -> Self {
+                Sink { block_rows, block_bytes: block_rows * row_len, len: blocks.len(), base: blocks.as_mut_ptr(), _blocks: blocks }
+            }
+        }
+        // SAFETY: `hash` is the only access to the blocks while the sink is shared, and a pass hands every block of rows over
+        // exactly once (the row ranges of different calls are disjoint), so no block is touched by two threads. A block may be
+        // used from any thread. A lock per block would cost a second vector of 4,096 blocks before the pass can start.
+        unsafe impl<const SALT: usize> Sync for Sink<'_, SALT> {}
         impl<const SALT: usize> Blocks for Sink<'_, SALT> {
             fn hash(&self, r0: usize, rows: &[u8]) {
                 assert!(r0 % self.block_rows == 0 && rows.len() % self.block_bytes == 0, "a pass hands over whole, aligned blocks");
-                for (j, c) in rows.chunks_exact(self.block_bytes).enumerate() { self.blocks[r0 / self.block_rows + j].lock().expect("block").hash(c); }
+                let b0 = r0 / self.block_rows;
+                assert!(b0 + rows.len() / self.block_bytes <= self.len);
+                // SAFETY: in bounds (checked above); exclusive by the argument at `impl Sync`
+                for (j, c) in rows.chunks_exact(self.block_bytes).enumerate() { unsafe { &mut *self.base.add(b0 + j) }.hash(c); }
             }
         }
         /// The tree over `n` rows of `row_len` bytes that `run` produces block by block (`block_rows` rows each): ark-mc's
         /// `commit_blocks`. `run` must hand every row to the `Blocks` it receives.
         pub fn commit_blocks<T>(n: usize, row_len: usize, block_rows: usize, salts: Vec<u8>, run: impl FnOnce(&dyn Blocks) -> T) -> (Tree, T) {
             fn go<const SALT: usize, T>(n: usize, row_len: usize, block_rows: usize, salts: Vec<[u8; SALT]>, run: impl FnOnce(&dyn Blocks) -> T) -> (Blake3BasedOutput<SALT>, T) {
-                let config = config::<SALT>(n, row_len, false);
+                // serial: the blocks are hashed on the pass's threads, and the levels above them (n / block_rows nodes) are too
+                // small to be worth handing to the thread pool
+                let config = config::<SALT>(n, row_len, true);
                 config.tree().expect("ark-mc tree").commit_blocks_reusing(n, block_rows, salts, spent(n), |blocks| {
-                    run(&Sink { block_rows, block_bytes: block_rows * row_len, blocks: blocks.into_iter().map(std::sync::Mutex::new).collect() })
+                    run(&Sink::new(block_rows, row_len, blocks))
                 }).expect("ark-mc block commit: every block is hashed once")
             }
             if salts.is_empty() { let (o, t) = go::<0, T>(n, row_len, block_rows, vec![[0u8; 0]; n], run); (Tree::Plain(o), t) }
