@@ -10,7 +10,7 @@
 //!   so their roots are O_{S-1}'s (already absorbed at the last switch) and W2's (absorbed after eta).
 use crate::qverify_code::F;
 use crate::qverify_params::Params;
-use flock_core::merkle::Hash;
+use crate::zc::Hash;
 
 /// An opening of distinct sorted positions: `cells` is `positions x cells_per_row`, row-major.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]

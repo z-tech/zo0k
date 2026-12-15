@@ -15,7 +15,7 @@ use crate::qverify_proof::{Opening, Proof};
 use crate::qverify_transcript::{check_pow, draw_queries, draw_zetas, new_challenger};
 use flock_core::challenger::Challenger;
 use std::borrow::Cow;
-use flock_core::merkle::Hash;
+use crate::zc::Hash;
 
 /// The level-0 kernel `sigma1` as the verifier uses it (INTERFACES 5.1): never a dense `3 * 2^23`-cell object. After the five lane
 /// challenges the verifier needs only `folded` = the lane-folded kernel on the `K_0` rows of level 0 (body rows: MATERIALISED, `3 * 2^18`
@@ -244,12 +244,8 @@ pub fn rows_ok(dom: &Domain, roots: &[Hash], pos: &[usize], cpr: usize, op: &Ope
     if op.cells.len() != pos.len() * cpr || op.salts.len() != if crate::zc::salted() { pos.len() } else { 0 } {
         return false;
     }
-    let g = span("merkle: leaf hashes");
-    let refs: Vec<&[F]> = (0..pos.len()).map(|i| &op.cells[i * cpr..(i + 1) * cpr]).collect();
-    let lh = crate::qverify_merkle::leaf_hashes_batched(&refs, &op.salts);
-    drop(g);
-    let _g = span("merkle: paths");
-    verify_forest(dom, roots, pos, &lh, &op.siblings)
+    let _g = span("merkle: leaves and paths");
+    verify_forest(dom, roots, pos, &op.cells, cpr, &op.salts, &op.siblings)
 }
 
 /// z for each distinct position: `<eqw, row>` (the folded read row).

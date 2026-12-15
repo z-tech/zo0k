@@ -3,7 +3,8 @@
 #[allow(dead_code)]
 pub mod zc {
     use flock_core::field::F128;
-    use flock_core::merkle::Hash;
+    /// A Merkle node in memory: 28 digest bytes and four zero bytes.
+    pub type Hash = [u8; 32];
     use flock_core::zerocheck::{self, PaddingSpec};
     use flock_core::zerocheck::univariate_skip_optimized::Round1AbInner;
     use flock_core::challenger::Challenger;
@@ -131,23 +132,10 @@ pub mod zc {
     }
 
     // ---------------------------------------------------------------------------------------------------------------------------
-    // HASH_GEOM (zx6-hg): 28-byte Merkle nodes (X86_FULL/HASH_GEOM.md section 2). Every node of every Zook oracle tree is
-    //   leaf(row, salt)   = T28( BLAKE3-keyed non-root chunk CV of (row || salt), key K )      flags KEYED_HASH | CHUNK_START/END
-    //   parent(l, r)      = T28( BLAKE3-keyed parent CV of (l || 0^4 || r || 0^4), key K )   flags KEYED_HASH | PARENT
-    // K = blake3::derive_key(NODE_CONTEXT, b""); T28 keeps bytes 0..28 and the in-memory [u8; 32] node has bytes 28..32 = 0.
-    // Specification: `leaf28` / `parent28` below (public blake3 hazmat API); the batched paths must agree bit for bit.
+    // Merkle nodes: 28-byte ark-mc BLAKE3 nodes (PQ-MC, see `mc` below and X86_FULL/PQ_MERKLE.md).
     // On the wire a node is its 28 bytes; Fiat-Shamir absorbs root28 || 0^4 (the in-memory form), an injective encoding.
     // ---------------------------------------------------------------------------------------------------------------------------
     pub const NODE_BYTES: usize = 28;
-    /// T11 (COMMIT_EFF.md section 5), PROTOCOL switch fixed at compile time. false: leaf = T28(keyed chunk CV of row || salt)
-    /// under K (zx6-comb / zx7-small). true: the salt is not hashed as a final block; it is XORed into the first 16 bytes of the
-    /// key, which is the chaining value of the leaf's first compression:
-    ///   leaf(row, salt) = T28( BLAKE3-keyed non-root chunk CV of row, key K xor (salt || 0^16) )
-    /// One compression less per leaf whose row is a multiple of 64 bytes (level 0: 8 instead of 9). Parents are unchanged.
-    pub const SALT_IV: bool = false;
-    pub const NODE_CONTEXT: &str = if SALT_IV { "zook x86 opening merkle nodes, 28-byte truncated keyed BLAKE3, salt in the leaf's initial chaining value, v2 2026-11-30" }
-        else { "zook x86 opening merkle nodes, 28-byte truncated keyed BLAKE3, v1 2026-11-30" };
-    pub const F_KEYED: u8 = 16;
     /// DIAGNOSTIC SWITCH (Round 7 worker C, X86_FULL/ZK_OFF.md), read once from the environment:
     ///   ZK_OFF=0 (default)  the zero-knowledge protocol, unchanged (fixed-vector proof identical to the baseline build);
     ///   ZK_OFF=1            unsalted leaves at every level (leaf = T28(keyed chunk CV(row)));
@@ -166,389 +154,142 @@ pub mod zc {
     #[inline(always)] pub fn salted() -> bool { zk_off() == 0 }
     /// The claims are hidden: coins, masks, pads, carried rows, W2, blinded terminal (modes 0 and 1).
     #[inline(always)] pub fn hidden() -> bool { zk_off() < 2 }
-    /// `salts[16 r0 .. 16 (r0 + nr)]`, or the empty slice when the leaves are unsalted.
-    #[inline(always)] pub fn salt_rows(s: &[u8], r0: usize, nr: usize) -> &[u8] { if s.is_empty() { s } else { &s[r0 * 16..(r0 + nr) * 16] } }
-    pub fn node_key() -> &'static [u8; 32] {
-        static K: std::sync::LazyLock<[u8; 32]> = std::sync::LazyLock::new(|| blake3::derive_key(NODE_CONTEXT, b""));
-        &K
-    }
-    pub fn node_key_words() -> &'static [u32; 8] {
-        static W: std::sync::LazyLock<[u32; 8]> = std::sync::LazyLock::new(|| std::array::from_fn(|i| u32::from_le_bytes(node_key()[4 * i..4 * i + 4].try_into().unwrap())));
-        &W
-    }
-    #[inline(always)]
-    pub fn trunc(h: &mut Hash) { h[NODE_BYTES..].fill(0); }
-    /// Specification of a leaf: `data` = row || salt (salt = the last 16 bytes); the row is at most one chunk.
-    pub fn leaf28(data: &[u8]) -> Hash {
-        use blake3::hazmat::HasherExt;
-        assert!(!data.is_empty() && data.len() <= 1024, "leaf must be one BLAKE3 chunk");
-        if SALT_IV {
-            assert!(data.len() > 16, "leaf = non-empty row || 16-byte salt");
-            let (row, salt) = data.split_at(data.len() - 16);
-            let mut key = *node_key();
-            for i in 0..16 { key[i] ^= salt[i]; }
-            let mut h = blake3::Hasher::new_keyed(&key).update(row).finalize_non_root();
-            trunc(&mut h);
-            return h;
+    /// PQ-MC: every Zook oracle tree is an `ark-mc` (arkworks-rs/pq) binary BLAKE3 tree with 28-byte digests, depth log2(n) and
+    /// a cap of one, built, opened and checked by the library (module `mc` below). Unsalted leaves (ZK_OFF >= 1) use a 0-byte salt.
+    /// Outside the library a node is a [u8; 32] with bytes 28..32 = 0 (Fiat-Shamir absorbs root28 || 0^4, as before).
+    pub const NODE_CONTEXT: &str = "zook x86 opening merkle nodes: ark-mc 82880eef Blake3Leaf / Binary28, 28-byte digests";
+    pub mod mc {
+        //! Every Merkle tree of this prover is ark-mc's binary BLAKE3 tree over rows of a run-time length (`Blake3RowsConfig`):
+        //! committed with `commit_rows` or `commit_blocks`, opened with `open_based`, checked with `verify_based`.
+        use super::{Hash, NODE_BYTES};
+        use ark_mc::hashers::blake3_byte_layout::{collection28::Layer, Arity, Blake3BasedOutput, Blake3RowsConfig, RowBlock};
+        /// The protocol id of every tree (the session id is zero).
+        fn protocol_id() -> &'static [u8; 32] {
+            static P: std::sync::LazyLock<[u8; 32]> = std::sync::LazyLock::new(|| blake3::derive_key("zook x86 merkle protocol id (ark-mc)", b""));
+            &P
         }
-        let mut h = blake3::Hasher::new_keyed(node_key()).update(data).finalize_non_root();
-        trunc(&mut h);
-        h
-    }
-    /// Specification of a parent: the children are 28-byte nodes stored with zero tails.
-    pub fn parent28(l: &Hash, r: &Hash) -> Hash {
-        debug_assert!(l[NODE_BYTES..] == [0; 4] && r[NODE_BYTES..] == [0; 4]);
-        let mut h = blake3::hazmat::merge_subtrees_non_root(l, r, blake3::hazmat::Mode::KeyedHash(node_key()));
-        trunc(&mut h);
-        h
-    }
-
-    /// Salted-leaf BLAKE3 Merkle tree (flat layout of flock_core::merkle::merkle_tree): leaf i = chunk CV of `row_i || salt_i`
-    /// (CHUNK_START on block 0, CHUNK_END on the 16-byte salt block, no ROOT), i.e. merkle::hash_leaf of the concatenation.
-    /// Rows: AVX-512 16-way hash_many over the full 64-byte blocks; salt block: one short compression per leaf.
-    const PERM: [usize; 16] = [2, 6, 3, 10, 7, 0, 4, 13, 1, 11, 12, 5, 9, 14, 15, 8];
-
-    /// The salt block of sixteen leaves at once: `cvs[j]` (the chaining value after the row blocks) becomes the chunk CV after the
-    /// final 16-byte block `salts[16 j..16 j + 16]` (block length 16, CHUNK_END, counter 0). Sixteen-way BLAKE3 compression.
-    #[cfg(target_arch = "x86_64")]
-    #[inline(never)]
-    fn salt16(cvs: &mut [Hash], salts: &[u8]) {
-        use core::arch::x86_64::*;
-        assert!(cvs.len() == 16 && salts.len() == 256);
-        #[inline(always)]
-        unsafe fn g(v: &mut [__m512i; 16], a: usize, b: usize, c: usize, d: usize, mx: __m512i, my: __m512i) {
-            unsafe {
-                v[a] = _mm512_add_epi32(_mm512_add_epi32(v[a], v[b]), mx);
-                v[d] = _mm512_ror_epi32::<16>(_mm512_xor_si512(v[d], v[a]));
-                v[c] = _mm512_add_epi32(v[c], v[d]);
-                v[b] = _mm512_ror_epi32::<12>(_mm512_xor_si512(v[b], v[c]));
-                v[a] = _mm512_add_epi32(_mm512_add_epi32(v[a], v[b]), my);
-                v[d] = _mm512_ror_epi32::<8>(_mm512_xor_si512(v[d], v[a]));
-                v[c] = _mm512_add_epi32(v[c], v[d]);
-                v[b] = _mm512_ror_epi32::<7>(_mm512_xor_si512(v[b], v[c]));
+        fn config<'r, const SALT: usize>(n: usize, row_len: usize, serial: bool) -> Blake3RowsConfig<&'r [u8], SALT> {
+            assert!(n.is_power_of_two());
+            Blake3RowsConfig::new(protocol_id(), &[0u8; 32], Arity::Two, n.trailing_zeros() as usize, 1, row_len, serial).expect("a row and its salt fit one BLAKE3 chunk")
+        }
+        fn pad(d: &[u8; NODE_BYTES]) -> Hash { let mut h = [0u8; 32]; h[..NODE_BYTES].copy_from_slice(d); h }
+        /// `flat` (16 bytes per row, or empty: unsalted) as ark-mc's salts, without copying when the allocation allows it.
+        fn salts16(mut flat: Vec<u8>) -> Vec<[u8; 16]> {
+            assert!(flat.len() % 16 == 0);
+            if flat.capacity() % 16 != 0 { return flat.as_chunks::<16>().0.to_vec(); }
+            let (p, len, cap) = (flat.as_mut_ptr(), flat.len(), flat.capacity());
+            std::mem::forget(flat);
+            // SAFETY: [u8; 16] has alignment 1 and size 16; length and capacity are whole multiples of 16, so the allocation's layout is the same
+            unsafe { Vec::from_raw_parts(p.cast(), len / 16, cap / 16) }
+        }
+        /// A committed tree: ark-mc's commitment (the root) and trapdoor (the salts and the layers).
+        pub enum Tree { Salted(Blake3BasedOutput<16>), Plain(Blake3BasedOutput<0>) }
+        /// The digest layers of trees that were dropped, kept for the next commitment to as many rows: ark-mc's
+        /// `commit_blocks_reusing` overwrites them instead of allocating and zeroing new ones (66 MB for the level-0 trees).
+        static SPENT: std::sync::Mutex<Vec<Vec<Layer>>> = std::sync::Mutex::new(Vec::new());
+        fn rows_of(layers: &[Layer]) -> usize { layers.first().map_or(0, |Layer::Digests(leaves)| leaves.len()) }
+        fn spent(n: usize) -> Vec<Layer> {
+            let mut kept = SPENT.lock().expect("spent trees");
+            match kept.iter().position(|layers| rows_of(layers) == n) { Some(i) => kept.swap_remove(i), None => Vec::new() }
+        }
+        impl Drop for Tree {
+            fn drop(&mut self) {
+                let layers = std::mem::take(match self { Tree::Salted(o) => &mut o.trapdoor.layers, Tree::Plain(o) => &mut o.trapdoor.layers });
+                // small trees are cheap to allocate; one proof has at most eight large ones
+                if rows_of(&layers) >= 1 << 14 { let mut kept = SPENT.lock().expect("spent trees"); if kept.len() < 8 { kept.push(layers); } }
             }
         }
-        // SAFETY: AVX-512F is part of the build's target features (target-cpu=native on the benchmark host; checked by the caller's
-        // cfg); the gathers and scatters stay inside `cvs` (16 x 8 words) and `salts` (16 x 4 words).
-        unsafe {
-            let lane = _mm512_setr_epi32(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15);
-            let cvp = cvs.as_mut_ptr() as *mut u8;
-            let ci = |i: i32| _mm512_add_epi32(_mm512_slli_epi32::<3>(lane), _mm512_set1_epi32(i));
-            let si = |i: i32| _mm512_add_epi32(_mm512_slli_epi32::<2>(lane), _mm512_set1_epi32(i));
-            let z = _mm512_setzero_si512();
-            let mut m = [z; 16];
-            for i in 0..4 { m[i] = _mm512_i32gather_epi32::<4>(si(i as i32), salts.as_ptr().cast()); }
-            let mut v = [z; 16];
-            for i in 0..8 { v[i] = _mm512_i32gather_epi32::<4>(ci(i as i32), (cvp as *const u8).cast()); }
-            let cv0: [__m512i; 8] = std::array::from_fn(|i| v[i]);
-            let _ = cv0;
-            for i in 0..4 { v[8 + i] = _mm512_set1_epi32(IV[i] as i32); }
-            v[14] = _mm512_set1_epi32(16);
-            v[15] = _mm512_set1_epi32(2 | F_KEYED as i32); // CHUNK_END | KEYED_HASH
-            let mut idx: [usize; 16] = std::array::from_fn(|i| i);
-            for _ in 0..7 {
-                g(&mut v, 0, 4, 8, 12, m[idx[0]], m[idx[1]]);
-                g(&mut v, 1, 5, 9, 13, m[idx[2]], m[idx[3]]);
-                g(&mut v, 2, 6, 10, 14, m[idx[4]], m[idx[5]]);
-                g(&mut v, 3, 7, 11, 15, m[idx[6]], m[idx[7]]);
-                g(&mut v, 0, 5, 10, 15, m[idx[8]], m[idx[9]]);
-                g(&mut v, 1, 6, 11, 12, m[idx[10]], m[idx[11]]);
-                g(&mut v, 2, 7, 8, 13, m[idx[12]], m[idx[13]]);
-                g(&mut v, 3, 4, 9, 14, m[idx[14]], m[idx[15]]);
-                idx = std::array::from_fn(|i| idx[PERM[i]]);
-            }
-            for i in 0..8 { _mm512_i32scatter_epi32::<4>(cvp.cast(), ci(i as i32), _mm512_xor_si512(v[i], v[i + 8])); }
-        }
-    }
-
-    /// SALT_IV leaves, sixteen at once: `out[j]` = T28 of the keyed chunk CV of the `nb` 64-byte blocks at `rows + j * stride`
-    /// under the key K xor (salts[16 j..16 j + 16] || 0^16). Sixteen-way BLAKE3 compression per block (message words by a
-    /// 16 x 16 transpose), CHUNK_START on block 0, CHUNK_END on the last block, KEYED_HASH on all, counter 0, length 64.
-    #[cfg(target_arch = "x86_64")]
-    #[inline(never)]
-    unsafe fn chunk16_salt_iv(rows: *const u8, stride: usize, nb: usize, salts: *const u8, out: &mut [Hash]) {
-        use core::arch::x86_64::*;
-        debug_assert!(out.len() == 16 && nb >= 1);
-        #[inline(always)]
-        unsafe fn g(v: &mut [__m512i; 16], a: usize, b: usize, c: usize, d: usize, mx: __m512i, my: __m512i) {
-            unsafe {
-                v[a] = _mm512_add_epi32(_mm512_add_epi32(v[a], v[b]), mx);
-                v[d] = _mm512_ror_epi32::<16>(_mm512_xor_si512(v[d], v[a]));
-                v[c] = _mm512_add_epi32(v[c], v[d]);
-                v[b] = _mm512_ror_epi32::<12>(_mm512_xor_si512(v[b], v[c]));
-                v[a] = _mm512_add_epi32(_mm512_add_epi32(v[a], v[b]), my);
-                v[d] = _mm512_ror_epi32::<8>(_mm512_xor_si512(v[d], v[a]));
-                v[c] = _mm512_add_epi32(v[c], v[d]);
-                v[b] = _mm512_ror_epi32::<7>(_mm512_xor_si512(v[b], v[c]));
-            }
-        }
-        unsafe {
-            let k = node_key_words();
-            let lane4 = _mm512_slli_epi32::<2>(_mm512_setr_epi32(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15));
-            let z = _mm512_setzero_si512();
-            let mut cv = [z; 8];
-            for w in 0..8 {
-                cv[w] = _mm512_set1_epi32(k[w] as i32);
-                if w < 4 { cv[w] = _mm512_xor_si512(cv[w], _mm512_i32gather_epi32::<4>(_mm512_add_epi32(lane4, _mm512_set1_epi32(w as i32)), salts.cast())); }
-            }
-            for b in 0..nb {
-                // r[j] = block b of leaf j; m[w] = word w of every leaf
-                let r: [__m512i; 16] = std::array::from_fn(|j| _mm512_loadu_si512(rows.add(j * stride + 64 * b).cast()));
-                let mut u = [z; 16];
-                for i in 0..4 {
-                    let (t0, t1) = (_mm512_unpacklo_epi32(r[4 * i], r[4 * i + 1]), _mm512_unpackhi_epi32(r[4 * i], r[4 * i + 1]));
-                    let (t2, t3) = (_mm512_unpacklo_epi32(r[4 * i + 2], r[4 * i + 3]), _mm512_unpackhi_epi32(r[4 * i + 2], r[4 * i + 3]));
-                    u[4 * i] = _mm512_unpacklo_epi64(t0, t2);
-                    u[4 * i + 1] = _mm512_unpackhi_epi64(t0, t2);
-                    u[4 * i + 2] = _mm512_unpacklo_epi64(t1, t3);
-                    u[4 * i + 3] = _mm512_unpackhi_epi64(t1, t3);
+        impl Tree {
+            pub fn root(&self) -> Hash { match self { Tree::Salted(o) => pad(&o.commitment[0]), Tree::Plain(o) => pad(&o.commitment[0]) } }
+            /// The salt of row `i` (`None`: an unsalted tree).
+            pub fn salt(&self, i: usize) -> Option<[u8; 16]> { match self { Tree::Salted(o) => Some(o.trapdoor.salts[i]), Tree::Plain(_) => None } }
+            /// The multiproof of rows `idx` (sorted, distinct; `rows[j]` is row `idx[j]`): each level's siblings left to right, leaves first.
+            pub fn open(&self, n: usize, row_len: usize, idx: &[usize], rows: &[&[u8]]) -> Vec<Hash> {
+                fn go<const SALT: usize>(o: &Blake3BasedOutput<SALT>, n: usize, row_len: usize, idx: &[usize], rows: &[&[u8]]) -> Vec<Hash> {
+                    let config = config::<SALT>(n, row_len, true);
+                    let opening = config.tree().expect("ark-mc tree").open_based(rows, &o.trapdoor, idx).expect("ark-mc opening");
+                    opening.coset.iter().flat_map(|Layer::Digests(level)| level.iter().map(pad)).collect()
                 }
-                let mut m = [z; 16];
-                for kk in 0..4 {
-                    let (p, q) = (_mm512_shuffle_i32x4::<0x88>(u[kk], u[4 + kk]), _mm512_shuffle_i32x4::<0xDD>(u[kk], u[4 + kk]));
-                    let (rr, ss) = (_mm512_shuffle_i32x4::<0x88>(u[8 + kk], u[12 + kk]), _mm512_shuffle_i32x4::<0xDD>(u[8 + kk], u[12 + kk]));
-                    m[kk] = _mm512_shuffle_i32x4::<0x88>(p, rr);
-                    m[8 + kk] = _mm512_shuffle_i32x4::<0xDD>(p, rr);
-                    m[4 + kk] = _mm512_shuffle_i32x4::<0x88>(q, ss);
-                    m[12 + kk] = _mm512_shuffle_i32x4::<0xDD>(q, ss);
-                }
-                let mut v = [z; 16];
-                for i in 0..8 { v[i] = cv[i]; }
-                for i in 0..4 { v[8 + i] = _mm512_set1_epi32(IV[i] as i32); }
-                v[14] = _mm512_set1_epi32(64);
-                v[15] = _mm512_set1_epi32((F_KEYED as i32) | if b == 0 { 1 } else { 0 } | if b + 1 == nb { 2 } else { 0 });
-                let mut idx: [usize; 16] = std::array::from_fn(|i| i);
-                for _ in 0..7 {
-                    g(&mut v, 0, 4, 8, 12, m[idx[0]], m[idx[1]]);
-                    g(&mut v, 1, 5, 9, 13, m[idx[2]], m[idx[3]]);
-                    g(&mut v, 2, 6, 10, 14, m[idx[4]], m[idx[5]]);
-                    g(&mut v, 3, 7, 11, 15, m[idx[6]], m[idx[7]]);
-                    g(&mut v, 0, 5, 10, 15, m[idx[8]], m[idx[9]]);
-                    g(&mut v, 1, 6, 11, 12, m[idx[10]], m[idx[11]]);
-                    g(&mut v, 2, 7, 8, 13, m[idx[12]], m[idx[13]]);
-                    g(&mut v, 3, 4, 9, 14, m[idx[14]], m[idx[15]]);
-                    idx = std::array::from_fn(|i| idx[PERM[i]]);
-                }
-                for i in 0..8 { cv[i] = _mm512_xor_si512(v[i], v[i + 8]); }
-            }
-            let mut w = [[0u32; 16]; 8];
-            for i in 0..7 { _mm512_storeu_si512(w[i].as_mut_ptr().cast(), cv[i]); }
-            for j in 0..16 { let o = &mut out[j]; for i in 0..7 { o[4 * i..4 * i + 4].copy_from_slice(&w[i][j].to_le_bytes()); } o[28..].fill(0); }
-        }
-    }
-
-    unsafe extern "C" { fn flock_blake3_contiguous_512(data: *const u8, count: usize, blocks: usize, key: *const u32, counter: u64, increment: bool, flags: u8, start: u8, end: u8, out: *mut u8); }
-    pub const LEAF_ASM_DEFAULT: usize = 0;
-    #[inline(always)]
-    pub fn leaf_asm() -> bool {
-        static ON: std::sync::LazyLock<bool> = std::sync::LazyLock::new(|| std::env::var("ZC_LEAF_ASM").ok().and_then(|s| s.parse::<usize>().ok()).unwrap_or(LEAF_ASM_DEFAULT) != 0);
-        *ON
-    }
-    /// out[i] = chunk CV of `data[i*row..(i+1)*row] || salts[16i..16i+16]` (= merkle::hash_leaf of the concatenation), serial:
-    /// AVX-512 16-way hash_many over the row blocks, then the 16-way salt block; a scalar tail for fewer than 16 leaves.
-    pub fn leaves_serial(data: &[u8], row: usize, salts: &[u8], out: &mut [Hash]) {
-        let n = out.len();
-        // ZK_OFF >= 1: no salt block; the row is the whole chunk, so its last 64-byte block carries CHUNK_END (flag 2)
-        let unsalted = !salted();
-        assert!(data.len() == n * row && salts.len() == if unsalted { 0 } else { n * 16 } && row % 64 == 0 && row >= 64 && row + 64 <= 1024);
-        let fe: u8 = if unsalted { 2 } else { 0 };
-        let plat = blake3::platform::Platform::detect();
-        let mut i = 0;
-        while i < n {
-            let k = (n - i).min(16);
-            let og = &mut out[i..i + k];
-            if SALT_IV {
-                #[cfg(target_arch = "x86_64")]
-                if k == 16 {
-                    unsafe { chunk16_salt_iv(data.as_ptr().add(i * row), row, row / 64, salts.as_ptr().add(i * 16), og); }
-                    // once per process: the 16-way path against the specification
-                    static CHECKED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-                    if !CHECKED.load(std::sync::atomic::Ordering::Relaxed) && !CHECKED.swap(true, std::sync::atomic::Ordering::Relaxed) {
-                        for j in 0..16 {
-                            let mut buf = data[(i + j) * row..(i + j + 1) * row].to_vec();
-                            buf.extend_from_slice(&salts[(i + j) * 16..(i + j + 1) * 16]);
-                            assert!(og[j] == leaf28(&buf), "16-way salted-IV leaf differs from the leaf28 specification at leaf {j}");
-                        }
-                    }
-                    i += 16; continue;
-                }
-                for j in 0..k {
-                    let mut buf = data[(i + j) * row..(i + j + 1) * row].to_vec();
-                    buf.extend_from_slice(&salts[(i + j) * 16..(i + j + 1) * 16]);
-                    og[j] = leaf28(&buf);
-                }
-                i += k; continue;
-            }
-            {
-                let ob = unsafe { std::slice::from_raw_parts_mut(og.as_mut_ptr() as *mut u8, k * 32) };
-                macro_rules! go { ($nb:literal) => {{
-                    let refs: [&[u8; $nb * 64]; 16] = std::array::from_fn(|j| { let j = j.min(k - 1); <&[u8; $nb * 64]>::try_from(&data[(i + j) * row..(i + j + 1) * row]).unwrap() });
-                    plat.hash_many(&refs[..k], node_key_words(), 0, blake3::IncrementCounter::No, F_KEYED, 1, fe, ob);
-                }}}
-                // T11: ZC_LEAF_ASM=1 hashes the row blocks of 16 contiguous 512-byte rows with the top Flock entry's contiguous
-                // AVX-512 kernel (merkle_contiguous.S, linked with flock-core): same key, flags and chaining values as hash_many.
-                if row == 512 && k == 16 && leaf_asm() {
-                    unsafe { flock_blake3_contiguous_512(data.as_ptr().add(i * row), 16, 8, node_key_words().as_ptr(), 0, false, F_KEYED, 1, 0, ob.as_mut_ptr()); }
-                } else {
-                match row / 64 { 1 => go!(1), 2 => go!(2), 3 => go!(3), 4 => go!(4), 5 => go!(5), 6 => go!(6), 7 => go!(7), 8 => go!(8),
-                                 9 => go!(9), 10 => go!(10), 11 => go!(11), 12 => go!(12), 13 => go!(13), 14 => go!(14), 15 => go!(15), x => panic!("row blocks {x}") }
-                }
-            }
-            if unsalted { for h in og.iter_mut() { trunc(h); } i += k; continue; }
-            #[cfg(target_arch = "x86_64")]
-            if k == 16 { let t0 = prof::t0(); salt16(og, &salts[i * 16..(i + 16) * 16]); for h in og.iter_mut() { trunc(h); } prof::add(6, t0); i += 16; continue; }
-            for j in 0..k {
-                let mut cv = [0u32; 8];
-                for w in 0..8 { cv[w] = u32::from_le_bytes(og[j][4 * w..4 * w + 4].try_into().unwrap()); }
-                let mut block = [0u8; 64];
-                block[..16].copy_from_slice(&salts[(i + j) * 16..(i + j + 1) * 16]);
-                plat.compress_in_place(&mut cv, &block, 16, 0, 2 | F_KEYED);
-                for w in 0..8 { og[j][4 * w..4 * w + 4].copy_from_slice(&cv[w].to_le_bytes()); }
-                trunc(&mut og[j]);
-            }
-            i += k;
-        }
-    }
-    /// Parallel `leaves_serial`.
-    pub fn leaves_into(data: &[u8], row: usize, salts: &[u8], out: &mut [Hash]) {
-        use rayon::prelude::*;
-        let n = out.len();
-        let unsalted = !salted();
-        assert!(data.len() == n * row && salts.len() == if unsalted { 0 } else { n * 16 });
-        // once per process: the 16-way path against Flock's leaf hash
-        static CHECKED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-        if n >= 16 && !CHECKED.swap(true, std::sync::atomic::Ordering::Relaxed) {
-            let mut got = [[0u8; 32]; 16];
-            leaves_serial(&data[..16 * row], row, salt_rows(salts, 0, 16), &mut got);
-            for j in 0..16 {
-                let mut buf = data[j * row..(j + 1) * row].to_vec();
-                buf.extend_from_slice(salt_rows(salts, j, 1));
-                assert!(got[j] == leaf28(&buf), "16-way salted leaf differs from the leaf28 specification at leaf {j}");
+                match self { Tree::Salted(o) => go(o, n, row_len, idx, rows), Tree::Plain(o) => go(o, n, row_len, idx, rows) }
             }
         }
-        out.par_chunks_mut(256).enumerate().for_each(|(c, o)| {
-            let i0 = c * 256;
-            leaves_serial(&data[i0 * row..(i0 + o.len()) * row], row, salt_rows(salts, i0, o.len()), o);
-        });
-    }
-
-    /// Parents of a flat tree (leaves in `tree[..n]`, then each level, root last; `tree.len() == 2n - 1`), level by level, in
-    /// parallel with 16-way hash_many.
-    pub fn tree_fill_parents(tree: &mut [Hash], n: usize) { tree_fill_parents_from(tree, n, 0) }
-
-    /// T9c: up to 16 parents `o[j] = parent28(i[2j], i[2j+1])` with one 16-way hash_many; the pair references live on the stack
-    /// (the incumbent collected them into a `Vec` per batch: one heap allocation per 16 parents).
-    #[inline]
-    pub fn parents16(i: &[Hash], o: &mut [Hash]) {
-        let k = o.len();
-        debug_assert!(k >= 1 && k <= 16 && i.len() == 2 * k);
-        let plat = blake3::platform::Platform::detect();
-        // SAFETY: two adjacent [u8; 32] are 64 contiguous bytes; indices are clamped to k - 1 (only the first k refs are used)
-        let refs: [&[u8; 64]; 16] = std::array::from_fn(|j| { let j = j.min(k - 1); unsafe { &*(i[2 * j..2 * j + 2].as_ptr() as *const [u8; 64]) } });
-        let mut buf = [0u8; 16 * 32];
-        plat.hash_many(&refs[..k], node_key_words(), 0, blake3::IncrementCounter::No, 4 | F_KEYED, 0, 0, &mut buf[..k * 32]);
-        for j in 0..k { o[j][..NODE_BYTES].copy_from_slice(&buf[j * 32..j * 32 + NODE_BYTES]); o[j][NODE_BYTES..].fill(0); }
-    }
-    /// Offset of level `k` (0 = leaves) in a flat tree of `n` leaves.
-    #[inline]
-    pub fn level_off(n: usize, k: usize) -> usize { (0..k).map(|j| n >> j).sum() }
-    /// T9c: parents `[first, first + count)` of level `k >= 1` of the flat tree at `tree` (`n` leaves), serial, from level `k - 1`.
-    /// SAFETY: the caller guarantees exclusive access to the written nodes and that the read children are written and published.
-    pub unsafe fn parents_range(tree: *mut Hash, n: usize, k: usize, first: usize, count: usize) {
-        let (ro, wo) = (level_off(n, k - 1), level_off(n, k));
-        let read = unsafe { std::slice::from_raw_parts(tree.add(ro + 2 * first), 2 * count) };
-        let write = unsafe { std::slice::from_raw_parts_mut(tree.add(wo + first), count) };
-        for (o, i) in write.chunks_mut(16).zip(read.chunks(32)) { parents16(i, o); }
-    }
-    /// T9c: parents of every level above `k0` (levels `k0 + 1 ..`), given levels `0..=k0` already written (k0 = 0: the leaves).
-    pub fn tree_fill_parents_from(tree: &mut [Hash], n: usize, k0: usize) {
-        use rayon::prelude::*;
-        assert!(n.is_power_of_two() && tree.len() == 2 * n - 1 && (n >> k0) >= 1);
-        static CHECKED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-        let check = (n >> k0) >= 2 && !CHECKED.swap(true, std::sync::atomic::Ordering::Relaxed);
-        let (mut start, mut len) = (level_off(n, k0), n >> k0);
-        while len > 1 {
-            let (read, rest) = tree[start..].split_at_mut(len);
-            let write = &mut rest[..len / 2];
-            if len >= 2048 { write.par_chunks_mut(16).zip(read.par_chunks(32)).with_min_len(64).for_each(|(o, i)| parents16(i, o)); }
-            else { for (o, i) in write.chunks_mut(16).zip(read.chunks(32)) { parents16(i, o); } }
-            if check { for j in 0..(len / 2).min(64) { assert!(tree[start + len + j] == parent28(&tree[start + 2 * j], &tree[start + 2 * j + 1]), "batched parent differs from parent28 at node {j}"); } }
-            start += len;
-            len /= 2;
+        /// The tree over `rows` (rows of `row_len` bytes end to end; `salts`: 16 bytes per row, or empty: unsalted), in parallel.
+        pub fn commit_rows(rows: &[u8], row_len: usize, salts: Vec<u8>) -> Tree {
+            let n = rows.len() / row_len;
+            if n >= 512 && n.is_power_of_two() {
+                // blocks of 256 rows on all threads: a block's leaves and the tree levels inside it are hashed together, in cache
+                use rayon::prelude::*;
+                return commit_blocks(n, row_len, 256, salts, |blocks| rows.par_chunks(256 * row_len).enumerate().for_each(|(j, c)| blocks.hash(256 * j, c))).0;
+            }
+            if salts.is_empty() { Tree::Plain(config::<0>(n, row_len, false).tree().expect("ark-mc tree").commit_rows(rows, vec![[0u8; 0]; n]).expect("ark-mc commit")) }
+            else { Tree::Salted(config::<16>(n, row_len, false).tree().expect("ark-mc tree").commit_rows(rows, salts16(salts)).expect("ark-mc commit")) }
         }
-    }
-
-    /// T12 (opening trees only; the level-0 commitment keeps `HotTree`): parents by subtrees. One task per group of 2^10
-    /// leaves builds the group's levels 1..=10 serially (its nodes stay in that core's cache), then the few top levels run
-    /// serially: one parallel region instead of one per level. Same parent function and layout as `tree_fill_parents`.
-    /// `ZC_TREE_SUB=0`: level by level.
-    pub fn tree_fill_parents_sub(tree: &mut [Hash], n: usize) {
-        use rayon::prelude::*;
-        const G: usize = 10;
-        static ON: std::sync::LazyLock<bool> = std::sync::LazyLock::new(|| std::env::var("ZC_TREE_SUB").map(|v| v != "0").unwrap_or(true));
-        if !*ON || n < (1 << (G + 3)) { return tree_fill_parents(tree, n); }
-        assert!(n.is_power_of_two() && tree.len() == 2 * n - 1);
-        let p = SendPtr(tree.as_mut_ptr());
-        let p = &p;
-        // SAFETY: group `g` reads its own 2^G leaves and writes only the parents above them (disjoint between groups)
-        (0..n >> G).into_par_iter().for_each(|g| for k in 1..=G { unsafe { parents_range(p.0, n, k, (g << G) >> k, (1 << G) >> k); } });
-        tree_fill_parents_from(tree, n, G);
-    }
-
-    /// T9c: lower subtrees built while their leaf hashes are hot. Leaves arrive in aligned batches of at most `1 << G1` (any
-    /// order, any thread); the batch completing a group of `2^G1` leaves builds that group's levels 1..=G1, and the group
-    /// completing `2^(G2-G1)` such groups builds levels G1+1..=G2. `finish` builds the remaining levels (serial or parallel).
-    pub struct HotTree { pub ptr: SendPtr<Hash>, pub n: usize, c1: Vec<std::sync::atomic::AtomicU32>, c2: Vec<std::sync::atomic::AtomicU32> }
-    pub const HOT_G1: usize = 8;
-    pub const HOT_G2: usize = 12;
-    impl HotTree {
-        pub fn new(tree: &mut [Hash], n: usize) -> Self {
-            assert!(n.is_power_of_two() && tree.len() == 2 * n - 1 && n >= 1 << HOT_G2);
-            let z = |m: usize| (0..m).map(|_| std::sync::atomic::AtomicU32::new(0)).collect::<Vec<_>>();
-            HotTree { ptr: SendPtr(tree.as_mut_ptr()), n, c1: z(n >> HOT_G1), c2: z(n >> HOT_G2) }
+        /// Where a transform pass hands its finished rows: `hash(r0, rows)` hashes rows `r0..` (whole blocks, aligned) and the
+        /// tree levels inside each block, on the calling thread, while they are in cache.
+        pub trait Blocks: Sync { fn hash(&self, r0: usize, rows: &[u8]); }
+        /// ark-mc's blocks, reached by index from the pass's threads (`base` points into `_blocks`).
+        struct Sink<'a, const SALT: usize> { block_rows: usize, block_bytes: usize, len: usize, base: *mut RowBlock<'a, SALT>, _blocks: Vec<RowBlock<'a, SALT>> }
+        impl<'a, const SALT: usize> Sink<'a, SALT> {
+            fn new(block_rows: usize, row_len: usize, mut blocks: Vec<RowBlock<'a, SALT>>) -> Self {
+                Sink { block_rows, block_bytes: block_rows * row_len, len: blocks.len(), base: blocks.as_mut_ptr(), _blocks: blocks }
+            }
         }
-        /// Call after leaves `[r0, r0 + nr)` are written (nr divides 2^G1, r0 aligned to nr).
-        pub fn leaves_done(&self, r0: usize, nr: usize) {
-            use std::sync::atomic::Ordering::AcqRel;
-            debug_assert!(nr >= 1 && (1usize << HOT_G1) % nr == 0 && r0 % nr == 0);
-            let g = r0 >> HOT_G1;
-            if self.c1[g].fetch_add(nr as u32, AcqRel) + nr as u32 != 1 << HOT_G1 { return; }
-            // SAFETY: this thread alone completed group g (the counter's release sequence publishes every leaf of the group);
-            // levels 1..=G1 of the group are written only here
-            for k in 1..=HOT_G1 { unsafe { parents_range(self.ptr.0, self.n, k, (g << HOT_G1) >> k, (1 << HOT_G1) >> k); } }
-            let g2 = r0 >> HOT_G2;
-            if self.c2[g2].fetch_add(1, AcqRel) + 1 != 1 << (HOT_G2 - HOT_G1) { return; }
-            for k in HOT_G1 + 1..=HOT_G2 { unsafe { parents_range(self.ptr.0, self.n, k, (g2 << HOT_G2) >> k, (1 << HOT_G2) >> k); } }
+        // SAFETY: `hash` is the only access to the blocks while the sink is shared, and a pass hands every block of rows over
+        // exactly once (the row ranges of different calls are disjoint), so no block is touched by two threads. A block may be
+        // used from any thread. A lock per block would cost a second vector of 4,096 blocks before the pass can start.
+        unsafe impl<const SALT: usize> Sync for Sink<'_, SALT> {}
+        impl<const SALT: usize> Blocks for Sink<'_, SALT> {
+            fn hash(&self, r0: usize, rows: &[u8]) {
+                assert!(r0 % self.block_rows == 0 && rows.len() % self.block_bytes == 0, "a pass hands over whole, aligned blocks");
+                let b0 = r0 / self.block_rows;
+                assert!(b0 + rows.len() / self.block_bytes <= self.len);
+                // SAFETY: in bounds (checked above); exclusive by the argument at `impl Sync`
+                for (j, c) in rows.chunks_exact(self.block_bytes).enumerate() { unsafe { &mut *self.base.add(b0 + j) }.hash(c); }
+            }
         }
-        /// Levels above G2 (after every leaf batch has been reported, i.e. after the parallel transform returned).
-        pub fn finish(self, tree: &mut [Hash]) {
-            use std::sync::atomic::Ordering::Acquire;
-            assert!(tree.as_mut_ptr() == self.ptr.0 && self.c2.iter().all(|c| c.load(Acquire) == 1 << (HOT_G2 - HOT_G1)), "HotTree: a leaf group is incomplete");
-            tree_fill_parents_from(tree, self.n, HOT_G2);
+        /// The tree over `n` rows of `row_len` bytes that `run` produces block by block (`block_rows` rows each): ark-mc's
+        /// `commit_blocks`. `run` must hand every row to the `Blocks` it receives.
+        pub fn commit_blocks<T>(n: usize, row_len: usize, block_rows: usize, salts: Vec<u8>, run: impl FnOnce(&dyn Blocks) -> T) -> (Tree, T) {
+            fn go<const SALT: usize, T>(n: usize, row_len: usize, block_rows: usize, salts: Vec<[u8; SALT]>, run: impl FnOnce(&dyn Blocks) -> T) -> (Blake3BasedOutput<SALT>, T) {
+                // serial: the blocks are hashed on the pass's threads, and the levels above them (n / block_rows nodes) are too
+                // small to be worth handing to the thread pool
+                let config = config::<SALT>(n, row_len, true);
+                config.tree().expect("ark-mc tree").commit_blocks_reusing(n, block_rows, salts, spent(n), |blocks| {
+                    run(&Sink::new(block_rows, row_len, blocks))
+                }).expect("ark-mc block commit: every block is hashed once")
+            }
+            if salts.is_empty() { let (o, t) = go::<0, T>(n, row_len, block_rows, vec![[0u8; 0]; n], run); (Tree::Plain(o), t) }
+            else { assert_eq!(salts.len(), n * 16); let (o, t) = go::<16, T>(n, row_len, block_rows, salts16(salts), run); (Tree::Salted(o), t) }
         }
-    }
-    /// A flat tree buffer of `2n - 1` hashes with unspecified contents (the caller writes the leaves, then `tree_fill_parents`).
-    pub fn tree_buf(n: usize) -> Vec<Hash> { let mut t: Vec<Hash> = Vec::with_capacity(2 * n - 1); unsafe { t.set_len(2 * n - 1); } t }
-    pub fn tree_from_leaves(leaves: Vec<Hash>) -> Vec<Hash> {
-        let n = leaves.len();
-        let mut tree = tree_buf(n);
-        tree[..n].copy_from_slice(&leaves);
-        tree_fill_parents(&mut tree, n);
-        tree
-    }
-
-    pub fn merkle_tree_leafn(data: &[u8], n: usize, salts: Option<&[u8]>) -> Vec<Hash> {
-        let salts = salts.expect("salted only");
-        assert!(n.is_power_of_two() && data.len() % n == 0);
-        let mut tree = tree_buf(n);
-        leaves_into(data, data.len() / n, salts, &mut tree[..n]);
-        tree_fill_parents(&mut tree, n);
-        tree
-    }
-
-    pub fn merkle_multi_proof_sorted(tree: &[Hash], n: usize, pos: &[usize]) -> Vec<Hash> {
-        if pos.is_empty() { return Vec::new(); }
-        flock_core::merkle::merkle_multi_proof(tree, n, pos)
+        /// Whether `rows[j]` (with `salts[j]`; no salts: an unsalted tree) is row `idx[j]` of the tree of `n` rows of `row_len` bytes
+        /// under `root`, given the multiproof `siblings` (each level's siblings left to right, leaves first). ark-mc's `verify_based`.
+        pub fn verify_rows(root: &Hash, n: usize, row_len: usize, idx: &[usize], rows: &[&[u8]], salts: &[[u8; 16]], siblings: &[Hash]) -> bool {
+            if salts.is_empty() { verify_rows_t::<0>(root, n, row_len, idx, rows, &vec![[0u8; 0]; idx.len()], siblings) }
+            else { verify_rows_t::<16>(root, n, row_len, idx, rows, salts, siblings) }
+        }
+        fn verify_rows_t<const SALT: usize>(root: &Hash, n: usize, row_len: usize, idx: &[usize], rows: &[&[u8]], salts: &[[u8; SALT]], siblings: &[Hash]) -> bool {
+            // a node is 28 bytes; its in-memory zero tail is not hashed, so it must be zero
+            if !n.is_power_of_two() || siblings.iter().chain([root]).any(|h| h[NODE_BYTES..] != [0u8; 4]) { return false; }
+            let depth = n.trailing_zeros() as usize;
+            let Ok(config) = Blake3RowsConfig::<&[u8], SALT>::new(protocol_id(), &[0u8; 32], Arity::Two, depth, 1, row_len, true) else { return false };
+            let Ok(tree) = config.tree() else { return false };
+            // the opening carries one sibling list per level; the proof holds them end to end
+            let (mut coset, mut at, mut rest) = (Vec::with_capacity(depth), idx.to_vec(), siblings);
+            for _ in 0..depth {
+                let need = (0..at.len()).filter(|&i| !(i + 1 < at.len() && at[i + 1] == at[i] ^ 1) && !(i > 0 && at[i - 1] == at[i] ^ 1)).count();
+                if need > rest.len() { return false; }
+                let (level, tail) = rest.split_at(need);
+                coset.push(Layer::Digests(level.iter().map(|h| { let mut d = [0u8; NODE_BYTES]; d.copy_from_slice(&h[..NODE_BYTES]); d }).collect()));
+                rest = tail;
+                at.iter_mut().for_each(|i| *i >>= 1);
+                at.dedup();
+            }
+            if !rest.is_empty() { return false; }
+            let mut cap = [0u8; NODE_BYTES];
+            cap.copy_from_slice(&root[..NODE_BYTES]);
+            let opening = ark_mc::Opening { values: rows.to_vec(), salts: salts.to_vec(), coset };
+            tree.verify_based(&vec![cap], n, idx, &opening)
+        }
     }
 
     #[inline(always)]
@@ -981,11 +722,10 @@ pub mod zc {
         }
     }
 
-    /// As `dfs4`; `post(cell offset of the block in the region, block)` runs on every block right after its last layer (blocks
-    /// of 16 rows when the layer count from `l` is a multiple of four at that depth). Sub-blocks of `par` cells are offered to
-    /// idle workers.
+    /// As `dfs4`; `post(cell offset of the block in the region, block)` runs on every block of `hand` rows (16 or 256) right
+    /// after its last layer. Sub-blocks of `par` cells are offered to idle workers.
     #[allow(clippy::too_many_arguments)]
-    pub fn dfs4_post(ntt: &flock_core::ntt::AdditiveNttF128, blk: &mut [F128], lanes: usize, l: usize, stop: usize, abs: usize, off: usize, par: usize,
+    pub fn dfs4_post(ntt: &flock_core::ntt::AdditiveNttF128, blk: &mut [F128], lanes: usize, l: usize, stop: usize, abs: usize, off: usize, par: usize, hand: usize,
                  post: &(dyn Fn(usize, &[F128]) + Sync)) {
         use rayon::prelude::*;
         let rem = stop - l;
@@ -1002,8 +742,8 @@ pub mod zc {
             let t0 = prof::t0();
             if run { bfly(a, b, t); }
             prof::add(prof::class(2 * half), t0);
-            if half == par { rayon::join(|| dfs4_post(ntt, a, lanes, l + 1, stop, 2 * abs, off, par, post), || dfs4_post(ntt, b, lanes, l + 1, stop, 2 * abs + 1, off + half, par, post)); }
-            else { dfs4_post(ntt, a, lanes, l + 1, stop, 2 * abs, off, par, post); dfs4_post(ntt, b, lanes, l + 1, stop, 2 * abs + 1, off + half, par, post); }
+            if half == par { rayon::join(|| dfs4_post(ntt, a, lanes, l + 1, stop, 2 * abs, off, par, hand, post), || dfs4_post(ntt, b, lanes, l + 1, stop, 2 * abs + 1, off + half, par, hand, post)); }
+            else { dfs4_post(ntt, a, lanes, l + 1, stop, 2 * abs, off, par, hand, post); dfs4_post(ntt, b, lanes, l + 1, stop, 2 * abs + 1, off + half, par, hand, post); }
             return;
         }
         let six = blk.len() / lanes / 16;
@@ -1017,19 +757,23 @@ pub mod zc {
         if run { unsafe { flock_core::ntt::AdditiveNttF128::zook_fused4_range_h(blk.as_mut_ptr(), &tw, six, lanes, 0, six, hint); } }
         prof::add(prof::class(blk.len()), t0);
         if (mode == 3 || mode == 5) && big { return; }
-        if rem == 4 { post(off, blk); return; }
+        if rem == 4 { if hand == 16 { post(off, blk); } return; }
         let sub = blk.len() / 16;
-        if sub == par { blk.par_chunks_mut(sub).enumerate().for_each(|(s, c)| dfs4_post(ntt, c, lanes, l + 4, stop, 16 * abs + s, off + s * sub, par, post)); }
-        else { for (s, c) in blk.chunks_mut(sub).enumerate() { dfs4_post(ntt, c, lanes, l + 4, stop, 16 * abs + s, off + s * sub, par, post); } }
+        if sub == par { blk.par_chunks_mut(sub).enumerate().for_each(|(s, c)| dfs4_post(ntt, c, lanes, l + 4, stop, 16 * abs + s, off + s * sub, par, hand, post)); }
+        else { for (s, c) in blk.chunks_mut(sub).enumerate() { dfs4_post(ntt, c, lanes, l + 4, stop, 16 * abs + s, off + s * sub, par, hand, post); } }
+        // a block of 256 rows is handed over whole, once its sixteen sub-blocks are finished
+        if rem == 8 && hand == 256 { post(off, blk); }
     }
     /// Pass 2: layers `l0..log_d` on every layer-`l0` block of `region` (absolute indices `abs_first..`), each block depth-first.
+    /// `post` receives blocks of `hand` rows: 16, or 256 when a layer-`l0` block has at least 256 rows.
     #[allow(clippy::too_many_arguments)]
-    pub fn p2(ntt: &flock_core::ntt::AdditiveNttF128, region: &mut [F128], lanes: usize, log_d: usize, l0: usize, abs_first: usize, par: usize,
+    pub fn p2(ntt: &flock_core::ntt::AdditiveNttF128, region: &mut [F128], lanes: usize, log_d: usize, l0: usize, abs_first: usize, par: usize, hand: usize,
               post: &(dyn Fn(usize, &[F128]) + Sync)) {
         use rayon::prelude::*;
         let bs = (1usize << (log_d - l0)) * lanes;
         assert!(region.len() % bs == 0);
-        region.par_chunks_mut(bs).enumerate().for_each(|(j, blk)| dfs4_post(ntt, blk, lanes, l0, log_d, abs_first + j, j * bs, par, post));
+        assert!(hand == 16 || (hand == 256 && log_d - l0 >= 8));
+        region.par_chunks_mut(bs).enumerate().for_each(|(j, blk)| dfs4_post(ntt, blk, lanes, l0, log_d, abs_first + j, j * bs, par, hand, post));
     }
 
     // -----------------------------------------------------------------------------------------------------------------------------
@@ -1112,10 +856,20 @@ pub mod zc {
     /// no enclosing parallel region. `rayon::broadcast` from a worker queues one job per worker and waits by running its own;
     /// every other worker is idle at this point of the prover, so the broadcast covers the pool as it does from outside.
     /// Any other pool worker (a nested caller) still gets the rayon schedule, and `p2_sched` says so.
+    fn p2_why(log_d: usize, l0: usize) -> u8 {
+        let n = rayon::current_num_threads();
+        if log_d != l0 + 12 { 3 } else if n < 4 || n % 2 != 0 || !flock_core::ranked_pool_built() { 4 } else if !flock_core::owns_whole_pool() { 5 } else { 1 }
+    }
+    static P2_CFG: std::sync::LazyLock<[usize; 5]> = std::sync::LazyLock::new(|| [env_usize("ZC_P2_QDEPTH", 4).clamp(1, 60), env_usize("ZC_P2_HAND", 3), env_usize("ZC_P2_LOW", 0), env_usize("ZC_P2_STEAL", 1), env_usize("ZC_P2_HINT", 0)]);
+    /// Rows in the smallest block pass 2 hands to its `post` hook: a whole sub-block (256 rows) under the sibling-paired
+    /// schedule when the consumer only hashes, 16 rows otherwise. Every hand-over is a whole number of these, aligned.
+    pub fn p2_post_rows(log_d: usize, l0: usize) -> usize {
+        if p2_split_enabled() && p2_why(log_d, l0) == 1 { if P2_CFG[1] == 3 { 256 } else { 16 } } else if log_d - l0 >= 8 { 256 } else { 16 }
+    }
     pub fn p2_split(ntt: &flock_core::ntt::AdditiveNttF128, regions: &[P2Region], lanes: usize, log_d: usize, l0: usize) -> bool {
         use std::sync::atomic::{AtomicUsize, Ordering::*};
         let n = rayon::current_num_threads();
-        let why = if log_d != l0 + 12 { 3 } else if n < 4 || n % 2 != 0 || !flock_core::ranked_pool_built() { 4 } else if !flock_core::owns_whole_pool() { 5 } else { 1 };
+        let why = p2_why(log_d, l0);
         p2_sched_set(why);
         if why != 1 { return false; }
         let np = n / 2;
@@ -1124,8 +878,7 @@ pub mod zc {
         assert!(regions.len() <= 2 && regions.iter().all(|r| r.cells % bs == 0 && r.cells / sub < (1 << 30)));
         let nblk: Vec<usize> = regions.iter().map(|r| r.cells / bs).collect();
         let total: usize = nblk.iter().sum();
-        static CFG: std::sync::LazyLock<[usize; 5]> = std::sync::LazyLock::new(|| [env_usize("ZC_P2_QDEPTH", 4).clamp(1, 60), env_usize("ZC_P2_HAND", 3), env_usize("ZC_P2_LOW", 0), env_usize("ZC_P2_STEAL", 1), env_usize("ZC_P2_HINT", 0)]);
-        let [depth, hand, low, steal, hint] = *CFG;
+        let [depth, hand, low, steal, hint] = *P2_CFG;
         let rings: Vec<Ring> = (0..np).map(|_| Ring::new()).collect();
         let (next, done) = (AtomicUsize::new(0), AtomicUsize::new(0));
         let pdone: Vec<std::sync::atomic::AtomicBool> = (0..np).map(|_| std::sync::atomic::AtomicBool::new(false)).collect();

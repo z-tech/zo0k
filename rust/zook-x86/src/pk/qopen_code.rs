@@ -246,11 +246,11 @@ pub fn encode_upper_fast(coeffs: &[F], lanes: usize, d: usize) -> Encoded {
     Encoded { data, lanes }
 }
 
-/// `encode_upper_fast` together with the salted leaf hashes of the domain rows (x86): returns the encoded buffer and the flat
-/// tree buffer with its `2^d` leaves filled (`leaf i = chunk CV of row_i || salt_i`; the caller fills the parents). The top four
-/// layers and the coefficient load share one pass; every block is then finished depth-first and its leaves are hashed while they
-/// are in the first-level cache. Same rows as `encode_upper_fast`, same leaves as `salted_tree`.
-pub fn encode_upper_hashed(coeffs: &[F], lanes: usize, d: usize, salts: &[u8]) -> (Encoded, Vec<flock_core::merkle::Hash>) {
+/// `encode_upper_fast` together with the tree over the domain rows (x86): returns the encoded buffer and the committed tree.
+/// The top four layers and the coefficient load share one pass; every block is then finished depth-first and handed to
+/// ark-mc's block committer, which hashes its leaves and the tree levels inside it while they are in the first-level cache.
+/// Same rows as `encode_upper_fast`, same tree as `Oracle::commit`.
+pub fn encode_upper_hashed(coeffs: &[F], lanes: usize, d: usize, salts: Vec<u8>) -> (Encoded, crate::zc::mc::Tree) {
     let k = coeffs.len() / lanes;
     assert!(k >= 1 && coeffs.len() == k * lanes && k <= (1usize << d));
     let n = 1usize << d;
@@ -262,33 +262,28 @@ pub fn encode_upper_hashed(coeffs: &[F], lanes: usize, d: usize, salts: &[u8]) -
     let (b0, b1) = (1usize << (l0 - 1), 1usize << l0);
     let mut data = crate::zc::uninit_cells((1usize << dim) * lanes);
     let top = lanes << (dim - l0);
-    let mut tree = crate::zc::tree_buf(n);
     crate::zc::um("encode: NTT tables + buffers");
-    let tp = crate::zc::SendPtr(tree.as_mut_ptr());
-    let tp = &tp;
-    let row = lanes * 16;
-    let post = |off: usize, blk: &[F]| {
-        let (r0, nr) = (off / lanes, blk.len() / lanes);
-        // SAFETY: blocks are disjoint row ranges of the domain; leaves [r0, r0 + nr) belong to this block
-        let out = unsafe { std::slice::from_raw_parts_mut(tp.0.add(r0), nr) };
-        crate::zc::leaves_serial(cells_as_bytes(blk), row, crate::zc::salt_rows(salts, r0, nr), out);
-    };
-    let region = &mut data[b0 * top..b1 * top];
     let big = kb >= 8 && top * 16 > (4 << 20);
-    if big {
-        // one pass over memory: load (zero beyond the coefficients) and layers l0..l0+4 on every block
-        crate::zc::pass4x(&ntt, region, lanes, dim, l0, b0, Some(crate::zc::Src::one(coeffs)), true);
-        crate::zc::um("encode: load + 4 layers (pass4x)");
-        crate::zc::p2(&ntt, region, lanes, dim, l0 + 4, b0 << 4, 0, &post);
-    } else {
-        for b in 0..b1 - b0 {
-            let blk = &mut region[b * top..(b + 1) * top];
-            let (head, tail) = blk.split_at_mut(k * lanes);
-            crate::zc::par_copy(head, coeffs);
-            crate::zc::par_zero(tail);
+    // pass 2 hands over blocks of 256 rows (16 when its blocks are shorter than that)
+    let hand = if dim - (if big { l0 + 4 } else { l0 }) >= 8 { 256 } else { 16 };
+    let (tree, ()) = crate::zc::mc::commit_blocks(n, lanes * 16, hand, salts, |blocks| {
+        let post = |off: usize, blk: &[F]| blocks.hash(off / lanes, cells_as_bytes(blk));
+        let region = &mut data[b0 * top..b1 * top];
+        if big {
+            // one pass over memory: load (zero beyond the coefficients) and layers l0..l0+4 on every block
+            crate::zc::pass4x(&ntt, region, lanes, dim, l0, b0, Some(crate::zc::Src::one(coeffs)), true);
+            crate::zc::um("encode: load + 4 layers (pass4x)");
+            crate::zc::p2(&ntt, region, lanes, dim, l0 + 4, b0 << 4, 0, hand, &post);
+        } else {
+            for b in 0..b1 - b0 {
+                let blk = &mut region[b * top..(b + 1) * top];
+                let (head, tail) = blk.split_at_mut(k * lanes);
+                crate::zc::par_copy(head, coeffs);
+                crate::zc::par_zero(tail);
+            }
+            crate::zc::p2(&ntt, region, lanes, dim, l0, b0, top / 16, hand, &post);
         }
-        crate::zc::p2(&ntt, region, lanes, dim, l0, b0, top / 16, &post);
-    }
+    });
     (Encoded { data, lanes }, tree)
 }
 
