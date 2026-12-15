@@ -67,24 +67,59 @@ Benedikt Bunz and William Wang; the licence files are in that tree).
 ## Merkle trees: `ark-mc`
 
 Every Merkle tree of this prover is built, opened and checked by [`ark-mc`](https://github.com/arkworks-rs/pq): its
-binary BLAKE3 tree over rows of a length set at run time (`Blake3RowsConfig`; keyed BLAKE3, 28-byte digests, one key per
-tree size and level, the node index in every hash). The prover calls three things, all through one wrapper (`zc::mc`,
-about 130 lines):
+binary BLAKE3 tree over rows of a length set at run time (keyed BLAKE3, 28-byte digests, one key per tree size and
+level, the node index in every hash). One wrapper, `zc::mc` in `src/zc.rs` (about 130 lines), is the only code that
+names `ark-mc`. The proof format is the same as before: a tree's siblings are the library's sibling lists, level by
+level from the leaves, written end to end.
 
-- **commit**: `commit_blocks_reusing`. The encoding pass hands each finished block of 256 rows to the library, which hashes
-  its leaves and the tree levels inside it while they are in cache. The thread that finishes the sixteenth block of a
-  group also hashes the four levels above those blocks, and the few levels above the groups are built when the pass
-  returns. The digest storage of the previous proof's trees is handed back to the library instead of being allocated
-  and zeroed again.
-- **open**: `open_based`.
-- **verify**: `verify_based`.
+### What the prover uses from `ark-mc`
 
-The prover has no tree layout, leaf or node hashing, or multiproof code of its own, and nothing in it names Flock's
-Merkle module (`flock_core::merkle`). The proof format is the same as before: the siblings of a tree are the library's
-sibling lists, level by level from the leaves, written end to end.
+The dependency is `ark-mc` with features `blake3`, `hardware`, `parallel` and `std`. Everything used is in
+`ark_mc::hashers::blake3_byte_layout`, except the `Opening` struct.
 
-Diagnostic paths that depended on the old tree code are gone: `ZC_COMMIT=old`, `ZC_SUBTREE`, the timing stubs
-`ZC_P2_MODE` 1, 3 and 5, and the leaf self-check.
+| Interface | What the prover does with it |
+|---|---|
+| `Blake3RowsConfig::<&[u8], SALT>::new(protocol_id, session_id, Arity::Two, depth, 1, row_len, serial)`, then `.tree()` | Sets up a tree of `2^depth` rows of `row_len` bytes with one root. `SALT` is 16 with zero knowledge on and 0 with it off. The protocol id is a fixed derived key and the session id is zero. |
+| `commit_blocks_reusing(n, block_rows, salts, spent_layers, run)` with `RowBlock::hash(rows)` | **Commit**, for every tree of 512 rows or more. The encoding pass hands each finished block of 256 rows to its `RowBlock`, which hashes the leaves and the tree levels inside the block while they are in cache. The thread that finishes the sixteenth block of a group also hashes the four levels above; the few levels above the groups are built when the pass returns. At level 0 that is two trees in one pass (2^20 and 2^17 rows of 512 bytes). `spent_layers` is the digest storage of a tree of the same size from the previous proof, so nothing is allocated or zeroed. |
+| `commit_rows(rows, salts)` | **Commit**, for trees under 512 rows. |
+| `open_based(rows, &trapdoor, idx)` | **Open**. The proof takes the `coset` of the returned opening (`Layer::Digests` per level). |
+| `verify_based(&cap, n, idx, &opening)` with `ark_mc::Opening { values, salts, coset }` | **Verify**. The wrapper cuts the proof's sibling bytes back into one list per level and rejects a digest whose padding bytes are not zero. |
+| `Blake3BasedOutput<SALT>` | What a commit returns: `commitment[0]` is the root, `trapdoor.salts` the salts to open, `trapdoor.layers` the digest layers (handed back to the next commit when the tree is dropped). |
+
+Nothing else of the library is called. In particular the prover does not use its lower-level entries
+(`hash_leaf_slots_into_keyed`, `hash_vertex_slots_into_keyed`, `select_siblings`, `reconstruct_parents`), which
+earlier commits of this work called on the prover's own tree storage.
+
+### What no longer comes from Flock
+
+Before this change the Merkle code was partly Flock's and partly the prover's copy of Flock's layout. All of it is
+gone from `src/`:
+
+| Was used | From | Mentions on `main` | Now |
+|---|---|---|---|
+| `flock_core::merkle::Hash` (the node type) | Flock | 13 | the prover's own `zc::Hash` |
+| `flock_core::merkle::merkle_multi_proof` (builds every multiproof) | Flock | 1 | `open_based` |
+| `flock_core::merkle::verify_merkle_multi_proof` | Flock | 2 | `verify_based` |
+| `flock_core::merkle::merkle_tree`, `hash_leaf`, `hash_pair` (reference trees and hashes in self-checks) | Flock | 7 | removed with the code they checked |
+| `flock_blake3_contiguous_512` (Flock's assembly leaf kernel, behind `ZC_LEAF_ASM`) | Flock, `merkle_contiguous.S` | 1 | removed |
+| `flock_core::hash::HashKind` in the Merkle files | Flock | 2 of 5 | removed; the 3 left choose the hash of the Fiat-Shamir transcript |
+| The flat tree in Flock's layout, the 16-way leaf and parent hashing, the batched multiproof checker | this prover | most of the 1,325 lines removed | `ark-mc` |
+| Direct calls into the `blake3` crate's internals (`platform::Platform::hash_many`, `hazmat`) | `blake3` | 10 | none; what is left is plain hashing for transcripts and keys |
+
+`flock_core::merkle` is not named anywhere in `src/`. Two mentions of Flock's Merkle side remain, neither in the
+prover's trees: `src/flock_verify_time.rs` times Flock's own verifier and imports `flock_prover::merkle::HashKind` for
+it, and two files set the `merkle_hash` field of Flock's set-up parameters.
+
+The prover still depends on Flock for everything that is not a Merkle tree: field arithmetic (`flock_core::field`),
+the additive NTT (`ntt`), the zero-check (`zerocheck`), the lincheck (`lincheck`), the Fiat-Shamir challenger and its
+proof-of-work (`challenger`), the thread pool and scratch memory (`hot_pool`, `scratch`, and the pool-ownership
+calls), and from `flock-prover` the BLAKE3 circuit and witness (`r1cs_hashes`), `pcs`, `prover`, `seed_pipe`,
+`proof_io` and the recycling allocator. `flock-tree.patch` is unchanged apart from adding the `ark-mc` dependency.
+
+Diagnostic paths that depended on the old tree code are gone: `ZC_COMMIT=old`, `ZC_SUBTREE`, `ZC_LEAF_ASM`, the timing
+stubs `ZC_P2_MODE` 1, 3 and 5, and the leaf self-check.
+
+### Notes
 
 The wrapper uses `unsafe` in two places. The pass's threads reach the library's blocks by index through a raw pointer,
 because the pass hands every block over exactly once and a lock per block would cost a second list of 4,096 entries
