@@ -740,7 +740,7 @@ pub mod fast8 {
 /// The level-0 commitment's pass 1 for `generate_stacked_fast_p1` (see zc.rs): the transform, its geometry, the pad and carried
 /// rows of the fourth quarter, and the ambient codeword buffer.
 #[cfg(target_arch = "x86_64")]
-pub struct P1Ctx<'a> { pub ntt: &'a flock_core::ntt::AdditiveNttF128, pub p1: &'a crate::zc::P1, pub tail: &'a [F128], pub data: &'a mut [F128] }
+pub struct P1Ctx<'a> { pub ntt: &'a crate::zc::code::Ntt, pub p1: &'a crate::zc::P1, pub tail: &'a [F128], pub data: &'a mut [F128] }
 
 #[cfg(target_arch = "x86_64")]
 pub fn generate_stacked_fast(blocks: &[Compression], z: &mut [F128], a: &mut [F128], b: &mut [F128], ab_out: Option<&mut [u8]>) {

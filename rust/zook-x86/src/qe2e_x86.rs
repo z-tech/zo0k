@@ -158,7 +158,7 @@ fn transcript(st: &Stmt) -> FsChallenger {
 // ---------------------------------------------------------------------------------------------------------------------------------
 // Shared context (public, statement-independent precomputation)
 // ---------------------------------------------------------------------------------------------------------------------------------
-struct Ctx { p: Par, dom: Dom, lc: LinkConst, shape: OpenShape, params: Params, ntt: flock_core::ntt::AdditiveNttF128 }
+struct Ctx { p: Par, dom: Dom, lc: LinkConst, shape: OpenShape, params: Params, ntt: crate::zc::code::Ntt }
 impl Ctx {
     fn new() -> Self {
         let (p, dom) = real_par();
@@ -170,7 +170,7 @@ impl Ctx {
         assert_eq!(p.ncoins(), NCOIN);
         assert_eq!(shape.levels[0].k(), k0());
         if hidden { assert_eq!(format!("{:?}", params.levels), format!("{:?}", Params::design_q().levels)); }
-        Ctx { p, dom, lc: LinkConst::new(), shape, params, ntt: flock_core::ntt::AdditiveNttF128::standard(LOG_D) }
+        Ctx { p, dom, lc: LinkConst::new(), shape, params, ntt: crate::zc::code::Ntt::standard(LOG_D) }
     }
 }
 
@@ -1290,6 +1290,7 @@ fn main() {
         "source-test" => source_selfcheck(),
         "map-test" => { qopen_fold::l0_map_reuse_selfcheck(); true },
         "sparse-test" => { qopen_code::sparse_basis_selfcheck(); true },
+        "code-test" => { qopen_code::code_selfcheck(); true },
         "test" => test(),
         "false" => false_witness(),
         "canonical-vector" => canonical_vector(a.get(2).expect("canonical-vector requires an output path")),

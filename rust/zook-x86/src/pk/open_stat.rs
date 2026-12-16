@@ -359,7 +359,7 @@ pub fn fold_rows_fixed_par(f: &[F128], ncol: usize, w: &[F128], out: &mut [F128]
         assert_eq!(f.len(), out.len() * ncol);
         if ncol == 16 {
             let w16: [F128; 16] = std::array::from_fn(|k| w[k]);
-            out.par_chunks_mut(2048).zip(f.par_chunks(2048 * 16)).for_each(|(o, ff)| flock_core::ntt::AdditiveNttF128::zook_fold16(ff, o, &w16));
+            out.par_chunks_mut(2048).zip(f.par_chunks(2048 * 16)).for_each(|(o, ff)| crate::zc::code::kern::fold16(ff, o, &w16));
             return;
         }
         if ncol == 32 && w[0] != F128::ZERO {
@@ -369,7 +369,7 @@ pub fn fold_rows_fixed_par(f: &[F128], ncol: usize, w: &[F128], out: &mut [F128]
                 out.par_chunks_mut(1024).zip(f.par_chunks(1024 * 32)).for_each(|(o, ff)| {
                     let mut g = [F128::ZERO; 2048];
                     let g = &mut g[..2 * o.len()];
-                    flock_core::ntt::AdditiveNttF128::zook_fold16(ff, g, &w16);
+                    crate::zc::code::kern::fold16(ff, g, &w16);
                     for (r, x) in o.iter_mut().enumerate() { *x = g[2 * r] + c * g[2 * r + 1]; }
                 });
                 return;
