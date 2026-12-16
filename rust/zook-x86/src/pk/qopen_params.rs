@@ -67,7 +67,7 @@ impl OpenShape {
     /// first index in W2's coefficient vector of the fold mask M_s
     pub fn mask_offset(&self, s: usize) -> usize { self.w2.kappa + self.w2.n_aux + 2 * self.levels[..s].iter().map(|l| l.mu).sum::<usize>() }
     /// terminal message length N_S = K_{S-1}
-    pub fn n_s(&self) -> usize { self.levels.last().unwrap().k() }
+    #[cfg(test)] pub fn n_s(&self) -> usize { self.levels.last().unwrap().k() }
 
     pub fn validate(&self) -> Result<(), String> {
         if self.levels.is_empty() || self.pow_bits.len() != self.s() { return Err("pow_bits must have one entry per level".into()); }
@@ -143,7 +143,7 @@ impl OpenShape {
     }
 
     /// Reduced size A: 4 lanes (mu 2), body 3 x 4 blocks x 2 rows = 24... see tests; three later levels, carried rows at level 0.
-    pub fn reduced_a() -> Self {
+    #[cfg(test)] pub fn reduced_a() -> Self {
         let up = |mu, b, c, kappa, t, d: usize| LevelShape { mu, b, c, kappa, t, domain: QDomain::upper_half(d), rule2: false };
         // level 0: B0 = 3 * 16 * 2 = 96 rows, kappa 6, C0 = 3 -> K0 = 105; dim 9, sixteenths 6..15 (n0 = 320)
         // level 1: m = 4, B1 = 24, C1 = ceil(9/4) = 3, kappa 5 -> K1 = 32 (d = 6, n = 64)
@@ -164,7 +164,7 @@ impl OpenShape {
     }
 
     /// Reduced size B: 8 lanes (mu 3), no carried rows at level 0, two later levels.
-    pub fn reduced_b() -> Self {
+    #[cfg(test)] pub fn reduced_b() -> Self {
         let up = |mu, b, c, kappa, t, d: usize| LevelShape { mu, b, c, kappa, t, domain: QDomain::upper_half(d), rule2: false };
         // level 0: B0 = 3 * 8 * 2 = 48... use nblk 8 hrows 2 -> 48, kappa 5, C0 = 0 -> K0 = 53, dim 8 (n0 = 10 * 16 = 160)
         // level 1: m = 4, B1 = 12, C1 = ceil(5/4) = 2, kappa 4 -> K1 = 18 (d = 5)
@@ -185,7 +185,7 @@ impl OpenShape {
 
 impl OpenShape {
     /// Reduced size C: like Design Q (bodies 3 * 2^x, carried rows at level 0, rule-2 last level).
-    pub fn reduced_c() -> Self {
+    #[cfg(test)] pub fn reduced_c() -> Self {
         let up = |mu, b, c, kappa, t, d: usize, rule2| LevelShape { mu, b, c, kappa, t, domain: QDomain::upper_half(d), rule2 };
         // level 0: B0 = 3 * 16 * 2 = 96, kappa 6, C0 = 3 (K0 = 105); level 1: m 4, B1 = 24, C1 = 3, kappa 5 (K1 = 32);
         // level 2: m 4, B2 = 6, C2 = 2, kappa 4 (K2 = 12); level 3 (rule 2): m 2, B3 = 3, C3 = ceil(6/2) = 3, kappa 5:

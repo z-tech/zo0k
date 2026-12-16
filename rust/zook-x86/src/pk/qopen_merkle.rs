@@ -2,7 +2,7 @@
 //! UNPROVED prototype. Leaf `pos` of a tree is `BLAKE3-leaf( row bytes (16 * lanes) || salt (16 bytes) )`, parents are BLAKE3 parent
 //! nodes: ark-mc's tree (`zc::mc`), committed, opened and verified by the library; multiproofs are its openings (sorted unique
 //! positions, bottom-up). W2, G2 and G_a are one-lane oracles (32-byte leaves).
-use crate::qopen_code::{Encoded, QDomain, F, cells_as_bytes, f_from_bytes};
+use crate::qopen_code::{Encoded, QDomain, F, cells_as_bytes};
 use crate::zc::Hash;
 
 pub const SALT_BYTES: usize = 16;
@@ -31,7 +31,6 @@ impl Opening {
     /// serialized size: cells, salts and siblings (the positions are re-derived by the verifier from the transcript)
     /// siblings of all trees, tree after tree: the flat `siblings` of `qverify_proof::Opening`
     pub fn flat_siblings(&self) -> Vec<Hash> { self.proofs.iter().flatten().copied().collect() }
-    pub fn bytes(&self) -> usize { self.rows.len() * 16 + self.salts.len() * SALT_BYTES + self.proofs.iter().map(|p| p.len() * crate::zc::NODE_BYTES).sum::<usize>() }
 }
 
 impl Oracle {
@@ -74,7 +73,7 @@ impl Oracle {
 }
 
 /// Verify an opening against the roots of the domain's trees. The positions inside `op` must be sorted, unique and in range.
-pub fn verify_opening(roots: &[Hash], domain: &QDomain, lanes: usize, op: &Opening) -> bool {
+#[cfg(test)] pub fn verify_opening(roots: &[Hash], domain: &QDomain, lanes: usize, op: &Opening) -> bool {
     if roots.len() != domain.trees.len() || op.proofs.len() != roots.len() { return false; }
     let unsalted = !crate::zc::salted();
     if op.rows.len() != op.pos.len() * lanes || op.salts.len() != if unsalted { 0 } else { op.pos.len() } { return false; }
@@ -100,9 +99,6 @@ pub fn opened_row<'a>(op: &'a Opening, lanes: usize, pos: usize) -> Option<&'a [
     op.pos.binary_search(&pos).ok().map(|i| &op.rows[i * lanes..(i + 1) * lanes])
 }
 
-pub fn salt_from_slice(b: &[u8]) -> [u8; SALT_BYTES] { b.try_into().unwrap() }
-#[allow(dead_code)]
-fn _unused(b: &[u8]) -> F { f_from_bytes(b) }
 
 #[cfg(test)]
 mod tests {

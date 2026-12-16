@@ -23,10 +23,8 @@ use rayon::prelude::*;
 #[inline]
 pub fn xor(a: F128, b: F128) -> F128 { F128 { lo: a.lo ^ b.lo, hi: a.hi ^ b.hi } }
 
-pub fn rand_f128(s: &mut u64) -> F128 { crate::open_sigma::rand_f128(s) }
+#[cfg(test)] pub fn rand_f128(s: &mut u64) -> F128 { crate::open_sigma::rand_f128(s) }
 
-#[inline]
-pub fn beta(t: usize) -> F128 { if t < 64 { F128::new(1u64 << t, 0) } else { F128::new(0, 1u64 << (t - 64)) } }
 #[inline]
 pub fn bit(e: F128, t: usize) -> bool { if t < 64 { (e.lo >> t) & 1 == 1 } else { (e.hi >> (t - 64)) & 1 == 1 } }
 
@@ -150,7 +148,7 @@ pub fn dot(a: &[F128], b: &[F128]) -> F128 {
 // Layout
 // ---------------------------------------------------------------------------------------------------------------------------
 
-#[derive(Clone, Debug)]
+#[cfg(test)] #[derive(Clone, Debug)]
 pub struct Layout {
     pub ncol: usize,
     pub mu: usize,
@@ -158,18 +156,18 @@ pub struct Layout {
     pub pos: Vec<usize>,
 }
 
-impl Layout {
-    pub fn cells(&self) -> usize { 2 * self.ncol }
+#[cfg(test)] impl Layout {
+    #[cfg(test)] pub fn cells(&self) -> usize { 2 * self.ncol }
     /// T44 with the live columns a union of aligned pairs at every round where possible: 4 quarters x 11 positions {0..5, 8..12}
-    pub fn t44_aligned() -> Self {
+    #[cfg(test)] pub fn t44_aligned() -> Self {
         let s = [0usize, 1, 2, 3, 4, 5, 8, 9, 10, 11, 12];
         let pos = (0..44).map(|c| (c / 11) * 16 + s[c % 11]).collect();
         Layout { ncol: 44, mu: 6, pos }
     }
     /// T44 with live columns 0..43 (a contiguous prefix of the 64 positions)
-    pub fn t44_prefix() -> Self { Layout { ncol: 44, mu: 6, pos: (0..44).collect() } }
+    #[cfg(test)] pub fn t44_prefix() -> Self { Layout { ncol: 44, mu: 6, pos: (0..44).collect() } }
     /// number of fold multiplications per row of the F side (round by round, dead partners cost one multiplication when the other is live)
-    pub fn fold_mults_per_row(&self) -> usize {
+    #[cfg(test)] pub fn fold_mults_per_row(&self) -> usize {
         let mut live = vec![false; 1 << self.mu];
         for &p in &self.pos { live[p] = true; }
         let mut m = 0;
@@ -198,14 +196,14 @@ pub fn fold_weight(mu: usize, pos: usize, theta: &[F128]) -> F128 {
 // Dense reference (naive)
 // ---------------------------------------------------------------------------------------------------------------------------
 
-pub fn apply_g(g: &[F128], e: F128) -> F128 {
+#[cfg(test)] pub fn apply_g(g: &[F128], e: F128) -> F128 {
     let mut a = F128::ZERO;
     for t in 0..128 { if bit(e, t) { a = xor(a, g[t]); } }
     a
 }
 
 /// dense kernel `sigma[blk][j]` (naive) from generators `g[j*128 + t]`
-pub fn sigma_dense(lay: &Layout, g: &[F128], e: &[F128]) -> Vec<F128> {
+#[cfg(test)] pub fn sigma_dense(lay: &Layout, g: &[F128], e: &[F128]) -> Vec<F128> {
     let j2 = lay.cells();
     let mut out = vec![F128::ZERO; e.len() * j2];
     for (b, &eb) in e.iter().enumerate() { for j in 0..j2 { out[b * j2 + j] = apply_g(&g[j * 128..(j + 1) * 128], eb); } }
@@ -215,7 +213,7 @@ pub fn sigma_dense(lay: &Layout, g: &[F128], e: &[F128]) -> Vec<F128> {
 /// Dense column-sumcheck reference: messages `(c0, c2)` of every round for dense F rows and dense kernel rows, folding both with the
 /// same challenges (the literal stage of SPEC section 5 without masks).  `f`, `k`: `[blk][j]`.  Returns the messages and the final
 /// folded F, k rows (`2*B` rows).
-pub fn dense_stage(lay: &Layout, f: &[F128], k: &[F128], theta: &[F128]) -> (Vec<(F128, F128)>, Vec<F128>, Vec<F128>) {
+#[cfg(test)] pub fn dense_stage(lay: &Layout, f: &[F128], k: &[F128], theta: &[F128]) -> (Vec<(F128, F128)>, Vec<F128>, Vec<F128>) {
     let nb = f.len() / lay.cells();
     let rows = 2 * nb;
     let w = 1usize << lay.mu;
@@ -257,7 +255,7 @@ pub fn dense_stage(lay: &Layout, f: &[F128], k: &[F128], theta: &[F128]) -> (Vec
 // Bit-slice statistic A[t][j] = sum_blk eps_t(e_blk) F[blk][j]
 // ---------------------------------------------------------------------------------------------------------------------------
 
-pub fn stat_a_naive(j2: usize, f: &[F128], e: &[F128]) -> Vec<F128> {
+#[cfg(test)] pub fn stat_a_naive(j2: usize, f: &[F128], e: &[F128]) -> Vec<F128> {
     let mut a = vec![F128::ZERO; 128 * j2];
     for (b, &eb) in e.iter().enumerate() { for j in 0..j2 { for t in 0..128 {
         if bit(eb, t) { a[t * j2 + j] = xor(a[t * j2 + j], f[b * j2 + j]); }
@@ -267,7 +265,7 @@ pub fn stat_a_naive(j2: usize, f: &[F128], e: &[F128]) -> Vec<F128> {
 
 /// Four-Russians statistic: groups of 4 blocks, 16-entry subset-sum table per (group, cell), 128 nibble lookups per (group, cell).
 /// Layout of the result `a[j*128 + t]` (cell-major, accumulators of one cell are contiguous).  Single thread; `stat_a_mfr_par` splits cells... 
-pub fn stat_a_mfr(j2: usize, f: &[F128], e: &[F128]) -> Vec<F128> {
+#[cfg(test)] pub fn stat_a_mfr(j2: usize, f: &[F128], e: &[F128]) -> Vec<F128> {
     assert!(e.len() % 4 == 0);
     let mut acc = vec![F128::ZERO; j2 * 128];
     let mut nib = [0u8; 128];
@@ -288,7 +286,7 @@ pub fn stat_a_mfr(j2: usize, f: &[F128], e: &[F128]) -> Vec<F128> {
 }
 
 /// transpose `a[j*128+t]` -> `[t*j2 + j]` (the layout of `stat_a_naive`)
-pub fn stat_transpose(j2: usize, a: &[F128]) -> Vec<F128> {
+#[cfg(test)] pub fn stat_transpose(j2: usize, a: &[F128]) -> Vec<F128> {
     let mut o = vec![F128::ZERO; a.len()];
     for j in 0..j2 { for t in 0..128 { o[t * j2 + j] = a[j * 128 + t]; } }
     o
@@ -299,7 +297,7 @@ pub fn stat_transpose(j2: usize, a: &[F128]) -> Vec<F128> {
 // ---------------------------------------------------------------------------------------------------------------------------
 
 /// `G[h][c][c'] = sum_t g[ncol h + c'][t] * A[t][ncol h + c]`; `a` in cell-major layout `a[j*128 + t]`.
-pub fn gram(lay: &Layout, g: &[F128], a: &[F128]) -> Vec<F128> {
+#[cfg(test)] pub fn gram(lay: &Layout, g: &[F128], a: &[F128]) -> Vec<F128> {
     let n = lay.ncol;
     let mut out = vec![F128::ZERO; 2 * n * n];
     out.par_chunks_mut(n).enumerate().for_each(|(i, row)| {
@@ -314,7 +312,7 @@ pub fn gram(lay: &Layout, g: &[F128], a: &[F128]) -> Vec<F128> {
 }
 
 /// Round messages `(c0, c2)` for rounds `1..=theta.len()+1` (round r uses `theta[0..r-1]`), from the Gram matrices only.
-pub fn messages_from_gram(lay: &Layout, gm: &[F128], theta: &[F128], nrounds: usize) -> Vec<(F128, F128)> {
+#[cfg(test)] pub fn messages_from_gram(lay: &Layout, gm: &[F128], theta: &[F128], nrounds: usize) -> Vec<(F128, F128)> {
     let n = lay.ncol;
     let mut out = vec![];
     for r in 1..=nrounds {
@@ -380,7 +378,7 @@ pub fn fold_rows_fixed_par(f: &[F128], ncol: usize, w: &[F128], out: &mut [F128]
 }
 
 /// Folded generators `gbar[h][t] = sum_c w[c] g[ncol h + c][t]` for the final weights.
-pub fn fold_generators(lay: &Layout, g: &[F128], w: &[F128]) -> Vec<F128> {
+#[cfg(test)] pub fn fold_generators(lay: &Layout, g: &[F128], w: &[F128]) -> Vec<F128> {
     let n = lay.ncol;
     let mut gb = vec![F128::ZERO; 2 * 128];
     for h in 0..2 { for t in 0..128 {
@@ -392,9 +390,9 @@ pub fn fold_generators(lay: &Layout, g: &[F128], w: &[F128]) -> Vec<F128> {
 }
 
 /// Byte tables `[j16][byte][h(2)]` for the folded kernel of one claim.
-pub struct FoldedKernel { pub t: Vec<F128> }
-impl FoldedKernel {
-    pub fn build(gb: &[F128]) -> Self {
+#[cfg(test)] pub struct FoldedKernel { pub t: Vec<F128> }
+#[cfg(test)] impl FoldedKernel {
+    #[cfg(test)] pub fn build(gb: &[F128]) -> Self {
         let mut t = vec![F128::ZERO; 16 * 256 * 2];
         for j in 0..16 { for h in 0..2 { for v in 1..256usize {
             let lb = v.trailing_zeros() as usize;
@@ -403,7 +401,7 @@ impl FoldedKernel {
         } } }
         FoldedKernel { t }
     }
-    #[inline(always)]
+    #[cfg(test)] #[inline(always)]
     pub fn eval(&self, e: F128) -> [F128; 2] {
         let (lo, hi) = (e.lo.to_le_bytes(), e.hi.to_le_bytes());
         let mut a = [F128::ZERO; 2];
@@ -417,7 +415,7 @@ impl FoldedKernel {
 }
 
 /// folded kernel rows `kbar[2*blk + h] = sum_claims FoldedKernel_claim(e_claim[blk])[h]`
-pub fn folded_kernel_rows(ks: &[&FoldedKernel], es: &[&[F128]], out: &mut [F128]) {
+#[cfg(test)] pub fn folded_kernel_rows(ks: &[&FoldedKernel], es: &[&[F128]], out: &mut [F128]) {
     for (b, o) in out.chunks_exact_mut(2).enumerate() {
         let mut a = [F128::ZERO; 2];
         for (k, e) in ks.iter().zip(es) { let r = k.eval(e[b]); a[0] = xor(a[0], r[0]); a[1] = xor(a[1], r[1]); }

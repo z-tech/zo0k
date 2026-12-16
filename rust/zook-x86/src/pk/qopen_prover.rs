@@ -75,23 +75,6 @@ pub struct QOpenProof {
 }
 
 impl QOpenProof {
-    /// byte count by component (cells 16 B, salts 16 B, siblings and roots 32 B, nonces 8 B)
-    pub fn breakdown(&self) -> Vec<(String, usize)> {
-        let mut rows = vec![];
-        rows.push(("roots O_1..O_{S-1}, W2 (G_a, G2 merged)".to_string(), (self.o_roots.len() + 1) * crate::zc::NODE_BYTES));
-        rows.push(("fold messages (c0, c2)".to_string(), self.fold_msgs.iter().map(|m| m.len() * 32).sum()));
-        rows.push(("mu' + u_a + u2".to_string(), (1 + self.u_a.len() + self.u2.len()) * 16));
-        rows.push(("proof-of-work nonces".to_string(), self.nonces.len() * 8));
-        for (s, o) in self.openings.iter().enumerate() {
-            let cells = o.rows.len() * 16;
-            let salts = o.salts.len() * SALT_BYTES;
-            let sib: usize = o.proofs.iter().map(|p| p.len() * crate::zc::NODE_BYTES).sum();
-            rows.push((format!("O_{s} openings: {} B cells + {} B salts + {} B siblings", cells, salts, sib), cells + salts + sib));
-        }
-        rows.push(("W2|G2 openings".to_string(), self.w2_open.bytes()));
-        rows
-    }
-    pub fn bytes(&self) -> usize { self.breakdown().iter().map(|r| r.1).sum() }
 }
 
 pub struct QOpenProver {
@@ -214,7 +197,7 @@ impl QOpenProver {
             stage0(&sh, inp.msg, inp.msg_tail, inp.kernel, &mask0, &mut ask, &mut tm)
         };
         fold_msgs.push(msgs0);
-        let Stage0Out { v: mut v, kfold: mut kp, theta: mut theta } = out0;
+        let Stage0Out { mut v, kfold: mut kp, mut theta } = out0;
         if !plain { self.sigma2_update(&mut sigma2, 0, &theta); }
         if let Some(r) = run { assert_eq!(r, dot(&v, &kp) + dot(&self.f2, &sigma2), "self check: end of stage 0"); }
         crate::zc::um("stage end: sigma2 update, glue");

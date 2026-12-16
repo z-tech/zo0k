@@ -15,7 +15,7 @@
 //!
 //! Provided here: the code (`encode_upper_fast`, `encode_sixteenths`, scalar reference `encode_ref`, naive point evaluation), the
 //! transposed transform `bas_combination` (sum_q zeta_q Bas(x_q) in the coefficient domain), and a small randomness source.
-use crate::open_stat::dot;
+#[cfg(test)] use crate::open_stat::dot;
 use flock_core::field::F128;
 use crate::zc::code::Ntt;
 
@@ -65,11 +65,6 @@ impl QRand {
         let mut h = blake3::Hasher::new_keyed(&seed);
         h.update(b"zook-qopen-rand-v0");
         Self { rdr: h.finalize_xof() }
-    }
-    pub fn from_os() -> Self {
-        let mut s = [0u8; 32];
-        { use std::io::Read; std::fs::File::open("/dev/urandom").and_then(|mut f| f.read_exact(&mut s)).expect("OS randomness"); } // E2E COPY: was getrandom::getrandom (crate not a dependency of the scratch tree)
-        Self::from_seed(s)
     }
     pub fn fill(&mut self, buf: &mut [u8]) {
         if buf.len() >= (1 << 20) {
@@ -212,7 +207,7 @@ impl Encoded {
 
 /// complete layers `start_layer..dim` for the absolute layer-`start_layer` blocks `[b0, b1)` (tuned top layers, then cache-resident
 /// deep sub-transforms), the structure of `q_commit2.rs`.
-fn deep(ntt: &Ntt, data: &mut [F], lanes: usize, dim: usize, start_layer: usize, b0: usize, b1: usize) {
+#[cfg(test)] fn deep(ntt: &Ntt, data: &mut [F], lanes: usize, dim: usize, start_layer: usize, b0: usize, b1: usize) {
     let split = 6usize.min(dim);
     if start_layer < split { crate::zc::ntt_range(&ntt, data, lanes, start_layer, split, b0, b1, 0); }
     let s = split.max(start_layer);
@@ -295,12 +290,12 @@ pub fn encode_ref(coeffs: &[F], lanes: usize, dim: usize) -> Encoded {
 }
 
 /// Naive evaluation `sum_i c_i X_i(x)` of one column.
-pub fn eval_naive(ctx: &BasisCtx, col: &[F], x: F) -> F { dot(col, &ctx.bas(col.len(), x)) }
+#[cfg(test)] pub fn eval_naive(ctx: &BasisCtx, col: &[F], x: F) -> F { dot(col, &ctx.bas(col.len(), x)) }
 
 /// Level-0 encoding on sixteenths `first16..16` of the ambient dimension `dim` (the logic of `q_commit2.rs::commit`, parameterised
 /// by `dim`): the upper half is the message again after the copy layer; the extra sixteenths come from the lower half's top layers.
 /// Requires `K <= 2^(dim-1)`. The returned buffer is ambient-indexed; only the chosen sixteenths are written.
-pub fn encode_sixteenths(msg: &[F], lanes: usize, dim: usize, first16: usize) -> Encoded {
+#[cfg(test)] pub fn encode_sixteenths(msg: &[F], lanes: usize, dim: usize, first16: usize) -> Encoded {
     let rows = msg.len() / lanes;
     let n = 1usize << dim;
     let h = n / 2;

@@ -49,7 +49,7 @@ pub fn mask_coeffs(mu: usize, theta: &[F]) -> Vec<F> {
     out
 }
 
-pub fn mask_eval(mu: usize, coins: &[F], theta: &[F]) -> F { dot(coins, &mask_coeffs(mu, theta)) }
+#[cfg(test)] pub fn mask_eval(mu: usize, coins: &[F], theta: &[F]) -> F { dot(coins, &mask_coeffs(mu, theta)) }
 
 // ---------------------------------------------------------------------------------------------------------------------------
 // dense stage
@@ -240,7 +240,7 @@ pub fn l0_row_weight(cl: &L0Claim, geom: &L0Geom, r: usize) -> F {
 }
 
 /// kernel entry of one body row/lane, naive
-pub fn l0_sigma_entry(kernel: &L0Kernel, geom: &L0Geom, m0: usize, r: usize, c: usize) -> F {
+pub fn l0_sigma_entry(kernel: &L0Kernel, geom: &L0Geom, r: usize, c: usize) -> F {
     let mut a = F::ZERO;
     for cl in &kernel.claims { a = xor(a, apply_lam(&cl.lam, cl.eq_lane[c] * l0_row_weight(cl, geom, r))); }
     a
@@ -259,19 +259,19 @@ pub fn bit_transpose(x: &[F]) -> Vec<F> {
 
 /// bit-slice statistic `A[lane * 128 + b] = sum_R eps_b(w_R) M0[R][lane]` (four-Russians pass over all body cells; this is the standalone
 /// cost the front end avoids when it captures `S`). `S[lane] = T(A[lane])`.
-pub fn l0_stat_a_mfr(geom: &L0Geom, m0: usize, msg: &[F], cl_weights: &[F]) -> Vec<F> {
+#[cfg(test)] pub fn l0_stat_a_mfr(geom: &L0Geom, m0: usize, msg: &[F], cl_weights: &[F]) -> Vec<F> {
     crate::open_stat::stat_a_mfr(m0, &msg[..geom.body_rows() * m0], cl_weights)
 }
-pub fn l0_row_weights(cl: &L0Claim, geom: &L0Geom) -> Vec<F> { (0..geom.body_rows()).map(|r| l0_row_weight(cl, geom, r)).collect() }
+#[cfg(test)] pub fn l0_row_weights(cl: &L0Claim, geom: &L0Geom) -> Vec<F> { (0..geom.body_rows()).map(|r| l0_row_weight(cl, geom, r)).collect() }
 
-pub fn l0_s_from_a(m0: usize, a: &[F]) -> Vec<F> {
+#[cfg(test)] pub fn l0_s_from_a(m0: usize, a: &[F]) -> Vec<F> {
     let mut s = Vec::with_capacity(m0 * 128);
     for l in 0..m0 { s.extend(bit_transpose(&a[l * 128..(l + 1) * 128])); }
     s
 }
 
 /// naive lane-bank statistic from the definition (reduced sizes)
-pub fn l0_stats_naive(geom: &L0Geom, m0: usize, msg: &[F], cl: &L0Claim) -> Vec<F> {
+#[cfg(test)] pub fn l0_stats_naive(geom: &L0Geom, m0: usize, msg: &[F], cl: &L0Claim) -> Vec<F> {
     let mut s = vec![F::ZERO; m0 * 128];
     for r in 0..geom.body_rows() {
         let w = l0_row_weight(cl, geom, r);
@@ -676,7 +676,7 @@ pub fn l0_map_reuse_selfcheck() {
             let want: Vec<F> = (0..geom.body_rows()).map(|r| {
                 let mut acc = F::ZERO;
                 for l in 0..m0 {
-                    acc += w[l] * l0_sigma_entry(&kernel, &geom, m0, r, l);
+                    acc += w[l] * l0_sigma_entry(&kernel, &geom, r, l);
                 }
                 acc
             }).collect();
@@ -775,7 +775,7 @@ mod tests {
                 let gm = l0_gram(m0, &kernel);
                 for l in 0..m0 { for l2 in 0..m0 {
                     let mut want = F::ZERO;
-                    for rr in 0..l0.b { want = xor(want, msg[rr * m0 + l] * l0_sigma_entry(&kernel, &shape.geom, m0, rr, l2)); }
+                    for rr in 0..l0.b { want = xor(want, msg[rr * m0 + l] * l0_sigma_entry(&kernel, &shape.geom, rr, l2)); }
                     assert_eq!(gm[l * m0 + l2], want, "Gram {l} {l2}");
                 } }
             }
@@ -792,7 +792,7 @@ mod tests {
             // dense reference: dense kernel from the naive entries, same masks, same challenges (replayed)
             let k0 = l0.k();
             let mut kd = vec![F::ZERO; k0 * m0];
-            for rr in 0..l0.b { for c in 0..m0 { kd[rr * m0 + c] = l0_sigma_entry(&kernel, &shape.geom, m0, rr, c); } }
+            for rr in 0..l0.b { for c in 0..m0 { kd[rr * m0 + c] = l0_sigma_entry(&kernel, &shape.geom, rr, c); } }
             kd[(l0.b + l0.kappa) * m0..].copy_from_slice(&kernel.carried);
             let mut msgs_fast = vec![]; let mut msgs_dense = vec![];
             // record the fast messages by re-running with a recorder

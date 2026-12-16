@@ -17,31 +17,31 @@
 //   false           full size: four false witnesses, each proved by the unchanged prover and given to the verifier
 //   time <runs>     timing harness (single thread): inputs -> proof bytes, phases, CPU/wall, minor faults; each proof verified
 // env: source env1t.sh; FLOCK_WIDE_M=30 Q_SKIP_L0_COMMIT=1
-#![allow(dead_code, unused_imports, unused_variables, unused_mut, clippy::all)]
+#![allow(clippy::all)]
 
-#[path = "/work/zx9-nzmatched/src/ag_code.rs"] #[allow(dead_code)] mod ag_code;
-#[path = "/work/zx9-nzmatched/src/ag_kernel.rs"] #[allow(dead_code)] mod ag_kernel;
+#[path = "/work/zx9-nzmatched/src/ag_code.rs"] mod ag_code;
+#[path = "/work/zx9-nzmatched/src/ag_kernel.rs"] mod ag_kernel;
 include!("/work/zx9-nzmatched/src/qe2e_fe_x86.rs");
 include!("/work/zx9-nzmatched/src/zfront.rs");
 #[path = "/work/zx9-nzmatched/src/zc.rs"] mod zc_mod; pub use zc_mod::zc;
 
 // copies of the opening crate's modules (rust/zook-pk/src), compiled against the scratch tree's flock-core
-#[path = "/work/zx9-nzmatched/src/pk/open_stat.rs"] #[allow(dead_code, unused_imports, unused_variables, unused_mut)] mod open_stat;
-#[path = "/work/zx9-nzmatched/src/pk/open_sigma.rs"] #[allow(dead_code, unused_imports, unused_variables, unused_mut)] mod open_sigma;
-#[path = "/work/zx9-nzmatched/src/pk/qopen_code.rs"] #[allow(dead_code, unused_imports, unused_variables, unused_mut)] mod qopen_code;
-#[path = "/work/zx9-nzmatched/src/pk/qopen_fold.rs"] #[allow(dead_code, unused_imports, unused_variables, unused_mut)] mod qopen_fold;
-#[path = "/work/zx9-nzmatched/src/pk/qopen_merkle.rs"] #[allow(dead_code, unused_imports, unused_variables, unused_mut)] mod qopen_merkle;
-#[path = "/work/zx9-nzmatched/src/pk/qopen_params.rs"] #[allow(dead_code, unused_imports, unused_variables, unused_mut)] mod qopen_params;
-#[path = "/work/zx9-nzmatched/src/pk/qopen_prover.rs"] #[allow(dead_code, unused_imports, unused_variables, unused_mut)] mod qopen_prover;
-#[path = "/work/zx9-nzmatched/src/pk/qopen_bridge.rs"] #[allow(dead_code, unused_imports, unused_variables, unused_mut)] mod qopen_bridge;
-#[path = "/work/zx9-nzmatched/src/pk/qopen_front_adapter.rs"] #[allow(dead_code, unused_imports, unused_variables, unused_mut)] mod qopen_front_adapter;
-#[path = "/work/zx9-nzmatched/src/pk/qverify_code.rs"] #[allow(dead_code, unused_imports, unused_variables, unused_mut)] mod qverify_code;
-#[path = "/work/zx9-nzmatched/src/pk/qverify_params.rs"] #[allow(dead_code, unused_imports, unused_variables, unused_mut)] mod qverify_params;
-#[path = "/work/zx9-nzmatched/src/pk/qverify_merkle.rs"] #[allow(dead_code, unused_imports, unused_variables, unused_mut)] mod qverify_merkle;
-#[path = "/work/zx9-nzmatched/src/pk/qverify_transcript.rs"] #[allow(dead_code, unused_imports, unused_variables, unused_mut)] mod qverify_transcript;
-#[path = "/work/zx9-nzmatched/src/pk/qverify_proof.rs"] #[allow(dead_code, unused_imports, unused_variables, unused_mut)] mod qverify_proof;
-#[path = "/work/zx9-nzmatched/src/pk/qverify_fold.rs"] #[allow(dead_code, unused_imports, unused_variables, unused_mut)] mod qverify_fold;
-#[path = "/work/zx9-nzmatched/src/pk/qverify_factored.rs"] #[allow(dead_code, unused_imports, unused_variables, unused_mut)] mod qverify_factored;
+#[path = "/work/zx9-nzmatched/src/pk/open_stat.rs"] mod open_stat;
+#[path = "/work/zx9-nzmatched/src/pk/open_sigma.rs"] mod open_sigma;
+#[path = "/work/zx9-nzmatched/src/pk/qopen_code.rs"] mod qopen_code;
+#[path = "/work/zx9-nzmatched/src/pk/qopen_fold.rs"] mod qopen_fold;
+#[path = "/work/zx9-nzmatched/src/pk/qopen_merkle.rs"] mod qopen_merkle;
+#[path = "/work/zx9-nzmatched/src/pk/qopen_params.rs"] mod qopen_params;
+#[path = "/work/zx9-nzmatched/src/pk/qopen_prover.rs"] mod qopen_prover;
+#[path = "/work/zx9-nzmatched/src/pk/qopen_bridge.rs"] mod qopen_bridge;
+#[path = "/work/zx9-nzmatched/src/pk/qopen_front_adapter.rs"] mod qopen_front_adapter;
+#[path = "/work/zx9-nzmatched/src/pk/qverify_code.rs"] mod qverify_code;
+#[path = "/work/zx9-nzmatched/src/pk/qverify_params.rs"] mod qverify_params;
+#[path = "/work/zx9-nzmatched/src/pk/qverify_merkle.rs"] mod qverify_merkle;
+#[path = "/work/zx9-nzmatched/src/pk/qverify_transcript.rs"] mod qverify_transcript;
+#[path = "/work/zx9-nzmatched/src/pk/qverify_proof.rs"] mod qverify_proof;
+#[path = "/work/zx9-nzmatched/src/pk/qverify_fold.rs"] mod qverify_fold;
+#[path = "/work/zx9-nzmatched/src/pk/qverify_factored.rs"] mod qverify_factored;
 
 use crate::zc::Hash;
 use qopen_code::{Encoded, QRand};
@@ -283,50 +283,6 @@ fn commit_l0(cx: &Ctx, msg: crate::zc::Src, mut data: Vec<F>, salts: [Vec<u8>; 2
 // Front end at full size with the W2 commitment and the circuit supplied by the caller (front_real of qfe_front.rs has a hash
 // stand-in for W2 hard-wired; everything else below is that function)
 // ---------------------------------------------------------------------------------------------------------------------------------
-fn front_real2<Ch: Challenger>(p: &Par, dom: &Dom, lc: &LinkConst, co: &Coins, pools: &[rayon::ThreadPool], wit: [q4::Sub; 3], ch: &mut Ch, circ: &Circuit, commit_w2: &mut dyn FnMut(&[F]) -> [u8; 32]) -> RealOut {
-    let t_all = Instant::now();
-    let padding = PaddingSpec { k_log: 14, useful_bits_per_block: q4::USEFUL };
-    let hub = Hub { st: Mutex::new(HubSt { turn: 0, pend: Default::default(), want: [None; 3], reply: Default::default(), done: [false; 3], drv: Zc::new(p, dom, co, ch), stage: 0, mism: 0 }), cv: Condvar::new() };
-    let mut subs: Vec<SubOut> = std::thread::scope(|sc| {
-        let hs: Vec<_> = wit.into_iter().enumerate().map(|(i, w)| {
-            let (hub, pool, padding) = (&hub, &pools[i], &padding);
-            sc.spawn(move || pool.install(|| {
-                hub.enter(i);
-                let q4::Sub { z, a, b, stripe } = w;
-                let t0 = Instant::now();
-                let _ = ();
-                let ab_inner = crate::zc::precompute_ab(bytes_of(&a), bytes_of(&b), M, zerocheck::K_SKIP, padding);
-                let t_ab = t0.elapsed().as_secs_f64();
-                let mut lch = LockCh { id: i, hub };
-                let (proof, claim, cap) = crate::zc::prove_zc(bytes_of(&a), bytes_of(&b), bytes_of(&z), &stripe, M, padding, ab_inner, &mut lch);
-                flock_core::scratch::give_f128(a);
-                flock_core::scratch::give_f128(b);
-                let t0 = Instant::now();
-                let eq = flock_core::lincheck::build_eq_table(&claim.mlv_challenges[8..]);
-                let zvec = crate::zc::fold_z(&stripe, M, 14, q4::USEFUL, &eq);
-                let t_zf = t0.elapsed().as_secs_f64();
-                crate::zc::give_u8(stripe);
-                flock_core::scratch::give_f128(z);
-                hub.finish(i);
-                SubOut { proof, claim, cap, zvec, z: None, t_ab, t_zf }
-            }))
-        }).collect();
-        hs.into_iter().map(|h| h.join().unwrap()).collect()
-    });
-    let st = hub.st.into_inner().unwrap();
-    let mism = st.mism + (st.stage != 3 + (M - 6)) as usize;
-    let mut drv = st.drv;
-    let t_lock = t_all.elapsed().as_secs_f64();
-    let t0 = Instant::now();
-    drv.last_two(std::array::from_fn(|k| subs[k].claim.a_eval), std::array::from_fn(|k| subs[k].claim.b_eval));
-    let mut zvec = Vec::with_capacity(3 * KB);
-    for s in subs.iter_mut() { zvec.extend_from_slice(&s.zvec); }
-    let banks: [&[F]; 3] = std::array::from_fn(|k| subs[k].cap.fold8.as_deref().expect("64-bank C capture (FLOCK_WIDE_M=30, DirectFold8 on)"));
-    let out = tail(p, dom, lc, co, drv, &zvec, banks, 6, circ.tr, circ.pin, commit_w2);
-    let t_tail = t0.elapsed().as_secs_f64();
-    let (t_ab, t_zf) = (subs.iter().map(|s| s.t_ab).sum(), subs.iter().map(|s| s.t_zf).sum());
-    RealOut { out, subs, mism, t_total: t_all.elapsed().as_secs_f64(), t_ab, t_zf, t_lock, t_tail }
-}
 
 // ---------------------------------------------------------------------------------------------------------------------------------
 // PROVER
@@ -354,8 +310,8 @@ struct Proved { bytes: Vec<u8>, tm: Times, selfchecks: [bool; 6], mism: usize }
 
 /// From 2^18 compression inputs to proof bytes. `seed`: the prover's randomness (32 bytes; fresh from the OS unless a test fixes it).
 /// `selfcheck`: the opening prover replays the verifier's claim chain and panics on a mismatch (off when timing and for false witnesses).
-fn prove(cx: &Ctx, st: &Stmt, circ: &Circuit, pools: &[rayon::ThreadPool], ws: &mut Work, bl: &[Compression], seed: [u8; 32], bad: Bad2, selfcheck: bool) -> Proved {
-    prove_source(cx, st, circ, pools, ws, flock_prover::seed_pipe::BlockSource::Slice(bl), seed, bad, selfcheck)
+fn prove(cx: &Ctx, st: &Stmt, circ: &Circuit, ws: &mut Work, bl: &[Compression], seed: [u8; 32], bad: Bad2, selfcheck: bool) -> Proved {
+    prove_source(cx, st, circ, ws, flock_prover::seed_pipe::BlockSource::Slice(bl), seed, bad, selfcheck)
 }
 
 // ---- T12 (utilization): the whole prover on one pool worker, with the pool kept awake across its serial steps -------------------
@@ -372,15 +328,15 @@ fn hot_rearm() { if envflag("ZC_HOT_REARM", true) { hot_off(); hot_on(); } }
 /// The prover runs on a pool worker (`ZC_ON_WORKER=0`: on the calling thread, as before): its parallel steps become nested
 /// joins of that worker instead of top-level regions entered from a thread outside the pool, and its serial steps run on a pinned
 /// CPU. Same computation, same transcript order.
-fn prove_source(cx: &Ctx, st: &Stmt, circ: &Circuit, pools: &[rayon::ThreadPool], ws: &mut Work, bl: flock_prover::seed_pipe::BlockSource<'_>, seed: [u8; 32], bad: Bad2, selfcheck: bool) -> Proved {
-    if !envflag("ZC_ON_WORKER", true) || rayon::current_thread_index().is_some() { return prove_source_inner(cx, st, circ, pools, ws, bl, seed, bad, selfcheck); }
+fn prove_source(cx: &Ctx, st: &Stmt, circ: &Circuit, ws: &mut Work, bl: flock_prover::seed_pipe::BlockSource<'_>, seed: [u8; 32], bad: Bad2, selfcheck: bool) -> Proved {
+    if !envflag("ZC_ON_WORKER", true) || rayon::current_thread_index().is_some() { return prove_source_inner(cx, st, circ, ws, bl, seed, bad, selfcheck); }
     // SAFETY: the closure runs to completion on one worker while this thread blocks in `in_pool`; nothing it borrows is used by
     // any other thread meanwhile (the same argument as the `SendPtr` of the zero-check adapter in zfront.rs).
     // zx9 (T10 finding 2): that worker runs the whole prove at the top of its stack, with no enclosing parallel region, so it
     // is the pool owner in Flock's sense (`flock_core::set_pool_owner`, as in Flock's ranked seed-pipe body) for the duration
     // of the prove: the whole-pool broadcast of the sibling-paired pass 2 (`zc::p2_split`) may start from it. In this tree the
     // flag is read by `zc::p2_split` only (and by Flock's `gaptime` diagnostics); `ZC_P2_OWNER=0` leaves it unset.
-    let job = AssertSend(move || { let _owner = PoolOwner::enter(); hot_on(); let r = prove_source_inner(cx, st, circ, pools, ws, bl, seed, bad, selfcheck); hot_off(); r });
+    let job = AssertSend(move || { let _owner = PoolOwner::enter(); hot_on(); let r = prove_source_inner(cx, st, circ, ws, bl, seed, bad, selfcheck); hot_off(); r });
     flock_core::in_pool(move || { let job = job; let mut f = job.0; AssertSend(f()) }).0
 }
 /// Marks the calling pool worker as the owner of the global pool until dropped (restores the previous state, also on unwind).
@@ -400,13 +356,13 @@ fn p2_sched_line() -> String {
     format!("{}; prover on {who}; pinned pool {}", crate::zc::p2_sched(), flock_core::ranked_pool_built())
 }
 
-fn prove_source_inner(cx: &Ctx, st: &Stmt, circ: &Circuit, pools: &[rayon::ThreadPool], ws: &mut Work, bl: flock_prover::seed_pipe::BlockSource<'_>, seed: [u8; 32], bad: Bad2, selfcheck: bool) -> Proved {
+fn prove_source_inner(cx: &Ctx, st: &Stmt, circ: &Circuit, ws: &mut Work, bl: flock_prover::seed_pipe::BlockSource<'_>, seed: [u8; 32], bad: Bad2, selfcheck: bool) -> Proved {
     let mut tm = Times::default();
     crate::zc::perfctl::window("prove", true);
     let t_all = Instant::now();
     let stage_cpu = std::env::var_os("ZC_STAGE_CPU").is_some();
     let mut marks: Vec<(&'static str, f64, f64)> = vec![("start", 0.0, cpu_s())];
-    let mut mark = |name: &'static str, marks: &mut Vec<(&'static str, f64, f64)>| { if stage_cpu { marks.push((name, t_all.elapsed().as_secs_f64(), cpu_s())); } };
+    let mark = |name: &'static str, marks: &mut Vec<(&'static str, f64, f64)>| { if stage_cpu { marks.push((name, t_all.elapsed().as_secs_f64(), cpu_s())); } };
     // 1. randomness: one keyed BLAKE3 XOF stream; coins, pads, salts, and the seed of the opening's stream. Drawn before the
     //    witness (it does not depend on it) so that the commitment's first pass can run inside the witness generator.
     crate::zc::uctx(""); crate::zc::um("BEGIN");
@@ -748,7 +704,7 @@ fn verify_caught(cx: &Ctx, st: &Stmt, circ: &Circuit, bytes: &[u8]) -> Result<()
 fn os_seed() -> [u8; 32] { let mut s = [0u8; 32]; use std::io::Read; std::fs::File::open("/dev/urandom").and_then(|mut f| f.read_exact(&mut s)).expect("OS randomness"); s }
 fn hex(b: &[u8]) -> String { b.iter().map(|x| format!("{x:02x}")).collect() }
 
-struct Env { cx: Ctx, pools: Vec<rayon::ThreadPool>, ws: Work, st: Stmt }
+#[allow(dead_code)] struct Env { cx: Ctx, pools: Vec<rayon::ThreadPool>, ws: Work, st: Stmt }
 fn setup() -> Env {
     let t = Instant::now();
     let cx = Ctx::new();
@@ -781,7 +737,7 @@ fn test() -> bool {
     println!("ZK_OFF mode {} ({}); shape {}: t {:?} pow {:?} K {:?} n {:?} front cells {}", crate::zc::zk_off(),
         match crate::zc::zk_off() { 0 => "zero knowledge, baseline protocol", 1 => "DIAGNOSTIC, not ZK: unsalted leaves", 2 => "DIAGNOSTIC, not ZK: unsalted leaves + revealed claims", _ => "DIAGNOSTIC, not ZK: revealed claims, retuned profile" },
         e.cx.shape.name, e.cx.shape.levels.iter().map(|l| l.t).collect::<Vec<_>>(), e.cx.shape.pow_bits, e.cx.shape.levels.iter().map(|l| l.k()).collect::<Vec<_>>(), e.cx.shape.levels.iter().map(|l| l.n()).collect::<Vec<_>>(), e.cx.params.front_cells);
-    let pv = prove(&e.cx, &e.st, &circ, &e.pools, &mut e.ws, &bl, seed, Bad2::None, true);
+    let pv = prove(&e.cx, &e.st, &circ, &mut e.ws, &bl, seed, Bad2::None, true);
     println!("honest proof: {} compressions, {} bytes; prover self-checks (*, R1, R2, chain, statistics, claim) {:?}; lockstep mismatches {}; opening self-check (claim chain replay inside qopen_prover) passed", bl.len(), pv.bytes.len(), pv.selfchecks, pv.mism);
     ok &= pv.selfchecks.iter().all(|x| *x) && pv.mism == 0;
     let size_ok = pv.bytes.len() < 500_000;
@@ -805,7 +761,7 @@ fn test() -> bool {
     println!("VERIFIER (dense reference engine, cross-check) on the same proof: {:?}  [front end {:.4} s, opening {:.2} s]", vd.res, vd.t_front, vd.t_open);
     ok &= vd.res.is_ok();
     // a second proof of the same statement and inputs with other randomness is different and verifies
-    let pv2 = prove(&e.cx, &e.st, &circ, &e.pools, &mut e.ws, &bl, os_seed(), Bad2::None, true);
+    let pv2 = prove(&e.cx, &e.st, &circ, &mut e.ws, &bl, os_seed(), Bad2::None, true);
     let r2 = verify_caught(&e.cx, &e.st, &circ, &pv2.bytes);
     println!("second proof, same inputs, fresh randomness: {} bytes, differs from the first: {}, verifies: {:?}", pv2.bytes.len(), pv2.bytes != pv.bytes, r2);
     // revealed claims (ZK_OFF >= 2): the prover uses no randomness at all, so the proof is a deterministic function of the inputs
@@ -963,7 +919,7 @@ fn test() -> bool {
         // committed witness (the opening's terminal identity) can reject.
         for (mode, name) in [(1u8, "c += d, a += d P_rho / (E b), vab and D_0 shifted to match (R1, R2, R3 all hold)"), (2u8, "D_3 += d, D_0 += d^8 (R3 holds)")] {
             ZK_CHEAT.store(mode, std::sync::atomic::Ordering::Relaxed);
-            let pc = prove(&e.cx, &e.st, &circ, &e.pools, &mut e.ws, &bl, seed, Bad2::None, false);
+            let pc = prove(&e.cx, &e.st, &circ, &mut e.ws, &bl, seed, Bad2::None, false);
             ZK_CHEAT.store(0, std::sync::atomic::Ordering::Relaxed);
             let nb = crate::zc::NODE_BYTES;
             let same_roots = pc.bytes[..2 * nb] == pv.bytes[..2 * nb];
@@ -975,7 +931,7 @@ fn test() -> bool {
             all &= same_roots && !diff.is_empty() && matches!(&r, Err(x) if !x.starts_with("PANIC"));
         }
         // control: the same call with the cheat off is accepted (so the rejections above are due to the forgery)
-        let pc = prove(&e.cx, &e.st, &circ, &e.pools, &mut e.ws, &bl, seed, Bad2::None, false);
+        let pc = prove(&e.cx, &e.st, &circ, &mut e.ws, &bl, seed, Bad2::None, false);
         let r = verify_caught(&e.cx, &e.st, &circ, &pc.bytes);
         println!("cheating prover control (cheat off, same seed and inputs): identical to the honest proof: {}; verifier: {:?}", pc.bytes == pv.bytes, r);
         all &= r.is_ok() && pc.bytes == pv.bytes;
@@ -1025,12 +981,12 @@ fn false_witness() -> bool {
     let bl = blocks(0xC0FFEE, 4usize << LG);
     let mut ok = true;
     // control: the same path with the honest witness is accepted
-    let pv = prove(&e.cx, &e.st, &circ, &e.pools, &mut e.ws, &bl, os_seed(), Bad2::None, false);
+    let pv = prove(&e.cx, &e.st, &circ, &mut e.ws, &bl, os_seed(), Bad2::None, false);
     let r = verify_caught(&e.cx, &e.st, &circ, &pv.bytes);
     println!("control (honest witness, same code path, self-check off): {:?}", r);
     ok &= r.is_ok();
     for (bad, name) in [(Bad2::ZInput, "one flipped bit of z at an input slot"), (Bad2::ZCarry, "a wrong carry (one carry bit of z flipped)"), (Bad2::A, "one bit of a = A z misreported where b = 1"), (Bad2::ZeroTriple, "an all-zero triple (only the pin is violated)")] {
-        let pv = prove(&e.cx, &e.st, &circ, &e.pools, &mut e.ws, &bl, os_seed(), bad, false);
+        let pv = prove(&e.cx, &e.st, &circ, &mut e.ws, &bl, os_seed(), bad, false);
         let r = verify_caught(&e.cx, &e.st, &circ, &pv.bytes);
         println!("false witness: {:<48} prover's own relations (*, R1, R2, chain, statistics, claim) {:?}; proof {} bytes -> {}", name, pv.selfchecks, pv.bytes.len(), match &r { Ok(()) => "ACCEPTED (FAILURE)".to_string(), Err(x) => format!("rejected: {x}") });
         ok &= matches!(&r, Err(x) if !x.starts_with("PANIC"));
@@ -1082,7 +1038,7 @@ fn time_e2e(runs: usize) -> bool {
             else if matched { fresh = flock_prover::seed_pipe::generate_compressions_par(LG as u32 + 2, in_seed); flock_prover::seed_pipe::BlockSource::Slice(&fresh) }
             else { flock_prover::seed_pipe::BlockSource::Slice(&sets[run % 2]) };
         let t_in = t.elapsed().as_secs_f64();
-        let pv = prove_source(&e.cx, &e.st, &circ, &e.pools, &mut e.ws, bl, seed, Bad2::None, false);
+        let pv = prove_source(&e.cx, &e.st, &circ, &mut e.ws, bl, seed, Bad2::None, false);
         let t_pr = t.elapsed().as_secs_f64();
         if matched {
             let (tmp, fin) = ("/tmp/zook-proof.bin.tmp", "/tmp/zook-proof.bin");
@@ -1129,7 +1085,7 @@ fn canonical_vector(path: &str) -> bool {
     let tr = |v: &[F]| q4::transpose_triple(v);
     let circ = Circuit { tr: &tr, pin: q4::C0, dummy_b: q4::canonical_enabled() };
     let bl = blocks(0xC0FFEE, 4usize << LG);
-    let pv = prove(&e.cx, &e.st, &circ, &e.pools, &mut e.ws, &bl, [0xA5; 32], Bad2::None, true);
+    let pv = prove(&e.cx, &e.st, &circ, &mut e.ws, &bl, [0xA5; 32], Bad2::None, true);
     let r = verify_caught(&e.cx, &e.st, &circ, &pv.bytes);
     let ok = pv.selfchecks.iter().all(|x| *x) && pv.mism == 0 && r.is_ok() && pv.bytes.len() < 500_000;
     println!("canonical vector: dummy {} brand {} proof {} bytes hash {} self-checks {:?} verify {:?}",
@@ -1154,8 +1110,8 @@ fn source_selfcheck() -> bool {
     let circ = Circuit { tr: &tr, pin: q4::C0, dummy_b: q4::canonical_enabled() };
     let source = BlockSource::closed(LG as u32 + 2, 0xdeadbeef12345678);
     let materialized = source.to_vec();
-    let a = prove(&e.cx, &e.st, &circ, &e.pools, &mut e.ws, &materialized, [0xA5; 32], Bad2::None, true);
-    let b = prove_source(&e.cx, &e.st, &circ, &e.pools, &mut e.ws, source, [0xA5; 32], Bad2::None, true);
+    let a = prove(&e.cx, &e.st, &circ, &mut e.ws, &materialized, [0xA5; 32], Bad2::None, true);
+    let b = prove_source(&e.cx, &e.st, &circ, &mut e.ws, source, [0xA5; 32], Bad2::None, true);
     assert_eq!(a.bytes, b.bytes, "source changes complete proof bytes");
     let verified = verify_caught(&e.cx, &e.st, &circ, &b.bytes).is_ok();
     println!("closed source: four full input sequences, identical {}-byte proof, verify={verified}", b.bytes.len());
@@ -1231,7 +1187,7 @@ fn worker(log2: u32, ready: &str, proof: &str) -> bool {
         for _ in 0..warmups {
             let bl = if closed { BlockSource::closed(log2, WARM_SEED) } else { BlockSource::Slice(&blocks) };
             let (t, f0) = (Instant::now(), faults().0);
-            std::hint::black_box(prove_source(&e.cx, &e.st, &circ, &e.pools, &mut e.ws, bl, os_seed(), Bad2::None, false));
+            std::hint::black_box(prove_source(&e.cx, &e.st, &circ, &mut e.ws, bl, os_seed(), Bad2::None, false));
             warm.push(format!("{:.2} ms, {} faults", t.elapsed().as_secs_f64() * 1e3, faults().0 - f0));
         }
     }
@@ -1248,7 +1204,7 @@ fn worker(log2: u32, ready: &str, proof: &str) -> bool {
     let blocks;
     let bl = if closed { BlockSource::closed(log2, seed) } else { blocks = challenge_inputs(log2, seed); BlockSource::Slice(&blocks) };
     let t_in = t.elapsed().as_secs_f64();
-    let pv = prove_source(&e.cx, &e.st, &circ, &e.pools, &mut e.ws, bl, os_seed(), Bad2::None, false);
+    let pv = prove_source(&e.cx, &e.st, &circ, &mut e.ws, bl, os_seed(), Bad2::None, false);
     let t_pr = t.elapsed().as_secs_f64();
     let tmp = format!("{proof}.tmp");
     std::fs::write(&tmp, &pv.bytes).and_then(|_| std::fs::rename(&tmp, proof)).expect("publish proof file");

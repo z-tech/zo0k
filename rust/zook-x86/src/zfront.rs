@@ -166,7 +166,7 @@ fn front_stacked<Ch: Challenger>(p: &Par, dom: &Dom, lc: &LinkConst, co: &Coins,
     let t_lock = t_all.elapsed().as_secs_f64();
     let t0 = Instant::now();
     let banks = cap.fold8.as_deref().expect("64-bank C capture (DirectFold8 on)");
-    let out = tail_with_dummy(p, dom, lc, co, drv, &zvec, [banks, &[], &[]], 6, circ.tr, circ.pin, circ.dummy_b, tail_pre_out, commit_w2);
+    let out = tail_with_dummy(p, lc, co, drv, &zvec, [banks, &[], &[]], 6, circ.tr, circ.pin, circ.dummy_b, tail_pre_out, commit_w2);
     let t_tail = t0.elapsed().as_secs_f64();
     RealOut { out, subs: Vec::new(), mism, t_total: t_all.elapsed().as_secs_f64(), t_ab, t_zf, t_lock, t_tail }
 }

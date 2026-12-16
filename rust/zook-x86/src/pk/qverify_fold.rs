@@ -12,7 +12,8 @@ use crate::qverify_code::{BasisCtx, Domain, F, dot, prof::span};
 use crate::qverify_merkle::verify_forest;
 use crate::qverify_params::{LevelShape, Params};
 use crate::qverify_proof::{Opening, Proof};
-use crate::qverify_transcript::{check_pow, draw_queries, draw_zetas, new_challenger};
+use crate::qverify_transcript::{check_pow, draw_queries, draw_zetas};
+#[cfg(test)] use crate::qverify_transcript::new_challenger;
 use flock_core::challenger::Challenger;
 use std::borrow::Cow;
 use crate::zc::Hash;
@@ -23,21 +24,21 @@ use crate::zc::Hash;
 /// rows and unused rows: zero). `dense` (m_0 columns of K_0 cells) is for the reference prover and tests only.
 pub trait Level0Kernel: Send + Sync {
     fn folded(&self, p: &Params, eqw_lane: &[F]) -> Vec<F>;
-    fn dense(&self, p: &Params) -> Vec<Vec<F>>;
+    #[cfg(test)] fn dense(&self, p: &Params) -> Vec<Vec<F>>;
 }
 
 /// A plain dense kernel (columns of K_0 cells).
-pub struct DenseKernel(pub Vec<Vec<F>>);
-impl Level0Kernel for DenseKernel {
+#[cfg(test)] pub struct DenseKernel(pub Vec<Vec<F>>);
+#[cfg(test)] impl Level0Kernel for DenseKernel {
     fn folded(&self, _p: &Params, w: &[F]) -> Vec<F> {
         let k = self.0[0].len();
         (0..k).map(|e| (0..self.0.len()).fold(F::ZERO, |a, c| a + w[c] * self.0[c][e])).collect()
     }
-    fn dense(&self, _p: &Params) -> Vec<Vec<F>> { self.0.clone() }
+    #[cfg(test)] fn dense(&self, _p: &Params) -> Vec<Vec<F>> { self.0.clone() }
 }
 
 /// Frob^-k(x) = x^(2^(128-k)) (k = 0 is the identity).
-pub fn frob_inv(x: F, k: usize) -> F {
+#[cfg(test)] pub fn frob_inv(x: F, k: usize) -> F {
     let mut y = x;
     for _ in 0..(128 - k) % 128 {
         y = y * y;
@@ -48,7 +49,7 @@ pub fn frob_inv(x: F, k: usize) -> F {
 /// Toy of the real link kernel: body cell `(lane, R)` has `sigma1 = Lambda(eq(x_lane, lane) * e[R])` with the F2-linear (not K-linear)
 /// `Lambda(X) = sum_k lam_k Frob^-k(X)`; carried rows hold explicit per-lane coefficients; pads are zero.
 /// `e[R]` stands for `sum_iota eq(x_i, i) eq(x_k, k')`-type row weights.
-#[derive(Clone)]
+#[cfg(test)] #[derive(Clone)]
 pub struct LinkKernel {
     pub lam: Vec<(usize, F)>,
     pub x_lane: Vec<F>,
@@ -56,12 +57,12 @@ pub struct LinkKernel {
     /// coins[lane][i], i < C_0
     pub coins: Vec<Vec<F>>,
 }
-impl LinkKernel {
-    fn lambda(&self, x: F) -> F {
+#[cfg(test)] impl LinkKernel {
+    #[cfg(test)] fn lambda(&self, x: F) -> F {
         self.lam.iter().fold(F::ZERO, |a, &(k, l)| a + l * frob_inv(x, k))
     }
 }
-impl Level0Kernel for LinkKernel {
+#[cfg(test)] impl Level0Kernel for LinkKernel {
     fn folded(&self, p: &Params, w: &[F]) -> Vec<F> {
         let l0 = &p.levels[0];
         let eql = eq_weights(&self.x_lane);
@@ -78,7 +79,7 @@ impl Level0Kernel for LinkKernel {
         }
         out
     }
-    fn dense(&self, p: &Params) -> Vec<Vec<F>> {
+    #[cfg(test)] fn dense(&self, p: &Params) -> Vec<Vec<F>> {
         let l0 = &p.levels[0];
         let eql = eq_weights(&self.x_lane);
         (0..l0.m())
@@ -173,7 +174,7 @@ pub fn lay_dp(prev: &LevelShape, next: &LevelShape, v: &[F], pads: Option<&[Vec<
 
 /// The stage mask `M_s(X) = tail + sum_j s_j(X_j) prod_{l>j} X_l` for the 2μ coins
 /// `(m_1, m_{2,1}, m_{2,2}, ..., m_{μ,1}, m_{μ,2}, tail)`; `s_1(Y) = m_1 (Y^2 + Y)`, `s_j(Y) = m_{j,1} Y + m_{j,2} Y^2`.
-pub fn mask_eval(coins: &[F], x: &[F]) -> F {
+#[cfg(test)] pub fn mask_eval(coins: &[F], x: &[F]) -> F {
     let mu = x.len();
     assert_eq!(coins.len(), 2 * mu);
     let mut tot = coins[2 * mu - 1];
@@ -220,15 +221,6 @@ pub fn sigma2_update(p: &Params, s: usize, sigma2: &mut [F], thetas: &[F]) {
     }
 }
 
-/// TEST-ONLY transcript prefix (INTERFACES 0.3 section 0, row 1: in the integrated flow the front end owns the transcript up to
-/// `eta'`, `mu` is not absorbed, and the opening starts with the first level-0 fold message).
-pub fn absorb_front<C: Challenger>(ch: &mut C, mu: F, proof: &Proof) {
-    ch.observe_label(b"qverify-front");
-    absorb_roots(ch, &proof.w1_roots);
-    absorb_roots(ch, &proof.w2_roots);
-    ch.observe_f128_slice(&proof.front_cells);
-    ch.observe_f128(mu);
-}
 
 pub fn absorb_roots<C: Challenger>(ch: &mut C, roots: &[Hash]) {
     for r in roots {
@@ -267,11 +259,6 @@ pub fn basis_ctx_for(p: &Params) -> BasisCtx {
     BasisCtx::new(dim)
 }
 
-pub fn verify(p: &Params, stmt: &Statement, proof: &Proof) -> Result<(), VerifyError> {
-    let mut ch = new_challenger();
-    absorb_front(&mut ch, stmt.mu, proof);
-    verify_with_challenger(p, stmt, proof, &mut ch)
-}
 
 /// The kernel side of the verifier, level by level. Two implementations: `DenseEngine` (this file; the reference, uses a
 /// `Level0Kernel` and adds the query terms densely) and `qverify_factored::FactoredEngine` (INTERFACES 0.4 5.1: no vector indexed by
@@ -359,50 +346,6 @@ impl<'a> ProofSource for StructSource<'a> {
     fn open_w2<'b>(&'b mut self, _d: &Domain, _p: &[usize]) -> Result<Cow<'b, Opening>, VerifyError> { Ok(Cow::Borrowed(&self.0.w2_open)) }
 }
 
-/// Reads the opening part of the wire format (`Proof::to_bytes`, from the first fold message on) as the verifier asks for it.
-pub struct ByteSource<'a> {
-    b: &'a [u8],
-    at: usize,
-}
-impl<'a> ByteSource<'a> {
-    pub fn new(b: &'a [u8]) -> Self { Self { b, at: 0 } }
-    pub fn consumed(&self) -> usize { self.at }
-    pub fn finished(&self) -> bool { self.at == self.b.len() }
-    fn take(&mut self, n: usize) -> Result<&'a [u8], VerifyError> {
-        if self.at + n > self.b.len() {
-            return Err(VerifyError::Shape("truncated proof"));
-        }
-        let r = &self.b[self.at..self.at + n];
-        self.at += n;
-        Ok(r)
-    }
-    fn cells(&mut self, n: usize) -> Result<Vec<F>, VerifyError> {
-        let r = self.take(n * 16)?;
-        Ok(r.chunks_exact(16).map(|c| F { lo: u64::from_le_bytes(c[..8].try_into().unwrap()), hi: u64::from_le_bytes(c[8..].try_into().unwrap()) }).collect())
-    }
-    fn hashes(&mut self, n: usize) -> Result<Vec<Hash>, VerifyError> {
-        let nb = crate::zc::NODE_BYTES;
-        let r = self.take(n * nb)?;
-        Ok(r.chunks_exact(nb).map(|c| { let mut h = [0u8; 32]; h[..nb].copy_from_slice(c); h }).collect())
-    }
-    fn opening(&mut self, dom: &Domain, pos: &[usize], cpr: usize) -> Result<Opening, VerifyError> {
-        let cells = self.cells(pos.len() * cpr)?;
-        let sr = self.take(if crate::zc::salted() { pos.len() * 16 } else { 0 })?;
-        let salts = sr.chunks_exact(16).map(|c| c.try_into().unwrap()).collect();
-        let siblings = self.hashes(crate::qverify_merkle::forest_proof_len(dom, pos))?;
-        Ok(Opening { cells, salts, siblings })
-    }
-}
-impl<'a> ProofSource for ByteSource<'a> {
-    fn fold(&mut self, _s: usize, _j: usize) -> Result<[F; 2], VerifyError> { let v = self.cells(2)?; Ok([v[0], v[1]]) }
-    fn next_roots(&mut self, _s: usize, count: usize) -> Result<Vec<Hash>, VerifyError> { self.hashes(count) }
-    fn nonce(&mut self, _s: usize) -> Result<u64, VerifyError> { Ok(u64::from_le_bytes(self.take(8)?.try_into().unwrap())) }
-    fn open_level<'b>(&'b mut self, _s: usize, dom: &Domain, pos: &[usize], cpr: usize) -> Result<Cow<'b, Opening>, VerifyError> { Ok(Cow::Owned(self.opening(dom, pos, cpr)?)) }
-    fn mu_prime(&mut self) -> Result<F, VerifyError> { Ok(self.cells(1)?[0]) }
-    fn u_a(&mut self, len: usize) -> Result<Vec<F>, VerifyError> { self.cells(len) }
-    fn u2(&mut self, len: usize) -> Result<Vec<F>, VerifyError> { self.cells(len) }
-    fn open_w2<'b>(&'b mut self, dom: &Domain, pos: &[usize]) -> Result<Cow<'b, Opening>, VerifyError> { Ok(Cow::Owned(self.opening(dom, pos, 2)?)) }
-}
 
 /// The verifier proper, generic in the kernel engine, on a parsed proof. `mu` and `sigma2` are INPUTS (INTERFACES 0.4 3.3: the integrated
 /// verifier derives them with the front-end verifier).
@@ -417,20 +360,6 @@ pub fn verify_with_engine<C: Challenger, E: KernelEngine>(p: &Params, mu: F, sig
     verify_core(p, mu, sigma2_in, eng, &mut StructSource(proof), &proof.w1_roots, &proof.w2_roots, ch)
 }
 
-/// Verify WHILE PARSING: `opening` is the wire bytes from the first fold message to the end (after the level-0 roots, front cells, W2
-/// root and `z_sq`, which the front-end parser consumes). Lengths come from the verifier's own query draws; truncated or trailing
-/// bytes are rejected. One pass over the transcript.
-pub fn verify_bytes_with_engine<C: Challenger, E: KernelEngine>(p: &Params, mu: F, sigma2_in: &[F], eng: &mut E, w1_roots: &[Hash], w2_roots: &[Hash], opening: &[u8], ch: &mut C) -> Result<(), VerifyError> {
-    if w1_roots.len() != p.levels[0].domain.trees.len() || w2_roots.len() != p.w2.domain.trees.len() {
-        return Err(VerifyError::Shape("w roots"));
-    }
-    let mut src = ByteSource::new(opening);
-    verify_core(p, mu, sigma2_in, eng, &mut src, w1_roots, w2_roots, ch)?;
-    if !src.finished() {
-        return Err(VerifyError::Shape("trailing bytes"));
-    }
-    Ok(())
-}
 
 pub fn verify_core<C: Challenger, E: KernelEngine, S: ProofSource>(p: &Params, mu: F, sigma2_in: &[F], eng: &mut E, src: &mut S, w1_roots: &[Hash], w2_roots: &[Hash], ch: &mut C) -> Result<(), VerifyError> {
     let s_n = p.s();
@@ -675,7 +604,12 @@ mod tests {
     #[test]
     fn link_kernel_folded_equals_dense_fold_and_is_not_k_linear() {
         let p = Params::reduced_a();
-        let mut r = crate::qverify_ref::Rng(5);
+        struct R(u64);
+        impl R {
+            fn f(&mut self) -> F { rnd(&mut self.0) }
+            fn vec(&mut self, n: usize) -> Vec<F> { (0..n).map(|_| self.f()).collect() }
+        }
+        let mut r = R(5);
         let l0 = &p.levels[0];
         let lk = LinkKernel { lam: vec![(0, r.f()), (1, r.f()), (7, r.f()), (127, r.f())], x_lane: r.vec(l0.mu), e: r.vec(l0.b), coins: (0..l0.m()).map(|_| r.vec(l0.c)).collect() };
         let th = r.vec(l0.mu);
