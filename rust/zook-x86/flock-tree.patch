@@ -1,8 +1,8 @@
 diff --git a/Cargo.lock b/Cargo.lock
-index bbbe9a1f..9c3cd10d 100644
+index bbbe9a1f..357ec856 100644
 --- a/Cargo.lock
 +++ b/Cargo.lock
-@@ -3,10 +3,25 @@
+@@ -3,10 +3,36 @@
  version = 4
  
  [[package]]
@@ -10,6 +10,13 @@ index bbbe9a1f..9c3cd10d 100644
 -version = "0.3.9"
 -source = "registry+https://github.com/rust-lang/crates.io-index"
 -checksum = "76a2e8124351fda1ef8aaaa3bbd7ebbcb486bbcd4225aca0aa0d84bb2db8fecb"
++name = "ark-codes"
++version = "0.1.0"
++dependencies = [
++ "ark-transforms",
++]
++
++[[package]]
 +name = "ark-hardware"
 +version = "0.1.0"
 +dependencies = [
@@ -29,10 +36,14 @@ index bbbe9a1f..9c3cd10d 100644
 + "ark-hashers",
 + "rayon",
 +]
++
++[[package]]
++name = "ark-transforms"
++version = "0.1.0"
  
  [[package]]
  name = "arrayvec"
-@@ -25,11 +40,10 @@ dependencies = [
+@@ -25,11 +51,10 @@ dependencies = [
  
  [[package]]
  name = "blake3"
@@ -46,7 +57,7 @@ index bbbe9a1f..9c3cd10d 100644
   "arrayvec",
   "cc",
   "cfg-if",
-@@ -64,9 +78,12 @@ checksum = "9330f8b2ff13f34540b44e946ef35111825727b38d33286ef986142615121801"
+@@ -64,9 +89,12 @@ checksum = "9330f8b2ff13f34540b44e946ef35111825727b38d33286ef986142615121801"
  
  [[package]]
  name = "constant_time_eq"
@@ -61,7 +72,7 @@ index bbbe9a1f..9c3cd10d 100644
  
  [[package]]
  name = "cpufeatures"
-@@ -157,9 +174,6 @@ version = "0.1.0"
+@@ -157,9 +185,6 @@ version = "0.1.0"
  name = "flock-benchmark-harness"
  version = "0.1.0"
  dependencies = [
@@ -71,15 +82,18 @@ index bbbe9a1f..9c3cd10d 100644
   "libc",
   "serde",
   "serde_json",
-@@ -190,6 +204,7 @@ dependencies = [
+@@ -190,6 +215,10 @@ dependencies = [
  name = "flock-prover"
  version = "0.1.0"
  dependencies = [
++ "ark-codes",
++ "ark-hardware",
 + "ark-mc",
++ "ark-transforms",
   "bincode",
   "blake3",
   "flock-core",
-@@ -291,6 +306,12 @@ dependencies = [
+@@ -291,6 +320,12 @@ dependencies = [
   "crossbeam-utils",
  ]
  
@@ -537,178 +551,6 @@ index 169df9ac..1559c31d 100644
      let p = rayon::current_num_threads().max(1);
      let tiles_per_worker = n_tiles.div_ceil(p);
      let n_workers = n_tiles.div_ceil(tiles_per_worker);
-diff --git a/crates/flock-core/src/ntt/additive_ntt_f128.rs b/crates/flock-core/src/ntt/additive_ntt_f128.rs
-index bb81d57d..83ec55d5 100644
---- a/crates/flock-core/src/ntt/additive_ntt_f128.rs
-+++ b/crates/flock-core/src/ntt/additive_ntt_f128.rs
-@@ -2636,6 +2636,94 @@ fn r_even_half_ok(row_len: usize, lanes4_tail: usize) -> bool {
- }
- 
- impl AdditiveNttF128 {
-+    /// Eight layers on a cache tile: first the parent four-layer step, then
-+    /// the four-layer step of each of its sixteen children. The tile owns
-+    /// offsets r0..r1 in each of the 256 equal row spans of this block.
-+    /// `t[0]` is the parent's twiddles; `t[1+i]` belongs to child i.
-+    ///
-+    /// # Safety
-+    /// `base` exposes 256 * span * num_ntts initialized cells, r0 <= r1 <=
-+    /// span, and no other task accesses the tile's rows during this call.
-+    pub unsafe fn zook_fused8_range(base: *mut F128, t: &[[F128; 15]; 17], span: usize, num_ntts: usize, r0: usize, r1: usize) {
-+        #[cfg(all(target_arch = "x86_64", target_feature = "avx512f", target_feature = "vpclmulqdq"))]
-+        unsafe {
-+            let prepared: [_; 17] = core::array::from_fn(|i| kernels::prepare_four(&t[i]));
-+            if prepared.iter().all(|p| p.is_some()) {
-+                let p = prepared[0].as_ref().unwrap();
-+                for j in 0..16 {
-+                    for r in r0..r1 {
-+                        kernels::row_prepared::<0>(base, 16 * span, num_ntts, num_ntts, j * span + r, &t[0], 0, p);
-+                    }
-+                }
-+                for i in 0..16 {
-+                    let child = base.add(i * 16 * span * num_ntts);
-+                    let p = prepared[1 + i].as_ref().unwrap();
-+                    for r in r0..r1 {
-+                        kernels::row_prepared::<0>(child, span, num_ntts, num_ntts, r, &t[1 + i], 0, p);
-+                    }
-+                }
-+                return;
-+            }
-+        }
-+        unsafe {
-+            for j in 0..16 {
-+                for r in r0..r1 {
-+                    kernels::butterfly_fused_4layer_row(base, 16 * span, num_ntts, num_ntts, j * span + r, &t[0]);
-+                }
-+            }
-+            for i in 0..16 {
-+                let child = base.add(i * 16 * span * num_ntts);
-+                for r in r0..r1 {
-+                    kernels::butterfly_fused_4layer_row(child, span, num_ntts, num_ntts, r, &t[1 + i]);
-+                }
-+            }
-+        }
-+    }
-+
-+    /// Zook x86 port: public row-pair butterfly (top += bot*t; bot += top) through the tuned kernel dispatcher.
-+    #[inline]
-+    pub fn zook_butterfly(top: &mut [F128], bot: &mut [F128], t: F128) { kernels::butterfly_row_pair(top, bot, t) }
-+    /// As zook_fused4_range, with the kernel software-prefetch variant hint (0 none, 1, 2) for passes over memory.
-+    ///
-+    /// # Safety
-+    /// As zook_fused4_range.
-+    pub unsafe fn zook_fused4_range_h(base: *mut F128, t: &[F128; 15], sixteenth: usize, num_ntts: usize, r0: usize, r1: usize, hint: u8) {
-+        #[cfg(all(target_arch = "x86_64", target_feature = "avx512f", target_feature = "vpclmulqdq"))]
-+        unsafe {
-+            if let Some(prepared) = kernels::prepare_four(t) {
-+                for r in r0..r1 {
-+                    if hint == 0 || r + 1 >= sixteenth { kernels::row_prepared::<0>(base, sixteenth, num_ntts, num_ntts, r, t, 0, &prepared); }
-+                    else if hint == 1 { kernels::row_prepared::<1>(base, sixteenth, num_ntts, num_ntts, r, t, r + 1, &prepared); }
-+                    else { kernels::row_prepared::<2>(base, sixteenth, num_ntts, num_ntts, r, t, r + 1, &prepared); }
-+                }
-+                return;
-+            }
-+        }
-+        for r in r0..r1 { unsafe { kernels::butterfly_fused_4layer_row(base, sixteenth, num_ntts, num_ntts, r, t) } }
-+    }
-+    /// Zook x86 port: public seams over the vector slice kernels. dst[i] += scale * addend[i].
-+    #[inline]
-+    pub fn zook_add_scaled(dst: &mut [F128], addend: &[F128], scale: F128) { crate::field::f128_slice::add_scaled(dst, addend, scale) }
-+    /// dst[t] = sum over b < 16 of w[b] * src[16 t + b] (deferred-reduction kernel).
-+    #[inline]
-+    pub fn zook_fold16(src: &[F128], dst: &mut [F128], w: &[F128; 16]) { crate::field::f128_slice::fold16_banked(src, dst, w) }
-+    /// Zook x86 port: public seam over the tuned fused four-layer row kernel. Row groups r0..r1 of the block at base
-+    /// (16 * sixteenth rows of num_ntts cells; row group r = rows {i * sixteenth + r}); t in the kernel order
-+    /// (layer, 2 x layer+1, 4 x layer+2, 8 x layer+3).
-+    ///
-+    /// # Safety
-+    /// The caller owns the rows of the row groups r0..r1 for the duration of the call.
-+    pub unsafe fn zook_fused4_range(base: *mut F128, t: &[F128; 15], sixteenth: usize, num_ntts: usize, r0: usize, r1: usize) {
-+        #[cfg(all(target_arch = "x86_64", target_feature = "avx512f", target_feature = "vpclmulqdq"))]
-+        unsafe {
-+            if let Some(prepared) = kernels::prepare_four(t) {
-+                for r in r0..r1 { kernels::row_prepared::<0>(base, sixteenth, num_ntts, num_ntts, r, t, 0, &prepared); }
-+                return;
-+            }
-+        }
-+        for r in r0..r1 { unsafe { kernels::butterfly_fused_4layer_row(base, sixteenth, num_ntts, num_ntts, r, t) } }
-+    }
-+
-     /// Construct an NTT from an explicit F_2-basis.
-     pub fn new(basis: &[F128]) -> Self {
-         let evals = Arc::new(generate_evals_from_subspace(basis));
-@@ -10577,6 +10665,54 @@ fn raw7_ranked_encoder_and_callback_match_parent() {
- mod st2_tests {
-     use super::*;
- 
-+    #[test]
-+    fn zook_fused8_tiles_match_scalar_eight_layers() {
-+        // Independent scalar layers check the twiddle order, child offsets,
-+        // and disjoint tile indexing, including non-vector lane counts.
-+        for (layer, abs) in [(0usize, 0usize), (3, 5)] {
-+            let dim = layer + 10;
-+            let ntt = AdditiveNttF128::standard(dim);
-+            let tw = |l: usize, b: usize| -> [F128; 15] {
-+                core::array::from_fn(|i| {
-+                    let depth = (i + 1).ilog2() as usize;
-+                    ntt.twiddle(l + depth, (b << depth) + i + 1 - (1 << depth))
-+                })
-+            };
-+            let all: [[F128; 15]; 17] = core::array::from_fn(|i|
-+                if i == 0 { tw(layer, abs) } else { tw(layer + 4, 16 * abs + i - 1) });
-+            let rows = 1024;
-+            let span = rows / 256;
-+            for lanes in [1usize, 4, 17, 32, 64] {
-+                let input: Vec<F128> = (0..rows * lanes).map(|i|
-+                    F128::new((i as u64).wrapping_mul(0x9e3779b97f4a7c15), (i as u64 + 7).wrapping_mul(0xd1b54a32d192ed03))).collect();
-+                let mut reference = input.clone();
-+                for d in 0..8 {
-+                    let block_rows = rows >> d;
-+                    let half = block_rows / 2;
-+                    for b in 0..1usize << d {
-+                        let w = ntt.twiddle(layer + d, (abs << d) + b);
-+                        for r in 0..half {
-+                            for c in 0..lanes {
-+                                let lo = (b * block_rows + r) * lanes + c;
-+                                let hi = lo + half * lanes;
-+                                let v = reference[hi];
-+                                reference[lo] += w * v;
-+                                reference[hi] = reference[lo] + v;
-+                            }
-+                        }
-+                    }
-+                }
-+                for tile in [1usize, 2, 4] {
-+                    let mut got = input.clone();
-+                    for r0 in (0..span).step_by(tile) {
-+                        unsafe { AdditiveNttF128::zook_fused8_range(got.as_mut_ptr(), &all, span, lanes, r0, r0 + tile); }
-+                    }
-+                    assert_eq!(got, reference, "layer={layer}, abs={abs}, lanes={lanes}, tile={tile}");
-+                }
-+            }
-+        }
-+    }
-+
-     #[test]
-     fn st2_half_order_and_row_groups() {
-         let mut seen = [false; 32];
-diff --git a/crates/flock-core/src/ntt/additive_ntt_f128/kernels/x86_64.rs b/crates/flock-core/src/ntt/additive_ntt_f128/kernels/x86_64.rs
-index 08ba87fa..eda0e907 100644
---- a/crates/flock-core/src/ntt/additive_ntt_f128/kernels/x86_64.rs
-+++ b/crates/flock-core/src/ntt/additive_ntt_f128/kernels/x86_64.rs
-@@ -4334,6 +4334,13 @@ pub(crate) unsafe fn row_prepared<const H: u8>(
-                 _ => {}
-             }
-         }
-+        // Zook x86: the fixed-register kernel at 32 lanes (the Zook level-0 code has 32 interleaved codewords).
-+        if super::super::ntt_shaped_enabled() && num_ntts == 32 {
-+            macro_rules! z32 { ($($s:literal),*) => { match sixteenth { $( $s => {
-+                return butterfly_fused_4layer_row_impl::<true, true, H, $s, 32>(ptr, sixteenth, num_ntts, lanes, r, t, pf_r, p);
-+            } )* _ => {} } } }
-+            z32!(1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536);
-+        }
-         butterfly_fused_4layer_row_impl::<true, true, H, 0, 0>(
-             ptr, sixteenth, num_ntts, lanes, r, t, pf_r, p,
-         )
 diff --git a/crates/flock-core/src/zerocheck.rs b/crates/flock-core/src/zerocheck.rs
 index ffe04466..5b19a3ae 100644
 --- a/crates/flock-core/src/zerocheck.rs
@@ -1196,14 +1038,17 @@ index e4278355..3b543cfb 100644
              .fold(WorkerStateAbOnly::new, |mut state, x_hi| {
                  band(&mut state, x_hi);
 diff --git a/crates/flock-prover/Cargo.toml b/crates/flock-prover/Cargo.toml
-index 8565b20a..d6cded21 100644
+index 8565b20a..58a8952a 100644
 --- a/crates/flock-prover/Cargo.toml
 +++ b/crates/flock-prover/Cargo.toml
-@@ -16,6 +16,7 @@ flock-core = { path = "../flock-core" }
+@@ -16,6 +16,10 @@ flock-core = { path = "../flock-core" }
  rayon = { workspace = true }
  sha2 = { workspace = true }
  blake3 = { workspace = true }
 +ark-mc = { path = "/work/pq-mc-fix/crates/merkle-commitment", features = ["blake3", "hardware", "parallel", "std"] }
++ark-transforms = { path = "/work/pq-mc-fix/crates/transforms" }
++ark-codes = { path = "/work/pq-mc-fix/crates/codes", features = ["reed-solomon"] }
++ark-hardware = { path = "/work/pq-mc-fix/crates/hardware", features = ["gf2-128"] }
  serde = { workspace = true }
  bincode = { workspace = true }
  

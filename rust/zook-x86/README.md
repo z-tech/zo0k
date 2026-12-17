@@ -16,7 +16,7 @@ arithmetic, the NTT and the zero-check.
 | Path | What it is |
 |---|---|
 | `src/qe2e_x86.rs` | Entry point: prover, verifier, proof format, test and timing modes. It includes the other files. |
-| `src/zc.rs` | The x86 layer: the level-0 commitment (the encoding pass, which hands finished blocks of rows to `ark-mc`), the wrapper around `ark-mc` (`zc::mc`) and the zero-check wrappers. |
+| `src/zc.rs` | The x86 layer: the code (`zc::code`, from `ark-codes`), the level-0 commitment (the encoding pass, which hands finished blocks of rows to `ark-mc`), the wrapper around `ark-mc` (`zc::mc`) and the zero-check wrappers. |
 | `src/zfront.rs`, `src/qe2e_fe_x86.rs` | The front end: prover and the verifier's recomputation, as one stacked zero-check instance. |
 | `src/q4_triple.rs`, `src/direct_t.rs`, `src/partial_ab.rs` | Witness generation for the BLAKE3 circuit, its bit-to-field transform, and row pruning in the first zero-check round. |
 | `src/ag_code.rs`, `src/ag_code_consts.rs`, `src/ag_kernel.rs`, `src/ag_cert/` | The algebraic-geometry code of ePrint 2026/2494 and its first-round kernel (AVX-512 VBMI, GFNI). |
@@ -38,12 +38,13 @@ git clone https://github.com/Layr-Labs/flock-challenge-multi.git tree
 git -C tree checkout 4e7f729f
 git -C tree apply /path/to/zo0k/rust/zook-x86/flock-tree.patch
 git clone https://github.com/arkworks-rs/pq.git /work/pq-mc-fix
-git -C /work/pq-mc-fix checkout 8458bd2a   # branch block-commit-reuse (arkworks-rs/pq PR #18)
+git -C /work/pq-mc-fix checkout 3c0449b    # main, the merge of arkworks-rs/pq PR #23
 cp -R /path/to/zo0k/rust/zook-x86/src src
 cd src
 ./run.sh build        # Rust 1.97.0, -C target-cpu=native, profile "challenge"
 ./run.sh test         # honest proof, verification, tampering suite
 ./run.sh false        # false witnesses are rejected
+./run.sh code-test    # the code's multipliers and encoder against Flock's NTT and against ark-codes
 ./run.sh time 3       # in-process timing
 ```
 
@@ -55,10 +56,11 @@ It needs an x86-64 CPU with AVX-512. `run.sh` builds offline: fetch the tree's d
 A patch against `Layr-Labs/flock-challenge-multi` at `4e7f729f` (MIT OR Apache-2.0, by Succinct Labs,
 Benedikt Bunz and William Wang; the licence files are in that tree).
 
-- `flock-core`: hooks the prover uses in the zero-check and NTT (a live-quarters switch, the hook for the
-  first-round message, a section timer for diagnostics), and kernel additions.
-- `flock-prover`: the dependency on `ark-mc` with its `parallel` feature (a path dependency on `/work/pq-mc-fix`, as in
-  the measured build; `Cargo.lock` moves `blake3` to 1.8.9); one method made public (`r1cs_hashes/blake3.rs`); the allocator keeps blocks of 1 MiB and more for
+- `flock-core`: hooks the prover uses in the zero-check (a live-quarters switch, the hook for the first-round
+  message, a section timer for diagnostics) and zero-check kernel additions. Nothing in Flock's NTT is changed.
+- `flock-prover`: the dependencies on `ark-mc` with its `parallel` feature, on `ark-transforms`, on `ark-codes`
+  with its `reed-solomon` feature and on `ark-hardware` with its `gf2-128` feature (path dependencies on `/work/pq-mc-fix`; the measured build had the PR's branch at `30229f6`
+  checked out at `/work/pq-codes`, which differs from `3c0449b` in no code the timed prover runs; `Cargo.lock` moves `blake3` to 1.8.9); one method made public (`r1cs_hashes/blake3.rs`); the allocator keeps blocks of 1 MiB and more for
   the next proof and asks for huge pages on blocks of 2 MiB and more (`recycle_alloc.rs`).
 - `benchmark-tools/harness`: Flock's trusted driver with one change. The timer, sandbox, seed write, proof
   capture and score arithmetic are Flock's. Verification, which happens after the timed interval, calls this
@@ -111,10 +113,11 @@ prover's trees: `src/flock_verify_time.rs` times Flock's own verifier and import
 it, and two files set the `merkle_hash` field of Flock's set-up parameters.
 
 The prover still depends on Flock for everything that is not a Merkle tree: field arithmetic (`flock_core::field`),
-the additive NTT (`ntt`), the zero-check (`zerocheck`), the lincheck (`lincheck`), the Fiat-Shamir challenger and its
+the GF(2^8) transform of the witness generation (`ntt::AdditiveNttGf8`), the zero-check (`zerocheck`), the lincheck (`lincheck`), the Fiat-Shamir challenger and its
 proof-of-work (`challenger`), the thread pool and scratch memory (`hot_pool`, `scratch`, and the pool-ownership
 calls), and from `flock-prover` the BLAKE3 circuit and witness (`r1cs_hashes`), `pcs`, `prover`, `seed_pipe`,
-`proof_io` and the recycling allocator. `flock-tree.patch` is unchanged apart from adding the `ark-mc` dependency.
+`proof_io` and the recycling allocator. The code's transform over GF(2^128) no longer comes from Flock, neither its
+multipliers nor its AVX-512 kernels (last section).
 
 Diagnostic paths that depended on the old tree code are gone: `ZC_COMMIT=old`, `ZC_SUBTREE`, `ZC_LEAF_ASM`, the timing
 stubs `ZC_P2_MODE` 1, 3 and 5, and the leaf self-check.
@@ -132,3 +135,45 @@ prover 134.4 to 136.4 ms against 134.9 to 136.2 ms; level-0 commitment 27.6 to 2
 verifier 3.2 to 3.4 ms against 3.7 to 3.8 ms; proof 469 to 472 KB in both; security level unchanged. The 0.5 ms left
 in the commitment is the library's two lock operations per block. Proofs made before the move to
 `ark-mc` do not verify after it, and the reverse: the node hash is different.
+
+## The code: `ark-codes`
+
+The prover's code is a Reed-Solomon code over GF(2^128), evaluated on the subspace spanned by 1, x, ..., x^(d-1) in
+the novel polynomial basis. Its definition now comes from [`ark-transforms` and `ark-codes`](https://github.com/arkworks-rs/pq)
+instead of Flock's `AdditiveNttF128`:
+
+- `zc::code::Ntt` replaces `flock_core::ntt::AdditiveNttF128` everywhere in the prover and verifier. It holds the
+  butterfly multipliers, read from `ark_transforms::Subspace::twiddle` and kept in one table per dimension.
+- `zc::code::encode` is the reference encoder: `ark_codes::ReedSolomon::encode_rows_in_place`.
+- `zc::code::El` wraps Flock's field element and implements the library's `RingElement` and `FieldElement`.
+
+- `zc::code::kern` is the AVX-512 arithmetic: the row butterfly, the fused four-layer and eight-layer steps, the
+  scaled addition and the sixteen-way fold. They call `ark_hardware::ark_transforms::gf2_128`, on Flock's element
+  type, which has the layout of a little-endian `u128`.
+
+The prover calls none of Flock's GF(2^128) transform: `flock-tree.patch` no longer touches `flock-core/src/ntt`, and
+the `zook_*` functions it used to add there are gone. What remains of Flock in this path is the element type and its
+scalar arithmetic. Two tests still build Flock's `AdditiveNttF128` to compare against. The proof format is unchanged.
+
+`./run.sh code-test` checks the multipliers of dimensions 1, 2, 5, 12 and 21 against Flock's table, and the fast
+encoder (which runs on the new kernels) against `ark-codes` on 8 shapes.
+
+Measured in one session each (c7i.4xlarge, 16 threads, zero knowledge on, 2026-12-16, in-process, 2 warm-ups and 3
+runs per pass, four passes per build, alternating order, both builds against the same `pq` commit; security level
+unchanged, proofs 467 to 473 KB throughout):
+
+| Step | | Prover | Level-0 commitment | Opening | Verifier |
+|---|---|---|---|---|---|
+| Multipliers from `ark-transforms` | after | 127.2 to 129.1 ms | 24.6 to 25.2 ms | 18.0 to 19.2 ms | 3.2 to 3.3 ms |
+| | before | 128.4 to 131.9 ms | 26.3 to 26.9 ms | 18.2 to 19.3 ms | 3.1 to 3.3 ms |
+| Kernels from `ark-hardware` | after | 127.6 to 130.6 ms | 25.3 to 25.6 ms | 17.4 to 19.2 ms | 3.2 to 3.3 ms |
+| | before | 128.4 to 131.1 ms | 24.7 to 25.1 ms | 18.0 to 18.5 ms | 3.2 to 3.3 ms |
+| Both steps, against `main` | after | 125.7 to 131.9 ms | 25.0 to 25.1 ms | 17.8 to 19.2 ms | 3.1 to 3.2 ms |
+| | before | 127.0 to 131.3 ms | 26.3 to 26.7 ms | 18.1 to 19.4 ms | 3.2 ms |
+
+The last pair is the final source of this change against `main` directly: the prover's ranges overlap (means 127.8
+and 129.5 ms) and the commitment is 1.2 to 1.7 ms faster.
+
+The first step's 1.6 ms in the commitment was not investigated. In the second step the prover's ranges overlap and
+the commitment is 0.2 to 0.9 ms slower. On one thread the new four-layer kernel is 0% to 6% slower than Flock's at 32
+lanes and 1% to 12% faster at 16 and 17 lanes (same buffer, rows on 64-byte boundaries).

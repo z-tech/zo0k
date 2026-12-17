@@ -69,8 +69,6 @@ pub mod zc {
         }
     }
 
-    const IV: [u32; 8] = [0x6A09E667, 0xBB67AE85, 0x3C6EF372, 0xA54FF53A, 0x510E527F, 0x9B05688C, 0x1F83D9AB, 0x5BE0CD19];
-
     // ---------------------------------------------------------------------------------------------------------------------------
     // T11 (X86_FULL/COMMIT_EFF.md): in-situ measurement of the level-0 commitment's pass 2. Everything here is off by default.
     //   ZC_P2_PROF=1   per-thread TSC accounting of pass 2 by sub-step (valid proofs; one `P2PROF` line per proof)
@@ -154,6 +152,123 @@ pub mod zc {
     #[inline(always)] pub fn salted() -> bool { zk_off() == 0 }
     /// The claims are hidden: coins, masks, pads, carried rows, W2, blinded terminal (modes 0 and 1).
     #[inline(always)] pub fn hidden() -> bool { zk_off() < 2 }
+    /// The Reed-Solomon code of this prover is ark-codes' `ReedSolomon` over ark-transforms' binary subspace with the basis
+    /// 1, x, ..., x^(dim-1) of GF(2^128) (module `code` below). The domain and the multiplier of every butterfly block come from
+    /// that library; the butterflies themselves are the AVX-512 kernels of the patched Flock tree, which take multipliers as values.
+    pub mod code {
+        use super::F128;
+        use ark_codes::{Encoder, ReedSolomon};
+        use ark_transforms::{FieldElement, RingElement, Subspace};
+        use std::sync::{Arc, OnceLock};
+        /// A field element as the library sees it: the library ships no field and asks for these operations.
+        #[derive(Clone, Copy, PartialEq, Eq, Debug)]
+        pub struct El(pub F128);
+        impl RingElement for El {
+            const ZERO: Self = El(F128::ZERO);
+            const ONE: Self = El(F128::ONE);
+            #[inline] fn add(self, r: Self) -> Self { El(self.0 + r.0) }
+            #[inline] fn sub(self, r: Self) -> Self { El(self.0 + r.0) }
+            #[inline] fn mul(self, r: Self) -> Self { El(self.0 * r.0) }
+        }
+        impl FieldElement for El {
+            fn inverse(self) -> Option<Self> { if self.0.is_zero() { None } else { Some(El(self.0.inv())) } }
+        }
+        /// The domain of `2^dim` points spanned by 1, x, ..., x^(dim-1).
+        pub fn subspace(dim: usize) -> Subspace<El> {
+            assert!(dim <= 64, "the standard basis vectors are the low 64 bits");
+            let basis: Vec<El> = (0..dim).map(|j| El(F128::new(1u64 << j, 0))).collect();
+            Subspace::new(&basis).expect("1, x, ..., x^(dim-1) are linearly independent in a field of characteristic 2")
+        }
+        /// The multipliers of the domain's butterfly blocks, in the order the passes index them: layer 0 is the one block of all
+        /// `2^dim` rows, layer `l` has `2^l` blocks. Layer `l` here is the library's layer `dim - 1 - l`.
+        #[derive(Clone, Debug)]
+        pub struct Ntt { dim: usize, twiddles: Arc<[F128]> }
+        impl Ntt {
+            /// One table per dimension for the process, built on first use (the untimed warm-up proof), as the Flock tree's was.
+            pub fn standard(dim: usize) -> Self {
+                static TABLES: OnceLock<[OnceLock<Arc<[F128]>>; 65]> = OnceLock::new();
+                let tables = TABLES.get_or_init(|| std::array::from_fn(|_| OnceLock::new()));
+                let twiddles = tables[dim].get_or_init(|| {
+                    let domain = subspace(dim);
+                    let at = |layer: usize, block: usize| domain.twiddle(dim - 1 - layer, block).expect("a block of the layer").0;
+                    let mut t: Vec<F128> = Vec::with_capacity((1usize << dim) - 1);
+                    for layer in 0..dim {
+                        let start = t.len();
+                        let first = at(layer, 0);
+                        t.push(first);
+                        // A multiplier is additive in the block index, up to the first block's.
+                        for bit in 0..layer {
+                            let half = 1usize << bit;
+                            let step = at(layer, half) + first;
+                            for block in 0..half { let v = t[start + block] + step; t.push(v); }
+                        }
+                    }
+                    Arc::from(t)
+                }).clone();
+                Self { dim, twiddles }
+            }
+            pub fn log_domain_size(&self) -> usize { self.dim }
+            /// The multiplier of block `block` of layer `layer`.
+            #[inline]
+            pub fn twiddle(&self, layer: usize, block: usize) -> F128 {
+                debug_assert!(layer < self.dim && block < 1usize << layer);
+                self.twiddles[(1usize << layer) - 1 + block]
+            }
+        }
+        /// The AVX-512 butterflies: `ark-hardware`'s kernels for GF(2^128), on Flock's element type.
+        pub mod kern {
+            use super::F128;
+            use ark_hardware::ark_transforms::gf2_128::{FourLayers, Gf2_128, Multiplier};
+            // An element is 16 bytes aligned to 16, low word first: the layout of a little-endian `u128`.
+            const _: () = assert!(core::mem::size_of::<F128>() == 16 && core::mem::align_of::<F128>() == core::mem::align_of::<u128>());
+            #[inline(always)] fn cpu() -> Gf2_128 { Gf2_128::detect().expect("this prover needs AVX-512F and VPCLMULQDQ") }
+            // SAFETY (all three): same size and alignment, every bit pattern is valid for both types.
+            #[inline(always)] fn raw(x: F128) -> u128 { unsafe { core::mem::transmute::<F128, u128>(x) } }
+            #[inline(always)] fn cells(x: &[F128]) -> &[u128] { unsafe { core::slice::from_raw_parts(x.as_ptr().cast(), x.len()) } }
+            #[inline(always)] fn cells_mut(x: &mut [F128]) -> &mut [u128] { unsafe { core::slice::from_raw_parts_mut(x.as_mut_ptr().cast(), x.len()) } }
+            #[inline(always)] fn four(t: &[F128; 15]) -> FourLayers { FourLayers::new(&t.map(raw)) }
+            /// top += bot * t; bot += top.
+            #[inline] pub fn butterfly(top: &mut [F128], bot: &mut [F128], t: F128) { cpu().butterfly(cells_mut(top), cells_mut(bot), Multiplier::new(raw(t))) }
+            /// dst[i] += scale * addend[i].
+            #[inline] pub fn add_scaled(dst: &mut [F128], addend: &[F128], scale: F128) { cpu().add_scaled(cells_mut(dst), cells(addend), Multiplier::new(raw(scale))) }
+            /// dst[t] = sum over b < 16 of w[b] * src[16 t + b].
+            #[inline] pub fn fold16(src: &[F128], dst: &mut [F128], w: &[F128; 16]) { cpu().fold16(cells(src), cells_mut(dst), &w.map(raw)) }
+            /// Four layers on row groups r0..r1 of the block at `base` (16 * sixteenth rows of `lanes` cells; row group r =
+            /// rows {i * sixteenth + r}); `t` in the order (layer, 2 x layer+1, 4 x layer+2, 8 x layer+3).
+            ///
+            /// # Safety
+            /// The caller owns the rows of the row groups r0..r1 for the duration of the call.
+            #[inline] pub unsafe fn fused4_range(base: *mut F128, t: &[F128; 15], sixteenth: usize, lanes: usize, r0: usize, r1: usize) {
+                unsafe { cpu().four_layers_raw(base.cast(), sixteenth, lanes, &four(t), r0..r1) }
+            }
+            /// Eight layers on a cache tile: the parent four-layer step, then the four-layer step of each of its sixteen
+            /// children. The tile owns offsets r0..r1 in each of the 256 equal row spans of the block. `t[0]` is the
+            /// parent's multipliers; `t[1 + i]` belongs to child i.
+            ///
+            /// # Safety
+            /// `base` exposes 256 * span * lanes initialized cells, r0 <= r1 <= span, and no other task accesses the tile's
+            /// rows during the call.
+            pub unsafe fn fused8_range(base: *mut F128, t: &[[F128; 15]; 17], span: usize, lanes: usize, r0: usize, r1: usize) {
+                let cpu = cpu();
+                let parent = four(&t[0]);
+                for j in 0..16 {
+                    unsafe { cpu.four_layers_raw(base.cast(), 16 * span, lanes, &parent, j * span + r0..j * span + r1) }
+                }
+                for i in 0..16 {
+                    unsafe { cpu.four_layers_raw(base.add(i * 16 * span * lanes).cast(), span, lanes, &four(&t[1 + i]), r0..r1) }
+                }
+            }
+        }
+        /// The library's encoding of `lanes` messages (rows = coefficient index, lanes = columns) in the code of dimension
+        /// `coeffs.len() / lanes` and length `2^dim`: the reference the fast encoders are checked against.
+        pub fn encode(coeffs: &[F128], lanes: usize, dim: usize) -> Vec<F128> {
+            let code = ReedSolomon::new(subspace(dim), coeffs.len() / lanes).expect("a dimension from 1 to 2^dim");
+            let mut buf: Vec<El> = coeffs.iter().map(|c| El(*c)).collect();
+            buf.resize((1usize << dim) * lanes, El::ZERO);
+            code.encode_rows_in_place(lanes, &mut buf).expect("a buffer of 2^dim rows of `lanes` cells");
+            buf.into_iter().map(|e| e.0).collect()
+        }
+    }
     /// PQ-MC: every Zook oracle tree is an `ark-mc` (arkworks-rs/pq) binary BLAKE3 tree with 28-byte digests, depth log2(n) and
     /// a cap of one, built, opened and checked by the library (module `mc` below). Unsalted leaves (ZK_OFF >= 1) use a 0-byte salt.
     /// Outside the library a node is a [u8; 32] with bytes 28..32 = 0 (Fiat-Shamir absorbs root28 || 0^4, as before).
@@ -294,12 +409,12 @@ pub mod zc {
 
     #[inline(always)]
     fn bfly(lo: &mut [F128], hi: &mut [F128], t: F128) {
-        // AVX-512 VPCLMULQDQ row-pair butterfly of the x86 tree (u += v t; v += u), exposed in the Zook tree copy only
-        flock_core::ntt::AdditiveNttF128::zook_butterfly(lo, hi, t)
+        // AVX-512 VPCLMULQDQ row-pair butterfly (u += v t; v += u), from ark-hardware
+        crate::zc::code::kern::butterfly(lo, hi, t)
     }
 
     /// Layers `l..stop` on one block (absolute block index `abs` at layer `l`), depth-first, serial.
-    fn block_dfs(ntt: &flock_core::ntt::AdditiveNttF128, blk: &mut [F128], lanes: usize, l: usize, stop: usize, abs: usize) {
+    fn block_dfs(ntt: &crate::zc::code::Ntt, blk: &mut [F128], lanes: usize, l: usize, stop: usize, abs: usize) {
         if l >= stop { return; }
         let half = blk.len() / 2;
         let t = ntt.twiddle(l, abs);
@@ -311,7 +426,7 @@ pub mod zc {
 
     /// Apple-tree `forward_transform_interleaved_block_range`: layers `start..stop` of the interleaved transform of `data`
     /// (log_d = log2(data.len()/lanes)) on the absolute layer-`start` blocks `[b0, b1)`; absolute twiddles.
-    pub fn ntt_range(ntt: &flock_core::ntt::AdditiveNttF128, data: &mut [F128], lanes: usize, start: usize, stop: usize, b0: usize, b1: usize, _odd_tail: usize) {
+    pub fn ntt_range(ntt: &crate::zc::code::Ntt, data: &mut [F128], lanes: usize, start: usize, stop: usize, b0: usize, b1: usize, _odd_tail: usize) {
         if std::env::var_os("ZC_OLD_NTT").is_none() {
             let log_d = (data.len() / lanes).trailing_zeros() as usize;
             let top = (1usize << (log_d - start)) * lanes;
@@ -340,7 +455,7 @@ pub mod zc {
     }
 
     /// Apple-tree `forward_transform_interleaved_deep_subtree_pairs(sub, lanes, s, s, dim, b)`: layers `s..dim` of block `b`.
-    pub fn ntt_subtree(ntt: &flock_core::ntt::AdditiveNttF128, sub: &mut [F128], lanes: usize, s: usize, _n_top: usize, dim: usize, b: usize) {
+    pub fn ntt_subtree(ntt: &crate::zc::code::Ntt, sub: &mut [F128], lanes: usize, s: usize, _n_top: usize, dim: usize, b: usize) {
         if std::env::var_os("ZC_OLD_NTT").is_none() { return ntt_fused(ntt, sub, lanes, dim, s, dim, b, None); }
         use rayon::prelude::*;
         // treat `sub` as layer-s block b: run layers on it with absolute block indices
@@ -364,7 +479,7 @@ pub mod zc {
 
     /// One fused pass: layers `l..l+nl` on every layer-`l` block of `region` (block abs index = abs_first + j), working on
     /// cache-sized strips. With `src`, the block contents are first loaded from `src` (same offsets; zero past its end).
-    fn fused_pass(ntt: &flock_core::ntt::AdditiveNttF128, region: &mut [F128], lanes: usize, log_d: usize, l: usize, nl: usize,
+    fn fused_pass(ntt: &crate::zc::code::Ntt, region: &mut [F128], lanes: usize, log_d: usize, l: usize, nl: usize,
                   abs_first: usize, src: Option<Src>) {
         use rayon::prelude::*;
         let bs = (1usize << (log_d - l)) * lanes;
@@ -408,7 +523,7 @@ pub mod zc {
     }
 
     /// The 15 twiddles of a fused four-layer step at (layer `l`, absolute block `abs`), in the x86 tree's kernel order.
-    fn tw15(ntt: &flock_core::ntt::AdditiveNttF128, l: usize, abs: usize) -> [F128; 15] {
+    fn tw15(ntt: &crate::zc::code::Ntt, l: usize, abs: usize) -> [F128; 15] {
         let mut tw = [F128::ZERO; 15];
         tw[0] = ntt.twiddle(l, abs);
         for s in 0..2 { tw[1 + s] = ntt.twiddle(l + 1, 2 * abs + s); }
@@ -419,7 +534,7 @@ pub mod zc {
 
     /// Layers `l..stop` on one cache-resident block (absolute index `abs` at layer `l`), depth-first, serial: fused four-layer
     /// steps of the x86 tree's row kernel (single layers first while the count is not a multiple of four).
-    fn dfs4(ntt: &flock_core::ntt::AdditiveNttF128, blk: &mut [F128], lanes: usize, l: usize, stop: usize, abs: usize) {
+    fn dfs4(ntt: &crate::zc::code::Ntt, blk: &mut [F128], lanes: usize, l: usize, stop: usize, abs: usize) {
         let rem = stop - l;
         if rem == 0 { return; }
         if rem % 4 != 0 {
@@ -434,19 +549,19 @@ pub mod zc {
         let six = blk.len() / lanes / 16;
         let tw = tw15(ntt, l, abs);
         // SAFETY: the block holds 16 * six rows of `lanes` cells; rows 0..six of every sixteenth are inside it.
-        unsafe { flock_core::ntt::AdditiveNttF128::zook_fused4_range(blk.as_mut_ptr(), &tw, six, lanes, 0, six); }
+        unsafe { crate::zc::code::kern::fused4_range(blk.as_mut_ptr(), &tw, six, lanes, 0, six); }
         if rem > 4 { let sub = blk.len() / 16; for (s, c) in blk.chunks_mut(sub).enumerate() { dfs4(ntt, c, lanes, l + 4, stop, 16 * abs + s); } }
     }
 
     /// One pass over memory: layers `l..l+4` on every layer-`l` block of `region` with the fused four-layer row kernel (each row
     /// group = 16 rows at a stride of one sixteenth of the block), in parallel over (block, row range). With `src`, the rows are
     /// first loaded from `src` (same offsets; zero past its end), so the load and the four layers share the pass.
-    fn pass4(ntt: &flock_core::ntt::AdditiveNttF128, region: &mut [F128], lanes: usize, log_d: usize, l: usize, abs_first: usize, src: Option<Src>) {
+    fn pass4(ntt: &crate::zc::code::Ntt, region: &mut [F128], lanes: usize, log_d: usize, l: usize, abs_first: usize, src: Option<Src>) {
         pass4x(ntt, region, lanes, log_d, l, abs_first, src, false)
     }
     /// `pass4`; with `per_block`, every block is loaded from the start of `src` (the same coefficients in every block).
     #[allow(clippy::too_many_arguments)]
-    pub fn pass4x(ntt: &flock_core::ntt::AdditiveNttF128, region: &mut [F128], lanes: usize, log_d: usize, l: usize, abs_first: usize, src: Option<Src>, per_block: bool) {
+    pub fn pass4x(ntt: &crate::zc::code::Ntt, region: &mut [F128], lanes: usize, log_d: usize, l: usize, abs_first: usize, src: Option<Src>, per_block: bool) {
         use rayon::prelude::*;
         let rows = 1usize << (log_d - l);
         let bs = rows * lanes;
@@ -456,8 +571,6 @@ pub mod zc {
         let per = six / chunk;
         let base = region.as_mut_ptr() as usize;
         let tws: Vec<[F128; 15]> = (0..nblocks).map(|b| tw15(ntt, l, abs_first + b)).collect();
-        static HINT: std::sync::LazyLock<u8> = std::sync::LazyLock::new(|| std::env::var("ZC_NTT_HINT").ok().and_then(|s| s.parse().ok()).unwrap_or(0));
-        let hint = *HINT;
         (0..nblocks * per).into_par_iter().for_each(|task| {
             let (b, r0) = (task / per, (task % per) * chunk);
             let blk = unsafe { (base as *mut F128).add(b * bs) };
@@ -471,14 +584,14 @@ pub mod zc {
                 }
             }
             // SAFETY: row groups r0..r0+chunk of block b are owned by this task
-            unsafe { flock_core::ntt::AdditiveNttF128::zook_fused4_range_h(blk, &tws[b], six, lanes, r0, r0 + chunk, hint); }
+            unsafe { crate::zc::code::kern::fused4_range(blk, &tws[b], six, lanes, r0, r0 + chunk); }
         });
     }
 
     /// Two four-layer steps on 256-row strips whose working set fits in
     /// private cache. The first step pairs across the sixteen children;
     /// the second completes four layers inside each child before eviction.
-    fn pass8(ntt: &flock_core::ntt::AdditiveNttF128, region: &mut [F128], lanes: usize, log_d: usize, l: usize, abs_first: usize, src: Option<Src>) {
+    fn pass8(ntt: &crate::zc::code::Ntt, region: &mut [F128], lanes: usize, log_d: usize, l: usize, abs_first: usize, src: Option<Src>) {
         use rayon::prelude::*;
         let rows = 1usize << (log_d - l);
         assert!(rows >= 256);
@@ -511,7 +624,7 @@ pub mod zc {
             }
             // SAFETY: all rows in this tile are initialized by the prior
             // pass or source load; different tasks own disjoint offsets.
-            unsafe { flock_core::ntt::AdditiveNttF128::zook_fused8_range(blk, &tws[b], span, lanes, r0, r0 + chunk); }
+            unsafe { crate::zc::code::kern::fused8_range(blk, &tws[b], span, lanes, r0, r0 + chunk); }
         });
     }
 
@@ -526,14 +639,14 @@ pub mod zc {
     /// layer-`start` blocks with absolute indices `abs_first..`. Lead layers (count mod 4) by a strip pass, then fused four-layer
     /// passes over memory while blocks are large, then depth-first fused steps per block once a block fits in cache.
     /// `src`: initial contents (zero past its end), loaded inside the first pass.
-    pub fn ntt_fused(ntt: &flock_core::ntt::AdditiveNttF128, region: &mut [F128], lanes: usize, log_d: usize, start: usize, stop: usize,
+    pub fn ntt_fused(ntt: &crate::zc::code::Ntt, region: &mut [F128], lanes: usize, log_d: usize, start: usize, stop: usize,
                      abs_first: usize, src: Option<Src>) {
         ntt_fused_post(ntt, region, lanes, log_d, start, stop, abs_first, src, None)
     }
     /// `ntt_fused` with a hook: `post(cell offset in region, finished block)` runs on every cache-resident block right after its
     /// last layer (the block is still in cache: the level-0 commitment hashes its Merkle leaves there).
     #[allow(clippy::too_many_arguments)]
-    pub fn ntt_fused_post(ntt: &flock_core::ntt::AdditiveNttF128, region: &mut [F128], lanes: usize, log_d: usize, start: usize, stop: usize,
+    pub fn ntt_fused_post(ntt: &crate::zc::code::Ntt, region: &mut [F128], lanes: usize, log_d: usize, start: usize, stop: usize,
                      abs_first: usize, mut src: Option<Src>, post: Option<&(dyn Fn(usize, &[F128]) + Sync)>) {
         use rayon::prelude::*;
         let mut l = start;
@@ -602,7 +715,7 @@ pub mod zc {
     /// the 2^sb blocks of every quarter at a stride of 2^(16 - sb) blocks, which is closed under layers 1..=2+sb.
     pub struct P1 { pub sb: usize, pub lanes: usize, t11: F128, s2: F128, s3: F128, s23: F128 }
     impl P1 {
-        pub fn new(ntt: &flock_core::ntt::AdditiveNttF128, sb: usize, lanes: usize, log_d: usize) -> Self {
+        pub fn new(ntt: &crate::zc::code::Ntt, sb: usize, lanes: usize, log_d: usize) -> Self {
             assert!(log_d == 21 && lanes == 32 && (4..=7).contains(&sb));
             assert!(ntt.twiddle(1, 0) == F128::ZERO, "layer-1 twiddle of block 0 is zero");
             let s2 = F128::ONE + ntt.twiddle(2, 1);
@@ -629,8 +742,8 @@ pub mod zc {
         /// `tail`: the first rows of the fourth quarter, zero beyond), then the rows are published to `data` (ambient buffer of
         /// 2^21 rows) with non-temporal stores.
         /// SAFETY: `data` is the ambient buffer; group `g` owns rows {slot base + 4g + r, r < 4} of sixteenths 7..15.
-        pub unsafe fn finish(&self, ntt: &flock_core::ntt::AdditiveNttF128, g: usize, u: &mut [F128], l: &mut [F128], tail: &[F128], data: *mut F128) {
-            use flock_core::ntt::AdditiveNttF128 as N;
+        pub unsafe fn finish(&self, ntt: &crate::zc::code::Ntt, g: usize, u: &mut [F128], l: &mut [F128], tail: &[F128], data: *mut F128) {
+            use crate::zc::code::kern as N;
             let (ns, lanes) = (self.slots(), self.lanes);
             let h = ns / 2;
             assert!(u.len() == self.u_cells() && l.len() == self.l_cells());
@@ -647,10 +760,10 @@ pub mod zc {
                 let (q0, q1, q2) = (&q012[..ns * BLK], &q012[ns * BLK..2 * ns * BLK], &q012[2 * ns * BLK..]);
                 let x = &mut q3[..h * BLK];
                 for k in 0..h * BLK { l[k] = q0[k] + q2[k]; x[k] = q0[h * BLK + k] + q2[h * BLK + k]; }
-                N::zook_add_scaled(l, &q1[..h * BLK], self.s2);
-                if !tl.is_empty() { N::zook_add_scaled(&mut l[..tl.len()], tl, self.s2); }
-                N::zook_add_scaled(l, x, self.s3);
-                N::zook_add_scaled(l, &q1[h * BLK..], self.s23);
+                N::add_scaled(l, &q1[..h * BLK], self.s2);
+                if !tl.is_empty() { N::add_scaled(&mut l[..tl.len()], tl, self.s2); }
+                N::add_scaled(l, x, self.s3);
+                N::add_scaled(l, &q1[h * BLK..], self.s23);
             }
             dfs4(ntt, l, lanes, 4, 3 + self.sb, 7);
             if *MODE == 1 {
@@ -690,7 +803,7 @@ pub mod zc {
         }
     }
     /// Pass 1 from the stacked witness in memory (the witness generator runs the same `finish` on its staging when it is fused).
-    pub fn p1_from_memory(ntt: &flock_core::ntt::AdditiveNttF128, p1: &P1, z: &[F128], tail: &[F128], data: &mut [F128]) {
+    pub fn p1_from_memory(ntt: &crate::zc::code::Ntt, p1: &P1, z: &[F128], tail: &[F128], data: &mut [F128]) {
         use rayon::prelude::*;
         assert!(data.len() == (1usize << 21) * p1.lanes);
         let dp = SendPtr(data.as_mut_ptr());
@@ -725,7 +838,7 @@ pub mod zc {
     /// As `dfs4`; `post(cell offset of the block in the region, block)` runs on every block of `hand` rows (16 or 256) right
     /// after its last layer. Sub-blocks of `par` cells are offered to idle workers.
     #[allow(clippy::too_many_arguments)]
-    pub fn dfs4_post(ntt: &flock_core::ntt::AdditiveNttF128, blk: &mut [F128], lanes: usize, l: usize, stop: usize, abs: usize, off: usize, par: usize, hand: usize,
+    pub fn dfs4_post(ntt: &crate::zc::code::Ntt, blk: &mut [F128], lanes: usize, l: usize, stop: usize, abs: usize, off: usize, par: usize, hand: usize,
                  post: &(dyn Fn(usize, &[F128]) + Sync)) {
         use rayon::prelude::*;
         let rem = stop - l;
@@ -748,13 +861,9 @@ pub mod zc {
         }
         let six = blk.len() / lanes / 16;
         let tw = tw15(ntt, l, abs);
-        // the first step of a block reads rows that pass 1 published non-temporally (not in any cache): software prefetch of
-        // the next row group (ZC_P2_HINT: 0 none, 1 T0, 2 T1)
-        static HINT: std::sync::LazyLock<u8> = std::sync::LazyLock::new(|| std::env::var("ZC_P2_HINT").ok().and_then(|s| s.parse().ok()).unwrap_or(0));
-        let hint = if blk.len() * 16 >= (1 << 20) { *HINT } else { 0 };
         let t0 = prof::t0();
         // SAFETY: the block holds 16 * six rows of `lanes` cells
-        if run { unsafe { flock_core::ntt::AdditiveNttF128::zook_fused4_range_h(blk.as_mut_ptr(), &tw, six, lanes, 0, six, hint); } }
+        if run { unsafe { crate::zc::code::kern::fused4_range(blk.as_mut_ptr(), &tw, six, lanes, 0, six); } }
         prof::add(prof::class(blk.len()), t0);
         if (mode == 3 || mode == 5) && big { return; }
         if rem == 4 { if hand == 16 { post(off, blk); } return; }
@@ -767,7 +876,7 @@ pub mod zc {
     /// Pass 2: layers `l0..log_d` on every layer-`l0` block of `region` (absolute indices `abs_first..`), each block depth-first.
     /// `post` receives blocks of `hand` rows: 16, or 256 when a layer-`l0` block has at least 256 rows.
     #[allow(clippy::too_many_arguments)]
-    pub fn p2(ntt: &flock_core::ntt::AdditiveNttF128, region: &mut [F128], lanes: usize, log_d: usize, l0: usize, abs_first: usize, par: usize, hand: usize,
+    pub fn p2(ntt: &crate::zc::code::Ntt, region: &mut [F128], lanes: usize, log_d: usize, l0: usize, abs_first: usize, par: usize, hand: usize,
               post: &(dyn Fn(usize, &[F128]) + Sync)) {
         use rayon::prelude::*;
         let bs = (1usize << (log_d - l0)) * lanes;
@@ -860,13 +969,13 @@ pub mod zc {
         let n = rayon::current_num_threads();
         if log_d != l0 + 12 { 3 } else if n < 4 || n % 2 != 0 || !flock_core::ranked_pool_built() { 4 } else if !flock_core::owns_whole_pool() { 5 } else { 1 }
     }
-    static P2_CFG: std::sync::LazyLock<[usize; 5]> = std::sync::LazyLock::new(|| [env_usize("ZC_P2_QDEPTH", 4).clamp(1, 60), env_usize("ZC_P2_HAND", 3), env_usize("ZC_P2_LOW", 0), env_usize("ZC_P2_STEAL", 1), env_usize("ZC_P2_HINT", 0)]);
+    static P2_CFG: std::sync::LazyLock<[usize; 4]> = std::sync::LazyLock::new(|| [env_usize("ZC_P2_QDEPTH", 4).clamp(1, 60), env_usize("ZC_P2_HAND", 3), env_usize("ZC_P2_LOW", 0), env_usize("ZC_P2_STEAL", 1)]);
     /// Rows in the smallest block pass 2 hands to its `post` hook: a whole sub-block (256 rows) under the sibling-paired
     /// schedule when the consumer only hashes, 16 rows otherwise. Every hand-over is a whole number of these, aligned.
     pub fn p2_post_rows(log_d: usize, l0: usize) -> usize {
         if p2_split_enabled() && p2_why(log_d, l0) == 1 { if P2_CFG[1] == 3 { 256 } else { 16 } } else if log_d - l0 >= 8 { 256 } else { 16 }
     }
-    pub fn p2_split(ntt: &flock_core::ntt::AdditiveNttF128, regions: &[P2Region], lanes: usize, log_d: usize, l0: usize) -> bool {
+    pub fn p2_split(ntt: &crate::zc::code::Ntt, regions: &[P2Region], lanes: usize, log_d: usize, l0: usize) -> bool {
         use std::sync::atomic::{AtomicUsize, Ordering::*};
         let n = rayon::current_num_threads();
         let why = p2_why(log_d, l0);
@@ -878,18 +987,18 @@ pub mod zc {
         assert!(regions.len() <= 2 && regions.iter().all(|r| r.cells % bs == 0 && r.cells / sub < (1 << 30)));
         let nblk: Vec<usize> = regions.iter().map(|r| r.cells / bs).collect();
         let total: usize = nblk.iter().sum();
-        let [depth, hand, low, steal, hint] = *P2_CFG;
+        let [depth, hand, low, steal] = *P2_CFG;
         let rings: Vec<Ring> = (0..np).map(|_| Ring::new()).collect();
         let (next, done) = (AtomicUsize::new(0), AtomicUsize::new(0));
         let pdone: Vec<std::sync::atomic::AtomicBool> = (0..np).map(|_| std::sync::atomic::AtomicBool::new(false)).collect();
         let mode = p2_mode();
         const NEED3: u64 = 1 << 62;
         // one fused four-layer step on `blk` (a layer-`l` block with absolute index `abs`)
-        let step = |blk: *mut F128, cells: usize, l: usize, abs: usize, h: u8| {
+        let step = |blk: *mut F128, cells: usize, l: usize, abs: usize| {
             let run = match mode { 0 | 1 => true, 2 | 5 => false, 3 => prof::class(cells) == 0, 4 => prof::class(cells) != 0, _ => true };
             let t0 = prof::t0();
             // SAFETY: the caller owns the block (16 * six rows of `lanes` cells)
-            if run { let tw = tw15(ntt, l, abs); unsafe { flock_core::ntt::AdditiveNttF128::zook_fused4_range_h(blk, &tw, cells / lanes / 16, lanes, 0, cells / lanes / 16, h); } }
+            if run { let tw = tw15(ntt, l, abs); unsafe { crate::zc::code::kern::fused4_range(blk, &tw, cells / lanes / 16, lanes, 0, cells / lanes / 16); } }
             prof::add(prof::class(cells), t0);
         };
         // the rest of a sub-block after it left the producer: the last fused step when it was handed over, then the leaves
@@ -902,7 +1011,7 @@ pub mod zc {
             if item & NEED3 != 0 {
                 for k in 0..16 {
                     let d = &mut c[k * piece..(k + 1) * piece];
-                    step(d.as_mut_ptr(), piece, l0 + 8, 16 * abs8 + k, 0);
+                    step(d.as_mut_ptr(), piece, l0 + 8, 16 * abs8 + k);
                     (r.post)(s * sub + k * piece, d);
                 }
             } else { (r.post)(s * sub, c); }
@@ -922,14 +1031,14 @@ pub mod zc {
                     // SAFETY: block `b` of the region is claimed by this worker alone
                     let blk = unsafe { r.ptr.0.add(b * bs) };
                     if mode == 5 { unsafe { touch_block(std::slice::from_raw_parts_mut(blk, bs), lanes); } continue; }
-                    step(blk, bs, l0, abs, hint as u8);
+                    step(blk, bs, l0, abs);
                     if mode == 3 { continue; }
                     for s in 0..16 {
                         let c = unsafe { blk.add(s * sub) };
-                        step(c, sub, l0 + 4, 16 * abs + s, 0);
+                        step(c, sub, l0 + 4, 16 * abs + s);
                         let item = ((reg as u64) << 61) | (b * 16 + s) as u64;
                         if (hand == 2 || (hand == 1 && q.len() <= low)) && q.try_push(item | NEED3, depth) { continue; }
-                        for k in 0..16 { step(unsafe { c.add(k * piece) }, piece, l0 + 8, 256 * abs + 16 * s + k, 0); }
+                        for k in 0..16 { step(unsafe { c.add(k * piece) }, piece, l0 + 8, 256 * abs + 16 * s + k); }
                         if !q.try_push(item, depth) { finish(item); }
                     }
                 }
@@ -955,7 +1064,7 @@ pub mod zc {
 
     /// Level-0 lower quarter shortcut: rows [3q, 4q) (q = 2^(log_d-3)) after layer 1 on layer-1 block 0 and layer 2 on
     /// layer-2 block 1, computed directly from the coefficient array `msg` (rows past its end are zero).
-    pub fn l0_lower_block3(ntt: &flock_core::ntt::AdditiveNttF128, data: &mut [F128], msg: Src, lanes: usize, log_d: usize) {
+    pub fn l0_lower_block3(ntt: &crate::zc::code::Ntt, data: &mut [F128], msg: Src, lanes: usize, log_d: usize) {
         use rayon::prelude::*;
         let q = 1usize << (log_d - 3);
         let t1 = ntt.twiddle(1, 0);
@@ -971,10 +1080,10 @@ pub mod zc {
                 let len = out.len();
                 let (x0, x1, x2) = (&msg.a[st..st+len], &msg.a[width+st..width+st+len], &msg.a[2*width+st..2*width+st+len]);
                 for i in 0..len { out[i] = x0[i] + x2[i]; }
-                flock_core::ntt::AdditiveNttF128::zook_add_scaled(out, x1, scale);
+                crate::zc::code::kern::add_scaled(out, x1, scale);
                 if st < msg.b.len() {
                     let take = len.min(msg.b.len() - st);
-                    flock_core::ntt::AdditiveNttF128::zook_add_scaled(&mut out[..take], &msg.b[st..st+take], scale);
+                    crate::zc::code::kern::add_scaled(&mut out[..take], &msg.b[st..st+take], scale);
                 }
             });
             return;

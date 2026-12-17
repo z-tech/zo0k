@@ -17,7 +17,7 @@
 //! transposed transform `bas_combination` (sum_q zeta_q Bas(x_q) in the coefficient domain), and a small randomness source.
 use crate::open_stat::dot;
 use flock_core::field::F128;
-use flock_core::ntt::AdditiveNttF128;
+use crate::zc::code::Ntt;
 
 pub type F = F128;
 
@@ -212,7 +212,7 @@ impl Encoded {
 
 /// complete layers `start_layer..dim` for the absolute layer-`start_layer` blocks `[b0, b1)` (tuned top layers, then cache-resident
 /// deep sub-transforms), the structure of `q_commit2.rs`.
-fn deep(ntt: &AdditiveNttF128, data: &mut [F], lanes: usize, dim: usize, start_layer: usize, b0: usize, b1: usize) {
+fn deep(ntt: &Ntt, data: &mut [F], lanes: usize, dim: usize, start_layer: usize, b0: usize, b1: usize) {
     let split = 6usize.min(dim);
     if start_layer < split { crate::zc::ntt_range(&ntt, data, lanes, start_layer, split, b0, b1, 0); }
     let s = split.max(start_layer);
@@ -229,7 +229,7 @@ pub fn encode_upper_fast(coeffs: &[F], lanes: usize, d: usize) -> Encoded {
     let k = coeffs.len() / lanes;
     assert!(k >= 1 && coeffs.len() == k * lanes && k <= (1usize << d), "K = {k} must satisfy 1 <= K <= 2^d");
     let dim = d + 1;
-    let ntt = AdditiveNttF128::standard(dim);
+    let ntt = Ntt::standard(dim);
     let kb = ceil_log2(k);
     let l0 = dim - kb; // layers 0..l0 are copies (the coefficient array is zero above 2^kb)
     let (b0, b1) = (1usize << (l0 - 1), 1usize << l0);
@@ -256,7 +256,7 @@ pub fn encode_upper_hashed(coeffs: &[F], lanes: usize, d: usize, salts: Vec<u8>)
     let n = 1usize << d;
     assert!(salts.len() == if crate::zc::salted() { n * 16 } else { 0 } && (lanes * 16) % 64 == 0);
     let dim = d + 1;
-    let ntt = AdditiveNttF128::standard(dim);
+    let ntt = Ntt::standard(dim);
     let kb = ceil_log2(k);
     let l0 = dim - kb; // layers 0..l0 are copies (the coefficient array is zero above 2^kb)
     let (b0, b1) = (1usize << (l0 - 1), 1usize << l0);
@@ -287,31 +287,11 @@ pub fn encode_upper_hashed(coeffs: &[F], lanes: usize, d: usize, salts: Vec<u8>)
     (Encoded { data, lanes }, tree)
 }
 
-/// Scalar reference of the full ambient forward transform (all `2^dim` rows). `coeffs` is zero-padded to `2^dim` rows.
+/// Reference of the full ambient encoding (all `2^dim` rows): ark-codes' Reed-Solomon code over the standard subspace. `coeffs` is
+/// zero-padded to `2^dim` rows.
 pub fn encode_ref(coeffs: &[F], lanes: usize, dim: usize) -> Encoded {
-    let k = coeffs.len() / lanes;
-    assert!(k <= (1usize << dim));
-    let ntt = AdditiveNttF128::standard(dim);
-    let mut data = zeroed_f128((1usize << dim) * lanes);
-    data[..coeffs.len()].copy_from_slice(coeffs);
-    for layer in 0..dim {
-        let bsz = 1usize << (dim - layer);
-        let half = bsz / 2;
-        for b in 0..(1usize << layer) {
-            let tw = ntt.twiddle(layer, b);
-            let base = b * bsz;
-            for i in 0..half {
-                for l in 0..lanes {
-                    let u = data[(base + i) * lanes + l];
-                    let v = data[(base + i + half) * lanes + l];
-                    let nu = u + tw * v;
-                    data[(base + i) * lanes + l] = nu;
-                    data[(base + i + half) * lanes + l] = nu + v;
-                }
-            }
-        }
-    }
-    Encoded { data, lanes }
+    assert!(coeffs.len() / lanes <= (1usize << dim));
+    Encoded { data: crate::zc::code::encode(coeffs, lanes, dim), lanes }
 }
 
 /// Naive evaluation `sum_i c_i X_i(x)` of one column.
@@ -325,7 +305,7 @@ pub fn encode_sixteenths(msg: &[F], lanes: usize, dim: usize, first16: usize) ->
     let n = 1usize << dim;
     let h = n / 2;
     assert!(rows <= h && msg.len() == rows * lanes && dim >= 8);
-    let ntt = AdditiveNttF128::standard(dim);
+    let ntt = Ntt::standard(dim);
     let mut data = zeroed_f128(n * lanes);
     data[h * lanes..h * lanes + msg.len()].copy_from_slice(msg);
     if first16 < 8 {
@@ -354,11 +334,11 @@ pub fn bas_combination(dim: usize, k: usize, pts: &[(usize, F)]) -> Vec<F> {
 fn bas_combination_impl(dim: usize, k: usize, pts: &[(usize, F)], sparse_parallel: bool) -> Vec<F> {
     let dbg = std::env::var_os("ZC_BAS_T").is_some();
     let t0 = std::time::Instant::now();
-    let ntt = AdditiveNttF128::standard(dim);
+    let ntt = Ntt::standard(dim);
     let n = 1usize << dim;
     assert!(k >= 1 && k <= n);
     let t_ntt = t0.elapsed().as_secs_f64();
-    crate::zc::um("kupd: NTT tables (AdditiveNttF128::standard)");
+    crate::zc::um("kupd: NTT tables (Ntt::standard)");
     let mut w = crate::zc::zeroed_cells(n);
     let t_zero = t0.elapsed().as_secs_f64();
     crate::zc::um("kupd: zero fill 2^dim cells");
@@ -432,7 +412,7 @@ fn bas_combination_impl(dim: usize, k: usize, pts: &[(usize, F)], sparse_paralle
                     lo.par_chunks_mut(4096).zip(hi.par_chunks_mut(4096)).for_each(|(l, h)| {
                         // lo += hi; hi += tw * lo   (the x86 tree's vector scaled add)
                         for i in 0..l.len() { l[i] = l[i] + h[i]; }
-                        flock_core::ntt::AdditiveNttF128::zook_add_scaled(h, l, tw);
+                        crate::zc::code::kern::add_scaled(h, l, tw);
                     });
                 }
             };
@@ -462,11 +442,11 @@ fn bas_combination_impl(dim: usize, k: usize, pts: &[(usize, F)], sparse_paralle
                         let tw = ntt.twiddle(layer, b);
                         lo.par_chunks_mut(4096).zip(hi.par_chunks_mut(4096)).for_each(|(l, h)| {
                             for i in 0..l.len() { l[i] = l[i] + h[i]; }
-                            flock_core::ntt::AdditiveNttF128::zook_add_scaled(h, l, tw);
+                            crate::zc::code::kern::add_scaled(h, l, tw);
                         });
                     }
                 } else if half >= k { for i in 0..k.min(half) { lo[i] = lo[i] + hi[i]; } }
-                else { let tw = ntt.twiddle(layer, b); for i in 0..half { lo[i] = lo[i] + hi[i]; } flock_core::ntt::AdditiveNttF128::zook_add_scaled(hi, lo, tw); }
+                else { let tw = ntt.twiddle(layer, b); for i in 0..half { lo[i] = lo[i] + hi[i]; } crate::zc::code::kern::add_scaled(hi, lo, tw); }
             });
             crate::zc::um(if bsz >= (1 << 13) { "kupd layers: sparse parallel, blocks >= 2^13 (one region per layer)" } else { "kupd layers: sparse parallel, blocks 2^8..2^12 (one region per layer)" });
             continue;
@@ -500,7 +480,7 @@ fn bas_combination_impl(dim: usize, k: usize, pts: &[(usize, F)], sparse_paralle
 /// Transposed layers `top, top - 1, .., top + 1 - g` (in that order) on every block of layer `top + 1 - g`, one pass: the block
 /// is cut into `2^g` strips (the half-blocks of layer `top`), and a few KiB of every strip are taken through all `g` layers
 /// before the next few. Same values as the layer-by-layer loop (`half >= k`: sums only, as there).
-fn tr_fused(ntt: &AdditiveNttF128, w: &mut [F], dim: usize, top: usize, g: usize, k: usize) {
+fn tr_fused(ntt: &Ntt, w: &mut [F], dim: usize, top: usize, g: usize, k: usize) {
     use rayon::prelude::*;
     let l0 = top + 1 - g;
     let bsz = 1usize << (dim - l0);
@@ -524,7 +504,7 @@ fn tr_fused(ntt: &AdditiveNttF128, w: &mut [F], dim: usize, top: usize, g: usize
                 for j in 0..hs {
                     let (lo, hi) = (at(sb * span + j), at(sb * span + j + hs));
                     for i in 0..c { lo[i] = lo[i] + hi[i]; }
-                    if !sums_only { flock_core::ntt::AdditiveNttF128::zook_add_scaled(hi, lo, tw); }
+                    if !sums_only { crate::zc::code::kern::add_scaled(hi, lo, tw); }
                 }
             }
         }
@@ -573,6 +553,25 @@ pub fn sparse_basis_selfcheck() {
         assert_eq!(got, want, "split vs basis definition: dim={dim}, k={k}");
     }
     println!("sparse basis differential oracle: 3 shapes PASS (legacy and scalar basis definition)");
+}
+
+/// Run-time check (mode `code-test`). The butterfly multipliers taken from ark-transforms equal the Flock tree's table, and the fast
+/// upper-half encoder equals ark-codes' Reed-Solomon encoding on every upper row.
+pub fn code_selfcheck() {
+    for dim in [1usize, 2, 5, 12, 21] {
+        let ours = Ntt::standard(dim);
+        let flock = flock_core::ntt::AdditiveNttF128::standard(dim);
+        for layer in 0..dim { for b in 0..1usize << layer { assert_eq!(ours.twiddle(layer, b), flock.twiddle(layer, b), "multiplier dim={dim} layer={layer} block={b}"); } }
+    }
+    let mut r = QRand::from_seed([1; 32]);
+    let shapes = [(4usize, 5usize, 2usize), (6, 40, 4), (7, 128, 1), (8, 33, 3), (9, 100, 4), (10, 700, 2), (11, 1500, 4), (13, 5000, 16)];
+    for &(d, k, lanes) in &shapes {
+        let coeffs = r.vec(k * lanes);
+        let fast = encode_upper_fast(&coeffs, lanes, d);
+        let refe = encode_ref(&coeffs, lanes, d + 1);
+        for a in (1usize << d)..(1usize << (d + 1)) { assert_eq!(fast.row(a), refe.row(a), "d={d} k={k} lanes={lanes} a={a}"); }
+    }
+    println!("code differential check: multipliers of 5 dimensions equal the Flock tree's; fast encoder equals ark-codes Reed-Solomon on {} shapes PASS", shapes.len());
 }
 
 #[cfg(test)]
