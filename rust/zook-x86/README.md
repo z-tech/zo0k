@@ -17,8 +17,8 @@ arithmetic, the NTT and the zero-check.
 |---|---|
 | `src/qe2e_x86.rs` | Entry point: prover, verifier, proof format, test and timing modes. It includes the other files. |
 | `src/zc.rs` | The x86 layer: the code (`zc::code`, from `ark-codes`), the level-0 commitment (the encoding pass, which hands finished blocks of rows to `ark-mc`), the wrapper around `ark-mc` (`zc::mc`) and the zero-check wrappers. |
-| `src/zfront.rs`, `src/qe2e_fe_x86.rs` | The front end: prover and the verifier's recomputation, as one stacked zero-check instance. |
-| `src/q4_triple.rs`, `src/direct_t.rs`, `src/partial_ab.rs` | Witness generation for the BLAKE3 circuit, its bit-to-field transform, and row pruning in the first zero-check round. |
+| `src/zfront.rs`, `src/qe2e_fe_x86.rs` | The front end: prover and the verifier's recomputation, as one stacked zero-check instance. The zero-check rounds are `ark-sc`'s `ZeroCheck` (module `zcheck` in `zfront.rs`). |
+| `src/q4_triple.rs` | Witness generation for the BLAKE3 circuit. |
 | `src/ag_code.rs`, `src/ag_code_consts.rs`, `src/ag_kernel.rs`, `src/ag_cert/` | The algebraic-geometry code of ePrint 2026/2494 and its first-round kernel (AVX-512 VBMI, GFNI). |
 | `src/pk/` | The opening (prover and verifier). The Merkle trees are `ark-mc`'s; `qverify_merkle.rs` only maps opened positions to trees. |
 | `src/run.sh` | Build, test and timing commands, with the environment the benchmark used. |

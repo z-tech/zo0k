@@ -19,7 +19,7 @@ case "$action" in
       exit 1
     fi
     ;;
-  test|false|sparse-test|code-test|flock-test|map-test|source-test|partial-test) "$BIN" "$action" ;;
+  test|false|sparse-test|code-test|flock-test|map-test|source-test) "$BIN" "$action" ;;
   vector) "$BIN" canonical-vector "${2:-$ROOT/vec.proof}" ;;
   time) Q_WARM=${Q_WARM:-3} "$BIN" time "${2:-7}" ;;
   *) echo 'usage: run.sh build|test|false|sparse-test|code-test|flock-test|vector [file]|time [N]' >&2; exit 2 ;;

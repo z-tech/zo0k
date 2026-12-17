@@ -1,14 +1,12 @@
-// x86 port: the three sub-instances as ONE stacked zero-check instance (m = 32: sub-instances 0, 1, 2 in the first three quarters, the
-// fourth quarter zero). PROTOCOL_Q's zero-check is already the zero-check of this stacked instance: the last two coordinates of the
-// point select the sub-instance (`ek = eqtab(r[l-2..])`), the round messages are the ek-combinations, and the last two rounds run over
-// the sub-instance index. So one run of Flock's kernels at Flock's own ranked shape yields the combined messages directly; the
-// transcript (masked messages, challenges) is the one the lockstep hub produces. Checked by the unchanged verifier and self-checks.
-/// AG skip: the unmasked 158-cell round-one message, written by the round-one AB-arm hook.
-type AgSuffix = std::sync::Mutex<Option<Vec<F>>>;
+// x86 port: the three sub-instances as ONE stacked zero-check instance (m = 32: sub-instances 0, 1, 2 in the first three quarters,
+// the fourth quarter A = z = 0). The last two coordinates of the point select the sub-instance, so one zero-check of the stacked
+// instance yields the combined messages directly. Round one is the AG skip (Zook's own suffix kernel, `ag_kernel`); rounds 1..26
+// are `ark_sc::ZeroCheck` over the AG-folded bit tables, driven by `ark_sc::prove_step` in the loop below. No Flock zero-check or
+// lincheck code runs here.
 impl<'a, Ch: Challenger> Zc<'a, Ch> {
-    /// step 3 with the AG skip: mask the suffix message, draw the curve point, and hand Flock the fold weights phi(P)
-    fn skip_ag(&mut self, zk: &flock_core::ZookZc, ag_s: &AgSuffix) -> F {
-        let s = ag_s.lock().unwrap().take().expect("AG suffix from the round-one hook");
+    /// step 3 with the AG skip: mask the suffix message `s`, draw the curve point P; `fold8` is the identity-C capture
+    /// (`zcheck::fold8`). Leaves the fold weights phi(P) in `ev.la`.
+    fn skip_ag(&mut self, s: &[F], fold8: &[F]) -> F {
         let m = self.co.g(self.p).to_vec();
         assert_eq!(s.len(), m.len());
         self.skip = (0..s.len()).map(|t| s[t] + m[t]).collect();
@@ -17,163 +15,221 @@ impl<'a, Ch: Challenger> Zc<'a, Ch> {
             .expect("round one (AG skip)");
         self.z = z;
         // vc = sum_x eq(r, x) sum_(s < 64) psi_s(P) c(x, s), from the identity-C 64-bank capture (banks = the six cell pins)
-        let fold8 = zk.fold8_out.lock().unwrap().take().expect("identity-C capture");
         let e6 = eqtab(&self.r[1..7]);
         let mut shat = vec![Z0; 128];
         for bank in 0..64 { for v in 0..128 { shat[v] += e6[bank] * fold8[bank * 128 + v]; } }
         let w_c = bit_weights_c(self.p, &ev, &self.r);
         self.vc = dot(&w_c, &shat);
         self.run = run0.0;
-        self.cc = dot(&s, &ev.wmsg) + self.vc;
+        self.cc = dot(s, &ev.wmsg) + self.vc;
         self.vsg = dot(&m, &ev.wmask);
-        *zk.fold_weights.lock().unwrap() = Some(ev.la.clone());
         self.ev = Some(ev);
         z
     }
-    /// step 3 on the stacked instance: `ab`, `c` are already the combinations over the sub-instances
-    fn skip1(&mut self, ab: &[F], c: &[F]) -> F {
-        let n = 1usize << self.p.ks;
-        let comb: Vec<F> = (0..n).map(|i| ab[i] + c[i]).collect();
-        let g = self.co.g(self.p);
-        self.skip = (0..n).map(|i| comb[i] + self.dom.vs_lam[i] * horner(g, self.dom.lam[i])).collect();
-        let skip: Vec<El> = self.skip.iter().map(|x| El(*x)).collect();
-        let (run0, (z, ev)) = ark_sc::verify_step(&SkipRule { p: self.p, dom: self.dom }, &mut crate::zc::sc::Ch(&mut *self.ch), El(Z0), &skip)
-            .expect("round one (Reed-Solomon skip)");
-        self.z = z;
-        let wall = self.dom.lag_comb(z);
-        let wl = self.dom.lag_l(z);
-        self.run = run0.0;
-        debug_assert_eq!(self.run, dot(&self.skip, &wall));
-        self.vc = dot(c, &wl);
-        self.cc = dot(&comb, &wall) + self.vc;
-        self.vsg = self.dom.vs(z) * horner(g, z);
-        self.ev = Some(ev);
-        z
-    }
-    /// step 4, every round (the two sub-instance rounds included): (G(1), G(inf)) of the stacked instance
-    fn round1(&mut self, s1: F, si: F) -> F {
-        let j = self.rho.len() + 1;
-        let rj = self.r[j - 1];
-        let g0 = (self.cc + rj * s1) * (ONE + rj).inv();
-        let lin = g0 + s1 + si;
-        let p0 = self.epre * (ONE + rj) * g0;
-        let p2 = self.epre * ((ONE + rj) * si + lin);
-        let p3 = self.epre * si;
-        let rho = self.emit(p0, p2, p3);
-        self.cc = g0 + rho * (lin + rho * si);
-        self.epre *= ONE + rj + rho;
-        rho
-    }
 }
-struct StackCh<'z, 'a, Ch: Challenger> { drv: &'z mut Zc<'a, Ch>, zk: Option<&'z flock_core::ZookZc<'z>>, ag_s: &'z AgSuffix, pend: Vec<F>, stage: usize, mism: usize }
-impl<'z, 'a, Ch: Challenger> StackCh<'z, 'a, Ch> {
-    fn request(&mut self, n: usize) -> Vec<F> {
-        let pend = std::mem::take(&mut self.pend);
-        let nl = 1usize << self.drv.p.ks;
-        let ans = match self.stage {
-            // Flock's r_skip: six values its protocol never uses (PROTOCOL_Q step 2); not drawn from the transcript
-            0 => { if n != self.drv.p.ks { self.mism += 1; } vec![Z0; n] }
-            1 => { let r = self.drv.start(); let np = self.drv.p.pins.len(); if n != r.len() - np { self.mism += 1; } r[np..np + n].to_vec() }
-            2 => { if pend.len() != 2 * nl { self.mism += 1; } if self.drv.p.nmsg != nl { vec![self.drv.skip_ag(self.zk.expect("AG hooks"), self.ag_s)] } else { vec![self.drv.skip1(&pend[..nl], &pend[nl..])] } }
-            _ => { if pend.len() != 2 { self.mism += 1; } vec![self.drv.round1(pend[0], pend[1])] }
-        };
-        self.stage += 1;
-        ans
-    }
-}
-impl<'z, 'a, Ch: Challenger> Challenger for StackCh<'z, 'a, Ch> {
-    fn observe_f128(&mut self, v: F) { self.pend.push(v) }
-    fn observe_f128_slice(&mut self, v: &[F]) { self.pend.extend_from_slice(v) }
-    fn sample_f128(&mut self) -> F { self.request(1)[0] }
-    fn sample_f128_vec(&mut self, n: usize) -> Vec<F> { self.request(n) }
-}
-struct SendPtr<T>(*mut T);
-unsafe impl<T> Send for SendPtr<T> {}
-/// The whole front end at full size on the stacked buffers (2^25 cells each; cells [3 * 2^23, 2^25) are zero).
-fn front_stacked<Ch: Challenger>(p: &Par, dom: &Dom, lc: &LinkConst, co: &Coins, z: &[F], a: &[F], b: &[F], ab_pre: Option<flock_core::zerocheck::univariate_skip_optimized::Round1AbInner>, ch: &mut Ch, circ: &Circuit, live3: bool, commit_w2: &mut dyn FnMut(&[F]) -> [u8; 32]) -> RealOut {
-    const MS: usize = 32;
+/// The whole front end at full size on the stacked buffers (2^25 cells each; in cells [3 * 2^23, 2^25) A and z are zero).
+#[allow(clippy::too_many_arguments)]
+fn front_stacked<Ch: Challenger>(p: &Par, dom: &Dom, lc: &LinkConst, co: &Coins, z: &[F], a: &[F], b: &[F], ch: &mut Ch, circ: &Circuit, live3: bool, commit_w2: &mut dyn FnMut(&[F]) -> [u8; 32]) -> RealOut {
+    use rayon::prelude::*;
     let t_all = Instant::now();
     let cells1 = 1usize << 23;
     assert!(z.len() == 4 * cells1 && a.len() == 4 * cells1 && b.len() == 4 * cells1);
-    let padding = PaddingSpec { k_log: 14, useful_bits_per_block: q4::USEFUL };
+    assert!(p.nmsg != 1 << p.ks, "the full-size front end runs the AG skip (AG = true); the Reed-Solomon skip shape is not supported here");
+    let (aw, bw, zw) = (zcheck::words(a), zcheck::words(b), zcheck::words(z));
     let mut drv = Zc::new(p, dom, co, ch);
+    // step 2: the point rZ = pins || 19 draws
+    let r = drv.start();
+    crate::zc::um("front: setup");
+    // round one: the AG suffix (groups g = G bits 13..31 weighted by eq(rZ[7..26), g); the fourth quarter has A = 0 and adds
+    // nothing, so `live3` leaves it out) beside the identity-C capture fold8 over all 2^32 bits
     let t0 = Instant::now();
-    // the round-one AB projection: taken during witness generation (fast generator), or computed here from the stacked a, b
-    let ab_inner = match ab_pre { Some(x) => x, None => flock_core::in_pool(|| crate::zc::precompute_ab(bytes_of(a), bytes_of(b), MS, zerocheck::K_SKIP, &padding)) };
+    let live = if live3 { 3usize } else { 4 };
+    let (s, fold8) = flock_core::in_pool(|| rayon::join(
+        || {
+            let (lo, hi) = (eqtab(&r[7..16]), eqtab(&r[16..26]));
+            let w: Vec<F> = (0..live << 17).into_par_iter().map(|g| lo[g & 511] * hi[g >> 9]).collect();
+            let d7inv = F { lo: !0, hi: !0 }.inv();
+            ag_kernel::ag_suffix(aw, bw, &w).into_iter().map(|x| x * d7inv).collect::<Vec<F>>()
+        },
+        || zcheck::fold8(zw, &r[7..26])));
+    crate::zc::um("r1 AG: suffix and fold8");
+    drv.skip_ag(&s, &fold8);
     let t_ab = t0.elapsed().as_secs_f64();
-    // the AG skip's inputs and outputs for Flock's round one (`None` at the Reed-Solomon shape)
-    let ag_s: AgSuffix = std::sync::Mutex::new(None);
-    let zook = (p.nmsg != 1 << p.ks).then(|| {
-        let live = if live3 { 3usize } else { 4 };
-        let ag_s = &ag_s;
-        flock_core::ZookZc {
-            pins: p.pins[..7].try_into().unwrap(),
-            ab_hook: Box::new(move |rf: &[F]| {
-                use rayon::prelude::*;
-                // SAFETY: as before this change: each F is read as two u64 words; a and b are borrowed for the whole zero-check
-                let (aw, bw) = unsafe { (std::slice::from_raw_parts(a.as_ptr() as *const u64, 2 * a.len()), std::slice::from_raw_parts(b.as_ptr() as *const u64, 2 * b.len())) };
-                // group weights eq(r[7..26), g), g = (cell bit 6, block, quarter), as an outer product of two halves
-                let rz = &rf[13..32];
-                let (lo, hi) = (eqtab(&rz[..9]), eqtab(&rz[9..]));
-                let ng = live << 17;
-                let w: Vec<F> = (0..ng).into_par_iter().map(|g| lo[g & 511] * hi[g >> 9]).collect();
-                crate::zc::um("r1 AG: group weights (3 * 2^17 products)");
-                let d7inv = F { lo: !0, hi: !0 }.inv();
-                let s = ag_kernel::ag_suffix(aw, bw, &w);
-                crate::zc::um("r1 AG: suffix kernel returns");
-                *ag_s.lock().unwrap() = Some(s.into_iter().map(|x| x * d7inv).collect());
-            }),
-            fold8_out: std::sync::Mutex::new(None),
-            fold_weights: std::sync::Mutex::new(None),
-        }
-    });
-    let (claim, cap, mism, stage) = {
-        let mut sch = StackCh { drv: &mut drv, zk: zook.as_ref(), ag_s: &ag_s, pend: Vec::new(), stage: 0, mism: 0 };
-        // the adapter is used by one thread at a time (the zero-check's transcript owner); the raw pointer only carries it into the pool
-        let sp = SendPtr(&mut sch as *mut StackCh<Ch>);
-        // `live3`: the caller guarantees the fourth quarter is uniform (A and z zero, B the same in every block), so the big
-        // zero-check passes skip it (flock_core::ZOOK_LIVE_QUARTERS; same messages and claims).
-        flock_core::ZOOK_LIVE_QUARTERS.store(if live3 { 3 } else { 4 }, std::sync::atomic::Ordering::Relaxed);
-        crate::zc::um("front: setup (Zc, hooks)");
-        // T12: the zero-check starts its own keep-awake guard after round one; ours is released for its duration
-        hot_off();
-        let zk = zook.as_ref();
-        let (_proof, claim, cap) = flock_core::in_pool(move || { let sp = sp; let s = unsafe { &mut *sp.0 }; crate::zc::prove_zc(bytes_of(a), bytes_of(b), bytes_of(z), &[], MS, &padding, ab_inner, zk, s) });
-        flock_core::ZOOK_LIVE_QUARTERS.store(4, std::sync::atomic::Ordering::Relaxed);
-        if rayon::current_thread_index().is_some() { hot_on(); }
-        crate::zc::um("zc: return to the main thread");
-        (claim, cap, sch.mism, sch.stage)
+    // rounds 1..26: ark-sc's zero-check of eq(rZ, x) a^(x) b^(x) over x in {0,1}^26 (a^ = A with its 64 skip bits folded by
+    // phi(P)), with Zook's masks added to every message
+    let la: [El; 64] = std::array::from_fn(|s| El(drv.ev.as_ref().expect("round one ran").la[s]));
+    let (ta, tb, tc) = (zcheck::AgTab::new(aw, la), zcheck::AgTab::new(bw, la), zcheck::AgTab::new(&[], la));
+    let (out, rounds) = {
+        let zcm = co.zcm(p);
+        let mut st = zcheck::ZcRounds::new(&ta, &tb, &tc, &r, drv.cc, drv.run, zcm);
+        let mut tr = crate::zc::sc::Ch(&mut *drv.ch);
+        let mut buf = [El(Z0); 3];
+        let steps = ark_sc::Strategy::steps(&st);
+        // SAFETY: the loop runs to completion inside the pool visit, on one thread; the transcript is used by it alone
+        let job = crate::AssertSend(|| {
+            let mut j = 0;
+            while j < steps {
+                ark_sc::prove_step(&mut st, &mut tr, &mut buf).expect("a zero-check round");
+                j += 1;
+            }
+        });
+        flock_core::in_pool(move || { let job = job; let mut f = job.0; f() });
+        let rounds = st.take_rounds();
+        (ark_sc::Strategy::finish(st).expect("all zero-check rounds ran"), rounds)
     };
-    let mism = mism + (stage != 3 + p.l()) as usize;
-    drv.a = claim.a_eval; drv.b = claim.b_eval; drv.e = drv.epre;
+    crate::zc::um("zc: 26 rounds (ark-sc)");
+    let zcheck::Rounds { msgs, unm, rho, run, plain } = rounds;
+    // self-check (honest witness): the unmasked claims chain from sum_x eq(rZ, x) a^(x) b^(x) to eq(rZ, rho) a^(rho) b^(rho)
+    let chain = plain == out.eq.0 * out.values[0].0 * out.values[1].0 && out.values[2].0 == Z0;
+    let mism = usize::from(rho.len() != p.l()) + usize::from(live3 && !chain);
+    drv.msgs = msgs; drv.unm = unm; drv.rho = rho; drv.run = run;
+    drv.a = out.values[0].0; drv.b = out.values[1].0; drv.epre = out.eq.0; drv.e = out.eq.0;
+    // the witness fold: zvec[k 2^14 + t] = sum_blk eq(rho_9..rho_24; blk) z[k 2^30 + blk 2^14 + t], beside the tail's
+    // challenge-independent work (`tail_pre`; ZC_TAIL_PRE=0: in the tail)
     let t0 = Instant::now();
-    assert_eq!(claim.mlv_challenges.len(), 8 + 16 + 2);
-    let eq = flock_core::lincheck::build_eq_table(&claim.mlv_challenges[8..24]);
-    crate::zc::um("z-fold: eq table 2^16");
+    let eq = eqtab(&drv.rho[8..24]);
+    let side = crate::envflag("ZC_TAIL_PRE", true);
+    // SAFETY: the job only reads `drv`'s finished round data and calls the circuit's transpose (a pure function); it runs to
+    // completion inside the join below, on one thread
+    let job = crate::AssertSend(|| tail_pre(p, lc, drv.ev.as_ref().expect("round one ran"), &drv.r, &drv.rho, circ.tr));
+    let (parts, pre): (Vec<Vec<F>>, Option<crate::AssertSend<TailPre>>) = flock_core::in_pool(|| rayon::join(
+        || (0..3usize).map(|k| zcheck::fold_rows(&zw[k << 24..(k + 1) << 24], 14, &eq)).collect(),
+        move || { let job = job; if side { let f = job.0; Some(crate::AssertSend(f())) } else { None } }));
+    let tail_pre_out = pre.map(|x| x.0);
     let mut zvec = Vec::with_capacity(3 * KB);
-    let mut tail_pre_out: Option<TailPre> = None;
-    if std::env::var_os("ZC_ZFOLD_SEQ").is_some() {
-        for k in 0..3 { zvec.extend_from_slice(&flock_core::in_pool(|| flock_core::lincheck::partial_fold_packed_z_block_major_padded(&z[k * cells1..(k + 1) * cells1], M, 14, q4::USEFUL, &eq))); }
-    } else {
-        // the three sub-instance folds side by side in one pool visit (same values; no idle tail between them)
-        use rayon::prelude::*;
-        // T12: beside them, on one worker, the tail's challenge-independent work (`tail_pre`; ZC_TAIL_PRE=0: in the tail)
-        let side = crate::envflag("ZC_TAIL_PRE", true);
-        // SAFETY: the job only reads `drv`'s finished round data and calls the circuit's transpose (a pure function); it
-        // runs to completion inside the join below, on one thread
-        let job = crate::AssertSend(|| tail_pre(p, lc, drv.ev.as_ref().expect("round one ran"), &drv.r, &drv.rho, circ.tr));
-        let (parts, pre): (Vec<Vec<F>>, Option<crate::AssertSend<TailPre>>) = flock_core::in_pool(|| rayon::join(
-            || (0..3usize).into_par_iter().map(|k| flock_core::lincheck::partial_fold_packed_z_block_major_padded(&z[k * cells1..(k + 1) * cells1], M, 14, q4::USEFUL, &eq)).collect(),
-            move || { let job = job; if side { let f = job.0; Some(crate::AssertSend(f())) } else { None } }));
-        tail_pre_out = pre.map(|x| x.0);
-        for part in &parts { zvec.extend_from_slice(part); }
-    }
+    for part in &parts { zvec.extend_from_slice(part); }
     let t_zf = t0.elapsed().as_secs_f64();
-    crate::zc::um("z-fold x3 (one region)");
+    crate::zc::um("z-fold x3");
     let t_lock = t_all.elapsed().as_secs_f64();
     let t0 = Instant::now();
-    let banks = cap.fold8.as_deref().expect("64-bank C capture (DirectFold8 on)");
-    let out = tail_with_dummy(p, lc, co, drv, &zvec, [banks, &[], &[]], 6, circ.tr, circ.pin, circ.dummy_b, tail_pre_out, commit_w2);
+    let out = tail_with_dummy(p, lc, co, drv, &zvec, [&fold8, &[], &[]], 6, circ.tr, circ.pin, circ.dummy_b, tail_pre_out, commit_w2);
     let t_tail = t0.elapsed().as_secs_f64();
-    RealOut { out, subs: Vec::new(), mism, t_total: t_all.elapsed().as_secs_f64(), t_ab, t_zf, t_lock, t_tail }
+    RealOut { out, mism, t_total: t_all.elapsed().as_secs_f64(), t_ab, t_zf, t_lock, t_tail }
+}
+/// Zook's zero-check on `ark-sc`: the tables, the masked strategy and the bit folds.
+mod zcheck {
+    use super::{eqtab, zs, F, Z0};
+    use crate::zc::code::El;
+    use ark_interop::RingElement;
+    use ark_sc::{Bits, EqPoint, Error, NoSkip, SkipKernel, StepRule, Strategy, Table, ZeroCheck, ZeroCheckConfig, ZeroCheckOutput, ZeroCheckRule};
+
+    /// A buffer of field cells as its u64 words, low word first (bit G = bit G % 64 of word G / 64).
+    pub fn words(v: &[F]) -> &[u64] {
+        // SAFETY: F128 is 16 bytes with the layout of a little-endian u128; every bit pattern is a valid u64
+        unsafe { std::slice::from_raw_parts(v.as_ptr() as *const u64, 2 * v.len()) }
+    }
+
+    /// One table of the rounds after the AG skip: entry x of `2^26` is `sum_(s < 64) la[s] bit(64 x + s)` of a buffer of
+    /// `2^32` bits (word x folded by the skip weights `la` = phi(P)).
+    pub struct AgTab<'a> { bits: Bits<'a>, la: [El; 64] }
+    impl<'a> AgTab<'a> {
+        pub fn new(words: &'a [u64], la: [El; 64]) -> Self { AgTab { bits: Bits(words, 32), la } }
+    }
+    impl Table<El> for AgTab<'_> {
+        fn num_vars(&self) -> u32 { 26 }
+        fn len(&self) -> usize { self.bits.0.len().min(1 << 26) }
+        fn read(&self, start: usize, out: &mut [El]) { self.bits.fold_low(&self.la, start, out) }
+        /// weights over the low p variables of the folded table = la (x) weights over the low 6 + p bits of the buffer
+        fn fold_low(&self, weights: &[El], start: usize, out: &mut [El]) {
+            if weights.len() == 1 {
+                let w: [El; 64] = std::array::from_fn(|s| self.la[s].mul(weights[0]));
+                self.bits.fold_low(&w, start, out);
+            } else {
+                let mut w = Vec::with_capacity(64 * weights.len());
+                for d in weights { for s in &self.la { w.push(s.mul(*d)); } }
+                self.bits.fold_low(&w, start, out);
+            }
+        }
+    }
+
+    /// What the rounds leave for the tail: the masked and unmasked messages, the challenges rho_1..rho_26, the running masked
+    /// claim, and the last unmasked claim (for the self-check).
+    pub struct Rounds { pub msgs: Vec<[F; 3]>, pub unm: Vec<[F; 3]>, pub rho: Vec<F>, pub run: F, pub plain: F }
+
+    /// The 26 rounds as one `ark_sc::Strategy`: `ZeroCheck`'s message `(c0, c2, c3)` of `h(Y) = eq-prefix eq(r_j, Y) G(Y)`, plus
+    /// the zero-check mask of round j (c0 + the next round's mask sum, c2 + m_(j,2), c3 + m_(j,3)).
+    pub struct ZcRounds<'t, 'c> {
+        zc: ZeroCheck<'t, El, AgTab<'t>>,
+        zcm: &'c [F],
+        l: usize,
+        msgs: Vec<[F; 3]>, unm: Vec<[F; 3]>, rho: Vec<F>,
+        /// the masked running claim, the verifier's
+        run: F,
+        /// the unmasked claim h_j(0) + h_j(1), for the self-check at the end
+        plain: F,
+    }
+    impl<'t, 'c> ZcRounds<'t, 'c> {
+        /// `cc`: the unmasked claim sum_x eq(rZ, x) a^(x) b^(x) after round one; `run`: the masked claim after round one.
+        pub fn new(a: &'t AgTab<'t>, b: &'t AgTab<'t>, c: &'t AgTab<'t>, r: &[F], cc: F, run: F, zcm: &'c [F]) -> Self {
+            let l = r.len();
+            let fixed: Vec<bool> = (0..l).map(|i| i < 7).collect();
+            let point = EqPoint::new(r.iter().map(|x| El(*x)).collect(), fixed).expect("26 coordinates");
+            // window passes over the bits until the three folded tables fit 3 * 2^23 cells, then in memory
+            let config = ZeroCheckConfig { window: 3, memory: 3 * (1 << 23) * 16, parallel: true };
+            let zc = ZeroCheck::new(a, b, c, point, El(cc), config).expect("zero-check shape");
+            ZcRounds { zc, zcm, l, msgs: Vec::with_capacity(l), unm: Vec::with_capacity(l), rho: Vec::with_capacity(l), run, plain: cc }
+        }
+        pub fn take_rounds(&mut self) -> Rounds {
+            Rounds { msgs: std::mem::take(&mut self.msgs), unm: std::mem::take(&mut self.unm), rho: std::mem::take(&mut self.rho), run: self.run, plain: self.plain }
+        }
+    }
+    /// h(rho) of a round message (c0, c2, c3) under the zero-check rule, from the claim h(0) + h(1).
+    fn next(claim: F, msg: &[F; 3], rho: F) -> Result<F, Error> {
+        let mut cc = [El(Z0)];
+        let mut rows = [El(Z0); 3];
+        crate::zc::sc::zc_rule().next_rows(&El(rho), &mut cc, &mut rows)?;
+        Ok(cc[0].0 * claim + rows[0].0 * msg[0] + rows[1].0 * msg[1] + rows[2].0 * msg[2])
+    }
+    impl Strategy<El> for ZcRounds<'_, '_> {
+        type Rule = ZeroCheckRule<El, <NoSkip as SkipKernel<El>>::Rule>;
+        type Output = ZeroCheckOutput<El>;
+        fn steps(&self) -> usize { self.zc.steps() }
+        fn rule(&self) -> &Self::Rule { self.zc.rule() }
+        fn message(&mut self, out: &mut [El]) -> Result<(), Error> {
+            self.zc.message(out)?;
+            let j = self.unm.len() + 1;
+            let nxt = if j < self.l { zs(self.zcm, j + 1, 1) + zs(self.zcm, j + 1, 2) + zs(self.zcm, j + 1, 3) } else { self.zcm[3 * self.l - 1] };
+            let p = [out[0].0, out[1].0, out[2].0];
+            let msg = [p[0] + nxt, p[1] + zs(self.zcm, j, 2), p[2] + zs(self.zcm, j, 3)];
+            for i in 0..3 { out[i] = El(msg[i]); }
+            self.unm.push(p);
+            self.msgs.push(msg);
+            Ok(())
+        }
+        fn bind(&mut self, ch: &El) -> Result<(), Error> {
+            let (m, u) = (*self.msgs.last().ok_or(Error::Sequence)?, *self.unm.last().ok_or(Error::Sequence)?);
+            self.run = next(self.run, &m, ch.0)?;
+            self.plain = next(self.plain, &u, ch.0)?;
+            self.rho.push(ch.0);
+            self.zc.bind(ch)
+        }
+        fn finish(self) -> Result<ZeroCheckOutput<El>, Error> { self.zc.finish() }
+    }
+
+    /// `out[i] = sum_h wh[h] bit(h 2^k_low + i)` for i < 2^k_low over `words` (`wh.len()` rows of 2^k_low bits), the rows split
+    /// over the pool and summed.
+    pub fn fold_rows(words: &[u64], k_low: u32, wh: &[F]) -> Vec<F> {
+        use rayon::prelude::*;
+        let rows = wh.len();
+        let row_words = (1usize << k_low) / 64;
+        assert!(rows.is_power_of_two() && words.len() == rows * row_words);
+        let parts = rows.min(256);
+        let per = rows / parts;
+        let wh: Vec<El> = wh.iter().map(|x| El(*x)).collect();
+        let width = 1usize << k_low;
+        (0..parts).into_par_iter().map(|q| {
+            let mut part = vec![El(Z0); width];
+            let bits = Bits(&words[q * per * row_words..(q + 1) * per * row_words], k_low + per.trailing_zeros());
+            bits.fold_high(k_low, &wh[q * per..(q + 1) * per], &mut part);
+            part
+        }).reduce(|| vec![El(Z0); width], |mut x, y| { for i in 0..width { x[i] = x[i].add(y[i]); } x })
+            .into_iter().map(|e| e.0).collect()
+    }
+
+    /// The identity-C capture: fold8[bank 128 + v] = sum_y eq(r7, y) z[v + 128 bank + 8192 y] over y in {0,1}^19, where
+    /// `r7` = rZ[7..26) binds G bits 13..31.
+    pub fn fold8(zw: &[u64], r7: &[F]) -> Vec<F> {
+        assert_eq!(r7.len(), 19);
+        fold_rows(zw, 13, &eqtab(r7))
+    }
 }

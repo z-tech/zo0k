@@ -402,32 +402,22 @@ fn prove_source_inner(cx: &Ctx, st: &Stmt, circ: &Circuit, ws: &mut Work, bl: fl
     tm.msg = t.elapsed().as_secs_f64();
     crate::zc::um("msg tail: 320 pad rows + carried rows + coins");
     mark("rand", &mut marks);
-    // 2. witness (+ round-one AB projection, + pass 1 of the level-0 commitment)
+    // 2. witness (+ pass 1 of the level-0 commitment)
     crate::zc::perfctl::window("wit", true);
     let t = Instant::now();
-    let mut ab_pre = None;
     let mut p1_done = false;
     // honest fast generator: zero A and z and a block-uniform B in the fourth quarter
     let uniform_dummy = bad == Bad2::None && std::env::var_os("ZC_PLAIN_WIT").is_none();
     if bad == Bad2::None {
         if std::env::var_os("ZC_PLAIN_WIT").is_some() { q4::generate_stacked(&bl.to_vec(), &mut ws.zs, &mut ws.az, &mut ws.bz); }
-        else {
-            // fast generator fused with the round-one AB projection (Flock's streaming seam), dense layout, m = 32
-            let mut ab = if q4::compact_ab_enabled() {
-                flock_core::zerocheck::univariate_skip_optimized::Round1AbInner::take_ranked_compact_uninit(1usize << 29)
-            } else { flock_core::zerocheck::univariate_skip_optimized::Round1AbInner::take_uninit(1usize << 29) };
-            if p1_fused() {
-                let p1 = crate::zc::P1::new(&cx.ntt, p1_sb(), LANES, LOG_D);
-                q4::generate_stacked_fast_source(bl, &mut ws.zs, &mut ws.az, &mut ws.bz, if AG { None } else { Some(ab.as_bytes_mut()) },
-                    Some(q4::P1Ctx { ntt: &cx.ntt, p1: &p1, tail: &ws.tail[..tail_len], data: &mut ws.data }), live3_enabled());
-                p1_done = true;
-            } else {
-                q4::generate_stacked_fast_source(bl, &mut ws.zs, &mut ws.az, &mut ws.bz, if AG { None } else { Some(ab.as_bytes_mut()) }, None, live3_enabled());
-            }
-            // q4 emits the residual AB projection only when this brand is enabled.
-            // The full generic projection, including the false-witness fallback, must never receive it.
-            if q4::canonical_brand_enabled() { ab.set_ranked_one_rows_elided(); }
-            ab_pre = Some(ab);
+        else if p1_fused() {
+            // fast generator fused with pass 1 of the level-0 commitment
+            let p1 = crate::zc::P1::new(&cx.ntt, p1_sb(), LANES, LOG_D);
+            q4::generate_stacked_fast_source(bl, &mut ws.zs, &mut ws.az, &mut ws.bz,
+                Some(q4::P1Ctx { ntt: &cx.ntt, p1: &p1, tail: &ws.tail[..tail_len], data: &mut ws.data }));
+            p1_done = true;
+        } else {
+            q4::generate_stacked_fast_source(bl, &mut ws.zs, &mut ws.az, &mut ws.bz, None);
         }
     }
     else {
@@ -479,7 +469,7 @@ fn prove_source_inner(cx: &Ctx, st: &Stmt, circ: &Circuit, ws: &mut Work, bl: fl
             t_w2 = t.elapsed().as_secs_f64();
             r
         };
-        front_stacked(&cx.p, &cx.dom, &cx.lc, &co, &ws.zs, &ws.az, &ws.bz, ab_pre, &mut ch, circ, live3, &mut w2)
+        front_stacked(&cx.p, &cx.dom, &cx.lc, &co, &ws.zs, &ws.az, &ws.bz, &mut ch, circ, live3, &mut w2)
     };
     crate::zc::um("front: return");
     tm.w2 = t_w2;
@@ -714,7 +704,7 @@ fn setup() -> Env {
     let st = Stmt { circuit_id: circuit_digest(&circ), log_triples: LG as u32, n_compressions: 4u64 << LG, pin: q4::C0 as u32, profile_id: profile_digest(&cx.p, &cx.dom, &cx.params) };
     if circ.dummy_b {
         assert!(check_canonical_dummy_transpose(&cx.p, &cx.dom), "canonical dummy transpose differs from explicit matrix oracle");
-        println!("canonical dummy circuit enabled; residual AB brand {}; sparse matrix transpose oracle PASS", q4::canonical_brand_enabled());
+        println!("canonical dummy circuit enabled; sparse matrix transpose oracle PASS");
     }
     let pools: Vec<rayon::ThreadPool> = (0..3).map(pool1).collect();
     crate::zc::open_classes();
@@ -1089,8 +1079,8 @@ fn canonical_vector(path: &str) -> bool {
     let pv = prove(&e.cx, &e.st, &circ, &mut e.ws, &bl, [0xA5; 32], Bad2::None, true);
     let r = verify_caught(&e.cx, &e.st, &circ, &pv.bytes);
     let ok = pv.selfchecks.iter().all(|x| *x) && pv.mism == 0 && r.is_ok() && pv.bytes.len() < 500_000;
-    println!("canonical vector: dummy {} brand {} proof {} bytes hash {} self-checks {:?} verify {:?}",
-        circ.dummy_b, q4::canonical_brand_enabled(), pv.bytes.len(), blake3::hash(&pv.bytes).to_hex(), pv.selfchecks, r);
+    println!("canonical vector: dummy {} proof {} bytes hash {} self-checks {:?} verify {:?}",
+        circ.dummy_b, pv.bytes.len(), blake3::hash(&pv.bytes).to_hex(), pv.selfchecks, r);
     if ok { std::fs::write(path, &pv.bytes).expect("write deterministic verified proof"); }
     ok
 }
@@ -1243,7 +1233,6 @@ fn main() {
     let _ = flock_prover::init_perf_thread_pool();
     println!("T11: pinned topology pool built: {}; ZC_P2_SPLIT {}", flock_core::ranked_pool_built(), crate::zc::p2_split_enabled());
     let ok = match mode {
-        "partial-test" => { q4::partial_ab_selfcheck(); true },
         "source-test" => source_selfcheck(),
         "map-test" => { qopen_fold::l0_map_reuse_selfcheck(); true },
         "sparse-test" => { qopen_code::sparse_basis_selfcheck(); true },

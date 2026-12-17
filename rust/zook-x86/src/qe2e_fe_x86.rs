@@ -7,8 +7,9 @@
 //                  `verify_front` (what the verifier recomputes). Parametrised by (KS, CB, NB, LB), the skip domain and the pins,
 //                  so the same code runs the reference's toy shapes.
 //   toy kernels    dense sub-instance zero-check in Flock's message format (P^AB, P^C on Lambda; (G(1), G(inf)); final a, b).
-//   real kernels   Flock's round-1 projection and zero-check at m = 30, called directly (no lincheck of Flock's), three in lockstep;
-//                  Flock's stripe fold for the three z-folds; `transpose_triple` of q4_triple.rs for the circuit.
+//   real kernels   zfront.rs: round one with the AG suffix kernel (ag_kernel.rs), rounds 1..26 as ark-sc's `ZeroCheck` on the
+//                  stacked instance, the identity-C capture and the three z-folds as bit folds; `transpose_triple` of q4_triple.rs
+//                  for the circuit.
 // Modes:
 //   toy <vectors.txt>          messages, claim data and statistics equal the Python reference's (export_ref_vectors.py)
 //   check [none|z|a|zero]      full size once: verifier recomputation, dense hidden linear claim, slow-path recomputation of every
@@ -17,7 +18,6 @@
 // env (real modes): source env1t.sh; FLOCK_WIDE_M=30 Q_SKIP_L0_COMMIT=1
 use flock_core::field::{F128, F256Unreduced, PHI_8_TABLE};
 use flock_core::hash::HashKind;
-use flock_core::zerocheck::{self, PaddingSpec};
 use flock_prover::challenger::{Challenger, FsChallenger};
 use flock_prover::r1cs_hashes::blake3::Compression;
 use std::sync::Mutex;
@@ -39,7 +39,6 @@ fn dot(a: &[F], b: &[F]) -> F {
     acc.reduce()
 }
 fn prod(a: &[F]) -> F { a.iter().fold(ONE, |x, y| x * *y) }
-fn horner(c: &[F], x: F) -> F { c.iter().rev().fold(Z0, |acc, v| acc * x + *v) }
 /// (x, x^2, x^4, .., x^(2^127))
 fn orbit(x: F) -> Vec<F> { let mut o = Vec::with_capacity(128); let mut c = x; for _ in 0..128 { o.push(c); c = sq(c); } o }
 /// index into an orbit for Frob^-k
@@ -130,7 +129,7 @@ impl Par {
     fn jb(&self) -> usize { 128 << self.cb }
     fn ncoins(&self) -> usize { self.nmsg + 3 * self.l() + 3 + 2 * self.l2() }
 }
-struct Dom { s: Vec<F>, lam: Vec<F>, all: Vec<F>, dinv_s: Vec<F>, dinv_l: Vec<F>, dinv_all: Vec<F>, vs_lam: Vec<F> }
+struct Dom { s: Vec<F>, lam: Vec<F>, all: Vec<F>, dinv_s: Vec<F>, dinv_all: Vec<F> }
 fn dinv(nodes: &[F]) -> Vec<F> {
     nodes.iter().enumerate().map(|(i, &x)| { let mut d = ONE; for (j, &y) in nodes.iter().enumerate() { if j != i { d *= x + y; } } d.inv() }).collect()
 }
@@ -146,13 +145,10 @@ fn lagw(nodes: &[F], dinv: &[F], z: F) -> Vec<F> {
 impl Dom {
     fn new(s: Vec<F>, lam: Vec<F>) -> Self {
         let all: Vec<F> = s.iter().chain(lam.iter()).cloned().collect();
-        let vs_lam = lam.iter().map(|&x| s.iter().fold(ONE, |a, &y| a * (x + y))).collect();
-        Dom { dinv_s: dinv(&s), dinv_l: dinv(&lam), dinv_all: dinv(&all), s, lam, all, vs_lam }
+        Dom { dinv_s: dinv(&s), dinv_all: dinv(&all), s, lam, all }
     }
     /// Lagrange basis of S at z
     fn lag_s(&self, z: F) -> Vec<F> { lagw(&self.s, &self.dinv_s, z) }
-    /// Lagrange basis of Lambda at z (degree < |Lambda|)
-    fn lag_l(&self, z: F) -> Vec<F> { lagw(&self.lam, &self.dinv_l, z) }
     /// weights of the Lambda values for the polynomial of degree < 2|S| that vanishes on S
     fn lag_comb(&self, z: F) -> Vec<F> { lagw(&self.all, &self.dinv_all, z)[self.s.len()..].to_vec() }
     fn vs(&self, z: F) -> F { self.s.iter().fold(ONE, |a, &y| a * (z + y)) }
@@ -242,21 +238,6 @@ impl<'a, Ch: Challenger> Zc<'a, Ch> {
         self.ek = eqtab(&r[l - 2..]);
         self.r = r.clone();
         r
-    }
-    fn emit(&mut self, p0: F, p2: F, p3: F) -> F {
-        let l = self.p.l();
-        let j = self.rho.len() + 1;
-        let zcm = self.co.zcm(self.p);
-        let nxt = if j < l { zs(zcm, j + 1, 1) + zs(zcm, j + 1, 2) + zs(zcm, j + 1, 3) } else { zcm[3 * l - 1] };
-        let msg = [p0 + nxt, p2 + zs(zcm, j, 2), p3 + zs(zcm, j, 3)];
-        self.unm.push([p0, p2, p3]);
-        self.msgs.push(msg);
-        let (next, rho) = ark_sc::verify_step(crate::zc::sc::zc_rule(), &mut crate::zc::sc::Ch(&mut *self.ch), El(self.run), &[El(msg[0]), El(msg[1]), El(msg[2])])
-            .expect("a zero-check round");
-        let rho = rho.0;
-        self.run = next.0;
-        self.rho.push(rho);
-        rho
     }
     /// M(rho) of the zero-check mask
     fn mask_at_rho(&self) -> F { mask_zc(self.co.zcm(self.p), &self.rho) }
@@ -873,8 +854,7 @@ fn pool1(i: usize) -> rayon::ThreadPool {
 }
 
 // ---- lockstep hub: one instance runs at a time; when all three wait for a challenge the adapter turns their messages into the
-#[allow(dead_code)] struct SubOut { proof: zerocheck::ZerocheckProof, claim: zerocheck::ZerocheckClaim, cap: zerocheck::CapturedSHatVC, zvec: Vec<F>, z: Option<Vec<F>>, t_ab: f64, t_zf: f64 }
-#[allow(dead_code)] struct RealOut { out: FrontOut, subs: Vec<SubOut>, mism: usize, t_total: f64, t_ab: f64, t_zf: f64, t_lock: f64, t_tail: f64 }
+#[allow(dead_code)] struct RealOut { out: FrontOut, mism: usize, t_total: f64, t_ab: f64, t_zf: f64, t_lock: f64, t_tail: f64 }
 
 // ---- slow path: an independent dense zero-check of the padded instance straight from the packed tables, with recorded challenges
 
