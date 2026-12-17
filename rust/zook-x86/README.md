@@ -38,7 +38,7 @@ git clone https://github.com/Layr-Labs/flock-challenge-multi.git tree
 git -C tree checkout 4e7f729f
 git -C tree apply /path/to/zo0k/rust/zook-x86/flock-tree.patch
 git clone https://github.com/arkworks-rs/pq.git /work/pq-mc-fix
-git -C /work/pq-mc-fix checkout 30229f6    # branch transforms-codes (arkworks-rs/pq PR #23, open)
+git -C /work/pq-mc-fix checkout 3c0449b    # main, the merge of arkworks-rs/pq PR #23
 cp -R /path/to/zo0k/rust/zook-x86/src src
 cd src
 ./run.sh build        # Rust 1.97.0, -C target-cpu=native, profile "challenge"
@@ -59,8 +59,8 @@ Benedikt Bunz and William Wang; the licence files are in that tree).
 - `flock-core`: hooks the prover uses in the zero-check (a live-quarters switch, the hook for the first-round
   message, a section timer for diagnostics) and zero-check kernel additions. Nothing in Flock's NTT is changed.
 - `flock-prover`: the dependencies on `ark-mc` with its `parallel` feature, on `ark-transforms`, on `ark-codes`
-  with its `reed-solomon` feature and on `ark-hardware` with its `gf2-128` feature (path dependencies on `/work/pq-mc-fix`; the measured build had the same commit
-  checked out at `/work/pq-codes`; `Cargo.lock` moves `blake3` to 1.8.9); one method made public (`r1cs_hashes/blake3.rs`); the allocator keeps blocks of 1 MiB and more for
+  with its `reed-solomon` feature and on `ark-hardware` with its `gf2-128` feature (path dependencies on `/work/pq-mc-fix`; the measured build had the PR's branch at `30229f6`
+  checked out at `/work/pq-codes`, which differs from `3c0449b` in no code the timed prover runs; `Cargo.lock` moves `blake3` to 1.8.9); one method made public (`r1cs_hashes/blake3.rs`); the allocator keeps blocks of 1 MiB and more for
   the next proof and asks for huge pages on blocks of 2 MiB and more (`recycle_alloc.rs`).
 - `benchmark-tools/harness`: Flock's trusted driver with one change. The timer, sandbox, seed write, proof
   capture and score arithmetic are Flock's. Verification, which happens after the timed interval, calls this
