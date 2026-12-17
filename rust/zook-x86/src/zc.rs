@@ -28,11 +28,12 @@ pub mod zc {
 
     /// Apple `..._with_precomputed_ab_and_lincheck_c` only reuses the lincheck stripe as an optional C-fold buffer; the x86
     /// `..._with_precomputed_ab` computes the identical messages and claim without it.
-    pub fn prove_zc<C: Challenger>(a: &[u8], b: &[u8], z: &[u8], _stripe: &[u8], m: usize, padding: &PaddingSpec, ab: Round1AbInner, ch: &mut C)
+    #[allow(clippy::too_many_arguments)]
+    pub fn prove_zc<C: Challenger>(a: &[u8], b: &[u8], z: &[u8], _stripe: &[u8], m: usize, padding: &PaddingSpec, ab: Round1AbInner, zook: Option<&flock_core::ZookZc>, ch: &mut C)
         -> (zerocheck::ZerocheckProof, zerocheck::ZerocheckClaim, zerocheck::CapturedSHatVC) {
         // C = z (identity), exactly as Flock's ranked route: the identity-C fold produces the 64-bank fold8 capture Zook's tail reads.
         let zf: &[F128] = unsafe { std::slice::from_raw_parts(z.as_ptr() as *const F128, z.len() / 16) };
-        zerocheck::prove_packed_padded_capture_s_hat_v_c_with_precomputed_ab_and_identity_c(a, b, z, zf, m, padding, ab, ch)
+        zerocheck::prove_packed_padded_capture_s_hat_v_c_with_precomputed_ab_and_identity_c_zook(a, b, z, zf, m, padding, ab, zook, ch)
     }
 
     pub fn fold_z(stripe: &[u8], m: usize, k_log: usize, useful: usize, eq: &[F128]) -> Vec<F128> {
@@ -272,6 +273,67 @@ pub mod zc {
     /// a cap of one, built, opened and checked by the library (module `mc` below). Unsalted leaves (ZK_OFF >= 1) use a 0-byte salt.
     /// Outside the library a node is a [u8; 32] with bytes 28..32 = 0 (Fiat-Shamir absorbs root28 || 0^4, as before).
     pub const NODE_CONTEXT: &str = "zook x86 opening merkle nodes: ark-mc 82880eef Blake3Leaf / Binary28, 28-byte digests";
+    /// The sumchecks of this prover as `ark-sc` sees them: the rule of each round, the transcript, the claim update. Field
+    /// arithmetic is `code::El`, the same newtype `ark-codes` uses.
+    pub mod sc {
+        use super::code::El;
+        use super::F128;
+        use ark_sc::{Round, StepRule, Transcript};
+        use flock_core::challenger::Challenger;
+        use std::sync::OnceLock;
+        /// Every fold round of the opening: degree 2, sent as `(c0, c2)`, `c1` derived from the claim (`h(0) + h(1) = c1 + c2`
+        /// in characteristic 2).
+        pub fn fold_rule() -> &'static Round<El> {
+            static R: OnceLock<Round<El>> = OnceLock::new();
+            R.get_or_init(|| Round::coefficients(2, Some(1)).expect("c1 has weight 1"))
+        }
+        /// Every zero-check round after the first: degree 3, sent as `(c0, c2, c3)`, `c1` derived (`h(0) + h(1) = c1 + c2 + c3`).
+        pub fn zc_rule() -> &'static Round<El> {
+            static R: OnceLock<Round<El>> = OnceLock::new();
+            R.get_or_init(|| Round::coefficients(3, Some(1)).expect("c1 has weight 1"))
+        }
+        /// Every lincheck round: the same shape as a fold round.
+        pub fn lc_rule() -> &'static Round<El> { fold_rule() }
+        /// The claim after a step with message `msg` and challenge `th`, by `rule`.
+        pub fn next_claim<R: StepRule<El, Challenge = El>>(rule: &R, claim: F128, msg: &[F128], th: F128) -> F128 {
+            let mut cc = [El(F128::ZERO)];
+            let mut rows = vec![El(F128::ZERO); msg.len()];
+            rule.next_rows(&El(th), &mut cc, &mut rows).expect("message of the rule's length");
+            let mut acc = cc[0].0 * claim;
+            for (r, m) in rows.iter().zip(msg) { acc += r.0 * *m; }
+            acc
+        }
+        /// Flock's challenger as an `ark-sc` transcript: absorbing is `observe_f128_slice`, squeezing is `sample_f128`, so the
+        /// transcript, and the proof, are what they were.
+        pub struct Ch<'a, C: Challenger>(pub &'a mut C);
+        impl<C: Challenger> Transcript<El> for Ch<'_, C> {
+            fn absorb(&mut self, e: &[El]) {
+                if let [a, b] = e { self.0.observe_f128_slice(&[a.0, b.0]); } else {
+                    let v: Vec<F128> = e.iter().map(|x| x.0).collect();
+                    self.0.observe_f128_slice(&v);
+                }
+            }
+            fn squeeze(&mut self) -> El { El(self.0.sample_f128()) }
+        }
+        /// A round driven by a callback `ask(round, c0, c2) -> challenge` (the prover's challenger, or a test's script): the
+        /// message is buffered on `absorb` and handed over on `squeeze`.
+        pub struct Ask<'a> { pub ask: &'a mut dyn FnMut(usize, F128, F128) -> F128, pub round: usize, msg: [F128; 2] }
+        impl<'a> Ask<'a> {
+            pub fn new(ask: &'a mut dyn FnMut(usize, F128, F128) -> F128) -> Self { Self { ask, round: 0, msg: [F128::ZERO; 2] } }
+        }
+        impl Transcript<El> for Ask<'_> {
+            fn absorb(&mut self, e: &[El]) { debug_assert_eq!(e.len(), 2); self.msg = [e[0].0, e[1].0]; }
+            fn squeeze(&mut self) -> El {
+                let th = (self.ask)(self.round, self.msg[0], self.msg[1]);
+                self.round += 1;
+                El(th)
+            }
+        }
+        /// The claim after a fold round with message `(c0, c2)` and challenge `th`, by the rule.
+        pub fn fold_next(claim: F128, c0: F128, c2: F128, th: F128) -> F128 {
+            next_claim(fold_rule(), claim, &[c0, c2], th)
+        }
+    }
     pub mod mc {
         //! Every Merkle tree of this prover is ark-mc's binary BLAKE3 tree over rows of a run-time length (`Blake3RowsConfig`):
         //! committed with `commit_rows` or `commit_blocks`, opened with `open_based`, checked with `verify_based`.

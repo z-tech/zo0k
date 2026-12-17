@@ -17,6 +17,7 @@ use crate::qverify_transcript::{check_pow, draw_queries, draw_zetas};
 use flock_core::challenger::Challenger;
 use std::borrow::Cow;
 use crate::zc::Hash;
+use crate::zc::code::El;
 
 /// The level-0 kernel `sigma1` as the verifier uses it (INTERFACES 5.1): never a dense `3 * 2^23`-cell object. After the five lane
 /// challenges the verifier needs only `folded` = the lane-folded kernel on the `K_0` rows of level 0 (body rows: MATERIALISED, `3 * 2^18`
@@ -379,11 +380,10 @@ pub fn verify_core<C: Challenger, E: KernelEngine, S: ProofSource>(p: &Params, m
         for j in 0..lv.mu {
             let [c0, c2] = src.fold(s, j)?;
             let _g = span("fold rounds (transcript)");
-            ch.observe_f128_slice(&[c0, c2]);
-            let th = ch.sample_f128();
-            let c1 = run + c2; // char 2: h(0) + h(1) = c1 + c2
-            run = c0 + c1 * th + c2 * th * th;
-            thetas.push(th);
+            let (next, th) = ark_sc::verify_step(crate::zc::sc::fold_rule(), &mut crate::zc::sc::Ch(&mut *ch), El(run), &[El(c0), El(c2)])
+                .map_err(|_| VerifyError::Shape("fold round"))?;
+            run = next.0;
+            thetas.push(th.0);
         }
         if !plain { let _g = span("sigma2 update"); sigma2_update(p, s, &mut sigma2, &thetas); }
         { let _g = span("engine fold_level"); eng.fold_level(p, &ctx, s, &thetas)?; }

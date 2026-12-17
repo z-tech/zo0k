@@ -38,7 +38,8 @@ git clone https://github.com/Layr-Labs/flock-challenge-multi.git tree
 git -C tree checkout 4e7f729f
 git -C tree apply /path/to/zo0k/rust/zook-x86/flock-tree.patch
 git clone https://github.com/arkworks-rs/pq.git /work/pq-mc-fix
-git -C /work/pq-mc-fix checkout 3c0449b    # main, the merge of arkworks-rs/pq PR #23
+git -C /work/pq-mc-fix fetch origin z-tech/ark-sc
+git -C /work/pq-mc-fix checkout b5c454c    # arkworks-rs/pq PR #24 (ark-sc), on main 3c0449b
 cp -R /path/to/zo0k/rust/zook-x86/src src
 cd src
 ./run.sh build        # Rust 1.97.0, -C target-cpu=native, profile "challenge"
@@ -56,9 +57,11 @@ It needs an x86-64 CPU with AVX-512. `run.sh` builds offline: fetch the tree's d
 A patch against `Layr-Labs/flock-challenge-multi` at `4e7f729f` (MIT OR Apache-2.0, by Succinct Labs,
 Benedikt Bunz and William Wang; the licence files are in that tree).
 
-- `flock-core`: hooks the prover uses in the zero-check (a live-quarters switch, the hook for the first-round
-  message, a section timer for diagnostics) and zero-check kernel additions. Nothing in Flock's NTT is changed.
-- `flock-prover`: the dependencies on `ark-mc` with its `parallel` feature, on `ark-transforms`, on `ark-codes`
+- `flock-core`: what the prover passes to the zero-check (`ZookZc`: the AG skip's fixed coordinates, the hook for
+  the first-round message and its two hand-backs, given as an argument to a new entry point
+  `prove_packed_padded_capture_s_hat_v_c_with_precomputed_ab_and_identity_c_zook`), a live-quarters switch, a section
+  timer for diagnostics, and zero-check kernel additions. Nothing in Flock's NTT is changed.
+- `flock-prover`: the dependencies on `ark-sc`, on `ark-mc` with its `parallel` feature, on `ark-transforms`, on `ark-codes`
   with its `reed-solomon` feature and on `ark-hardware` with its `gf2-128` feature (path dependencies on `/work/pq-mc-fix`; the measured build had the PR's branch at `30229f6`
   checked out at `/work/pq-codes`, which differs from `3c0449b` in no code the timed prover runs; `Cargo.lock` moves `blake3` to 1.8.9); one method made public (`r1cs_hashes/blake3.rs`); the allocator keeps blocks of 1 MiB and more for
   the next proof and asks for huge pages on blocks of 2 MiB and more (`recycle_alloc.rs`).
@@ -135,6 +138,49 @@ prover 134.4 to 136.4 ms against 134.9 to 136.2 ms; level-0 commitment 27.6 to 2
 verifier 3.2 to 3.4 ms against 3.7 to 3.8 ms; proof 469 to 472 KB in both; security level unchanged. The 0.5 ms left
 in the commitment is the library's two lock operations per block. Proofs made before the move to
 `ark-mc` do not verify after it, and the reverse: the node hash is different.
+
+## Sumchecks: `ark-sc`
+
+Every sumcheck round the prover sends and the verifier checks goes through
+[`ark-sc`](https://github.com/arkworks-rs/pq) (arkworks-rs/pq PR #24): the step rule says how a round message
+reduces the claim, and the same rule runs in the prover's transcript and in the verifier.
+
+| Sumcheck | Rule | Where |
+|---|---|---|
+| Opening folds (every level) | `Round::coefficients(2, Some(1))`: message `(c0, c2)`, `c1` derived from the claim | `pk/qopen_fold.rs` (a `Strategy`, `MaskedRounds`, driven by `prove_step`), `pk/qverify_fold.rs` (`verify_step`) |
+| Lincheck rounds | the same rule | `qe2e_fe_x86.rs`, prover and both verifiers |
+| Zero-check rounds 2 and on | `Round::coefficients(3, Some(1))`: message `(c0, c2, c3)` | `qe2e_fe_x86.rs` (`emit` and both verifiers) |
+| Zero-check round one | `SkipRule`, a `StepRule` of this prover: the Reed-Solomon (64 cells) or AG (158 cells) skip message, its challenge and its linear reduction | `qe2e_fe_x86.rs`, `zfront.rs` |
+
+`zc::sc` (in `src/zc.rs`) holds the rules and two transcript adapters: `Ch` puts a Flock `Challenger` behind
+`ark_sc::Transcript`, `Ask` puts the opening's per-round callback behind it. Absorb and squeeze happen in the same order
+as before, so the proof bytes are the same.
+
+Flock's zero-check kernels are unchanged and stay in the Flock tree. They still call a `Challenger`: `StackCh` in
+`zfront.rs` turns their requests into the stacked instance's rounds. What the zero-check needs from Zook beyond the
+challenger (the AG skip's pins and first-round hook, the identity-C capture and the round-two fold weights) is now one
+argument, `flock_core::ZookZc`, instead of four process-wide `Mutex`es. Two pieces of shared state are left:
+`ZOOK_LIVE_QUARTERS`, read inside four of Flock's kernels, and `StackCh` itself (see "Not done" below).
+
+Measured in one session (c7i.4xlarge, 16 threads, zero knowledge on, 2026-12-17, in-process, 2 warm-ups and 3 runs
+per pass, four passes per build in the order B N N B N B B N, under `~/bench-run`, no disturbed run), against `main`
+(`a752c2e`, pq `3c0449b`):
+
+| | Prover (pass medians) | Zero-check | Opening | Level-0 commitment | Verifier | Proof |
+|---|---|---|---|---|---|---|
+| this change | 131.5 to 133.6 ms | 49.7 to 50.1 ms | 18.1 to 19.0 ms | 26.3 to 26.4 ms | 3.2 to 3.4 ms | 469,488 to 471,956 bytes |
+| `main` | 131.7 to 134.3 ms | 49.7 to 50.1 ms | 18.5 to 19.7 ms | 26.2 to 26.4 ms | 3.3 to 3.4 ms | 469,480 to 472,320 bytes |
+
+The security level is unchanged: no parameter (code, queries, grinding) is touched.
+
+### Not done
+
+- `StackCh` is not replaced by an `ark_sc::Strategy`. Flock's zero-check is one fused function that owns its round loop
+  (it draws each challenge itself, and fuses odd and even rounds). A strategy driven by the caller's loop would need that
+  function either split into resumable steps (a rewrite of about 1,100 lines of Flock's code, which this change keeps
+  unchanged) or run on its own thread with a hand-off per round (about 30 thread wake-ups per proof, on the timed path).
+- `ZOOK_LIVE_QUARTERS` stays a global: it is read in four of Flock's kernels (`lincheck.rs`, `multilinear.rs`,
+  `three_var.rs`, `univariate_skip_optimized.rs`), and passing it down changes each of their signatures.
 
 ## The code: `ark-codes`
 

@@ -251,10 +251,10 @@ impl<'a, Ch: Challenger> Zc<'a, Ch> {
         let msg = [p0 + nxt, p2 + zs(zcm, j, 2), p3 + zs(zcm, j, 3)];
         self.unm.push([p0, p2, p3]);
         self.msgs.push(msg);
-        self.ch.observe_f128_slice(&msg);
-        let rho = self.ch.sample_f128();
-        let c1 = self.run + msg[1] + msg[2];
-        self.run = msg[0] + rho * (c1 + rho * (msg[1] + rho * msg[2]));
+        let (next, rho) = ark_sc::verify_step(crate::zc::sc::zc_rule(), &mut crate::zc::sc::Ch(&mut *self.ch), El(self.run), &[El(msg[0]), El(msg[1]), El(msg[2])])
+            .expect("a zero-check round");
+        let rho = rho.0;
+        self.run = next.0;
         self.rho.push(rho);
         rho
     }
@@ -494,10 +494,10 @@ fn tail_with_dummy<Ch: Challenger>(p: &Par, lc: &LinkConst, co: &Coins, zc: Zc<C
         let nxt = if j < l2 { ls(lcm, j + 1, 1) + ls(lcm, j + 1, 2) } else { lcm[2 * l2 - 1] };
         let msg = [c0.reduce() + nxt, c2.reduce() + if j == 1 { lcm[0] } else { ls(lcm, j, 2) }];
         msgs.lc.push(msg);
-        ch.observe_f128_slice(&msg);
-        let rj = ch.sample_f128();
-        let c1 = run_lc + msg[1];
-        run_lc = msg[0] + rj * (c1 + rj * msg[1]);
+        let (next, rj) = ark_sc::verify_step(crate::zc::sc::lc_rule(), &mut crate::zc::sc::Ch(&mut *ch), El(run_lc), &[El(msg[0]), El(msg[1])])
+            .expect("a lincheck round");
+        let rj = rj.0;
+        run_lc = next.0;
         rl.push(rj);
         if lc_par {
             use rayon::prelude::*;
@@ -659,32 +659,53 @@ fn ag_pins() -> Vec<F> {
     let mut xp = x;
     (0..7).map(|_| { let r = xp * (ONE + xp).inv(); xp = xp * xp; r }).collect()
 }
-/// AG skip: round one's challenge is a uniform curve point drawn by the fixed sampler (ag_code.rs); A and B fold with the base
-/// evaluator phi(P), the C bits with psi_0..63(P) (prefix embedding), the 158 message cells and mask coins with psi_64..221(P).
-fn ag_r1_challenge<Ch: Challenger>(ch: &mut Ch) -> (F, R1Ev) {
-    let pt = ag_code::sample_point(&mut || ch.sample_f128());
-    let psi = ag_code::psi(&pt);
-    let phi = ag_code::phi(&psi);
-    (pt.x, R1Ev { la: phi.to_vec(), lc: psi[..64].to_vec(), wmsg: psi[64..].to_vec(), wmask: psi[64..].to_vec() })
-}
-fn r1_challenge<Ch: Challenger>(p: &Par, dom: &Dom, ch: &mut Ch) -> (F, R1Ev) {
-    if p.nmsg == 64 { let z = ch.sample_f128(); (z, R1Ev::rs(dom, z)) } else { ag_r1_challenge(ch) }
+/// Round one's challenge. Reed-Solomon skip: a field element `z`. AG skip: a uniform curve point drawn by the fixed sampler
+/// (ag_code.rs); A and B fold with the base evaluator phi(P), the C bits with psi_0..63(P) (prefix embedding), the 158 message
+/// cells and mask coins with psi_64..221(P). Both are `SkipRule::sample`.
+use crate::zc::code::El;
+/// Round one of the zero-check as an `ark-sc` step: the message is the `nmsg` skip cells (64 for the Reed-Solomon skip, 158 for
+/// the AG skip), the challenge a field element or a curve point (with its weights), and the next claim `<wmsg, msg>`. Linear, no
+/// consistency row: the relation the cells satisfy is proved through the hidden linear claim, not checked here.
+struct SkipRule<'a> { p: &'a Par, dom: &'a Dom }
+impl ark_sc::StepRule<El> for SkipRule<'_> {
+    type Challenge = (F, R1Ev);
+    fn message_len(&self) -> usize { self.p.nmsg }
+    /// Reed-Solomon skip: two different messages give the same next claim at no more than `nmsg - 1` points `z`. For the AG skip
+    /// the bound is the code's (ePrint 2026/2494); it is not restated here.
+    fn agreement_bound(&self) -> u64 { if self.p.nmsg == 64 { 63 } else { u64::MAX } }
+    fn sample<T: ark_sc::Transcript<El> + ?Sized>(&self, t: &mut T) -> Result<(F, R1Ev), ark_sc::Error> {
+        if self.p.nmsg == 64 { let z = t.squeeze().0; return Ok((z, R1Ev::rs(self.dom, z))); }
+        let pt = ag_code::sample_point(&mut || t.squeeze().0);
+        let psi = ag_code::psi(&pt);
+        let phi = ag_code::phi(&psi);
+        Ok((pt.x, R1Ev { la: phi.to_vec(), lc: psi[..64].to_vec(), wmsg: psi[64..].to_vec(), wmask: psi[64..].to_vec() }))
+    }
+    fn check_row(&self, row: &mut [El]) -> Result<bool, ark_sc::Error> {
+        if row.len() != self.p.nmsg { return Err(ark_sc::Error::Length); }
+        Ok(false)
+    }
+    fn next_rows(&self, c: &(F, R1Ev), cc: &mut [El], rows: &mut [El]) -> Result<(), ark_sc::Error> {
+        if cc.len() != 1 || rows.len() != self.p.nmsg || c.1.wmsg.len() != self.p.nmsg { return Err(ark_sc::Error::Length); }
+        cc[0] = El(Z0);
+        for (r, w) in rows.iter_mut().zip(&c.1.wmsg) { *r = El(*w); }
+        Ok(())
+    }
 }
 fn verify_front_with_dummy<Ch: Challenger>(p: &Par, dom: &Dom, lc: &LinkConst, ch: &mut Ch, m: &Msgs, tr: Transpose, pin: usize, dummy_b: bool) -> Result<Hlc, String> {
     let (l, l2, cb, nb, vh) = (p.l(), p.l2(), p.cb, p.nb, p.vh());
     if m.skip.len() != p.nmsg || m.zc.len() != l || m.lc.len() != l2 { return Err("shape".into()); }
     let mut r = p.pins.clone();
     r.extend(ch.sample_f128_vec(l - p.pins.len()));
-    ch.observe_f128_slice(&m.skip);
-    let (z, ev) = r1_challenge(p, dom, ch);
-    let mut run = dot(&m.skip, &ev.wmsg);
+    let skip: Vec<El> = m.skip.iter().map(|x| El(*x)).collect();
+    let (run0, (z, ev)) = ark_sc::verify_step(&SkipRule { p, dom }, &mut crate::zc::sc::Ch(&mut *ch), El(Z0), &skip)
+        .map_err(|e| format!("round one: {e}"))?;
+    let mut run = run0.0;
     let mut rho = Vec::with_capacity(l);
     for msg in &m.zc {
-        ch.observe_f128_slice(msg);
-        let x = ch.sample_f128();
-        let c1 = run + msg[1] + msg[2];
-        run = msg[0] + c1 * x + msg[1] * sq(x) + msg[2] * sq(x) * x;
-        rho.push(x);
+        let (next, x) = ark_sc::verify_step(crate::zc::sc::zc_rule(), &mut crate::zc::sc::Ch(&mut *ch), El(run), &[El(msg[0]), El(msg[1]), El(msg[2])])
+            .map_err(|e| format!("zero-check round: {e}"))?;
+        run = next.0;
+        rho.push(x.0);
     }
     let run_zc = run;
     let lam = ch.sample_f128();
@@ -694,11 +715,10 @@ fn verify_front_with_dummy<Ch: Challenger>(p: &Par, dom: &Dom, lc: &LinkConst, c
     let mut run = beta;
     let mut rl = Vec::with_capacity(l2);
     for msg in &m.lc {
-        ch.observe_f128_slice(msg);
-        let x = ch.sample_f128();
-        let c1 = run + msg[1];
-        run = msg[0] + c1 * x + msg[1] * sq(x);
-        rl.push(x);
+        let (next, x) = ark_sc::verify_step(crate::zc::sc::lc_rule(), &mut crate::zc::sc::Ch(&mut *ch), El(run), &[El(msg[0]), El(msg[1])])
+            .map_err(|e| format!("lincheck round: {e}"))?;
+        run = next.0;
+        rl.push(x.0);
     }
     let run_lc = run;
     let eta = ch.sample_f128();
@@ -732,16 +752,16 @@ fn verify_front_plain<Ch: Challenger>(p: &Par, dom: &Dom, lc: &LinkConst, ch: &m
     if m.skip.len() != p.nmsg || m.zc.len() != l || m.lc.len() != l2 || m.abc.len() != 3 || m.d.len() != 128 { return Err("shape".into()); }
     let mut r = p.pins.clone();
     r.extend(ch.sample_f128_vec(l - p.pins.len()));
-    ch.observe_f128_slice(&m.skip);
-    let (_z, ev) = r1_challenge(p, dom, ch);
-    let mut run = dot(&m.skip, &ev.wmsg);
+    let skip: Vec<El> = m.skip.iter().map(|x| El(*x)).collect();
+    let (run0, (_z, ev)) = ark_sc::verify_step(&SkipRule { p, dom }, &mut crate::zc::sc::Ch(&mut *ch), El(Z0), &skip)
+        .map_err(|e| format!("round one: {e}"))?;
+    let mut run = run0.0;
     let mut rho = Vec::with_capacity(l);
     for msg in &m.zc {
-        ch.observe_f128_slice(msg);
-        let x = ch.sample_f128();
-        let c1 = run + msg[1] + msg[2];
-        run = msg[0] + c1 * x + msg[1] * sq(x) + msg[2] * sq(x) * x;
-        rho.push(x);
+        let (next, x) = ark_sc::verify_step(crate::zc::sc::zc_rule(), &mut crate::zc::sc::Ch(&mut *ch), El(run), &[El(msg[0]), El(msg[1]), El(msg[2])])
+            .map_err(|e| format!("zero-check round: {e}"))?;
+        run = next.0;
+        rho.push(x.0);
     }
     let run_zc = run;
     let (a, b, vc) = (m.abc[0], m.abc[1], m.abc[2]);
@@ -752,11 +772,10 @@ fn verify_front_plain<Ch: Challenger>(p: &Par, dom: &Dom, lc: &LinkConst, ch: &m
     let mut run = beta;
     let mut rl = Vec::with_capacity(l2);
     for msg in &m.lc {
-        ch.observe_f128_slice(msg);
-        let x = ch.sample_f128();
-        let c1 = run + msg[1];
-        run = msg[0] + c1 * x + msg[1] * sq(x);
-        rl.push(x);
+        let (next, x) = ark_sc::verify_step(crate::zc::sc::lc_rule(), &mut crate::zc::sc::Ch(&mut *ch), El(run), &[El(msg[0]), El(msg[1])])
+            .map_err(|e| format!("lincheck round: {e}"))?;
+        run = next.0;
+        rl.push(x.0);
     }
     let run_lc = run;
     ch.observe_f128(m.vab);
