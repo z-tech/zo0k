@@ -534,7 +534,7 @@ index 8565b20a..6a84c5b5 100644
 +ark-transforms = { path = "/work/pq-mc-fix/crates/transforms" }
 +ark-codes = { path = "/work/pq-mc-fix/crates/codes", features = ["reed-solomon"] }
 +ark-hardware = { path = "/work/pq-mc-fix/crates/hardware", features = ["gf2-128"] }
-+ark-sc = { path = "/work/pq-mc-fix/crates/sc", features = ["parallel"] }
++ark-sc = { path = "/work/pq-mc-fix/crates/sc", features = ["parallel", "hardware"] }
 +ark-interop = { path = "/work/pq-mc-fix/crates/interop" }
  serde = { workspace = true }
  bincode = { workspace = true }

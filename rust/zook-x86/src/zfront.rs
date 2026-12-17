@@ -51,14 +51,15 @@ fn front_stacked<Ch: Challenger>(p: &Par, dom: &Dom, lc: &LinkConst, co: &Coins,
             let d7inv = F { lo: !0, hi: !0 }.inv();
             ag_kernel::ag_suffix(aw, bw, &w).into_iter().map(|x| x * d7inv).collect::<Vec<F>>()
         },
-        || zcheck::fold8(zw, &r[7..26])));
+        || zcheck::fold8(zw, &r[7..26], live)));
     crate::zc::um("r1 AG: suffix and fold8");
     drv.skip_ag(&s, &fold8);
     let t_ab = t0.elapsed().as_secs_f64();
     // rounds 1..26: ark-sc's zero-check of eq(rZ, x) a^(x) b^(x) over x in {0,1}^26 (a^ = A with its 64 skip bits folded by
     // phi(P)), with Zook's masks added to every message
     let la: [El; 64] = std::array::from_fn(|s| El(drv.ev.as_ref().expect("round one ran").la[s]));
-    let (ta, tb, tc) = (zcheck::AgTab::new(aw, la), zcheck::AgTab::new(bw, la), zcheck::AgTab::new(&[], la));
+    // with `live3` the fourth quarter of A is zero and not read; B's (the public mask) enters b^ and is read
+    let (ta, tb, tc) = (zcheck::AgTab::new(&aw[..live << 24], la), zcheck::AgTab::new(bw, la), zcheck::AgTab::new(&[], la));
     let (out, rounds) = {
         let zcm = co.zcm(p);
         let mut st = zcheck::ZcRounds::new(&ta, &tb, &tc, &r, drv.cc, drv.run, zcm);
@@ -111,7 +112,40 @@ mod zcheck {
     use super::{eqtab, zs, F, Z0};
     use crate::zc::code::El;
     use ark_interop::RingElement;
-    use ark_sc::{Bits, EqPoint, Error, NoSkip, SkipKernel, StepRule, Strategy, Table, ZeroCheck, ZeroCheckConfig, ZeroCheckOutput, ZeroCheckRule};
+    use ark_hardware::ark_transforms::gf2_128::Element;
+    use ark_sc::{EqPoint, Error, Hw, Kernels, NoSkip, SkipKernel, StepRule, Strategy, Table, ZeroCheck, ZeroCheckConfig, ZeroCheckOutput, ZeroCheckRule};
+
+    // SAFETY (el, el_mut): `El` is a transparent `F128`, 16 bytes aligned to 16 with the layout of a little-endian `u128` (as
+    // `zc::code::kern` uses it); `Element` is a transparent `u128`. Every bit pattern is valid for both, and the field and its
+    // representation are the same (x^128 + x^7 + x^2 + x + 1, bit i the coefficient of x^i).
+    const _: () = assert!(core::mem::size_of::<El>() == 16 && core::mem::align_of::<El>() == core::mem::align_of::<u128>());
+    fn el(x: &[El]) -> &[Element] { unsafe { std::slice::from_raw_parts(x.as_ptr().cast(), x.len()) } }
+    fn el_mut(x: &mut [El]) -> &mut [Element] { unsafe { std::slice::from_raw_parts_mut(x.as_mut_ptr().cast(), x.len()) } }
+    fn to_el(x: Element) -> El { El(F::new(x.0 as u64, (x.0 >> 64) as u64)) }
+    fn of_el(x: El) -> Element { Element(u128::from(x.0.lo) | (u128::from(x.0.hi) << 64)) }
+
+    /// `ark_sc::Hw` (ark-hardware's AVX-512 zero-check kernels) on this prover's element type.
+    #[derive(Clone, Copy, Debug, Default)]
+    pub struct HwEl;
+    impl Kernels<El> for HwEl {
+        fn fold_low_bits(words: &[u64], k: u32, weights: &[El], out: &mut [El]) {
+            <Hw as Kernels<Element>>::fold_low_bits(words, k, el(weights), el_mut(out))
+        }
+        fn fold_high_bits(words: &[u64], k_low: u32, weights_high: &[El], out: &mut [El]) {
+            <Hw as Kernels<Element>>::fold_high_bits(words, k_low, el(weights_high), el_mut(out))
+        }
+        fn eq_round_pass(a: &mut [El], b: &mut [El], e: &[El], r_prev: Option<El>) -> (El, El) {
+            let (g1, ginf) = <Hw as Kernels<Element>>::eq_round_pass(el_mut(a), el_mut(b), el(e), r_prev.map(of_el));
+            (to_el(g1), to_el(ginf))
+        }
+        fn eq_round_into(a: &[El], b: &[El], e: &[El], r: El, out_a: &mut [El], out_b: &mut [El]) -> (El, El) {
+            let (g1, ginf) = <Hw as Kernels<Element>>::eq_round_into(el(a), el(b), el(e), of_el(r), el_mut(out_a), el_mut(out_b));
+            (to_el(g1), to_el(ginf))
+        }
+        fn window_products(w: u32, u: &[El], v: &[El], e: &[El], acc: &mut [El]) {
+            <Hw as Kernels<Element>>::window_products(w, el(u), el(v), el(e), el_mut(acc))
+        }
+    }
 
     /// A buffer of field cells as its u64 words, low word first (bit G = bit G % 64 of word G / 64).
     pub fn words(v: &[F]) -> &[u64] {
@@ -120,24 +154,28 @@ mod zcheck {
     }
 
     /// One table of the rounds after the AG skip: entry x of `2^26` is `sum_(s < 64) la[s] bit(64 x + s)` of a buffer of
-    /// `2^32` bits (word x folded by the skip weights `la` = phi(P)).
-    pub struct AgTab<'a> { bits: Bits<'a>, la: [El; 64] }
+    /// `2^32` bits (word x folded by the skip weights `la` = phi(P)). Words past `words.len()` are zero (the fourth quarter
+    /// of A, with `live3`).
+    pub struct AgTab<'a> { words: &'a [u64], la: [El; 64] }
     impl<'a> AgTab<'a> {
-        pub fn new(words: &'a [u64], la: [El; 64]) -> Self { AgTab { bits: Bits(words, 32), la } }
+        pub fn new(words: &'a [u64], la: [El; 64]) -> Self { AgTab { words: &words[..words.len().min(1 << 26)], la } }
     }
     impl Table<El> for AgTab<'_> {
         fn num_vars(&self) -> u32 { 26 }
-        fn len(&self) -> usize { self.bits.0.len().min(1 << 26) }
-        fn read(&self, start: usize, out: &mut [El]) { self.bits.fold_low(&self.la, start, out) }
-        /// weights over the low p variables of the folded table = la (x) weights over the low 6 + p bits of the buffer
+        fn len(&self) -> usize { self.words.len() }
+        fn read(&self, start: usize, out: &mut [El]) { self.fold_low(&[El(F::ONE)], start, out) }
+        /// weights over the low p variables of the folded table = la (x) weights over the low 6 + p bits of the buffer;
+        /// entries past the stored words are zero
         fn fold_low(&self, weights: &[El], start: usize, out: &mut [El]) {
-            if weights.len() == 1 {
-                let w: [El; 64] = std::array::from_fn(|s| self.la[s].mul(weights[0]));
-                self.bits.fold_low(&w, start, out);
-            } else {
-                let mut w = Vec::with_capacity(64 * weights.len());
-                for d in weights { for s in &self.la { w.push(s.mul(*d)); } }
-                self.bits.fold_low(&w, start, out);
+            let per = weights.len();
+            assert!(per.is_power_of_two() && per <= 16, "the AG tables bind at most 4 variables by weights");
+            let k = 6 + per.trailing_zeros();
+            let w: Vec<El> = weights.iter().flat_map(|d| self.la.iter().map(move |s| s.mul(*d))).collect();
+            let stored = (self.words.len() / per).saturating_sub(start).min(out.len());
+            let (live, zero) = out.split_at_mut(stored);
+            zero.fill(El(F::ZERO));
+            if stored > 0 {
+                HwEl::fold_low_bits(&self.words[start * per..(start + stored) * per], k, &w, live);
             }
         }
     }
@@ -149,7 +187,7 @@ mod zcheck {
     /// The 26 rounds as one `ark_sc::Strategy`: `ZeroCheck`'s message `(c0, c2, c3)` of `h(Y) = eq-prefix eq(r_j, Y) G(Y)`, plus
     /// the zero-check mask of round j (c0 + the next round's mask sum, c2 + m_(j,2), c3 + m_(j,3)).
     pub struct ZcRounds<'t, 'c> {
-        zc: ZeroCheck<'t, El, AgTab<'t>>,
+        zc: ZeroCheck<'t, El, AgTab<'t>, NoSkip, HwEl>,
         zcm: &'c [F],
         l: usize,
         msgs: Vec<[F; 3]>, unm: Vec<[F; 3]>, rho: Vec<F>,
@@ -166,7 +204,7 @@ mod zcheck {
             let point = EqPoint::new(r.iter().map(|x| El(*x)).collect(), fixed).expect("26 coordinates");
             // window passes over the bits until the three folded tables fit 3 * 2^23 cells, then in memory
             let config = ZeroCheckConfig { window: 3, memory: 3 * (1 << 23) * 16, parallel: true };
-            let zc = ZeroCheck::new(a, b, c, point, El(cc), config).expect("zero-check shape");
+            let zc = ZeroCheck::<El, AgTab<'t>, NoSkip, HwEl>::build(a, b, c, point, El(cc), None, config).expect("zero-check shape");
             ZcRounds { zc, zcm, l, msgs: Vec::with_capacity(l), unm: Vec::with_capacity(l), rho: Vec::with_capacity(l), run, plain: cc }
         }
         pub fn take_rounds(&mut self) -> Rounds {
@@ -206,30 +244,22 @@ mod zcheck {
         fn finish(self) -> Result<ZeroCheckOutput<El>, Error> { self.zc.finish() }
     }
 
-    /// `out[i] = sum_h wh[h] bit(h 2^k_low + i)` for i < 2^k_low over `words` (`wh.len()` rows of 2^k_low bits), the rows split
-    /// over the pool and summed.
+    /// `out[i] = sum_h wh[h] bit(h 2^k_low + i)` for i < 2^k_low over the first `wh.len()` rows of 2^k_low bits of `words`
+    /// (ark-hardware's `fold_high_bits`, split over the pool).
     pub fn fold_rows(words: &[u64], k_low: u32, wh: &[F]) -> Vec<F> {
-        use rayon::prelude::*;
-        let rows = wh.len();
         let row_words = (1usize << k_low) / 64;
-        assert!(rows.is_power_of_two() && words.len() == rows * row_words);
-        let parts = rows.min(256);
-        let per = rows / parts;
         let wh: Vec<El> = wh.iter().map(|x| El(*x)).collect();
-        let width = 1usize << k_low;
-        (0..parts).into_par_iter().map(|q| {
-            let mut part = vec![El(Z0); width];
-            let bits = Bits(&words[q * per * row_words..(q + 1) * per * row_words], k_low + per.trailing_zeros());
-            bits.fold_high(k_low, &wh[q * per..(q + 1) * per], &mut part);
-            part
-        }).reduce(|| vec![El(Z0); width], |mut x, y| { for i in 0..width { x[i] = x[i].add(y[i]); } x })
-            .into_iter().map(|e| e.0).collect()
+        let mut out = vec![El(Z0); 1 << k_low];
+        HwEl::fold_high_bits(&words[..wh.len() * row_words], k_low, &wh, &mut out);
+        out.into_iter().map(|e| e.0).collect()
     }
 
     /// The identity-C capture: fold8[bank 128 + v] = sum_y eq(r7, y) z[v + 128 bank + 8192 y] over y in {0,1}^19, where
-    /// `r7` = rZ[7..26) binds G bits 13..31.
-    pub fn fold8(zw: &[u64], r7: &[F]) -> Vec<F> {
+    /// `r7` = rZ[7..26) binds G bits 13..31. With `live` quarters below 4 the rest of z must be zero and is not read.
+    pub fn fold8(zw: &[u64], r7: &[F], live: usize) -> Vec<F> {
         assert_eq!(r7.len(), 19);
-        fold_rows(zw, 13, &eqtab(r7))
+        let mut w = eqtab(r7);
+        w.truncate(live << 17);
+        fold_rows(zw, 13, &w)
     }
 }

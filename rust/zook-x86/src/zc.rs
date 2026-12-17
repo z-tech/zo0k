@@ -141,6 +141,7 @@ pub mod zc {
         use std::sync::{Arc, OnceLock};
         /// A field element as the library sees it: the library ships no field and asks for these operations.
         #[derive(Clone, Copy, PartialEq, Eq, Debug)]
+        #[repr(transparent)]
         pub struct El(pub F128);
         impl RingElement for El {
             const ZERO: Self = El(F128::ZERO);
