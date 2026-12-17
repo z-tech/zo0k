@@ -24,6 +24,7 @@
 include!("/work/zx9-nzmatched/src/qe2e_fe_x86.rs");
 include!("/work/zx9-nzmatched/src/zfront.rs");
 #[path = "/work/zx9-nzmatched/src/zc.rs"] mod zc_mod; pub use zc_mod::zc;
+#[path = "/work/zx9-nzmatched/check/flock_check.rs"] mod flock_check;
 
 // copies of the opening crate's modules (rust/zook-pk/src), compiled against the scratch tree's flock-core
 #[path = "/work/zx9-nzmatched/src/pk/open_stat.rs"] mod open_stat;
@@ -1247,6 +1248,7 @@ fn main() {
         "map-test" => { qopen_fold::l0_map_reuse_selfcheck(); true },
         "sparse-test" => { qopen_code::sparse_basis_selfcheck(); true },
         "code-test" => { qopen_code::code_selfcheck(); true },
+        "flock-test" => flock_check::flock_test(),
         "test" => test(),
         "false" => false_witness(),
         "canonical-vector" => canonical_vector(a.get(2).expect("canonical-vector requires an output path")),

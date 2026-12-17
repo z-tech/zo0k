@@ -841,9 +841,15 @@ fn blocks(seed: u64, n: usize) -> Vec<Compression> {
     let mut r = Rng(seed);
     (0..n).map(|_| { let cv: [u32; 8] = std::array::from_fn(|_| r.next_u32()); let m: [u32; 16] = std::array::from_fn(|_| r.next_u32()); (cv, m, r.next_u32() as u64, 64u32, 11u32) }).collect()
 }
+/// The Reed-Solomon skip's seven fixed eq coordinates: three small ones, `phi_8` of the bytes F7, 53, B5, then the four
+/// `gamma^(2^i) / (1 + gamma^(2^i))`, i = 0..3, with `gamma` the generator `x` (the first four of `ag_pins`).
+fn rs_pins() -> Vec<F> {
+    let mut pins: Vec<F> = [0xF7usize, 0x53, 0xB5].iter().map(|&b| PHI_8_TABLE[b]).collect();
+    pins.extend_from_slice(&ag_pins()[..4]);
+    pins
+}
 fn real_par() -> (Par, Dom) {
-    let mut pins = flock_core::zerocheck::univariate_skip_optimized::small_challenges_ghash().to_vec();
-    pins.extend(flock_core::zerocheck::univariate_skip_optimized::medium_challenges_ghash());
+    let pins = rs_pins();
     if AG { return (Par { ks: 6, cb: 7, nb: LG, lb: 5, pins: ag_pins(), nmsg: ag_kernel::NS }, Dom::new(PHI_8_TABLE[..64].to_vec(), PHI_8_TABLE[64..128].to_vec())); }
     (Par { ks: 6, cb: 7, nb: LG, lb: 5, pins, nmsg: 64 }, Dom::new(PHI_8_TABLE[..64].to_vec(), PHI_8_TABLE[64..128].to_vec()))
 }
