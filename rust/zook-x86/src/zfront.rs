@@ -58,8 +58,11 @@ fn front_stacked<Ch: Challenger>(p: &Par, dom: &Dom, lc: &LinkConst, co: &Coins,
     // rounds 1..26: ark-sc's zero-check of eq(rZ, x) a^(x) b^(x) over x in {0,1}^26 (a^ = A with its 64 skip bits folded by
     // phi(P)), with Zook's masks added to every message
     let la: [El; 64] = std::array::from_fn(|s| El(drv.ev.as_ref().expect("round one ran").la[s]));
-    // with `live3` the fourth quarter of A is zero and not read; B's (the public mask) enters b^ and is read
-    let (ta, tb, tc) = (zcheck::AgTab::new(&aw[..live << 24], la), zcheck::AgTab::new(bw, la), zcheck::AgTab::new(&[], la));
+    // with `live3` the fourth quarter of A is zero and not read; B's is the public mask, one block repeated (written by
+    // `fill_uniform_dummy_b`), and is folded from one copy of that block
+    let mask: Vec<u64> = (0..crate::q4::W).map(crate::q4::dummy_b_mask_word).collect();
+    let (ta, tc) = (zcheck::AgTab::new(&aw[..live << 24], la), zcheck::AgTab::new(&[], la));
+    let tb = if live3 { zcheck::AgTab::periodic(&bw[..3 << 24], &mask, la) } else { zcheck::AgTab::new(bw, la) };
     let (out, rounds) = {
         let zcm = co.zcm(p);
         let mut st = zcheck::ZcRounds::new(&ta, &tb, &tc, &r, drv.cc, drv.run, zcm);
@@ -67,16 +70,20 @@ fn front_stacked<Ch: Challenger>(p: &Par, dom: &Dom, lc: &LinkConst, co: &Coins,
         let mut buf = [El(Z0); 3];
         let steps = ark_sc::Strategy::steps(&st);
         // SAFETY: the loop runs to completion inside the pool visit, on one thread; the transcript is used by it alone
+        // diagnostics only (ZC_ROUND_TIMES=1): the time of each round on stderr
+        let times = crate::envflag("ZC_ROUND_TIMES", false);
         let job = crate::AssertSend(|| {
             let mut j = 0;
             while j < steps {
+                let t = Instant::now();
                 ark_sc::prove_step(&mut st, &mut tr, &mut buf).expect("a zero-check round");
+                if times { eprintln!("ZC_ROUND {} {:.3} ms", j + 1, t.elapsed().as_secs_f64() * 1e3); }
                 j += 1;
             }
         });
         flock_core::in_pool(move || { let job = job; let mut f = job.0; f() });
         let rounds = st.take_rounds();
-        (ark_sc::Strategy::finish(st).expect("all zero-check rounds ran"), rounds)
+        (st.finish_in().expect("all zero-check rounds ran"), rounds)
     };
     crate::zc::um("zc: 26 rounds (ark-sc)");
     let zcheck::Rounds { msgs, unm, rho, run, plain } = rounds;
@@ -94,7 +101,7 @@ fn front_stacked<Ch: Challenger>(p: &Par, dom: &Dom, lc: &LinkConst, co: &Coins,
     // completion inside the join below, on one thread
     let job = crate::AssertSend(|| tail_pre(p, lc, drv.ev.as_ref().expect("round one ran"), &drv.r, &drv.rho, circ.tr));
     let (parts, pre): (Vec<Vec<F>>, Option<crate::AssertSend<TailPre>>) = flock_core::in_pool(|| rayon::join(
-        || (0..3usize).map(|k| zcheck::fold_rows(&zw[k << 24..(k + 1) << 24], 14, &eq)).collect(),
+        || (0..3usize).into_par_iter().map(|k| zcheck::fold_rows(&zw[k << 24..(k + 1) << 24], 14, &eq)).collect(),
         move || { let job = job; if side { let f = job.0; Some(crate::AssertSend(f())) } else { None } }));
     let tail_pre_out = pre.map(|x| x.0);
     let mut zvec = Vec::with_capacity(3 * KB);
@@ -113,7 +120,7 @@ mod zcheck {
     use crate::zc::code::El;
     use ark_interop::RingElement;
     use ark_hardware::ark_transforms::gf2_128::Element;
-    use ark_sc::{EqPoint, Error, Hw, Kernels, NoSkip, SkipKernel, StepRule, Strategy, Table, ZeroCheck, ZeroCheckConfig, ZeroCheckOutput, ZeroCheckRule};
+    use ark_sc::{EqPoint, Error, Hw, Kernels, NoSkip, SkipKernel, StepRule, Strategy, Table, ZeroCheck, ZeroCheckBuffers, ZeroCheckConfig, ZeroCheckOutput, ZeroCheckRule};
 
     // SAFETY (el, el_mut): `El` is a transparent `F128`, 16 bytes aligned to 16 with the layout of a little-endian `u128` (as
     // `zc::code::kern` uses it); `Element` is a transparent `u128`. Every bit pattern is valid for both, and the field and its
@@ -155,30 +162,63 @@ mod zcheck {
 
     /// One table of the rounds after the AG skip: entry x of `2^26` is `sum_(s < 64) la[s] bit(64 x + s)` of a buffer of
     /// `2^32` bits (word x folded by the skip weights `la` = phi(P)). Words past `words.len()` are zero (the fourth quarter
-    /// of A, with `live3`).
-    pub struct AgTab<'a> { words: &'a [u64], la: [El; 64] }
+    /// of A, with `live3`), or with `periodic` the words of `period` repeated (word i is `period[i % period.len()]`).
+    pub struct AgTab<'a> { words: &'a [u64], period: &'a [u64], la: [El; 64] }
     impl<'a> AgTab<'a> {
-        pub fn new(words: &'a [u64], la: [El; 64]) -> Self { AgTab { words: &words[..words.len().min(1 << 26)], la } }
+        pub fn new(words: &'a [u64], la: [El; 64]) -> Self { AgTab { words: &words[..words.len().min(1 << 26)], period: &[], la } }
+        /// `words`, then `period` repeated up to 2^26 words; `words.len()` a multiple of `period.len()`, which is a
+        /// multiple of 16 and at most 4096.
+        pub fn periodic(words: &'a [u64], period: &'a [u64], la: [El; 64]) -> Self {
+            assert!(words.len() <= 1 << 26 && !period.is_empty() && period.len() % 16 == 0 && period.len() <= 4096);
+            assert!(words.len() % period.len() == 0);
+            AgTab { words, period, la }
+        }
+        /// la (x) weights over the low 6 + p bits, on the stack
+        fn weights(&self, weights: &[El], w: &mut [El; 1024]) -> u32 {
+            let per = weights.len();
+            assert!(per.is_power_of_two() && per <= 16, "the AG tables bind at most 4 variables by weights");
+            for (j, d) in weights.iter().enumerate() {
+                for (s, l) in self.la.iter().enumerate() { w[64 * j + s] = l.mul(*d); }
+            }
+            6 + per.trailing_zeros()
+        }
     }
     impl Table<El> for AgTab<'_> {
         fn num_vars(&self) -> u32 { 26 }
-        fn len(&self) -> usize { self.words.len() }
+        fn len(&self) -> usize { if self.period.is_empty() { self.words.len() } else { 1 << 26 } }
         fn read(&self, start: usize, out: &mut [El]) { self.fold_low(&[El(F::ONE)], start, out) }
         /// weights over the low p variables of the folded table = la (x) weights over the low 6 + p bits of the buffer;
-        /// entries past the stored words are zero
+        /// entries past the stored words are zero or, with a period, folded once per period and repeated
         fn fold_low(&self, weights: &[El], start: usize, out: &mut [El]) {
             let per = weights.len();
-            assert!(per.is_power_of_two() && per <= 16, "the AG tables bind at most 4 variables by weights");
-            let k = 6 + per.trailing_zeros();
-            let w: Vec<El> = weights.iter().flat_map(|d| self.la.iter().map(move |s| s.mul(*d))).collect();
+            let mut w = [El(Z0); 1024];
+            let k = self.weights(weights, &mut w);
+            let w = &w[..64 * per];
             let stored = (self.words.len() / per).saturating_sub(start).min(out.len());
-            let (live, zero) = out.split_at_mut(stored);
-            zero.fill(El(F::ZERO));
+            let (live, rest) = out.split_at_mut(stored);
             if stored > 0 {
-                HwEl::fold_low_bits(&self.words[start * per..(start + stored) * per], k, &w, live);
+                HwEl::fold_low_bits(&self.words[start * per..(start + stored) * per], k, w, live);
+            }
+            if self.period.is_empty() || rest.is_empty() {
+                rest.fill(El(Z0));
+                return;
+            }
+            // one period folded: q entries; entry e of the table is entry (e - words.len() / per) % q of it
+            let q = self.period.len() / per;
+            let mut one = [El(Z0); 4096];
+            HwEl::fold_low_bits(self.period, k, w, &mut one[..q]);
+            let mut j = (start + stored - self.words.len() / per) % q;
+            for x in rest.iter_mut() {
+                *x = one[j];
+                j += 1;
+                if j == q { j = 0; }
             }
         }
     }
+
+    /// The in-memory buffers of the last zero-check (3 * 2^23 + 3 * 2^22 cells), reused by the next proof: as the prover's
+    /// other cell buffers, they are not zeroed or faulted in again.
+    static BUFFERS: std::sync::Mutex<Option<ZeroCheckBuffers<El>>> = std::sync::Mutex::new(None);
 
     /// What the rounds leave for the tail: the masked and unmasked messages, the challenges rho_1..rho_26, the running masked
     /// claim, and the last unmasked claim (for the self-check).
@@ -204,8 +244,15 @@ mod zcheck {
             let point = EqPoint::new(r.iter().map(|x| El(*x)).collect(), fixed).expect("26 coordinates");
             // window passes over the bits until the three folded tables fit 3 * 2^23 cells, then in memory
             let config = ZeroCheckConfig { window: 3, memory: 3 * (1 << 23) * 16, parallel: true };
-            let zc = ZeroCheck::<El, AgTab<'t>, NoSkip, HwEl>::build(a, b, c, point, El(cc), None, config).expect("zero-check shape");
+            let bufs = BUFFERS.lock().map(|mut g| g.take()).ok().flatten().unwrap_or_default();
+            let zc = ZeroCheck::<El, AgTab<'t>, NoSkip, HwEl>::build_in(a, b, c, point, El(cc), None, config, bufs).expect("zero-check shape");
             ZcRounds { zc, zcm, l, msgs: Vec::with_capacity(l), unm: Vec::with_capacity(l), rho: Vec::with_capacity(l), run, plain: cc }
+        }
+        /// `Strategy::finish`, keeping the in-memory buffers for the next proof.
+        pub fn finish_in(self) -> Result<ZeroCheckOutput<El>, Error> {
+            let (out, bufs) = self.zc.finish_in()?;
+            if let Ok(mut g) = BUFFERS.lock() { *g = Some(bufs); }
+            Ok(out)
         }
         pub fn take_rounds(&mut self) -> Rounds {
             Rounds { msgs: std::mem::take(&mut self.msgs), unm: std::mem::take(&mut self.unm), rho: std::mem::take(&mut self.rho), run: self.run, plain: self.plain }
