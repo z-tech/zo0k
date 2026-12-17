@@ -191,7 +191,7 @@ impl QOpenProver {
                 tr.observe_f128_slice(&[c0, c2]);
                 msgs0.push((c0, c2));
                 let th = tr.sample_f128();
-                if let Some(r) = run_ref.as_mut() { let c1 = *r + c2; *r = c0 + c1 * th + c2 * th * th; }
+                if let Some(r) = run_ref.as_mut() { *r = crate::zc::sc::fold_next(*r, c0, c2, th); }
                 th
             };
             stage0(&sh, inp.msg, inp.msg_tail, inp.kernel, &mask0, &mut ask, &mut tm)
@@ -316,7 +316,7 @@ impl QOpenProver {
                     tr.observe_f128_slice(&[c0, c2]);
                     msgs.push((c0, c2));
                     let th = tr.sample_f128();
-                    if let Some(r) = run_ref.as_mut() { let c1 = *r + c2; *r = c0 + c1 * th + c2 * th * th; }
+                    if let Some(r) = run_ref.as_mut() { *r = crate::zc::sc::fold_next(*r, c0, c2, th); }
                     th
                 };
                 run_dense_stage(DenseStage::new(cols, kcols, nx.k(), m1), nx.mu, &mask, &mut ask)

@@ -13,6 +13,7 @@ use crate::open_stat::{DotAcc, Prep, bit, dot, fold_rows_fixed, fold_rows_fixed_
 use crate::qopen_code::{F, beta, xor};
 use crate::qopen_params::{L0Geom, LevelShape, OpenShape};
 use std::time::Instant;
+use crate::zc::code::El;
 
 // ---------------------------------------------------------------------------------------------------------------------------
 // masks (SPEC section 5)
@@ -132,20 +133,70 @@ impl DenseStage {
 }
 
 /// Run a full dense stage: `ask(round, c0, c2)` receives the MASKED message and returns the challenge.
-pub fn run_dense_stage(mut st: DenseStage, mu: usize, mask: &StageMask, ask: &mut dyn FnMut(usize, F, F) -> F) -> (Vec<F>, Vec<F>, Vec<F>) {
+pub fn run_dense_stage(st: DenseStage, mu: usize, mask: &StageMask, ask: &mut dyn FnMut(usize, F, F) -> F) -> (Vec<F>, Vec<F>, Vec<F>) {
     assert_eq!(st.m, 1 << mu);
-    let mut theta = Vec::with_capacity(mu);
-    for r in 0..mu {
-        let (c0, c2) = st.round_msg();
-        crate::zc::um("fold stage: round messages");
-        let th = ask(r, xor(c0, mask.c0[r]), xor(c2, mask.c2[r]));
-        crate::zc::um("fold stage: transcript");
-        st.fold(th);
-        theta.push(th);
-        crate::zc::um("fold stage: folds (f, k)");
+    let mut strat = MaskedRounds { src: RoundSrc::Dense(st), mask, r: 0, mu, theta: Vec::with_capacity(mu) };
+    let mut tr = crate::zc::sc::Ask::new(ask);
+    let mut buf = [El(F::ZERO); 2];
+    for _ in 0..mu {
+        ark_sc::prove_step(&mut strat, &mut tr, &mut buf).expect("a fold round");
     }
+    let RoundSrc::Dense(st) = strat.src else { unreachable!() };
     let (v, k) = st.finish();
-    (v, k, theta)
+    (v, k, strat.theta)
+}
+
+/// Where a masked fold round's unmasked `(c0, c2)` come from.
+enum RoundSrc<'a> {
+    /// dense columns
+    Dense(DenseStage),
+    /// level 0: Gram matrices or the factored statistics stage, plus the carried rows' dense stage
+    Level0 { gm: &'a [F], m0: usize, stats: Option<DenseStage>, dense: Option<DenseStage> },
+}
+
+/// A run of masked fold rounds as an `ark-sc` prover: the message is the stage's `(c0, c2)` plus the round's mask, in the
+/// layout of `zc::sc::fold_rule()`; binding folds the stage.
+struct MaskedRounds<'a> { src: RoundSrc<'a>, mask: &'a StageMask, r: usize, mu: usize, theta: Vec<F> }
+
+impl ark_sc::Strategy<El> for MaskedRounds<'_> {
+    type Rule = ark_sc::Round<El>;
+    type Output = Vec<F>;
+    fn steps(&self) -> usize { self.mu }
+    fn rule(&self) -> &ark_sc::Round<El> { crate::zc::sc::fold_rule() }
+    fn message(&mut self, out: &mut [El]) -> Result<(), ark_sc::Error> {
+        if out.len() != 2 { return Err(ark_sc::Error::Length); }
+        if self.r >= self.mu { return Err(ark_sc::Error::Sequence); }
+        let (c0, c2) = match &self.src {
+            RoundSrc::Dense(st) => st.round_msg(),
+            RoundSrc::Level0 { gm, m0, stats, dense } => {
+                let (mut c0, mut c2) = match stats { Some(s) => s.round_msg(), None => l0_round_msg(self.mu, *m0, gm, &self.theta) };
+                if let Some(d) = dense { let (a, b) = d.round_msg(); c0 = xor(c0, a); c2 = xor(c2, b); }
+                (c0, c2)
+            }
+        };
+        crate::zc::um("fold stage: round messages");
+        out[0] = El(xor(c0, self.mask.c0[self.r]));
+        out[1] = El(xor(c2, self.mask.c2[self.r]));
+        Ok(())
+    }
+    fn bind(&mut self, th: &El) -> Result<(), ark_sc::Error> {
+        crate::zc::um("fold stage: transcript");
+        match &mut self.src {
+            RoundSrc::Dense(st) => st.fold(th.0),
+            RoundSrc::Level0 { stats, dense, .. } => {
+                if let Some(d) = dense { d.fold(th.0); }
+                if let Some(s) = stats { s.fold(th.0); }
+            }
+        }
+        self.theta.push(th.0);
+        self.r += 1;
+        crate::zc::um("fold stage: folds (f, k)");
+        Ok(())
+    }
+    fn finish(self) -> Result<Vec<F>, ark_sc::Error> {
+        if self.r != self.mu { return Err(ark_sc::Error::Sequence); }
+        Ok(self.theta)
+    }
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------
@@ -520,18 +571,17 @@ pub fn stage0(shape: &OpenShape, msg: &[F], msg_tail: &[F], kernel: &L0Kernel, m
     let t = Instant::now();
     let car0 = l0.carried_at();
     let carried_rows: Vec<F> = if msg_tail.is_empty() { msg[car0 * m0..k0 * m0].to_vec() } else { assert!(car0 >= split); msg_tail[(car0 - split) * m0..(k0 - split) * m0].to_vec() };
-    let mut dense = if l0.c > 0 { Some(DenseStage::new(carried_rows, kernel.carried.clone(), l0.c, m0)) } else { None };
-    let mut theta: Vec<F> = Vec::with_capacity(mu);
-    for r in 0..mu {
-        let (mut c0, mut c2) = match &stats_stage {
-            Some(s) => s.round_msg(), None => l0_round_msg(mu, m0, &gm, &theta),
-        };
-        if let Some(d) = &dense { let (a, b) = d.round_msg(); c0 = xor(c0, a); c2 = xor(c2, b); }
-        let th = ask(r, xor(c0, mask.c0[r]), xor(c2, mask.c2[r]));
-        if let Some(d) = &mut dense { d.fold(th); }
-        if let Some(s) = &mut stats_stage { s.fold(th); }
-        theta.push(th);
+    let dense = if l0.c > 0 { Some(DenseStage::new(carried_rows, kernel.carried.clone(), l0.c, m0)) } else { None };
+    let mut strat = MaskedRounds { src: RoundSrc::Level0 { gm: &gm, m0, stats: stats_stage.take(), dense }, mask, r: 0, mu, theta: Vec::with_capacity(mu) };
+    let mut tr = crate::zc::sc::Ask::new(ask);
+    let mut buf = [El(F::ZERO); 2];
+    for _ in 0..mu {
+        ark_sc::prove_step(&mut strat, &mut tr, &mut buf).expect("a level-0 fold round");
     }
+    assert_eq!(strat.r, mu, "all level-0 rounds ran");
+    let MaskedRounds { src, theta, .. } = strat;
+    let RoundSrc::Level0 { stats, dense, .. } = src else { unreachable!() };
+    stats_stage = stats;
     tm.push(("L0 round messages + challenges".to_string(), t.elapsed().as_secs_f64()));
     crate::zc::um("round messages + challenges (5 rounds, from Gram)");
 
