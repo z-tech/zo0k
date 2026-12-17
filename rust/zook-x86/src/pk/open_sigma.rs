@@ -19,16 +19,16 @@
 //! for P = 88): one block = 16 contiguous 1,408-byte table rows XORed together (16 loads + 8 EOR3 per cell, no multiplication).
 
 use flock_core::field::F128;
-use rayon::prelude::*;
+#[cfg(test)] use rayon::prelude::*;
 
 /// Cells per tight block (T44: 2 rows of 44 columns).
-pub const P: usize = 88;
+#[cfg(test)] pub const P: usize = 88;
 
 #[inline]
 pub fn f_xor(a: F128, b: F128) -> F128 { F128 { lo: a.lo ^ b.lo, hi: a.hi ^ b.hi } }
 
 /// Apply an F2-linear map given by its 128 images of the polynomial-basis bits: `Phi(y) = XOR_{t set in y} gens[t]`.
-pub fn apply_gens(gens: &[F128], y: F128) -> F128 {
+#[cfg(test)] pub fn apply_gens(gens: &[F128], y: F128) -> F128 {
     debug_assert_eq!(gens.len(), 128);
     let mut acc = F128::ZERO;
     for t in 0..64 { if (y.lo >> t) & 1 == 1 { acc = f_xor(acc, gens[t]); } }
@@ -38,7 +38,7 @@ pub fn apply_gens(gens: &[F128], y: F128) -> F128 {
 
 /// Generators `g[p*128 + t] = Phi1(x_p * beta_t) + mu * Phi2(v_p * beta_t)` of the per-position map `e -> Phi1(x_p e) + mu Phi2(v_p e)`.
 /// `phi1`, `phi2`: 128 generator images each; `x`, `v`: P position weights.  Cost: P * 128 * (2 mul + 2 table applications) = 0.7M mul-adds.
-pub fn build_generators(phi1: &[F128], phi2: &[F128], x: &[F128], v: &[F128], mu: F128) -> Vec<F128> {
+#[cfg(test)] pub fn build_generators(phi1: &[F128], phi2: &[F128], x: &[F128], v: &[F128], mu: F128) -> Vec<F128> {
     assert!(phi1.len() == 128 && phi2.len() == 128 && x.len() == P && v.len() == P);
     let mut g = vec![F128::ZERO; P * 128];
     for p in 0..P {
@@ -51,12 +51,12 @@ pub fn build_generators(phi1: &[F128], phi2: &[F128], x: &[F128], v: &[F128], mu
 }
 
 /// Byte tables `[j][byte][p]`.
-pub struct SigmaTables {
+#[cfg(test)] pub struct SigmaTables {
     pub t: Vec<F128>,
 }
 
-impl SigmaTables {
-    pub fn build(gens: &[F128]) -> Self {
+#[cfg(test)] impl SigmaTables {
+    #[cfg(test)] pub fn build(gens: &[F128]) -> Self {
         assert_eq!(gens.len(), P * 128);
         let mut t = vec![F128::ZERO; 16 * 256 * P];
         t.par_chunks_mut(256 * P).enumerate().for_each(|(j, tj)| {
@@ -76,7 +76,7 @@ impl SigmaTables {
 }
 
 /// Reference: `sigma1[b][p]` for one block by the definition (bit loop over the generators).
-pub fn sigma_block_naive(gens: &[F128], e: F128, out: &mut [F128]) {
+#[cfg(test)] pub fn sigma_block_naive(gens: &[F128], e: F128, out: &mut [F128]) {
     for p in 0..P { out[p] = apply_gens(&gens[p * 128..(p + 1) * 128], e); }
 }
 
@@ -122,7 +122,7 @@ pub fn sigma_block(tab: &SigmaTables, e: F128, out: &mut [F128]) {
     }
 }
 
-#[cfg(not(all(target_arch = "aarch64", target_feature = "neon")))]
+#[cfg(test)] #[cfg(not(all(target_arch = "aarch64", target_feature = "neon")))]
 #[inline(always)]
 pub fn sigma_block(tab: &SigmaTables, e: F128, out: &mut [F128]) {
     let lo = e.lo.to_le_bytes();
@@ -139,18 +139,18 @@ pub fn sigma_block(tab: &SigmaTables, e: F128, out: &mut [F128]) {
 
 /// L1-resident variant: 6-bit chunk tables for groups of 4 positions (one 64-byte output line).  Tables `[q][j][v][4]`,
 /// `q < P/4 = 22`, `j < 22` chunks (11 per 64-bit half: ten 6-bit chunks and one 4-bit chunk), `v < 64`: 22 x 64 x 64 B = 90 KB per q.
-pub const GQ: usize = P / 4;
-pub const NCH: usize = 22;
-pub struct SigmaTablesQ { pub t: Vec<F128> }
+#[cfg(test)] pub const GQ: usize = P / 4;
+#[cfg(test)] pub const NCH: usize = 22;
+#[cfg(test)] pub struct SigmaTablesQ { pub t: Vec<F128> }
 
-#[inline(always)]
+#[cfg(test)] #[inline(always)]
 fn chunk_of(e: F128, j: usize) -> usize {
     let (w, k) = if j < 11 { (e.lo, j) } else { (e.hi, j - 11) };
     ((w >> (6 * k)) & 63) as usize
 }
 
-impl SigmaTablesQ {
-    pub fn build(gens: &[F128]) -> Self {
+#[cfg(test)] impl SigmaTablesQ {
+    #[cfg(test)] pub fn build(gens: &[F128]) -> Self {
         assert_eq!(gens.len(), P * 128);
         let mut t = vec![F128::ZERO; GQ * NCH * 64 * 4];
         for q in 0..GQ { for j in 0..NCH {
@@ -192,7 +192,7 @@ pub fn sigma_group_q(tab: &SigmaTablesQ, q: usize, e: &[F128], out: &mut [F128],
     }
 }
 
-#[cfg(not(all(target_arch = "aarch64", target_feature = "neon")))]
+#[cfg(test)] #[cfg(not(all(target_arch = "aarch64", target_feature = "neon")))]
 pub fn sigma_group_q(tab: &SigmaTablesQ, q: usize, e: &[F128], out: &mut [F128], out_stride: usize) {
     for (b, &eb) in e.iter().enumerate() {
         for c in 0..4 {
@@ -204,7 +204,7 @@ pub fn sigma_group_q(tab: &SigmaTablesQ, q: usize, e: &[F128], out: &mut [F128],
 }
 
 /// All blocks, position-group outer (tables stay in L1 for a whole pass).
-pub fn sigma_all_q(tab: &SigmaTablesQ, e: &[F128], out: &mut [F128]) {
+#[cfg(test)] pub fn sigma_all_q(tab: &SigmaTablesQ, e: &[F128], out: &mut [F128]) {
     assert_eq!(out.len(), e.len() * P);
     for q in 0..GQ { sigma_group_q(tab, q, e, out, P); }
 }
@@ -227,25 +227,15 @@ pub fn prefetch_rows(tab: &SigmaTables, e: F128) {
     }
 }
 
-/// All blocks with software prefetch of the rows of block b+D.
-pub fn sigma_all_pf(tab: &SigmaTables, e: &[F128], out: &mut [F128], dist: usize) {
-    assert_eq!(out.len(), e.len() * P);
-    let n = e.len();
-    for (b, o) in out.chunks_exact_mut(P).enumerate() {
-        #[cfg(all(target_arch = "aarch64", target_feature = "neon"))]
-        if b + dist < n { prefetch_rows(tab, e[b + dist]); }
-        sigma_block(tab, e[b], o);
-    }
-}
 
 /// All blocks, single thread: `out[b*P + p]`.
-pub fn sigma_all(tab: &SigmaTables, e: &[F128], out: &mut [F128]) {
+#[cfg(test)] pub fn sigma_all(tab: &SigmaTables, e: &[F128], out: &mut [F128]) {
     assert_eq!(out.len(), e.len() * P);
     for (b, o) in out.chunks_exact_mut(P).enumerate() { sigma_block(tab, e[b], o); }
 }
 
 /// All blocks, rayon over block chunks (x86 / multi-thread structure; same output).
-pub fn sigma_all_par(tab: &SigmaTables, e: &[F128], out: &mut [F128]) {
+#[cfg(test)] pub fn sigma_all_par(tab: &SigmaTables, e: &[F128], out: &mut [F128]) {
     assert_eq!(out.len(), e.len() * P);
     out.par_chunks_mut(P * 256).zip(e.par_chunks(256)).for_each(|(o, es)| {
         for (b, ob) in o.chunks_exact_mut(P).enumerate() { sigma_block(tab, es[b], ob); }
@@ -265,7 +255,7 @@ pub fn eq_table(r: &[F128]) -> Vec<F128> {
     e
 }
 
-pub fn rand_f128(s: &mut u64) -> F128 {
+#[cfg(test)] pub fn rand_f128(s: &mut u64) -> F128 {
     *s = s.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
     let lo = *s ^ (*s >> 29);
     *s = s.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);

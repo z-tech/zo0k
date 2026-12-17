@@ -7,12 +7,13 @@
 //!   - the proof-of-work is checked after the oracle roots of the round are absorbed and before the queries are drawn
 //!     (INV-3: the grind sits immediately before the verifier message it protects); `bits = 0` accepts only nonce 0 (Flock's rule).
 use crate::qverify_code::F;
-use flock_core::challenger::{Challenger, FsChallenger};
-use flock_core::hash::HashKind;
+use flock_core::challenger::Challenger;
+#[cfg(test)] use flock_core::challenger::FsChallenger;
+#[cfg(test)] use flock_core::hash::HashKind;
 
-pub const DOMAIN: &[u8] = b"zook-qverify-v0";
+#[cfg(test)] pub const DOMAIN: &[u8] = b"zook-qverify-v0";
 
-pub fn new_challenger() -> FsChallenger {
+#[cfg(test)] pub fn new_challenger() -> FsChallenger {
     FsChallenger::with_hash(DOMAIN, HashKind::Blake3)
 }
 

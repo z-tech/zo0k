@@ -1,6 +1,5 @@
 // zc: x86 compatibility layer for the Zook (Design Q) harness on the x86 leaderboard Flock tree.
 // Replaces Apple-tree-only helpers with x86-tree equivalents. No protocol change: every wrapper computes the same values.
-#[allow(dead_code)]
 pub mod zc {
     use flock_core::field::F128;
     /// A Merkle node in memory: 28 digest bytes and four zero bytes.

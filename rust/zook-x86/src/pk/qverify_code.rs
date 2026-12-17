@@ -24,7 +24,6 @@ pub mod prof {
             P.with(|p| { let mut p = p.borrow_mut(); let e = p.entry(self.0).or_insert((0.0, 0)); e.0 += d; e.1 += 1; });
         }
     }
-    pub fn take() -> Vec<(&'static str, f64, u64)> { P.with(|p| std::mem::take(&mut *p.borrow_mut()).into_iter().map(|(k, (t, n))| (k, t, n)).collect()) }
 }
 
 /// beta_j: the j-th standard basis vector of F_{2^128} over F_2.
@@ -179,20 +178,6 @@ impl Domain {
     }
 }
 
-/// Column-wise encoding: `cols[c]` is the K-coefficient message of column c. Returns the row-major `n x m` oracle.
-pub fn encode_columns(ctx: &BasisCtx, dom: &Domain, cols: &[Vec<F>]) -> Vec<F> {
-    let k = cols[0].len();
-    let m = cols.len();
-    let n = dom.n();
-    let mut out = vec![F::ZERO; n * m];
-    for pos in 0..n {
-        let b = ctx.bas(k, dom.point(pos));
-        for c in 0..m {
-            out[pos * m + c] = dot(&cols[c], &b);
-        }
-    }
-    out
-}
 
 #[cfg(test)]
 mod tests {

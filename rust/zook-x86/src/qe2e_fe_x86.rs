@@ -20,12 +20,10 @@ use flock_core::hash::HashKind;
 use flock_core::zerocheck::{self, PaddingSpec};
 use flock_prover::challenger::{Challenger, FsChallenger};
 use flock_prover::r1cs_hashes::blake3::Compression;
-use std::collections::HashMap;
-use std::sync::{Condvar, Mutex};
+use std::sync::Mutex;
 use std::time::Instant;
 
 #[path = "/work/zx9-nzmatched/src/q4_triple.rs"]
-#[allow(dead_code, unused_imports, unused_variables)]
 mod q4;
 
 type F = F128;
@@ -202,20 +200,6 @@ fn ls(lcm: &[F], j: usize, e: usize) -> F { if j == 1 { lcm[0] } else { lcm[1 + 
 // ---------------------------------------------------------------------------------------------------------------------------------
 // Dense helpers
 // ---------------------------------------------------------------------------------------------------------------------------------
-/// coefficients (c0, c1, c2, c3) of sum_t e(Y) a(Y) b(Y) over adjacent pairs
-fn dense_cubic(et: &[F], at: &[F], bt: &[F]) -> [F; 4] {
-    let mut c = [Z0; 4];
-    for t in 0..et.len() / 2 {
-        let (e0, a0, b0) = (et[2 * t], at[2 * t], bt[2 * t]);
-        let (de, da, db) = (e0 + et[2 * t + 1], a0 + at[2 * t + 1], b0 + bt[2 * t + 1]);
-        let ab0 = a0 * b0;
-        let cross = da * b0 + a0 * db;
-        let dd = da * db;
-        c[0] += e0 * ab0; c[1] += de * ab0 + e0 * cross; c[2] += e0 * dd + de * cross; c[3] += de * dd;
-    }
-    c
-}
-fn fold1(v: &mut Vec<F>, r: F) { let n = v.len() / 2; for t in 0..n { v[t] = v[2 * t] + r * (v[2 * t] + v[2 * t + 1]); } v.truncate(n); }
 
 // ---------------------------------------------------------------------------------------------------------------------------------
 // Messages and outputs
@@ -234,9 +218,9 @@ static ZK_CHEAT: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(
 #[derive(Clone, PartialEq, Debug)]
 struct Hlc { x_c: Vec<F>, x_ab: Vec<F>, lam_c: Vec<F>, lam_ab: Vec<F>, sig1_coins: Vec<F>, sig2_aux: Vec<F>, mu: F }
 /// Prover-only data for the opening (INTERFACES 3.2) and the public images of the two link maps.
-struct Stats { s_ab: Vec<F>, s_c: Vec<F>, s_ab_sub: Vec<Vec<F>>, s_c_sub: Vec<Vec<F>>, img_ab: Vec<F>, img_c: Vec<F> }
-struct Hidden { a: F, b: F, vc: F, vab: F, w_c: Vec<F>, w_ab: Vec<F>, d: Vec<F>, star_ok: bool, r1_ok: bool, r2_ok: bool, chain_ok: bool, stat_ok: bool, hlc_ok: bool }
-struct FrontOut { msgs: Msgs, hlc: Hlc, stats: Stats, aux: Vec<F>, hid: Hidden, r: Vec<F>, z: F, rho: Vec<F>, unm: Vec<[F; 3]>, t_comb: f64, t_lc: f64, t_link: f64, t_stats: f64 }
+#[allow(dead_code)] struct Stats { s_ab: Vec<F>, s_c: Vec<F>, s_ab_sub: Vec<Vec<F>>, s_c_sub: Vec<Vec<F>>, img_ab: Vec<F>, img_c: Vec<F> }
+#[allow(dead_code)] struct Hidden { a: F, b: F, vc: F, vab: F, w_c: Vec<F>, w_ab: Vec<F>, d: Vec<F>, star_ok: bool, r1_ok: bool, r2_ok: bool, chain_ok: bool, stat_ok: bool, hlc_ok: bool }
+#[allow(dead_code)] struct FrontOut { msgs: Msgs, hlc: Hlc, stats: Stats, aux: Vec<F>, hid: Hidden, r: Vec<F>, z: F, rho: Vec<F>, unm: Vec<[F; 3]>, t_comb: f64, t_lc: f64, t_link: f64, t_stats: f64 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------
 // Masked zero-check adapter (PROTOCOL_Q steps 2 to 4; INTERFACES 7.1)
@@ -259,26 +243,6 @@ impl<'a, Ch: Challenger> Zc<'a, Ch> {
         self.r = r.clone();
         r
     }
-    /// step 3: P^AB and P^C on Lambda of the three sub-instances -> masked skip message, challenge z
-    fn skip(&mut self, ab: [&[F]; 3], c: [&[F]; 3]) -> F {
-        let n = 1usize << self.p.ks;
-        let mut comb = vec![Z0; n];
-        for k in 0..3 { for i in 0..n { comb[i] += self.ek[k] * (ab[k][i] + c[k][i]); } }
-        let g = self.co.g(self.p);
-        self.skip = (0..n).map(|i| comb[i] + self.dom.vs_lam[i] * horner(g, self.dom.lam[i])).collect();
-        self.ch.observe_f128_slice(&self.skip);
-        let z = self.ch.sample_f128();
-        self.z = z;
-        let wall = self.dom.lag_comb(z);
-        let wl = self.dom.lag_l(z);
-        self.run = dot(&self.skip, &wall);
-        self.vc = (0..3).fold(Z0, |acc, k| acc + self.ek[k] * dot(c[k], &wl));
-        // P^AB(z) of the padded instance, by the verifier's reconstruction (Comb vanishes on S for a satisfying witness)
-        self.cc = dot(&comb, &wall) + self.vc;
-        self.vsg = self.dom.vs(z) * horner(g, z);
-        self.ev = Some(R1Ev::rs(self.dom, z));
-        z
-    }
     fn emit(&mut self, p0: F, p2: F, p3: F) -> F {
         let l = self.p.l();
         let j = self.rho.len() + 1;
@@ -293,34 +257,6 @@ impl<'a, Ch: Challenger> Zc<'a, Ch> {
         self.run = msg[0] + rho * (c1 + rho * (msg[1] + rho * msg[2]));
         self.rho.push(rho);
         rho
-    }
-    /// step 4, rounds 1..L-2: (G(1), G(inf)) of the three sub-instances -> masked cubic message, challenge rho_j
-    fn round(&mut self, g1: [F; 3], ginf: [F; 3]) -> F {
-        let j = self.rho.len() + 1;
-        let rj = self.r[j - 1];
-        let (mut s1, mut si) = (Z0, Z0);
-        for k in 0..3 { s1 += self.ek[k] * g1[k]; si += self.ek[k] * ginf[k]; }
-        let g0 = (self.cc + rj * s1) * (ONE + rj).inv();
-        let lin = g0 + s1 + si; // G(Y) = g0 + lin Y + si Y^2
-        let p0 = self.epre * (ONE + rj) * g0;
-        let p2 = self.epre * ((ONE + rj) * si + lin);
-        let p3 = self.epre * si;
-        let rho = self.emit(p0, p2, p3);
-        self.cc = g0 + rho * (lin + rho * si);
-        self.epre *= ONE + rj + rho;
-        rho
-    }
-    /// step 4, the two rounds over the sub-instance index, from the three final (a, b) pairs
-    fn last_two(&mut self, a: [F; 3], b: [F; 3]) {
-        let mut et: Vec<F> = self.ek.iter().map(|e| *e * self.epre).collect();
-        let mut at = vec![a[0], a[1], a[2], Z0];
-        let mut bt = vec![b[0], b[1], b[2], Z0];
-        for _ in 0..2 {
-            let c = dense_cubic(&et, &at, &bt);
-            let rho = self.emit(c[0], c[2], c[3]);
-            fold1(&mut et, rho); fold1(&mut at, rho); fold1(&mut bt, rho);
-        }
-        self.a = at[0]; self.b = bt[0]; self.e = et[0];
     }
     /// M(rho) of the zero-check mask
     fn mask_at_rho(&self) -> F { mask_zc(self.co.zcm(self.p), &self.rho) }
@@ -351,9 +287,9 @@ fn mask_lc(lcm: &[F], rl: &[F]) -> F {
 // ---------------------------------------------------------------------------------------------------------------------------------
 // Public recomputation shared by prover and verifier: coefficients of the coins, sigma2 on the aux cells, mu (PROTOCOL_Q step 9)
 // ---------------------------------------------------------------------------------------------------------------------------------
-struct Pub<'a> { r: &'a [F], z: F, rho: &'a [F], lam: F, t: F, u: F, alpha: F, rl: &'a [F], eta: F, mu: F, zsq: F, etap: F, run_zc: F, run_lc: F }
+#[allow(dead_code)] struct Pub<'a> { r: &'a [F], z: F, rho: &'a [F], lam: F, t: F, u: F, alpha: F, rl: &'a [F], eta: F, mu: F, zsq: F, etap: F, run_zc: F, run_lc: F }
 fn coin_side(p: &Par, ev: &R1Ev, q: &Pub) -> (Vec<F>, Vec<F>, F) {
-    let (l, l2, ks) = (p.l(), p.l2(), p.ks);
+    let (l, l2) = (p.l(), p.l2());
     let lam2 = sq(q.lam);
     let e = eqpt(q.r, q.rho);
     let (prho, pl) = (prod(q.rho), prod(q.rl));
@@ -405,10 +341,6 @@ fn eqq(p: &Par, ev: &R1Ev, rho: &[F]) -> Vec<F> {
     v
 }
 type Transpose<'a> = &'a dyn Fn(&[F]) -> (Vec<F>, Vec<F>);
-/// comb table: 4 * JB values, index (c + 2^CB k') * 128 + v; zero for k' = 3
-fn comb_table(p: &Par, ev: &R1Ev, rho: &[F], alpha: F, beta: F, tr: Transpose, pin: usize) -> Vec<F> {
-    comb_table_with_dummy(p, ev, rho, alpha, beta, tr, pin, false)
-}
 /// Transpose contribution of the public fourth-quarter rows
 /// A_dummy = Z_dummy = 0, B_dummy[j, i] = mask[j] * z_pin[i].
 /// The witness still has three quarters; only its pinned input receives this coefficient.
@@ -497,12 +429,7 @@ fn lam_coefs(lc: &LinkConst, c: F, w: &[F], mu: F, etap: F) -> Vec<F> {
 // ---------------------------------------------------------------------------------------------------------------------------------
 // Prover tail: steps 5 to 9 and the statistics
 // ---------------------------------------------------------------------------------------------------------------------------------
-/// `zvec`: the three z-folds at rho_blk, concatenated (3 * JB values, index j + JB k').
-/// `banks[k']`: 2^eb banks of 128, bank e = sum over cells with (c mod 2^eb) = e of eq(x^C on the remaining cell bits and the block) * bits.
-fn tail<Ch: Challenger>(p: &Par, dom: &Dom, lc: &LinkConst, co: &Coins, zc: Zc<Ch>, zvec: &[F], banks: [&[F]; 3], eb: usize, tr: Transpose, pin: usize, commit_w2: &mut dyn FnMut(&[F]) -> [u8; 32]) -> FrontOut {
-    tail_with_dummy(p, dom, lc, co, zc, zvec, banks, eb, tr, pin, false, None, commit_w2)
-}
-fn tail_with_dummy<Ch: Challenger>(p: &Par, dom: &Dom, lc: &LinkConst, co: &Coins, zc: Zc<Ch>, zvec: &[F], banks: [&[F]; 3], eb: usize, tr: Transpose, pin: usize, dummy_b: bool, pre: Option<TailPre>, commit_w2: &mut dyn FnMut(&[F]) -> [u8; 32]) -> FrontOut {
+fn tail_with_dummy<Ch: Challenger>(p: &Par, lc: &LinkConst, co: &Coins, zc: Zc<Ch>, zvec: &[F], banks: [&[F]; 3], eb: usize, tr: Transpose, pin: usize, dummy_b: bool, pre: Option<TailPre>, commit_w2: &mut dyn FnMut(&[F]) -> [u8; 32]) -> FrontOut {
     let (pre_trq, pre_w_c, pre_om_c) = match pre { Some(x) => (Some(x.trq), Some(x.w_c), Some(x.om_c)), None => (None, None, None) };
     let (l2, cb, nb, vh, lb, jb) = (p.l2(), p.cb, p.nb, p.vh(), p.lb, p.jb());
     let lanes = 1usize << lb;
@@ -724,9 +651,6 @@ fn tail_with_dummy<Ch: Challenger>(p: &Par, dom: &Dom, lc: &LinkConst, co: &Coin
 // ---------------------------------------------------------------------------------------------------------------------------------
 // Verifier side of the front end: everything it recomputes from the transcript (PROTOCOL_Q section 3, "recomputed along the way")
 // ---------------------------------------------------------------------------------------------------------------------------------
-fn verify_front<Ch: Challenger>(p: &Par, dom: &Dom, lc: &LinkConst, ch: &mut Ch, m: &Msgs, tr: Transpose, pin: usize) -> Result<Hlc, String> {
-    verify_front_with_dummy(p, dom, lc, ch, m, tr, pin, false)
-}
 /// Round one's challenge on the verifier side: z (univariate skip) or, with AG on, a curve point drawn by the fixed sampler.
 /// AG skip: the seven fixed eq coordinates r_i = X^(2^i) / (1 + X^(2^i)), X = x (polynomial basis), i = 0..6, so that the eq
 /// weight of word j of a 128-word group is X^j / D7 (D7 = all-ones element).
@@ -858,196 +782,10 @@ fn verify_front_plain<Ch: Challenger>(p: &Par, dom: &Dom, lc: &LinkConst, ch: &m
     for k in (0..128).rev() { mu_hlc = mu_hlc * mu + m.d[k]; }
     Ok(Hlc { x_c, x_ab, lam_c: lam_coefs(lc, ONE, &w_c, mu, ONE), lam_ab: lam_coefs(lc, eta, &w_ab, mu, ONE), sig1_coins: Vec::new(), sig2_aux: Vec::new(), mu: mu_hlc })
 }
-/// 16 byte tables of an F2-linear map given by its 128 images
-struct LinMap { t: Vec<F> }
-impl LinMap {
-    fn new(img: &[F]) -> Self {
-        let mut t = vec![Z0; 16 * 256];
-        for byte in 0..16 { for val in 1..256usize { let low = val & val.wrapping_neg(); t[byte * 256 + val] = t[byte * 256 + (val ^ low)] + img[8 * byte + low.trailing_zeros() as usize]; } }
-        LinMap { t }
-    }
-    #[inline]
-    fn apply(&self, x: F) -> F {
-        let (mut lo, mut hi) = (0u64, 0u64);
-        for byte in 0..8 { let e = self.t[byte * 256 + ((x.lo >> (8 * byte)) & 255) as usize]; lo ^= e.lo; hi ^= e.hi; }
-        for byte in 0..8 { let e = self.t[(8 + byte) * 256 + ((x.hi >> (8 * byte)) & 255) as usize]; lo ^= e.lo; hi ^= e.hi; }
-        F128 { lo, hi }
-    }
-}
-/// The hidden linear claim evaluated densely on the committed cells: <body, sigma1> + <coins, sigma1> + <aux, sigma2> - mu.
-/// `cells[k'][c + 2^CB i]`. Returns the defect (zero iff the claim holds).
-fn dense_hlc(p: &Par, lc: &LinkConst, h: &Hlc, cells: [&[F]; 3], coins: &[F], aux: &[F]) -> F {
-    let (cb, nb) = (p.cb, p.nb);
-    let (mc, mab) = (LinMap::new(&lc.images(&h.lam_c)), LinMap::new(&lc.images(&h.lam_ab)));
-    let (ec_c, ec_i, ec_k) = (eqtab(&h.x_c[..cb]), eqtab(&h.x_c[cb..cb + nb]), eqtab(&h.x_c[cb + nb..]));
-    let (ea_c, ea_i, ea_k) = (eqtab(&h.x_ab[..cb]), eqtab(&h.x_ab[cb..cb + nb]), eqtab(&h.x_ab[cb + nb..]));
-    let mut acc = F256Unreduced::ZERO;
-    for k in 0..3 {
-        for i in 0..1usize << nb {
-            let (fc, fa) = (ec_i[i] * ec_k[k], ea_i[i] * ea_k[k]);
-            let blk = &cells[k][i << cb..(i + 1) << cb];
-            for c in 0..1usize << cb {
-                if blk[c] == Z0 { continue; }
-                let kern = mc.apply(ec_c[c] * fc) + mab.apply(ea_c[c] * fa);
-                acc ^= blk[c].mul_unreduced(kern);
-            }
-        }
-    }
-    acc.reduce() + dot(&h.sig1_coins, coins) + dot(&h.sig2_aux, aux) + h.mu
-}
 
 // ---------------------------------------------------------------------------------------------------------------------------------
 // Toy mode: dense sub-instance kernels in Flock's message format, compared with the Python reference
 // ---------------------------------------------------------------------------------------------------------------------------------
-struct Fixed { v: Vec<F>, i: usize }
-impl Challenger for Fixed {
-    fn observe_f128(&mut self, _v: F) {}
-    fn sample_f128(&mut self) -> F { let x = self.v[self.i]; self.i += 1; x }
-}
-struct ToySub { a: Vec<usize>, b: Vec<usize>, z: Vec<usize>, at: Vec<F>, bt: Vec<F> }
-fn ext_tab(lag: &[F]) -> Vec<F> {
-    let n = lag.len();
-    let mut t = vec![Z0; 1 << n];
-    for msk in 1..1usize << n { let low = msk & msk.wrapping_neg(); t[msk] = t[msk ^ low] + lag[low.trailing_zeros() as usize]; }
-    t
-}
-fn parse_vec(s: &HashMap<String, Vec<u128>>, k: &str) -> Vec<F> { s.get(k).unwrap_or_else(|| panic!("missing {k}")).iter().map(|x| fx(*x)).collect() }
-fn toy(path: &str) -> bool {
-    let txt = std::fs::read_to_string(path).expect("vectors file");
-    let mut it = txt.lines();
-    let mut all_ok = true;
-    let mut n_cases = 0;
-    let lc = LinkConst::new();
-    while let Some(head) = it.next() {
-        if !head.starts_with("CASE") { continue; }
-        let name = head[5..].to_string();
-        let mut s: HashMap<String, Vec<u128>> = HashMap::new();
-        loop {
-            let line = it.next().expect("unterminated case");
-            if line == "END" { break; }
-            let key = line.split_whitespace().next().unwrap().to_string();
-            let vals: Vec<u128> = it.next().unwrap().split_whitespace().map(|h| u128::from_str_radix(h, 16).unwrap()).collect();
-            s.insert(key, vals);
-        }
-        let g = |k: &str| s[k][0] as usize;
-        let p = { let ks = g("KS"); Par { ks, cb: g("CB"), nb: g("NB"), lb: g("LB"), pins: parse_vec(&s, "pins"), nmsg: 1 << ks } };
-        let dom = Dom::new(parse_vec(&s, "s_nodes"), parse_vec(&s, "l_nodes"));
-        let (l, ks, cb, nb, vh, jb) = (p.l(), p.ks, p.cb, p.nb, p.vh(), p.jb());
-        let mc = parse_vec(&s, "mulcheck");
-        let field_ok = mc[0] * mc[1] == mc[2] && mc[0].inv() == mc[3];
-        // circuit
-        let rows = |len: &str, idx: &str| -> Vec<Vec<usize>> { let mut o = 0; s[len].iter().map(|n| { let r = s[idx][o..o + *n as usize].iter().map(|x| *x as usize).collect(); o += *n as usize; r }).collect() };
-        let (ra, rb) = (rows("A_len", "A_idx"), rows("B_len", "B_idx"));
-        let pin = g("pin");
-        let tr = |v: &[F]| -> (Vec<F>, Vec<F>) {
-            let (mut ca, mut cbv) = (vec![Z0; 3 * jb], vec![Z0; 3 * jb]);
-            for tid in 0..3 * jb { for c in &ra[tid] { ca[*c] += v[tid]; } for c in &rb[tid] { cbv[*c] += v[tid]; } }
-            (ca, cbv)
-        };
-        // witness: cells[k][c + 2^CB i]; bits of a triple: tid = j + JB k
-        let zc_all = parse_vec(&s, "zcells");
-        let ncell = (1usize << nb) << cb;
-        let cells: Vec<Vec<F>> = (0..3).map(|k| zc_all[k * ncell..(k + 1) * ncell].to_vec()).collect();
-        let zbit = |i: usize, tid: usize| -> usize { let (j, k) = (tid % jb, tid / jb); ((xf(cells[k][(i << cb) + (j >> 7)]) >> (j & 127)) & 1) as usize };
-        let nblk = 1usize << nb;
-        let mut abit = vec![vec![0u8; 3 * jb]; nblk];
-        let mut bbit = vec![vec![0u8; 3 * jb]; nblk];
-        for i in 0..nblk { for tid in 0..3 * jb {
-            abit[i][tid] = ra[tid].iter().fold(0, |x, c| x ^ zbit(i, *c)) as u8;
-            bbit[i][tid] = rb[tid].iter().fold(0, |x, c| x ^ zbit(i, *c)) as u8;
-        } }
-        let per_blk = jb >> ks;
-        let nyp = per_blk << nb;
-        let chunk = |bits: &dyn Fn(usize, usize) -> usize, k: usize, yp: usize| -> usize { let (i, w) = (yp / per_blk, yp % per_blk); (0..1usize << ks).fold(0, |x, u| x | bits(i, k * jb + (w << ks) + u) << u) };
-        let mut subs: Vec<ToySub> = (0..3).map(|k| ToySub {
-            a: (0..nyp).map(|yp| chunk(&|i, t| abit[i][t] as usize, k, yp)).collect(),
-            b: (0..nyp).map(|yp| chunk(&|i, t| bbit[i][t] as usize, k, yp)).collect(),
-            z: (0..nyp).map(|yp| chunk(&zbit, k, yp)).collect(), at: vec![], bt: vec![],
-        }).collect();
-        let co = Coins { list: parse_vec(&s, "coins"), rho_sq: parse_vec(&s, "rho_sq")[0] };
-        // carried-row layout round trip (INTERFACES section 2)
-        let c0 = p.ncoins().div_ceil(1 << p.lb);
-        let lay_ok = Coins::from_carried(&p, &co.to_carried(c0, 1 << p.lb), c0, 1 << p.lb, co.rho_sq).list == co.list;
-        let chal = parse_vec(&s, "challenges");
-        let mut ch = Fixed { v: chal.clone(), i: 0 };
-        let mut zc = Zc::new(&p, &dom, &co, &mut ch);
-        let r = zc.start();
-        let rs = &r[..l - 2];
-        let eqr = eqtab(rs);
-        let (mut abv, mut cv) = (vec![], vec![]);
-        for sub in &subs {
-            let (mut ab, mut c) = (vec![], vec![]);
-            for lam in &dom.lam {
-                let t = ext_tab(&dom.lag_s(*lam));
-                let (mut x, mut y) = (Z0, Z0);
-                for yp in 0..nyp { x += eqr[yp] * t[sub.a[yp]] * t[sub.b[yp]]; y += eqr[yp] * t[sub.z[yp]]; }
-                ab.push(x); c.push(y);
-            }
-            abv.push(ab); cv.push(c);
-        }
-        let z = zc.skip([&abv[0], &abv[1], &abv[2]], [&cv[0], &cv[1], &cv[2]]);
-        let tz = ext_tab(&dom.lag_s(z));
-        for sub in subs.iter_mut() { sub.at = sub.a.iter().map(|x| tz[*x]).collect(); sub.bt = sub.b.iter().map(|x| tz[*x]).collect(); }
-        for j in 1..=l - 2 {
-            let w = eqtab(&rs[j..]);
-            let (mut g1, mut gi) = ([Z0; 3], [Z0; 3]);
-            for (k, sub) in subs.iter().enumerate() { for t in 0..w.len() {
-                g1[k] += w[t] * sub.at[2 * t + 1] * sub.bt[2 * t + 1];
-                gi[k] += w[t] * (sub.at[2 * t] + sub.at[2 * t + 1]) * (sub.bt[2 * t] + sub.bt[2 * t + 1]);
-            } }
-            let rho = zc.round(g1, gi);
-            for sub in subs.iter_mut() { fold1(&mut sub.at, rho); fold1(&mut sub.bt, rho); }
-        }
-        zc.last_two([subs[0].at[0], subs[1].at[0], subs[2].at[0]], [subs[0].bt[0], subs[1].bt[0], subs[2].bt[0]]);
-        // kernels' captures: z-folds at rho_blk and the C banks (all CB cell bits retained)
-        let eb_ = eqtab(&zc.rho[vh + cb..vh + cb + nb]);
-        let ei = eqtab(&r[vh + cb..vh + cb + nb]);
-        let mut zvec = vec![Z0; 3 * jb];
-        let mut banks = vec![vec![Z0; 128 << cb]; 3];
-        for k in 0..3 { for i in 0..nblk { for c in 0..1usize << cb { let cell = xf(cells[k][(i << cb) + c]); for v in 0..128 { if (cell >> v) & 1 == 1 {
-            zvec[k * jb + c * 128 + v] += eb_[i];
-            banks[k][c * 128 + v] += ei[i];
-        } } } } }
-        let w2_root = [0u8; 32];
-        let out = tail(&p, &dom, &lc, &co, zc, &zvec, [&banks[0], &banks[1], &banks[2]], cb, &tr, pin, &mut |_| w2_root);
-        // comparison with the reference
-        let mut ok = field_ok && lay_ok;
-        let mut cmp = |what: &str, got: &[F], want: &[F]| { let e = got == want; if !e { println!("  MISMATCH {what}: first difference at {:?} of {}", got.iter().zip(want).position(|(x, y)| x != y), want.len()); } ok &= e; e };
-        cmp("skip message", &out.msgs.skip, &parse_vec(&s, "skip"));
-        cmp("zero-check rounds", &out.msgs.zc.concat(), &parse_vec(&s, "zc"));
-        cmp("T, U", &[out.msgs.t, out.msgs.u], &parse_vec(&s, "TU"));
-        cmp("lincheck rounds", &out.msgs.lc.concat(), &parse_vec(&s, "lc"));
-        cmp("z_sq", &[out.msgs.zsq], &parse_vec(&s, "zsq"));
-        cmp("W2 aux cells (rho_sq, s_sq, q_1..q_127)", &out.aux, &parse_vec(&s, "aux"));
-        cmp("sigma1 on the coins", &out.hlc.sig1_coins, &parse_vec(&s, "sig1_coins"));
-        cmp("sigma2 on the aux cells", &out.hlc.sig2_aux, &parse_vec(&s, "sig2_aux"));
-        cmp("mu", &[out.hlc.mu], &parse_vec(&s, "mu"));
-        cmp("x^C", &out.hlc.x_c, &parse_vec(&s, "xC"));
-        cmp("x^AB", &out.hlc.x_ab, &parse_vec(&s, "xAB"));
-        cmp("lam^C", &out.hlc.lam_c, &parse_vec(&s, "lamC"));
-        cmp("lam^AB", &out.hlc.lam_ab, &parse_vec(&s, "lamAB"));
-        cmp("w^C", &out.hid.w_c, &parse_vec(&s, "wC"));
-        cmp("w^AB", &out.hid.w_ab, &parse_vec(&s, "wAB"));
-        cmp("S^AB lane banks", &out.stats.s_ab, &parse_vec(&s, "S_ab"));
-        cmp("S^C lane banks", &out.stats.s_c, &parse_vec(&s, "S_c"));
-        cmp("images of Lambda_C", &out.stats.img_c, &parse_vec(&s, "imgC"));
-        cmp("images of Lambda_AB", &out.stats.img_ab, &parse_vec(&s, "imgAB"));
-        let hd = &out.hid;
-        let honest = g("honest") == 1;
-        let self_ok = hd.star_ok && hd.r1_ok && hd.r2_ok && hd.chain_ok && hd.stat_ok && hd.hlc_ok;
-        // verifier recomputation on the produced messages, and the claim evaluated densely on the cells
-        let mut chv = Fixed { v: chal.clone(), i: 0 };
-        let vh_ = verify_front(&p, &dom, &lc, &mut chv, &out.msgs, &tr, pin).unwrap();
-        let v_ok = vh_ == out.hlc;
-        let defect = dense_hlc(&p, &lc, &vh_, [&cells[0], &cells[1], &cells[2]], &co.list, &out.aux);
-        ok &= v_ok && (self_ok == honest) && ((defect == Z0) == honest);
-        println!("case {name}: KS={ks} CB={cb} NB={nb} LB={} L={l} coins={} honest={honest}: field {field_ok}, carried layout {lay_ok}, messages and claim data equal the reference: {ok}; verifier recomputation equals prover's claim data: {v_ok}; prover self-checks (*)={} R1={} R2={} chain={} stats={} claim={}; dense claim holds: {}", p.lb, p.ncoins(), hd.star_ok, hd.r1_ok, hd.r2_ok, hd.chain_ok, hd.stat_ok, hd.hlc_ok, defect == Z0);
-        all_ok &= ok;
-        n_cases += 1;
-    }
-    println!("toy: {n_cases} cases");
-    all_ok && n_cases > 0
-}
 
 // ---------------------------------------------------------------------------------------------------------------------------------
 // Real size: three Flock zero-checks at m = 30 in lockstep
@@ -1090,15 +828,6 @@ fn real_par() -> (Par, Dom) {
     if AG { return (Par { ks: 6, cb: 7, nb: LG, lb: 5, pins: ag_pins(), nmsg: ag_kernel::NS }, Dom::new(PHI_8_TABLE[..64].to_vec(), PHI_8_TABLE[64..128].to_vec())); }
     (Par { ks: 6, cb: 7, nb: LG, lb: 5, pins, nmsg: 64 }, Dom::new(PHI_8_TABLE[..64].to_vec(), PHI_8_TABLE[64..128].to_vec()))
 }
-/// Test coins (a seeded stream: a stand-in for real randomness), delivered as the carried rows of O_0 and read back from them.
-fn test_coins(p: &Par, seed: u64) -> Coins {
-    let mut r = Rng(seed);
-    let mut list: Vec<F> = (0..p.ncoins()).map(|_| r.f()).collect();
-    let o = p.nmsg + 3 * p.l();
-    list[o + 2] = list[o] * list[o + 1]; // pi = rho1 * rho2 is a cell, not a coin
-    let carried = Coins { list, rho_sq: r.f() }.to_carried(6, 32);
-    Coins::from_carried(p, &carried, 6, 32, r.f())
-}
 /// Witness of the three sub-instances; buffers of sub-instance s come from scratch arena s + 1.
 fn gen_wit(bl: &[Compression]) -> [q4::Sub; 3] {
     let n = bl.len() / 4;
@@ -1111,7 +840,6 @@ fn gen_wit(bl: &[Compression]) -> [q4::Sub; 3] {
     q4::generate_fast_into(bl, &mut subs);
     subs
 }
-fn give_sub_z(s: usize, z: Vec<F>) { let prev = crate::zc::set_thread_arena(s + 1); flock_core::scratch::give_f128(z); crate::zc::set_thread_arena(prev); }
 fn u64s(v: &[F]) -> &[u64] { unsafe { std::slice::from_raw_parts(v.as_ptr() as *const u64, v.len() * 2) } }
 fn u64s_mut(v: &mut [F]) -> &mut [u64] { unsafe { std::slice::from_raw_parts_mut(v.as_mut_ptr() as *mut u64, v.len() * 2) } }
 fn bytes_of(v: &[F]) -> &[u8] { unsafe { std::slice::from_raw_parts(v.as_ptr() as *const u8, v.len() * 16) } }
@@ -1120,190 +848,15 @@ fn pool1(i: usize) -> rayon::ThreadPool {
 }
 
 // ---- lockstep hub: one instance runs at a time; when all three wait for a challenge the adapter turns their messages into the
-//      protocol's message, absorbs it and draws the challenge once
-struct HubSt<'a, Ch: Challenger> { turn: usize, pend: [Vec<F>; 3], want: [Option<usize>; 3], reply: [Option<Vec<F>>; 3], done: [bool; 3], drv: Zc<'a, Ch>, stage: usize, mism: usize }
-struct Hub<'a, Ch: Challenger> { st: Mutex<HubSt<'a, Ch>>, cv: Condvar }
-impl<'a, Ch: Challenger> Hub<'a, Ch> {
-    fn enter(&self, id: usize) { let mut g = self.st.lock().unwrap(); while g.turn != id { g = self.cv.wait(g).unwrap(); } }
-    fn advance(g: &mut HubSt<'a, Ch>) {
-        let from = if g.turn < 3 { g.turn } else { 0 };
-        for d in 1..=3 { let j = (from + d) % 3; if !g.done[j] && g.want[j].is_none() && g.reply[j].is_none() { g.turn = j; return; } }
-        for j in 0..3 { if !g.done[j] && g.reply[j].is_some() { g.turn = j; return; } }
-        let live: Vec<usize> = (0..3).filter(|&j| !g.done[j]).collect();
-        if live.is_empty() { g.turn = usize::MAX; return; }
-        let n = g.want[live[0]].unwrap();
-        if live.len() != 3 || live.iter().any(|&j| g.want[j] != Some(n)) { g.mism += 1; }
-        let pend = std::mem::take(&mut g.pend);
-        let nl = 1usize << g.drv.p.ks;
-        let ans: Vec<F> = match g.stage {
-            // Flock's r_skip: six values its protocol never uses (PROTOCOL_Q step 2); not drawn from the transcript
-            0 => { if n != g.drv.p.ks { g.mism += 1; } vec![Z0; n] }
-            1 => { let r = g.drv.start(); let np = g.drv.p.pins.len(); if n != r.len() - 2 - np { g.mism += 1; } r[np..np + n].to_vec() }
-            2 => {
-                if pend.iter().any(|v| v.len() != 2 * nl) { g.mism += 1; }
-                vec![g.drv.skip([&pend[0][..nl], &pend[1][..nl], &pend[2][..nl]], [&pend[0][nl..], &pend[1][nl..], &pend[2][nl..]])]
-            }
-            _ => { if pend.iter().any(|v| v.len() != 2) { g.mism += 1; } vec![g.drv.round([pend[0][0], pend[1][0], pend[2][0]], [pend[0][1], pend[1][1], pend[2][1]])] }
-        };
-        g.stage += 1;
-        for &j in &live { g.reply[j] = Some(ans.clone()); g.want[j] = None; }
-        g.turn = live[0];
-    }
-    fn observe(&self, id: usize, v: &[F]) { self.st.lock().unwrap().pend[id].extend_from_slice(v); }
-    fn request(&self, id: usize, n: usize) -> Vec<F> {
-        let mut g = self.st.lock().unwrap();
-        g.want[id] = Some(n);
-        Self::advance(&mut g);
-        self.cv.notify_all();
-        while !(g.turn == id && g.reply[id].is_some()) { g = self.cv.wait(g).unwrap(); }
-        g.reply[id].take().unwrap()
-    }
-    fn finish(&self, id: usize) { let mut g = self.st.lock().unwrap(); g.done[id] = true; Self::advance(&mut g); self.cv.notify_all(); }
-}
-struct LockCh<'h, 'a, Ch: Challenger> { id: usize, hub: &'h Hub<'a, Ch> }
-impl<'h, 'a, Ch: Challenger> Challenger for LockCh<'h, 'a, Ch> {
-    fn observe_f128(&mut self, v: F) { self.hub.observe(self.id, &[v]) }
-    fn observe_f128_slice(&mut self, v: &[F]) { self.hub.observe(self.id, v) }
-    fn sample_f128(&mut self) -> F { self.hub.request(self.id, 1)[0] }
-    fn sample_f128_vec(&mut self, n: usize) -> Vec<F> { self.hub.request(self.id, n) }
-}
-struct SubOut { proof: zerocheck::ZerocheckProof, claim: zerocheck::ZerocheckClaim, cap: zerocheck::CapturedSHatVC, zvec: Vec<F>, z: Option<Vec<F>>, t_ab: f64, t_zf: f64 }
-struct RealOut { out: FrontOut, subs: Vec<SubOut>, mism: usize, t_total: f64, t_ab: f64, t_zf: f64, t_lock: f64, t_tail: f64 }
-/// The whole front end at full size. Consumes the witness buffers; with `keep_z` the packed witnesses come back in `subs`.
-fn front_real<Ch: Challenger>(p: &Par, dom: &Dom, lc: &LinkConst, co: &Coins, pools: &[rayon::ThreadPool], wit: [q4::Sub; 3], ch: &mut Ch, keep_z: bool) -> RealOut {
-    let t_all = Instant::now();
-    let padding = PaddingSpec { k_log: 14, useful_bits_per_block: q4::USEFUL };
-    let hub = Hub { st: Mutex::new(HubSt { turn: 0, pend: Default::default(), want: [None; 3], reply: Default::default(), done: [false; 3], drv: Zc::new(p, dom, co, ch), stage: 0, mism: 0 }), cv: Condvar::new() };
-    let mut subs: Vec<SubOut> = std::thread::scope(|sc| {
-        let hs: Vec<_> = wit.into_iter().enumerate().map(|(i, w)| {
-            let (hub, pool, padding) = (&hub, &pools[i], &padding);
-            sc.spawn(move || pool.install(|| {
-                hub.enter(i);
-                let q4::Sub { z, a, b, stripe } = w;
-                let t0 = Instant::now();
-                let _ = ();
-                // Flock's challenge-independent round-1 projection ("ab-precompute"), then its zero-check, nothing else
-                let ab_inner = crate::zc::precompute_ab(bytes_of(&a), bytes_of(&b), M, zerocheck::K_SKIP, padding);
-                let t_ab = t0.elapsed().as_secs_f64();
-                let mut lch = LockCh { id: i, hub };
-                let (proof, claim, cap) = crate::zc::prove_zc(bytes_of(&a), bytes_of(&b), bytes_of(&z), &stripe, M, padding, ab_inner, &mut lch);
-                flock_core::scratch::give_f128(a);
-                flock_core::scratch::give_f128(b);
-                // z-fold at the shared block point: Flock's stripe fold kernel alone
-                let t0 = Instant::now();
-                let eq = flock_core::lincheck::build_eq_table(&claim.mlv_challenges[8..]);
-                let zvec = crate::zc::fold_z(&stripe, M, 14, q4::USEFUL, &eq);
-                let t_zf = t0.elapsed().as_secs_f64();
-                crate::zc::give_u8(stripe);
-                let z = if keep_z { Some(z) } else { flock_core::scratch::give_f128(z); None };
-                hub.finish(i);
-                SubOut { proof, claim, cap, zvec, z, t_ab, t_zf }
-            }))
-        }).collect();
-        hs.into_iter().map(|h| h.join().unwrap()).collect()
-    });
-    let st = hub.st.into_inner().unwrap();
-    let mism = st.mism + (st.stage != 3 + (M - 6)) as usize;
-    let mut drv = st.drv;
-    let t_lock = t_all.elapsed().as_secs_f64();
-    let t0 = Instant::now();
-    drv.last_two(std::array::from_fn(|k| subs[k].claim.a_eval), std::array::from_fn(|k| subs[k].claim.b_eval));
-    let mut zvec = Vec::with_capacity(3 * KB);
-    for s in subs.iter_mut() { zvec.extend_from_slice(&s.zvec); }
-    let banks: [&[F]; 3] = std::array::from_fn(|k| subs[k].cap.fold8.as_deref().expect("64-bank C capture (FLOCK_WIDE_M=30, DirectFold8 on)"));
-    let tr = |v: &[F]| q4::transpose_triple(v);
-    // stand-in for the W2 commitment, which belongs to the opening (QOpenProver::new builds W2 from these cells and returns the root)
-    let mut w2 = |aux: &[F]| -> [u8; 32] { *blake3::hash(bytes_of(aux)).as_bytes() };
-    let out = tail(p, dom, lc, co, drv, &zvec, banks, 6, &tr, q4::C0, &mut w2);
-    let t_tail = t0.elapsed().as_secs_f64();
-    let (t_ab, t_zf) = (subs.iter().map(|s| s.t_ab).sum(), subs.iter().map(|s| s.t_zf).sum());
-    RealOut { out, subs, mism, t_total: t_all.elapsed().as_secs_f64(), t_ab, t_zf, t_lock, t_tail }
-}
+#[allow(dead_code)] struct SubOut { proof: zerocheck::ZerocheckProof, claim: zerocheck::ZerocheckClaim, cap: zerocheck::CapturedSHatVC, zvec: Vec<F>, z: Option<Vec<F>>, t_ab: f64, t_zf: f64 }
+#[allow(dead_code)] struct RealOut { out: FrontOut, subs: Vec<SubOut>, mism: usize, t_total: f64, t_ab: f64, t_zf: f64, t_lock: f64, t_tail: f64 }
 
 // ---- slow path: an independent dense zero-check of the padded instance straight from the packed tables, with recorded challenges
-fn word_tab(w: &[F]) -> Vec<F> {
-    let mut t = vec![Z0; 8 * 256];
-    for p in 0..8 { for val in 1..256usize { let low = val & val.wrapping_neg(); t[p * 256 + val] = t[p * 256 + (val ^ low)] + w[8 * p + low.trailing_zeros() as usize]; } }
-    t
-}
-#[inline]
-fn word_eval(t: &[F], w: u64) -> F {
-    let (mut lo, mut hi) = (0u64, 0u64);
-    for p in 0..8 { let e = t[p * 256 + ((w >> (8 * p)) & 255) as usize]; lo ^= e.lo; hi ^= e.hi; }
-    F128 { lo, hi }
-}
-struct Slow { unm: Vec<[F; 3]>, a: F, b: F, vc: F, comb: Vec<F> }
-/// `lam_idx`: indices of Lambda at which Comb is recomputed. Variables: y'_0 = bit 6 of the bit index, y'_1..7 = cell, y'_8..23 = block,
-/// y'_24..25 = sub-instance; a 64-bit word w of block i is y' = w + 256 i, its bit u is skip index u.
-fn slow_zc(dom: &Dom, wit: &[q4::Sub; 3], r: &[F], z: F, rho: &[F], lam_idx: &[usize]) -> Slow {
-    let n = 1usize << LG;
-    let tz = word_tab(&dom.lag_s(z));
-    let tl: Vec<Vec<F>> = lam_idx.iter().map(|&i| word_tab(&dom.lag_s(dom.lam[i]))).collect();
-    let (eq_lo, eq_hi, e_k) = (eqtab(&r[..8]), eqtab(&r[8..24]), eqtab(&r[24..26]));
-    let wj: Vec<Vec<F>> = (0..=8).map(|j| if j == 0 { vec![] } else { eqtab(&r[j..8]) }).collect();
-    let mut acc = [[Z0; 3]; 9];
-    let mut vc = Z0;
-    let mut comb = vec![Z0; lam_idx.len()];
-    let (mut ablk, mut bblk) = (vec![Z0; 4 * n], vec![Z0; 4 * n]);
-    let (mut ca, mut cb) = (vec![Z0; 256], vec![Z0; 256]);
-    for k in 0..3 {
-        let (zw, aw, bw) = (u64s(&wit[k].z), u64s(&wit[k].a), u64s(&wit[k].b));
-        for i in 0..n {
-            let wgt = eq_hi[i] * e_k[k];
-            let (zb, ab, bb) = (&zw[i * 256..(i + 1) * 256], &aw[i * 256..(i + 1) * 256], &bw[i * 256..(i + 1) * 256]);
-            let mut v = F256Unreduced::ZERO;
-            for w in 0..256 { ca[w] = word_eval(&tz, ab[w]); cb[w] = word_eval(&tz, bb[w]); if zb[w] != 0 { v ^= eq_lo[w].mul_unreduced(word_eval(&tz, zb[w])); } }
-            vc += wgt * v.reduce();
-            for (li, t) in tl.iter().enumerate() {
-                let mut v = F256Unreduced::ZERO;
-                for w in 0..256 { if (ab[w] | zb[w]) != 0 { v ^= eq_lo[w].mul_unreduced(word_eval(t, ab[w]) * word_eval(t, bb[w]) + word_eval(t, zb[w])); } }
-                comb[li] += wgt * v.reduce();
-            }
-            for j in 1..=8 {
-                let half = 128 >> (j - 1);
-                let (mut s0, mut s1, mut s2) = (F256Unreduced::ZERO, F256Unreduced::ZERO, F256Unreduced::ZERO);
-                let rj = rho[j - 1];
-                for t in 0..half {
-                    let (a0, b0) = (ca[2 * t], cb[2 * t]);
-                    let (da, db) = (a0 + ca[2 * t + 1], b0 + cb[2 * t + 1]);
-                    let w = wj[j][t];
-                    s0 ^= w.mul_unreduced(a0 * b0);
-                    s1 ^= w.mul_unreduced(da * b0 + a0 * db);
-                    s2 ^= w.mul_unreduced(da * db);
-                    ca[t] = a0 + rj * da; cb[t] = b0 + rj * db;
-                }
-                acc[j][0] += wgt * s0.reduce(); acc[j][1] += wgt * s1.reduce(); acc[j][2] += wgt * s2.reduce();
-            }
-            ablk[k * n + i] = ca[0]; bblk[k * n + i] = cb[0];
-        }
-    }
-    let mut unm = Vec::with_capacity(26);
-    let mut epre = ONE;
-    for j in 1..=8 {
-        let rj = r[j - 1];
-        unm.push([epre * (ONE + rj) * acc[j][0], epre * ((ONE + rj) * acc[j][2] + acc[j][1]), epre * acc[j][2]]);
-        epre *= ONE + rj + rho[j - 1];
-    }
-    let mut et: Vec<F> = eqtab(&r[8..26]).into_iter().map(|e| e * epre).collect();
-    for j in 9..=26 {
-        let c = dense_cubic(&et, &ablk, &bblk);
-        unm.push([c[0], c[2], c[3]]);
-        fold1(&mut et, rho[j - 1]); fold1(&mut ablk, rho[j - 1]); fold1(&mut bblk, rho[j - 1]);
-    }
-    Slow { unm, a: ablk[0], b: bblk[0], vc, comb }
-}
 
 // ---- prove_fast_core against recorded challenges: its zero-check messages must equal those of the direct call
-struct Replay { r_outer: Vec<F>, singles: Vec<F>, vecs: usize, pos: usize, junk: Rng }
-impl Challenger for Replay {
-    fn observe_f128(&mut self, _v: F) {}
-    fn sample_f128(&mut self) -> F { let x = if self.pos < self.singles.len() { self.singles[self.pos] } else { self.junk.f() }; self.pos += 1; x }
-    fn sample_f128_vec(&mut self, n: usize) -> Vec<F> { self.vecs += 1; match self.vecs { 1 => vec![Z0; n], 2 => { assert_eq!(n, self.r_outer.len()); self.r_outer.clone() } _ => (0..n).map(|_| self.junk.f()).collect() } }
-}
-fn retire(mut core: flock_prover::prover::ProveCore) { flock_core::scratch::give_f128(std::mem::take(&mut core.z_packed)); drop(core); }
 
 #[derive(Clone, Copy, PartialEq)]
-enum Bad { None, Z, A, Zero }
+#[allow(dead_code)] enum Bad { None, Z, A, Zero }
 fn corrupt(w: &mut [q4::Sub; 3], bad: Bad) {
     let (blk, sub) = (12345usize, 1usize);
     match bad {
@@ -1332,190 +885,4 @@ fn corrupt(w: &mut [q4::Sub; 3], bad: Bad) {
     }
 }
 
-fn check(bad: Bad) -> bool {
-    let (p, dom) = real_par();
-    let lc = LinkConst::new();
-    let n = 1usize << LG;
-    let pools: Vec<rayon::ThreadPool> = (0..3).map(pool1).collect();
-    let co = test_coins(&p, 0xC01);
-    let bl = blocks(0xC0FFEE, 4 * n);
-    let mk = || { let mut ch = FsChallenger::with_hash(b"qfe-front-v0", HashKind::Blake3); ch.observe_label(b"statement and O_0 roots are absorbed by the caller"); ch };
-    let mut wit = gen_wit(&bl);
-    corrupt(&mut wit, bad);
-    let mut ch = mk();
-    let t = Instant::now();
-    let ro = front_real(&p, &dom, &lc, &co, &pools, wit, &mut ch, true);
-    println!("front end ran in {:.3} s (first run of the process, untimed conditions); lockstep request mismatches {}", t.elapsed().as_secs_f64(), ro.mism);
-    let o = &ro.out;
-    let hd = &o.hid;
-    let honest = bad == Bad::None;
-    let mut ok = ro.mism == 0;
-    println!("prover self-checks: zero-check end relation (*) {}, R1 {}, R2 {}, chain identity {}, statistics identities (V^C, s^AB) {}, claim by statistics {}", hd.star_ok, hd.r1_ok, hd.r2_ok, hd.chain_ok, hd.stat_ok, hd.hlc_ok);
-    // 1. verifier recomputation on the transcript
-    let mut chv = mk();
-    let vh = verify_front(&p, &dom, &lc, &mut chv, &o.msgs, &|v| q4::transpose_triple(v), q4::C0).unwrap();
-    let v_ok = vh == o.hlc && chv.sample_f128() == ch.sample_f128();
-    println!("verifier recomputation (run_zc, run_lc, comb by transpose_triple, w^AB, w^C, points, lam, sigma1 on coins, sigma2, mu) equals the prover's claim data, transcripts in step: {v_ok}");
-    ok &= v_ok;
-    // 2. the hidden linear claim, densely, on the committed cells
-    let t = Instant::now();
-    let cells: [&[F]; 3] = std::array::from_fn(|k| ro.subs[k].z.as_deref().unwrap());
-    let defect = dense_hlc(&p, &lc, &vh, cells, &co.list, &o.aux);
-    println!("hidden linear claim <msg1, sigma1> + <msg2, sigma2> = mu evaluated on all 3 * 2^23 body cells, 163 coins, 129 aux cells with the VERIFIER's data: {} ({:.1} s)", if defect == Z0 { "HOLDS" } else { "FAILS" }, t.elapsed().as_secs_f64());
-    ok &= (defect == Z0) == honest;
-    if !honest {
-        let caught = defect != Z0;
-        println!("RESULT check (corrupted witness): {}", if caught && ok { "PASS: the claim fails" } else { "FAIL" });
-        return caught && ok;
-    }
-    ok &= hd.star_ok && hd.r1_ok && hd.r2_ok && hd.chain_ok && hd.stat_ok && hd.hlc_ok;
-    // 3. statistics in lane-bank form against the definition, on sampled lanes (all 128 bit positions), per sub-instance
-    let t = Instant::now();
-    let (ei_c, ei_ab) = (eqtab(&o.hlc.x_c[7..23]), eqtab(&o.hlc.x_ab[7..23]));
-    let (eh_c, eh_ab) = (eqtab(&o.hlc.x_c[5..7]), eqtab(&o.hlc.x_ab[5..7]));
-    let (ek_c, ek_ab) = (eqtab(&o.hlc.x_c[23..]), eqtab(&o.hlc.x_ab[23..]));
-    let lanes_s = [0usize, 7, 16, 31];
-    let mut stat_bad = 0;
-    for &lane in &lanes_s {
-        let (mut tot_c, mut tot_ab) = (vec![Z0; 128], vec![Z0; 128]);
-        for k in 0..3 {
-            let (mut sc, mut sa) = (vec![Z0; 128], vec![Z0; 128]);
-            for i in 0..n { for h in 0..4 {
-                let cell = xf(cells[k][128 * i + lane + 32 * h]);
-                let (wc, wa) = (eh_c[h] * ei_c[i], eh_ab[h] * ei_ab[i]);
-                let mut x = cell;
-                while x != 0 { let v = x.trailing_zeros() as usize; sc[v] += wc; sa[v] += wa; x &= x - 1; }
-            } }
-            stat_bad += (sc != o.stats.s_c_sub[k][lane * 128..(lane + 1) * 128]) as usize + (sa != o.stats.s_ab_sub[k][lane * 128..(lane + 1) * 128]) as usize;
-            for v in 0..128 { tot_c[v] += ek_c[k] * sc[v]; tot_ab[v] += ek_ab[k] * sa[v]; }
-        }
-        stat_bad += (tot_c != o.stats.s_c[lane * 128..(lane + 1) * 128]) as usize + (tot_ab != o.stats.s_ab[lane * 128..(lane + 1) * 128]) as usize;
-    }
-    // V^iota = sum_(lane, v) eq(x_lane, lane) w_v S[lane][v]
-    let vi = |s: &[F], x: &[F], w: &[F]| { let el = eqtab(&x[..5]); (0..32).fold(Z0, |acc, lane| acc + el[lane] * dot(w, &s[lane * 128..(lane + 1) * 128])) };
-    let id_ok = vi(&o.stats.s_c, &o.hlc.x_c, &hd.w_c) == hd.vc && vi(&o.stats.s_ab, &o.hlc.x_ab, &hd.w_ab) == hd.vab;
-    // Flock's own 128-vector: s_hat_v_c of each sub-instance is the lane-bank statistic folded over the lanes
-    let el = eqtab(&o.hlc.x_c[..5]);
-    let shat_ok = (0..3).all(|k| (0..128).all(|v| (0..32).fold(Z0, |acc, lane| acc + el[lane] * o.stats.s_c_sub[k][lane * 128 + v]) == ro.subs[k].cap.s_hat_v_c[v]));
-    println!("lane-bank statistics S^C, S^AB: lanes {lanes_s:?} x 128 bit positions x 3 sub-instances and combined, against the definition on the packed witness: {} mismatching rows of {}; identity V = sum eq(x_lane) w S for both claims: {id_ok}; folded over the lanes equals Flock's s_hat_v_c: {shat_ok} ({:.1} s)", stat_bad, lanes_s.len() * 8, t.elapsed().as_secs_f64());
-    ok &= stat_bad == 0 && id_ok && shat_ok;
-    // 4. slow path: every unmasked round polynomial, the final a, b, V^C, and Comb at three points of Lambda, from the tables
-    let t = Instant::now();
-    let wit = gen_wit(&bl);
-    let lam_idx = [0usize, 17, 63];
-    let sl = slow_zc(&dom, &wit, &o.r, o.z, &o.rho, &lam_idx);
-    let zcm = co.zcm(&p);
-    let mut round_bad = 0;
-    for j in 1..=26 {
-        let nxt = if j < 26 { zs(zcm, j + 1, 1) + zs(zcm, j + 1, 2) + zs(zcm, j + 1, 3) } else { zcm[77] };
-        let m = o.msgs.zc[j - 1];
-        let unmasked = [m[0] + nxt, m[1] + zs(zcm, j, 2), m[2] + zs(zcm, j, 3)];
-        if unmasked != sl.unm[j - 1] || o.unm[j - 1] != sl.unm[j - 1] { round_bad += 1; println!("  round {j}: message minus mask differs from the slow path"); }
-    }
-    let g = co.g(&p);
-    let skip_bad = lam_idx.iter().enumerate().filter(|(li, i)| o.msgs.skip[**i] + dom.vs_lam[**i] * horner(g, dom.lam[**i]) != sl.comb[*li]).count();
-    let fin_ok = sl.a == hd.a && sl.b == hd.b && sl.vc == hd.vc;
-    println!("slow path (dense, from the packed a, b, z; independent of Flock's kernels): {} of 26 round messages minus masks differ from the recomputed (p0, p2, p3); skip message minus V_S g at Lambda indices {lam_idx:?}: {skip_bad} differ; final a, b and V^C equal: {fin_ok} ({:.1} s)", round_bad, t.elapsed().as_secs_f64());
-    ok &= round_bad == 0 && skip_bad == 0 && fin_ok;
-    // z-folds on sampled slots
-    let eb = eqtab(&o.rho[8..24]);
-    let mut zf_bad = 0;
-    let mut zf_n = 0;
-    for k in 0..3 { let zw = u64s(&wit[k].z); for s in (0..q4::USEFUL).step_by(61) {
-        let mut acc = Z0;
-        for i in 0..n { if (zw[i * 256 + s / 64] >> (s % 64)) & 1 == 1 { acc += eb[i]; } }
-        zf_bad += (acc != ro.subs[k].zvec[s]) as usize; zf_n += 1;
-    } }
-    println!("z-folds at rho_blk: {zf_bad} of {zf_n} sampled slots differ from the definition");
-    ok &= zf_bad == 0;
-    // 5. prove_fast_core with the same challenges: identical zero-check messages
-    let mut setup = flock_prover::r1cs_hashes::blake3::Blake3Setup::with_profile(n, flock_prover::pcs::ligerito::LigeritoProfile::Secure);
-    setup.pcs_params.merkle_hash = HashKind::Blake3;
-    flock_core::scratch::clear();
-    let mut same = 0;
-    let mut singles = vec![o.z];
-    singles.extend_from_slice(&o.rho[..24]);
-    for (k, w) in wit.into_iter().enumerate() {
-        let mut rp = Replay { r_outer: o.r[7..24].to_vec(), singles: singles.clone(), vecs: 0, pos: 0, junk: Rng(99) };
-        let q4::Sub { z, a, b, stripe } = w;
-        let core = pools[k].install(|| flock_prover::prover::prove_fast_core(&setup.r1cs, &setup.pcs_params, z, a, b, stripe, setup.lincheck_circuit(), &mut rp));
-        let d = &ro.subs[k];
-        let e = core.zc_proof == d.proof && core.s_hat_v_c.s_hat_v_c == d.cap.s_hat_v_c;
-        same += e as usize;
-        pools[k].install(|| retire(core));
-    }
-    println!("prove_fast_core replayed with the recorded challenges: zero-check proof objects and s_hat_v_c identical to the direct zero-check call for {same} of 3 sub-instances");
-    ok &= same == 3;
-    println!("RESULT check: {}", if ok { "PASS" } else { "FAIL" });
-    ok
-}
 
-fn time(runs: usize) -> bool {
-    let (p, dom) = real_par();
-    let lc = LinkConst::new();
-    let n = 1usize << LG;
-    let mut setup = flock_prover::r1cs_hashes::blake3::Blake3Setup::with_profile(n, flock_prover::pcs::ligerito::LigeritoProfile::Secure);
-    setup.pcs_params.merkle_hash = HashKind::Blake3;
-    flock_core::scratch::clear(); // the setup's pre-warm set serves arena 0, which nothing here uses
-    let pools: Vec<rayon::ThreadPool> = (0..3).map(pool1).collect();
-    crate::zc::open_classes();
-    let co = test_coins(&p, 0xC01);
-    let sets: Vec<Vec<Compression>> = (0..2).map(|i| blocks(0xC0FFEE ^ i as u64, 4 * n)).collect();
-    let warm: usize = std::env::var("Q_WARM").ok().and_then(|x| x.parse().ok()).unwrap_or(2);
-    let (mut tf, mut tb, mut parts) = (vec![], vec![], vec![vec![]; 8]);
-    let mut ok = true;
-    println!("threads={} m={M} sub-instances=3 x 2^{LG} blocks (2^18 tight compressions)", rayon::current_num_threads());
-    for run in 0..warm + runs {
-        if run == warm { let b = crate::zc::touch_parked(); println!("warm-up done: {} MiB parked and touched", b >> 20); }
-        // ---- the front end
-        let wit = gen_wit(&sets[run % 2]);
-        let mut ch = FsChallenger::with_hash(b"qfe-front-v0", HashKind::Blake3);
-        let (c0, f0) = (cpu_s(), faults().0);
-        let ro = front_real(&p, &dom, &lc, &co, &pools, wit, &mut ch, false);
-        let (cf, ff) = (cpu_s() - c0, faults().0 - f0);
-        let hd = &ro.out.hid;
-        ok &= ro.mism == 0 && hd.star_ok && hd.r1_ok && hd.r2_ok && hd.chain_ok && hd.stat_ok && hd.hlc_ok;
-        let o = &ro.out;
-        // ---- baseline: three plain prove_fast_core runs (Flock's projection + zero-check + ITS lincheck) on the same witness
-        let wit = gen_wit(&sets[run % 2]);
-        let mut chb = FsChallenger::with_hash(b"qfe-front-v0", HashKind::Blake3);
-        let (c0, f0) = (cpu_s(), faults().0);
-        let t = Instant::now();
-        for (k, w) in wit.into_iter().enumerate() {
-            let q4::Sub { z, a, b, stripe } = w;
-            pools[k].install(|| { let core = flock_prover::prover::prove_fast_core(&setup.r1cs, &setup.pcs_params, z, a, b, stripe, setup.lincheck_circuit(), &mut chb); std::hint::black_box(&core); retire(core); });
-        }
-        let base = t.elapsed().as_secs_f64();
-        let (cb, fb) = (cpu_s() - c0, faults().0 - f0);
-        if run >= warm {
-            tf.push(ro.t_total); tb.push(base);
-            let zc_only = ro.t_lock - ro.t_ab - ro.t_zf;
-            for (i, v) in [ro.t_ab, zc_only, ro.t_zf, ro.t_tail, o.t_comb, o.t_lc, o.t_stats, o.t_link].into_iter().enumerate() { parts[i].push(v); }
-            println!("run {}: front end {:.3} s (cpu {cf:.3}, minor faults {ff}) [projection x3 {:.3}, zero-check lockstep+adapter {:.3}, z-fold x3 {:.3}, tail {:.4}: comb {:.4} lincheck {:.4} lane-bank stats {:.4} link+claim+images {:.4}]   3 x prove_fast_core {base:.3} s (cpu {cb:.3}, minor faults {fb})   self-checks {}",
-                run + 1 - warm, ro.t_total, ro.t_ab, zc_only, ro.t_zf, ro.t_tail, o.t_comb, o.t_lc, o.t_stats, o.t_link, ok);
-        }
-    }
-    let mn = |v: &Vec<f64>| v.iter().cloned().fold(f64::MAX, f64::min);
-    println!("MEDIAN front end {:.3} s (min {:.3})   3 x prove_fast_core {:.3} s (min {:.3})   peak rss {:.0} MiB", med(tf.clone()), mn(&tf), med(tb.clone()), mn(&tb), faults().1);
-    let names = ["projection x3", "zero-check lockstep + adapter", "z-fold x3", "tail", "  comb (transpose_triple)", "  lincheck 9 rounds", "  lane-bank statistics", "  link + claim data + images"];
-    for (i, nm) in names.iter().enumerate() { println!("  MEDIAN {nm}: {:.4} s", med(parts[i].clone())); }
-    ok
-}
-
-fn fe_main() {
-    let a: Vec<String> = std::env::args().collect();
-    let mode = a.get(1).map(|s| s.as_str()).unwrap_or("toy");
-    let ok = match mode {
-        "toy" => toy(&a[2]),
-        "check" | "time" => {
-            assert!(std::env::var_os("Q_SKIP_L0_COMMIT").is_some() && crate::zc::ranked_m(M), "set FLOCK_WIDE_M=30 Q_SKIP_L0_COMMIT=1");
-            let _ = flock_prover::init_perf_thread_pool();
-            if mode == "check" {
-                check(match a.get(2).map(|s| s.as_str()).unwrap_or("none") { "none" => Bad::None, "z" => Bad::Z, "a" => Bad::A, "zero" => Bad::Zero, _ => panic!("bad kind") })
-            } else { time(a.get(2).and_then(|x| x.parse().ok()).unwrap_or(7)) }
-        }
-        _ => panic!("mode"),
-    };
-    println!("RESULT {mode}: {}", if ok { "PASS" } else { "FAIL" });
-    if !ok { std::process::exit(1); }
-}

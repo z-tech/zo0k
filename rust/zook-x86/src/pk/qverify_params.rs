@@ -41,7 +41,7 @@ pub struct W2Shape {
 
 #[derive(Clone, Debug)]
 pub struct Params {
-    pub name: &'static str,
+    #[allow(dead_code)] pub name: &'static str,
     pub levels: Vec<LevelShape>,
     pub w2: W2Shape,
     /// proof-of-work bits before each query round: one per switch (s < S-1) and one before the terminal queries (length S)
@@ -106,7 +106,7 @@ impl Params {
     }
 
     /// Reduced size, three levels, bodies 3 * 2^x (48, 12, 3), carried rows at every level, last level pad rule 2.
-    pub fn reduced_a() -> Self {
+    #[cfg(test)] pub fn reduced_a() -> Self {
         let lv = |mu, b, c, kappa, t, d: usize, trees: Vec<(usize, usize)>, pad_rule| LevelShape { mu, b, c, kappa, t, domain: Domain { d, trees, affine: true }, pad_rule };
         let mut me = Self {
             name: "reduced_a",
@@ -124,7 +124,7 @@ impl Params {
     }
 
     /// Reduced size, two levels with different column counts (mu 3 then 1), body 24 then 12, last level pad rule 2.
-    pub fn reduced_b() -> Self {
+    #[cfg(test)] pub fn reduced_b() -> Self {
         let lv = |mu, b, c, kappa, t, d: usize, trees: Vec<(usize, usize)>, pad_rule| LevelShape { mu, b, c, kappa, t, domain: Domain { d, trees, affine: true }, pad_rule };
         Self {
             name: "reduced_b",
@@ -139,7 +139,7 @@ impl Params {
     }
 
     /// Reduced size, power-of-two bodies (top digit count 1), three levels, rule 1 then rule 2 on the last level.
-    pub fn reduced_c() -> Self {
+    #[cfg(test)] pub fn reduced_c() -> Self {
         let lv = |mu, b, c, kappa, t, d: usize, trees: Vec<(usize, usize)>, pad_rule| LevelShape { mu, b, c, kappa, t, domain: Domain { d, trees, affine: true }, pad_rule };
         let mut me = Self {
             name: "reduced_c",
@@ -157,7 +157,7 @@ impl Params {
     }
 
     /// Reduced size, a rule-2 level in the MIDDLE (so the `rest` of INTERFACES 6 contains the unused rows), bodies 48, 12, 6.
-    pub fn reduced_d() -> Self {
+    #[cfg(test)] pub fn reduced_d() -> Self {
         let lv = |mu, b, c, kappa, t, d: usize, trees: Vec<(usize, usize)>, pad_rule| LevelShape { mu, b, c, kappa, t, domain: Domain { d, trees, affine: true }, pad_rule };
         let mut me = Self {
             name: "reduced_d",

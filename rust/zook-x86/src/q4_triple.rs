@@ -25,12 +25,9 @@ mod partial_ab;
 pub fn partial_ab_selfcheck() { println!("partial AB scalar cases: {}", partial_ab::selfcheck().expect("partial AB oracle")); }
 
 use flock_core::field::F128;
-use flock_prover::r1cs_hashes::blake3::{Compression, blake3_compress};
+use flock_prover::r1cs_hashes::blake3::Compression;
 use flock_prover::seed_pipe::BlockSource;
 use rayon::prelude::*;
-use std::hint::black_box;
-use std::time::Instant;
-
 // ---------------------------------------------------------------------------------------------------------------------------------
 // Slot map
 // ---------------------------------------------------------------------------------------------------------------------------------
@@ -185,14 +182,6 @@ fn words_of(c: &Compression) -> [u32; 28] {
 pub struct Sub { pub z: Vec<F128>, pub a: Vec<F128>, pub b: Vec<F128>, pub stripe: Vec<u8> }
 fn u64s(v: &[F128]) -> &[u64] { unsafe { std::slice::from_raw_parts(v.as_ptr() as *const u64, v.len() * 2) } }
 fn u64s_mut(v: &mut [F128]) -> &mut [u64] { unsafe { std::slice::from_raw_parts_mut(v.as_mut_ptr() as *mut u64, v.len() * 2) } }
-fn bytes_of(v: &[F128]) -> &[u8] { unsafe { std::slice::from_raw_parts(v.as_ptr() as *const u8, v.len() * 16) } }
-fn alloc_subs(n: usize) -> [Sub; 3] {
-    // Flock's scratch pool: stale contents, resident pages when a previous proof returned them. Every word is written below.
-    std::array::from_fn(|_| Sub {
-        z: flock_core::scratch::take_f128(n * CELLS), a: flock_core::scratch::take_f128(n * CELLS), b: flock_core::scratch::take_f128(n * CELLS),
-        stripe: crate::zc::take_u8(n / 8 * K),
-    })
-}
 pub fn release(subs: [Sub; 3]) {
     for s in subs { flock_core::scratch::give_f128(s.z); flock_core::scratch::give_f128(s.a); flock_core::scratch::give_f128(s.b); crate::zc::give_u8(s.stripe); }
 }
@@ -254,26 +243,6 @@ pub fn plain_triple(comps: &[Compression], t: &mut Tri) -> [[u32; 16]; 4] {
 fn stripe_naive(zw: &[u64], out: &mut [u8]) {
     out.fill(0);
     for r in 0..8 { for i in 0..STRIPE_WORDS * 64 { out[i] |= (((zw[r * W + i / 64] >> (i % 64)) & 1) as u8) << r; } }
-}
-/// Plain generator: `blocks.len() = 4 n`, n a multiple of 8.
-pub fn generate_plain(blocks: &[Compression]) -> [Sub; 3] {
-    let n = blocks.len() / 4;
-    assert!(blocks.len() == 4 * n && n % 8 == 0 && n > 0);
-    let mut subs = alloc_subs(n);
-    let mut t = Box::new(Tri { z: [0; 3 * W], a: [0; 3 * W], b: [0; 3 * W] });
-    for i in 0..n {
-        plain_triple(&blocks[4 * i..4 * i + 4], &mut t);
-        for j in 0..3 {
-            u64s_mut(&mut subs[j].z)[i * W..(i + 1) * W].copy_from_slice(&t.z[j * W..(j + 1) * W]);
-            u64s_mut(&mut subs[j].a)[i * W..(i + 1) * W].copy_from_slice(&t.a[j * W..(j + 1) * W]);
-            u64s_mut(&mut subs[j].b)[i * W..(i + 1) * W].copy_from_slice(&t.b[j * W..(j + 1) * W]);
-        }
-    }
-    for s in subs.iter_mut() {
-        let Sub { z, stripe, .. } = s;
-        for g in 0..n / 8 { stripe_naive(&u64s(z)[8 * g * W..8 * (g + 1) * W], &mut stripe[g * K..(g + 1) * K]); }
-    }
-    subs
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------
@@ -457,11 +426,6 @@ mod fast {
     }
 }
 
-#[derive(Clone, Copy)]
-struct Ptrs { z: [*mut u64; 3], a: [*mut u64; 3], b: [*mut u64; 3], st: [*mut u8; 3] }
-unsafe impl Send for Ptrs {}
-unsafe impl Sync for Ptrs {}
-impl Ptrs { fn get(&self) -> Ptrs { *self } }
 
 /// Fast generator. `blocks.len() = 4 n`, n a multiple of 8. Same outputs as [`generate_plain`], bit for bit.
 #[cfg(target_arch = "aarch64")]
@@ -500,8 +464,6 @@ pub fn generate_fast_into(blocks: &[Compression], subs: &mut [Sub; 3]) {
         }
     });
 }
-#[cfg(not(target_arch = "aarch64"))]
-pub fn generate_fast(blocks: &[Compression]) -> [Sub; 3] { generate_plain(blocks) }
 #[cfg(not(target_arch = "aarch64"))]
 #[inline]
 fn tr8(mut x: u64) -> u64 {
@@ -742,23 +704,6 @@ pub mod fast8 {
 #[cfg(target_arch = "x86_64")]
 pub struct P1Ctx<'a> { pub ntt: &'a crate::zc::code::Ntt, pub p1: &'a crate::zc::P1, pub tail: &'a [F128], pub data: &'a mut [F128] }
 
-#[cfg(target_arch = "x86_64")]
-pub fn generate_stacked_fast(blocks: &[Compression], z: &mut [F128], a: &mut [F128], b: &mut [F128], ab_out: Option<&mut [u8]>) {
-    generate_stacked_fast_p1(blocks, z, a, b, ab_out, None)
-}
-
-/// `generate_stacked_fast`; with `p1`, the batches are the commitment's pass-1 groups (blocks at a stride of 2^(16 - sb)), the z
-/// planes of a group are the pass-1 staging itself, and pass 1 runs on them right after the group is generated, so the top
-/// layers of the level-0 transform work on rows that never left the cache. Same z, a, b, AB projection and codeword rows.
-#[cfg(target_arch = "x86_64")]
-pub fn generate_stacked_fast_p1(blocks: &[Compression], z: &mut [F128], a: &mut [F128], b: &mut [F128], ab_out: Option<&mut [u8]>, p1: Option<P1Ctx>) {
-    generate_stacked_fast_p1x(blocks, z, a, b, ab_out, p1, false)
-}
-/// `skip_dummy_ab`: leave the projection of the zero quarter unwritten (the caller's zero-check does not read it).
-#[cfg(target_arch = "x86_64")]
-pub fn generate_stacked_fast_p1x(blocks: &[Compression], z: &mut [F128], a: &mut [F128], b: &mut [F128], ab_out: Option<&mut [u8]>, p1: Option<P1Ctx>, skip_dummy_ab: bool) {
-    generate_stacked_fast_source(BlockSource::Slice(blocks), z, a, b, ab_out, p1, skip_dummy_ab)
-}
 
 #[cfg(target_arch = "x86_64")]
 pub fn generate_stacked_fast_source(blocks: BlockSource<'_>, z: &mut [F128], a: &mut [F128], b: &mut [F128], ab_out: Option<&mut [u8]>, p1: Option<P1Ctx>, skip_dummy_ab: bool) {
@@ -1125,317 +1070,11 @@ pub fn transpose_triple(v: &[F128]) -> (Vec<F128>, Vec<F128>) {
 // ---------------------------------------------------------------------------------------------------------------------------------
 // Test inputs
 // ---------------------------------------------------------------------------------------------------------------------------------
-struct Rng(u64);
-impl Rng {
-    fn next_u32(&mut self) -> u32 { self.0 = self.0.wrapping_add(0x9E3779B97F4A7C15); let mut z = self.0; z = (z ^ (z >> 30)).wrapping_mul(0xBF58476D1CE4E5B9); z = (z ^ (z >> 27)).wrapping_mul(0x94D049BB133111EB); (z ^ (z >> 31)) as u32 }
-    fn next_u64(&mut self) -> u64 { (self.next_u32() as u64) << 32 | self.next_u32() as u64 }
-}
-/// `general`: random counter (64 bits), block_len, flags; otherwise the benchmark's shape (32-bit counter, block_len 64, flags 11) as in q_bench.rs.
-fn blocks(seed: u64, n: usize, general: bool) -> Vec<Compression> {
-    let mut r = Rng(seed);
-    (0..n).map(|i| {
-        let cv: [u32; 8] = std::array::from_fn(|_| r.next_u32());
-        let m: [u32; 16] = std::array::from_fn(|_| r.next_u32());
-        if general && i % 3 != 0 { (cv, m, r.next_u64(), r.next_u32(), r.next_u32()) } else { (cv, m, r.next_u32() as u64, 64u32, 11u32) }
-    }).collect()
-}
-fn med(mut v: Vec<f64>) -> f64 { v.sort_by(f64::total_cmp); v[v.len() / 2] }
-fn rd_u32(d: &[u8], p: &mut usize) -> u32 { let v = u32::from_le_bytes(d[*p..*p + 4].try_into().unwrap()); *p += 4; v }
-fn rd_u64(d: &[u8], p: &mut usize) -> u64 { let v = u64::from_le_bytes(d[*p..*p + 8].try_into().unwrap()); *p += 8; v }
 
-fn same(x: &[Sub; 3], y: &[Sub; 3]) -> bool {
-    let mut ok = true;
-    for j in 0..3 {
-        for (name, p, q) in [("z", bytes_of(&x[j].z), bytes_of(&y[j].z)), ("a", bytes_of(&x[j].a), bytes_of(&y[j].a)), ("b", bytes_of(&x[j].b), bytes_of(&y[j].b)), ("stripe", &x[j].stripe[..], &y[j].stripe[..])] {
-            if p != q { let at = p.iter().zip(q).position(|(u, v)| u != v).unwrap(); println!("  MISMATCH sub {j} {name} at byte {at} (block {}, word {})", at / 2048, at % 2048 / 8); ok = false; }
-        }
-    }
-    ok
-}
-
-fn selfcheck(n: usize) -> bool {
-    let mut ok = true;
-    for (seed, general) in [(1u64, false), (2, true), (3, true)] {
-        let bl = blocks(seed, 4 * n, general);
-        let p = generate_plain(&bl);
-        let f = generate_fast(&bl);
-        // generate again into dirty buffers (pool reuse): every word must be overwritten
-        let mut f2 = generate_fast(&blocks(seed + 100, 4 * n, general));
-        #[cfg(target_arch = "aarch64")]
-        generate_fast_into(&bl, &mut f2);
-        #[cfg(not(target_arch = "aarch64"))]
-        { f2 = generate_plain(&bl); }
-        let e1 = same(&p, &f);
-        let e2 = same(&p, &f2);
-        // a AND b == z on every word; padding zero; outputs of the plain generator equal Flock's blake3_compress
-        let mut rows_ok = true;
-        for j in 0..3 {
-            let (z, a, b) = (u64s(&p[j].z), u64s(&p[j].a), u64s(&p[j].b));
-            rows_ok &= (0..z.len()).all(|i| a[i] & b[i] == z[i]);
-            for blk in 0..n { for s in USEFUL..K { let i = blk * W + s / 64; rows_ok &= (z[i] >> (s % 64)) & 1 == 0 && (a[i] >> (s % 64)) & 1 == 0 && (b[i] >> (s % 64)) & 1 == 0; } }
-        }
-        let mut t = Box::new(Tri { z: [0; 3 * W], a: [0; 3 * W], b: [0; 3 * W] });
-        let mut outs_ok = true;
-        for i in 0..n {
-            let o = plain_triple(&bl[4 * i..4 * i + 4], &mut t);
-            for c in 0..4 { let (cv, m, ctr, l, fl) = &bl[4 * i + c]; outs_ok &= o[c] == blake3_compress(cv, m, *ctr, *l, *fl); }
-        }
-        println!("seed {seed} general={general} n={n} triples: fast==plain {e1}, fast into dirty buffers==plain {e2}, a&b==z and padding zero {rows_ok}, plain outputs==blake3_compress {outs_ok}");
-        ok &= e1 && e2 && rows_ok && outs_ok;
-        release(p); release(f); release(f2);
-    }
-    ok
-}
-
-fn vectors(path: &str) -> bool {
-    let d = std::fs::read(path).expect("vectors file");
-    assert_eq!(&d[..8], b"Q4VECv1\0");
-    let mut p = 8;
-    let n = rd_u32(&d, &mut p) as usize;
-    assert!(n % 8 == 0);
-    let mut bl: Vec<Compression> = Vec::new();
-    let mut want: Vec<[Vec<u8>; 3]> = Vec::new(); // per triple: z, a, b (3 blocks of 2048 bytes each, concatenated)
-    let mut outs: Vec<[u32; 16]> = Vec::new();
-    for _ in 0..n {
-        for _ in 0..4 {
-            let cv: [u32; 8] = std::array::from_fn(|_| rd_u32(&d, &mut p));
-            let m: [u32; 16] = std::array::from_fn(|_| rd_u32(&d, &mut p));
-            let ctr = rd_u64(&d, &mut p);
-            let l = rd_u32(&d, &mut p);
-            let fl = rd_u32(&d, &mut p);
-            bl.push((cv, m, ctr, l, fl));
-        }
-        want.push(std::array::from_fn(|_| { let v = d[p..p + 3 * 2048].to_vec(); p += 3 * 2048; v }));
-        for _ in 0..4 { outs.push(std::array::from_fn(|_| rd_u32(&d, &mut p))); }
-    }
-    assert_eq!(p, d.len());
-    let mut ok = true;
-    for (name, subs) in [("plain", generate_plain(&bl)), ("fast", generate_fast(&bl))] {
-        let mut bad = 0;
-        for i in 0..n { for j in 0..3 {
-            let r = i * 2048..(i + 1) * 2048;
-            bad += (bytes_of(&subs[j].z)[r.clone()] != want[i][0][j * 2048..(j + 1) * 2048]) as usize;
-            bad += (bytes_of(&subs[j].a)[r.clone()] != want[i][1][j * 2048..(j + 1) * 2048]) as usize;
-            bad += (bytes_of(&subs[j].b)[r.clone()] != want[i][2][j * 2048..(j + 1) * 2048]) as usize;
-        } }
-        // stripes against the definition, from the checker's z
-        let mut sbad = 0;
-        for j in 0..3 { for g in 0..n / 8 { for i in 0..K {
-            let mut wantb = 0u8;
-            if i < STRIPE_WORDS * 64 { for r in 0..8 { wantb |= ((want[8 * g + r][0][j * 2048 + i / 8] >> (i % 8)) & 1) << r; } }
-            sbad += (subs[j].stripe[g * K + i] != wantb) as usize;
-        } } }
-        println!("{name} generator vs checker vectors: {n} triples, {} block images compared, {bad} differ; stripe bytes differing {sbad}", n * 9);
-        ok &= bad == 0 && sbad == 0;
-        release(subs);
-    }
-    let obad = (0..4 * n).filter(|&i| { let (cv, m, ctr, l, fl) = &bl[i]; blake3_compress(cv, m, *ctr, *l, *fl) != outs[i] }).count();
-    println!("checker's reference outputs vs Flock blake3_compress: {} compressions, {obad} differ", 4 * n);
-    ok && obad == 0
-}
-
-fn matrices(path: &str) -> bool {
-    let d = std::fs::read(path).expect("matrices file");
-    assert_eq!(&d[..8], b"Q4MATv1\0");
-    let mut p = 8;
-    let (nloc, ncar, rb, nglob) = (rd_u32(&d, &mut p) as usize, rd_u32(&d, &mut p) as usize, rd_u32(&d, &mut p) as usize, rd_u32(&d, &mut p) as usize);
-    assert_eq!((nloc, ncar, nglob), (11313, 10416, 3 * K));
-    let rows: Vec<usize> = (0..ncar).map(|_| rd_u32(&d, &mut p) as usize).collect();
-    let a_rows = &d[p..p + ncar * rb]; p += ncar * rb;
-    let b_rows = &d[p..p + ncar * rb]; p += ncar * rb;
-    let o_rows = &d[p..p + 512 * rb]; p += 512 * rb;
-    let maps: Vec<Vec<usize>> = (0..4).map(|_| (0..nloc).map(|_| rd_u32(&d, &mut p) as usize).collect()).collect();
-    let kinds = &d[p..p + nglob]; p += nglob;
-    assert_eq!(p, d.len());
-    let mut ok = true;
-    // 1. the slot map of this file equals the checker's
-    let mut map_bad = 0;
-    for c in 0..4 {
-        map_bad += (maps[c][0] != C0) as usize;
-        for w in 0..28 { for b in 0..32 { map_bad += (maps[c][1 + 32 * w + b] != input_base(c, w) + b) as usize; } }
-        for g in 0..56 { for k in 0..6 { for b in 0..31 { map_bad += (maps[c][897 + 186 * g + 31 * k + b] != carry_base(c, g, k) + b) as usize; } } }
-    }
-    let kind_bad = row_kinds().iter().zip(kinds).filter(|(x, y)| x != y).count();
-    println!("slot map vs checker: {map_bad} column differences, {kind_bad} row-class differences");
-    ok &= map_bad == 0 && kind_bad == 0;
-    // 2. transpose through the XOR circuit vs the explicit matrices
-    let bits = |row: &[u8]| -> Vec<usize> { (0..nloc).filter(|&i| (row[i / 8] >> (i % 8)) & 1 == 1).collect() };
-    let (mut nnz_a, mut nnz_b) = (0usize, 0usize);
-    let a_cols: Vec<Vec<usize>> = (0..ncar).map(|i| bits(&a_rows[i * rb..(i + 1) * rb])).collect();
-    let b_cols: Vec<Vec<usize>> = (0..ncar).map(|i| bits(&b_rows[i * rb..(i + 1) * rb])).collect();
-    let mut r = Rng(4242);
-    for trial in 0..3 {
-        let v: Vec<F128> = (0..3 * K).map(|_| F128 { lo: r.next_u64(), hi: r.next_u64() }).collect();
-        let (mut ea, mut eb) = (vec![F128::ZERO; 3 * K], vec![F128::ZERO; 3 * K]);
-        let x = |t: &mut F128, s: F128| { t.lo ^= s.lo; t.hi ^= s.hi; };
-        nnz_a = 0; nnz_b = 0;
-        for row in 0..3 * K {
-            match kinds[row] {
-                1 => { x(&mut eb[C0], v[row]); nnz_b += 1; }
-                2 => { x(&mut ea[row], v[row]); x(&mut eb[C0], v[row]); nnz_a += 1; nnz_b += 1; }
-                3 => { x(&mut ea[C0], v[row]); x(&mut eb[C0], v[row]); nnz_a += 1; nnz_b += 1; }
-                _ => {}
-            }
-        }
-        for c in 0..4 { for i in 0..ncar {
-            let row = maps[c][rows[i]];
-            assert_eq!(kinds[row], 4);
-            for &lc in &a_cols[i] { x(&mut ea[maps[c][lc]], v[row]); }
-            for &lc in &b_cols[i] { x(&mut eb[maps[c][lc]], v[row]); }
-            nnz_a += a_cols[i].len(); nnz_b += b_cols[i].len();
-        } }
-        let t = Instant::now();
-        let (ta, tb) = transpose_triple(&v);
-        let dt = t.elapsed().as_secs_f64();
-        let (da, db) = ((0..3 * K).filter(|&i| ta[i] != ea[i]).count(), (0..3 * K).filter(|&i| tb[i] != eb[i]).count());
-        let nz = (0..3 * K).filter(|&i| ea[i] != F128::ZERO).count();
-        println!("transpose trial {trial}: A0^T v differs in {da} slots, B0^T v in {db} slots (of {}; {nz} nonzero in A0^T v); circuit transpose {:.2} ms", 3 * K, dt * 1e3);
-        ok &= da == 0 && db == 0;
-    }
-    println!("explicit matrices: nnz(A0) = {nnz_a}, nnz(B0) = {nnz_b}");
-    // 3. output forms on witnesses of the fast generator vs blake3_compress
-    let n = 8;
-    let bl = blocks(77, 4 * n, true);
-    let subs = generate_fast(&bl);
-    let o_cols: Vec<Vec<usize>> = (0..512).map(|i| bits(&o_rows[i * rb..(i + 1) * rb])).collect();
-    let mut obad = 0;
-    for i in 0..n { for c in 0..4 {
-        let (cv, m, ctr, l, fl) = &bl[4 * i + c];
-        let want = blake3_compress(cv, m, *ctr, *l, *fl);
-        let zbit = |g: usize| -> u32 { ((u64s(&subs[g / K].z)[i * W + (g % K) / 64] >> (g % 64)) & 1) as u32 };
-        for f in 0..512 {
-            let got = o_cols[f].iter().fold(0u32, |acc, &lc| acc ^ zbit(maps[c][lc]));
-            obad += (got != (want[f / 32] >> (f % 32)) & 1) as usize;
-        }
-    } }
-    println!("output forms (512 per compression) on {} generated compressions vs blake3_compress: {obad} bits differ", 4 * n);
-    release(subs);
-    ok && obad == 0
-}
-
-fn bench(runs: usize, lg: usize) {
-    let n = 1usize << lg;
-    println!("threads={} triples=2^{lg} compressions={}", rayon::current_num_threads(), 4 * n);
-    let sets: Vec<Vec<Compression>> = (0..2).map(|i| blocks(0xC0FFEE ^ i as u64, 4 * n, false)).collect();
-    let fsets: Vec<Vec<Compression>> = (0..3).map(|i| blocks(0xBEEF ^ i as u64, n, false)).collect();
-    let (mut tq, mut tf, mut tp) = (vec![], vec![], vec![]);
-    for run in 0..=runs {
-        let t = Instant::now();
-        let subs = generate_fast(&sets[run % 2]);
-        let q = t.elapsed().as_secs_f64();
-        black_box(&subs);
-        release(subs);
-        // Flock's generator for the same three sub-instance shapes (3 * 2^lg Flock compressions)
-        let t = Instant::now();
-        let w: Vec<_> = (0..3).map(|s| flock_prover::r1cs_hashes::blake3::generate_witness_with_ab_packed_and_lincheck(&fsets[s], lg)).collect();
-        let f = t.elapsed().as_secs_f64();
-        black_box(&w);
-        for (z, a, b, s) in w { flock_core::scratch::give_f128(z); flock_core::scratch::give_f128(a); flock_core::scratch::give_f128(b); crate::zc::give_u8(s); }
-        let mut pl = f64::NAN;
-        if lg <= 12 { let t = Instant::now(); let subs = generate_plain(&sets[run % 2]); pl = t.elapsed().as_secs_f64(); release(subs); }
-        if run > 0 { tq.push(q); tf.push(f); tp.push(pl); println!("run {run}: q4 fast {q:.4} s   Flock generator x3 {f:.4} s   q4 plain {pl:.4} s"); }
-    }
-    let mn = |v: &Vec<f64>| v.iter().cloned().fold(f64::MAX, f64::min);
-    println!("MEDIAN q4 fast {:.4} s (min {:.4})   Flock x3 {:.4} s (min {:.4})   plain {:.4}", med(tq.clone()), mn(&tq), med(tf.clone()), mn(&tf), med(tp));
-}
 
 // ---------------------------------------------------------------------------------------------------------------------------------
 // Zero-check feed
 // ---------------------------------------------------------------------------------------------------------------------------------
-use flock_core::hash::HashKind;
-use flock_prover::challenger::{Challenger, FsChallenger};
-#[derive(Clone, PartialEq, Debug)]
-enum Ev { Label(Vec<u8>), Obs(Vec<F128>), Bytes(Vec<u8>), Sample(Vec<F128>), Grind(u32, u64) }
-struct Rec { fs: FsChallenger, log: Vec<Ev> }
-impl Challenger for Rec {
-    fn observe_label(&mut self, l: &[u8]) { self.log.push(Ev::Label(l.to_vec())); self.fs.observe_label(l) }
-    fn observe_f128(&mut self, v: F128) { self.log.push(Ev::Obs(vec![v])); self.fs.observe_f128(v) }
-    fn observe_f128_slice(&mut self, v: &[F128]) { self.log.push(Ev::Obs(v.to_vec())); self.fs.observe_f128_slice(v) }
-    fn observe_bytes(&mut self, b: &[u8]) { self.log.push(Ev::Bytes(b.to_vec())); self.fs.observe_bytes(b) }
-    fn sample_f128(&mut self) -> F128 { let v = self.fs.sample_f128(); self.log.push(Ev::Sample(vec![v])); v }
-    fn sample_f128_vec(&mut self, n: usize) -> Vec<F128> { let v = self.fs.sample_f128_vec(n); self.log.push(Ev::Sample(v.clone())); v }
-    fn grind_pow(&mut self, bits: u32) -> u64 { let v = self.fs.grind_pow(bits); self.log.push(Ev::Grind(bits, v)); v }
-}
-/// Replays the recorded challenges to Flock's zero-check verifier and checks that what the verifier absorbs is what the prover sent.
-struct Replay<'a> { log: &'a [Ev], pos: usize, obs_mismatch: usize }
-impl Replay<'_> {
-    fn flat_obs(&mut self, v: &[F128]) {
-        // the prover may have sent a slice as single values or the other way round: compare the flattened streams
-        let mut i = 0;
-        while i < v.len() {
-            match self.log.get(self.pos) {
-                Some(Ev::Obs(w)) => { let k = w.len().min(v.len() - i); if w.len() != k || w[..] != v[i..i + k] { self.obs_mismatch += 1; } i += k; self.pos += 1; }
-                _ => { self.obs_mismatch += 1; return; }
-            }
-        }
-    }
-}
-impl Challenger for Replay<'_> {
-    fn observe_label(&mut self, l: &[u8]) { if self.log.get(self.pos) != Some(&Ev::Label(l.to_vec())) { self.obs_mismatch += 1; } else { self.pos += 1; } }
-    fn observe_f128(&mut self, v: F128) { self.flat_obs(&[v]) }
-    fn observe_f128_slice(&mut self, v: &[F128]) { self.flat_obs(v) }
-    fn observe_bytes(&mut self, b: &[u8]) { if self.log.get(self.pos) != Some(&Ev::Bytes(b.to_vec())) { self.obs_mismatch += 1; } else { self.pos += 1; } }
-    fn sample_f128(&mut self) -> F128 { match self.log.get(self.pos) { Some(Ev::Sample(v)) if v.len() == 1 => { self.pos += 1; v[0] } _ => { self.obs_mismatch += 1; F128::ZERO } } }
-    fn sample_f128_vec(&mut self, n: usize) -> Vec<F128> { match self.log.get(self.pos) { Some(Ev::Sample(v)) if v.len() == n => { self.pos += 1; v.clone() } _ => { self.obs_mismatch += 1; vec![F128::ZERO; n] } } }
-    fn grind_pow(&mut self, bits: u32) -> u64 { match self.log.get(self.pos) { Some(Ev::Grind(b, v)) if *b == bits => { self.pos += 1; *v } _ => { self.obs_mismatch += 1; 0 } } }
-}
-fn hash_f(h: &mut blake3::Hasher, v: &[F128]) { for x in v { h.update(&x.lo.to_le_bytes()); h.update(&x.hi.to_le_bytes()); } }
-
-fn zc(which: &str, runs: usize, bad: bool) {
-    use flock_prover::pcs::ligerito::LigeritoProfile;
-    use flock_prover::r1cs_hashes::blake3::{Blake3Setup, generate_witness_with_ab_packed_and_lincheck};
-    const LG: usize = 16;
-    assert!(std::env::var_os("Q_SKIP_L0_COMMIT").is_some(), "set Q_SKIP_L0_COMMIT=1 (and FLOCK_WIDE_M=30)");
-    let n = 1usize << LG;
-    let mut setup = Blake3Setup::with_profile(n, LigeritoProfile::Secure);
-    setup.pcs_params.merkle_hash = HashKind::Blake3;
-    println!("m={} threads={} witness={which} bad={bad} FLOCK_WIDE_M={:?}", setup.m(), rayon::current_num_threads(), std::env::var("FLOCK_WIDE_M").ok());
-    let mut times = vec![];
-    for run in 0..=runs {
-        // the same inputs every run, so the digests of all runs (and of other processes) are comparable
-        let (z, mut a, b, stripe) = match which {
-            "flock" => generate_witness_with_ab_packed_and_lincheck(&blocks(0xC0FFEE, n, false), LG),
-            _ => {
-                let j: usize = which[1..].parse().unwrap();
-                let mut subs = generate_fast(&blocks(0xC0FFEE, 4 * n, false)).into_iter().collect::<Vec<_>>();
-                let s = subs.remove(j);
-                for o in subs { flock_core::scratch::give_f128(o.z); flock_core::scratch::give_f128(o.a); flock_core::scratch::give_f128(o.b); crate::zc::give_u8(o.stripe); }
-                (s.z, s.a, s.b, s.stripe)
-            }
-        };
-        if bad {
-            // flip one bit of a at a carry row whose b bit is 1: the row a*b = z no longer holds
-            let (blk, mut s) = (12345usize, 5000usize);
-            while (u64s(&b)[blk * W + s / 64] >> (s % 64)) & 1 == 0 { s += 1; }
-            u64s_mut(&mut a)[blk * W + s / 64] ^= 1 << (s % 64);
-            println!("  flipped a at block {blk} slot {s}");
-        }
-        let mut ch = Rec { fs: FsChallenger::with_hash(b"q4-zc-v0", HashKind::Blake3), log: vec![] };
-        let t = Instant::now();
-        let core = flock_prover::prover::prove_fast_core(&setup.r1cs, &setup.pcs_params, z, a, b, stripe, setup.lincheck_circuit(), &mut ch);
-        let dt = t.elapsed().as_secs_f64();
-        if run > 0 { times.push(dt); }
-        // digests: zero-check messages; whole transcript (everything the prover sent, including Flock's lincheck for its own circuit)
-        let zp = &core.zc_proof;
-        let mut h = blake3::Hasher::new();
-        hash_f(&mut h, &zp.round1_ab); hash_f(&mut h, &zp.round1_c);
-        for (x, y) in &zp.multilinear_rounds { hash_f(&mut h, &[*x, *y]); }
-        hash_f(&mut h, &[zp.final_a_eval, zp.final_b_eval, zp.final_c_eval]);
-        let zc_digest = h.finalize().to_hex();
-        let mut h = blake3::Hasher::new();
-        for e in &ch.log { match e { Ev::Obs(v) => hash_f(&mut h, v), Ev::Bytes(b) | Ev::Label(b) => { h.update(b); } _ => {} } }
-        let all_digest = h.finalize().to_hex();
-        // Flock's zero-check verifier on the recorded transcript, from the zero-check's label on
-        let start = ch.log.iter().position(|e| *e == Ev::Label(b"flock-zerocheck-v0".to_vec())).expect("zero-check label");
-        let mut rp = Replay { log: &ch.log[start..], pos: 0, obs_mismatch: 0 };
-        let res = flock_core::zerocheck::verify(setup.m(), zp, &mut rp);
-        let verdict = match &res { Ok(c) => format!("ACCEPT (a_eval*b_eval chain closed; claim evals equal the proof's finals: {})", c.a_eval == zp.final_a_eval && c.b_eval == zp.final_b_eval && c.c_eval == zp.final_c_eval), Err(e) => format!("REJECT {e:?}") };
-        println!("run {run}: prove_fast_core {dt:.4} s  zc digest {}  transcript digest {}  messages {}  verifier: {verdict}; transcript mismatches {}", &zc_digest[..16], &all_digest[..16], ch.log.len(), rp.obs_mismatch);
-        black_box(&core);
-        drop(core);
-    }
-    if !times.is_empty() { println!("MEDIAN prove_fast_core {:.4} s  MIN {:.4}", med(times.clone()), times.iter().cloned().fold(f64::MAX, f64::min)); }
-}
 
 #[cfg(target_arch = "aarch64")]
 fn prof() {
@@ -1470,22 +1109,4 @@ fn prof() {
         per(t_own, 3 * n), per(t_split, n), per(t_stripe, 3 * n), per(t_own + t_split + t_stripe, n), (t_own + t_split + t_stripe) / n as f64 * 65536.0);
     release(subs);
 }
-#[cfg(not(target_arch = "aarch64"))]
-fn prof() {}
 
-fn main() {
-    let a: Vec<String> = std::env::args().collect();
-    let mode = a.get(1).map(|s| s.as_str()).unwrap_or("selfcheck");
-    let _ = flock_prover::init_perf_thread_pool();
-    let ok = match mode {
-        "selfcheck" => selfcheck(a.get(2).and_then(|x| x.parse().ok()).unwrap_or(64)),
-        "vectors" => vectors(&a[2]),
-        "matrices" => matrices(&a[2]),
-        "bench" => { bench(a.get(2).and_then(|x| x.parse().ok()).unwrap_or(7), a.get(3).and_then(|x| x.parse().ok()).unwrap_or(16)); true }
-        "prof" => { prof(); true }
-        "zc" => { zc(&a[2], a.get(3).and_then(|x| x.parse().ok()).unwrap_or(1), a.get(4).map(|s| s == "bad").unwrap_or(false)); true }
-        _ => panic!("mode"),
-    };
-    println!("RESULT {mode}: {}", if ok { "PASS" } else { "FAIL" });
-    if !ok { std::process::exit(1); }
-}

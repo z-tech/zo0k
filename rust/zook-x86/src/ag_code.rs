@@ -153,17 +153,6 @@ fn quartic_core(x: F128, inv_x1: F128) -> ([F128; 4], usize) {
     (out, n)
 }
 
-/// All roots y in F128 of y^4 + (x+1)y^2 + (x^3+x)y + x^7 + x^3, sorted ascending as u128.
-pub fn quartic_roots(x: F128) -> Vec<F128> {
-    if x == F128::ZERO {
-        return vec![F128::ZERO, F128::ONE]; // y^4 + y^2 = y^2 (y+1)^2
-    }
-    if x == F128::ONE {
-        return vec![F128::ZERO]; // y^4 = 0
-    }
-    let (r, n) = quartic_core(x, fadd(x, F128::ONE).inv());
-    r[..n].to_vec()
-}
 
 /// One sampler attempt on challenges (x, sel); see the module doc. `None` = rejected.
 pub fn sample_attempt(x: F128, sel: F128) -> Option<Pt> {
@@ -288,40 +277,4 @@ pub fn phi(psi: &[F128; 222]) -> [F128; 64] {
     out
 }
 
-#[inline]
-fn par(x: u64) -> u64 {
-    (x.count_ones() & 1) as u64
-}
 
-/// R a split in blocks: [a, rows 64..128, rows 128..192, rows 192..222 (30 bits)].
-pub fn ag_extend(a: u64) -> [u64; 4] {
-    let mut u = [a, 0, 0, 0];
-    for k in 1..4 {
-        let n = if k == 3 { 30 } else { 64 };
-        for i in 0..n {
-            u[k] |= par(a & AG_R[64 * k + i]) << i;
-        }
-    }
-    u
-}
-
-/// Suffix of B(Ra, Rb) (158 bits as [64, 64, 30]); copied from X86_TASKS/src/ag_screen.rs (ag_product).
-pub fn ag_product(a: u64, b: u64) -> [u64; 3] {
-    let (u, v) = (ag_extend(a), ag_extend(b));
-    let mut p = [0u64; 3];
-    for i in 0..64 {
-        let bit = |x: u64| (x >> i) & 1;
-        p[0] |= ((bit(u[0]) & bit(v[1])) ^ (bit(u[1]) & bit(v[0]))) << i;
-        p[1] |= ((bit(u[0]) & bit(v[2])) ^ (bit(u[1]) & bit(v[1])) ^ (bit(u[2]) & bit(v[0]))) << i;
-        if i < 30 {
-            p[2] |= ((bit(u[0]) & bit(v[3])) ^ (bit(u[1]) & bit(v[2])) ^ (bit(u[2]) & bit(v[1])) ^ (bit(u[3]) & bit(v[0]))) << i;
-        }
-    }
-    p
-}
-
-/// Full B(Ra, Rb) as 222 bits [prefix a&b (64), suffix 64, 64, 30].
-pub fn ag_full_product(a: u64, b: u64) -> [u64; 4] {
-    let s = ag_product(a, b);
-    [a & b, s[0], s[1], s[2]]
-}
