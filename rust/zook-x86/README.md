@@ -162,6 +162,17 @@ challenger (the AG skip's pins and first-round hook, the identity-C capture and 
 argument, `flock_core::ZookZc`, instead of four process-wide `Mutex`es. Two pieces of shared state are left:
 `ZOOK_LIVE_QUARTERS`, read inside four of Flock's kernels, and `StackCh` itself (see "Not done" below).
 
+Measured in one session (c7i.4xlarge, 16 threads, zero knowledge on, 2026-12-17, in-process, 2 warm-ups and 3 runs
+per pass, four passes per build in the order B N N B N B B N, under `~/bench-run`, no disturbed run), against `main`
+(`a752c2e`, pq `3c0449b`):
+
+| | Prover (pass medians) | Zero-check | Opening | Level-0 commitment | Verifier | Proof |
+|---|---|---|---|---|---|---|
+| this change | 131.5 to 133.6 ms | 49.7 to 50.1 ms | 18.1 to 19.0 ms | 26.3 to 26.4 ms | 3.2 to 3.4 ms | 469,488 to 471,956 bytes |
+| `main` | 131.7 to 134.3 ms | 49.7 to 50.1 ms | 18.5 to 19.7 ms | 26.2 to 26.4 ms | 3.3 to 3.4 ms | 469,480 to 472,320 bytes |
+
+The security level is unchanged: no parameter (code, queries, grinding) is touched.
+
 ### Not done
 
 - `StackCh` is not replaced by an `ark_sc::Strategy`. Flock's zero-check is one fused function that owns its round loop
