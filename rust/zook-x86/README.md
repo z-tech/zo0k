@@ -189,31 +189,37 @@ first round stays this prover's `SkipRule`. The shared state of the earlier vers
 
 The proof bytes are unchanged: `./run.sh vector` gives the same 471,292-byte proof as `main`.
 
-Measured in one session (c7i.4xlarge, 16 threads, zero knowledge on, 2026-12-18, `ZK_OFF=0 ZOOK_WORKER_INPUT=closed
-Q_WARM=2 ./run.sh time 3`, four passes per build in the order B N N B N B B N, under `~/bench-run`), against `main`
-(B, Flock's zero-check) with the earlier build at pq `a354680` (N):
+The prover medians were **127.2 ms on main** and **149.95 ms on this branch**, a gap of **22.75 ms** (17.9%). Main’s four prover passes spanned 2.2 ms. Verifier medians were 3.25 and 3.2 ms, with a 0.1 ms baseline spread.
 
-| | Prover (pass medians) | Median | Zero-check lockstep | Projection x3 | z-fold x3 | Verifier | Proof |
-|---|---|---|---|---|---|---|---|
-| this branch | 164.8, 170.4, 167.1, 171.2 ms | 168.8 ms | 53.0 to 55.2 ms | 25.3 to 27.4 ms | 9.4 to 10.8 ms | 3.3 to 3.6 ms | 469,604 to 473,000 bytes |
-| `main` | 135.5, 137.4, 137.1, 138.3 ms | 137.3 ms | 51.3 to 52.3 ms | (in the lockstep) | 7.5 to 7.8 ms | 3.3 to 3.4 ms | 469,276 to 473,092 bytes |
+B was `a752c2e`. N was `52e6170` with pq `96d9d1e`. The locked run used `ZK_OFF=0 ZOOK_WORKER_INPUT=closed Q_WARM=2 ./run.sh time 3` in B N N B N B B N order. Entries are pass medians or their ranges.
 
-The security level is unchanged (100.8 bits, modeled): no parameter is touched. **That build was 31.5 ms slower
-(+23%).** The front end without W2 is 89.9 to 93.8 ms against 60.1 to 61.6 ms; the commitment, opening and witness
-are the same in both. Per stage (diagnostic runs), rounds 1 to 3 take 26.0 ms and rounds 4 to 6 19.7 ms, against
-13 to 15 ms each in `main`.
+| Measure | main (B) | Zook (N) |
+|---|---:|---:|
+| Prover pass medians, ms | 126.7, 127.2, 127.2, 128.9 | 148.6, 150.6, 150.9, 149.3 |
+| Median prover, ms | 127.2 | 149.95 |
+| Front end without W2, ms | 55.8–56.2 | 76.9–79.3 |
+| Projection x3, ms | included in lockstep | 23.7–24.8 |
+| Zero-check lockstep and adapter, ms | 47.0–47.7 | 42.9–44.1 |
+| Witness fold x3, ms | 7.0–7.2 | 8.8–9.4 |
+| Tail, ms | 1.2–1.5 | 1.1–1.2 |
+| Level-0 commitment, ms | 25.0–25.5 | 24.9–25.3 |
+| Opening, ms | 18.0–19.7 | 18.0–18.6 |
+| Verifier pass medians, ms | 3.3, 3.2, 3.2, 3.3 | 3.2, 3.2, 3.2, 3.1 |
+| Timed proof sizes, bytes | 470,096–472,392 | 468,964–472,776 |
+| Modeled security, bits | 100.8 | 100.8 |
 
-What was measured on the bottleneck: the products of a window run on the vector port that also does the
-carry-less multiplies, about 85% busy; the bit fold runs on the GFNI port; the two do not overlap on sibling threads
-(27.3 ms against 12.8 + 17.1 ms apart). A and B have no usable sparsity (about 5% zero 8-word suffixes).
+The diagnostic rows use separate runs, with the first two warm-ups discarded and each group summed before taking its median. Earlier Zook values are from the preceding build.
 
-The updated front end exposes contiguous packed words to the three-round product kernel and reuses four scratch ranges per worker. A tuning pass took 158.4 ms with pq `ce6eef8`, against 159.4 ms before the change in the same session. All five gates passed and the 471,292-byte vector matched.
+| Diagnostic stage, ms | main | Earlier Zook | Retained Zook | Remaining gap |
+|---|---:|---:|---:|---:|
+| Round one with capture | 22.80 | ≈26 | 24.30 | +1.50 |
+| Rounds 1–3 | 13.24 | 26.0 | 21.66 | +8.42 |
+| Rounds 4–6 | 10.13 | 19.7 | 16.03 | +5.89 |
+| Rounds 7–9 | 2.68 | 3.9 | 4.15 | +1.47 |
+| Rounds 10–26 | 0.94 | ≈0.6 | 0.87 | -0.07 |
+| Witness fold | 7.10 | 9.4–10.8 | 9.10 | +2.00 |
 
-### Not done
-
-- Parity with `main`. Ideas not yet tried: a fused fold-and-products kernel that keeps the folded values in register
-  lanes; Karatsuba products in the window; 26 products instead of 27; B cut to A's live length in the stored passes;
-  a faster `fold_high_bits` (round one and the z-fold are 2 to 3 ms slower each).
+The pinned build folds packed inputs directly into the 27 product lanes and reuses scratch across four ranges per worker. The formal prover criterion failed. All five gates passed. The canonical 471,292-byte vector matched the reference, and every timed proof verified. The preceding formal build had a 31.5 ms gap (137.3 vs 168.8 ms).
 
 The earlier step (every sumcheck round through `ark-sc`, Flock's zero-check still running behind `StackCh`) measured
 131.5 to 133.6 ms against `main`'s 131.7 to 134.3 ms (2026-12-17, same method).
