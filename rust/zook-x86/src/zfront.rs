@@ -155,6 +155,10 @@ mod zcheck {
         fn weighted_word_products(a: &[u64], b: &[u64], weights: &[El;64], e: &[El], acc: &mut [El]) {
             <Hw as Kernels<Element>>::weighted_word_products(a,b,el(weights).try_into().unwrap(),el(e),el_mut(acc))
         }
+        #[allow(clippy::too_many_arguments)]
+        fn word_window3(a: &[u64], b: &[u64], weights: &[El;64], e_slot: &[El;8], e_a: &[El], e_b: &[El], e_hi: &[El], acc: &mut [El]) {
+            <Hw as Kernels<Element>>::word_window3(a, b, el(weights).try_into().unwrap(), el(e_slot).try_into().unwrap(), el(e_a), el(e_b), el(e_hi), el_mut(acc))
+        }
         fn window_products(w: u32, u: &[El], v: &[El], e: &[El], acc: &mut [El]) {
             <Hw as Kernels<Element>>::window_products(w, el(u), el(v), el(e), el_mut(acc))
         }
