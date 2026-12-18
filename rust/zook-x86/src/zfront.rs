@@ -152,6 +152,9 @@ mod zcheck {
         fn fold_values(src: &[El], k: u32, weights: &[El], out: &mut [El]) {
             <Hw as Kernels<Element>>::fold_values(el(src), k, el(weights), el_mut(out))
         }
+        fn weighted_word_products(a: &[u64], b: &[u64], weights: &[El;64], e: &[El], acc: &mut [El]) {
+            <Hw as Kernels<Element>>::weighted_word_products(a,b,el(weights).try_into().unwrap(),el(e),el_mut(acc))
+        }
         fn window_products(w: u32, u: &[El], v: &[El], e: &[El], acc: &mut [El]) {
             <Hw as Kernels<Element>>::window_products(w, el(u), el(v), el(e), el_mut(acc))
         }
@@ -190,6 +193,9 @@ mod zcheck {
         }
     }
     impl Table<El> for AgTab<'_> {
+        fn weighted_words(&self, start: usize, count: usize) -> Option<(&[u64], &[El;64])> {
+            Some((self.words.get(start..start.checked_add(count)?)?, &self.la))
+        }
         fn num_vars(&self) -> u32 { 26 }
         fn len(&self) -> usize { if self.period.is_empty() { self.words.len() } else { 1 << 26 } }
         fn read(&self, start: usize, out: &mut [El]) { self.fold_low(&[El(F::ONE)], start, out) }

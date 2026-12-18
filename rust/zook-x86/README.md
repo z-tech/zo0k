@@ -40,7 +40,7 @@ git -C tree checkout 4e7f729f
 git -C tree apply /path/to/zo0k/rust/zook-x86/flock-tree.patch
 git clone https://github.com/arkworks-rs/pq.git /work/pq-mc-fix
 git -C /work/pq-mc-fix fetch origin z-tech/ark-sc-zerocheck
-git -C /work/pq-mc-fix checkout a354680    # arkworks-rs/pq PR #30 (ark-sc's ZeroCheck), on PR #24's branch
+git -C /work/pq-mc-fix checkout ce6eef8    # arkworks-rs/pq PR #30 (ark-sc's ZeroCheck), on PR #24's branch
 cp -R /path/to/zo0k/rust/zook-x86/src src
 cd src
 ./run.sh build        # Rust 1.97.0, -C target-cpu=native, profile "challenge"
@@ -191,14 +191,14 @@ The proof bytes are unchanged: `./run.sh vector` gives the same 471,292-byte pro
 
 Measured in one session (c7i.4xlarge, 16 threads, zero knowledge on, 2026-12-18, `ZK_OFF=0 ZOOK_WORKER_INPUT=closed
 Q_WARM=2 ./run.sh time 3`, four passes per build in the order B N N B N B B N, under `~/bench-run`), against `main`
-(B, Flock's zero-check) with this branch at pq `a354680` (N):
+(B, Flock's zero-check) with the earlier build at pq `a354680` (N):
 
 | | Prover (pass medians) | Median | Zero-check lockstep | Projection x3 | z-fold x3 | Verifier | Proof |
 |---|---|---|---|---|---|---|---|
 | this branch | 164.8, 170.4, 167.1, 171.2 ms | 168.8 ms | 53.0 to 55.2 ms | 25.3 to 27.4 ms | 9.4 to 10.8 ms | 3.3 to 3.6 ms | 469,604 to 473,000 bytes |
 | `main` | 135.5, 137.4, 137.1, 138.3 ms | 137.3 ms | 51.3 to 52.3 ms | (in the lockstep) | 7.5 to 7.8 ms | 3.3 to 3.4 ms | 469,276 to 473,092 bytes |
 
-The security level is unchanged (100.8 bits, modeled): no parameter is touched. **This branch is 31.5 ms slower
+The security level is unchanged (100.8 bits, modeled): no parameter is touched. **That build was 31.5 ms slower
 (+23%).** The front end without W2 is 89.9 to 93.8 ms against 60.1 to 61.6 ms; the commitment, opening and witness
 are the same in both. Per stage (diagnostic runs), rounds 1 to 3 take 26.0 ms and rounds 4 to 6 19.7 ms, against
 13 to 15 ms each in `main`.
@@ -206,6 +206,8 @@ are the same in both. Per stage (diagnostic runs), rounds 1 to 3 take 26.0 ms an
 What was measured on the bottleneck: the products of a window run on the vector port that also does the
 carry-less multiplies, about 85% busy; the bit fold runs on the GFNI port; the two do not overlap on sibling threads
 (27.3 ms against 12.8 + 17.1 ms apart). A and B have no usable sparsity (about 5% zero 8-word suffixes).
+
+The updated front end exposes contiguous packed words to the three-round product kernel and reuses four scratch ranges per worker. A tuning pass took 158.4 ms with pq `ce6eef8`, against 159.4 ms before the change in the same session. All five gates passed and the 471,292-byte vector matched.
 
 ### Not done
 
