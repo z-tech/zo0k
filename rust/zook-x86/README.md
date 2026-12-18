@@ -40,7 +40,7 @@ git -C tree checkout 4e7f729f
 git -C tree apply /path/to/zo0k/rust/zook-x86/flock-tree.patch
 git clone https://github.com/arkworks-rs/pq.git /work/pq-mc-fix
 git -C /work/pq-mc-fix fetch origin z-tech/ark-sc-zerocheck
-git -C /work/pq-mc-fix checkout 96d9d1e    # arkworks-rs/pq PR #30 (ark-sc's ZeroCheck), on PR #24's branch
+git -C /work/pq-mc-fix checkout 1b8be31    # arkworks-rs/pq PR #30 (ark-sc's ZeroCheck), on PR #24's branch
 cp -R /path/to/zo0k/rust/zook-x86/src src
 cd src
 ./run.sh build        # Rust 1.97.0, -C target-cpu=native, profile "challenge"
@@ -231,7 +231,9 @@ The direct compact writer and its matching reader reproduced the canonical proof
 
 In the uninstrumented reversed-order whole-prover check, dense fusion took 151.80 ms versus 150.95 ms disabled. Binding the last identity-C coordinate after a 14-bit capture also reversed across two sequences.
 
-The 18-accumulator first sweep passed all five gates and reproduced every checked field and proof byte. Its standalone prover took 149.60 vs 149.25 ms retained in the first clean sequence and 148.80 vs 147.65 ms retained in reverse order. The retained build remains the formal result.
+The 18-accumulator first sweep passed all five gates and reproduced every checked field and proof byte. Its standalone prover took 149.60 vs 149.25 ms retained in the first clean sequence and 148.80 vs 147.65 ms retained in reverse order. The table above records that earlier formal comparison.
+
+The four-group first sweep keeps 16 suffixes in a tile. Across two uninstrumented comparisons the cleaned-up prover took 152.60 vs 155.20 ms and 153.70 vs 153.90 ms for the previous build. All five gates passed and the canonical proof matched byte for byte.
 
 The earlier step (every sumcheck round through `ark-sc`, Flock's zero-check still running behind `StackCh`) measured
 131.5 to 133.6 ms against `main`'s 131.7 to 134.3 ms (2026-12-17, same method).
