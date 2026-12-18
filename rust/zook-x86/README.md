@@ -40,7 +40,7 @@ git -C tree checkout 4e7f729f
 git -C tree apply /path/to/zo0k/rust/zook-x86/flock-tree.patch
 git clone https://github.com/arkworks-rs/pq.git /work/pq-mc-fix
 git -C /work/pq-mc-fix fetch origin z-tech/ark-sc-zerocheck
-git -C /work/pq-mc-fix checkout 63aa220    # arkworks-rs/pq PR #30 (ark-sc's ZeroCheck), on PR #24's branch
+git -C /work/pq-mc-fix checkout da6b703    # arkworks-rs/pq PR #30 (ark-sc's ZeroCheck), on PR #24's branch
 cp -R /path/to/zo0k/rust/zook-x86/src src
 cd src
 ./run.sh build        # Rust 1.97.0, -C target-cpu=native, profile "challenge"
