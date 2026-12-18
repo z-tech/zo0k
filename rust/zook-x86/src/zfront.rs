@@ -149,6 +149,9 @@ mod zcheck {
             let (g1, ginf) = <Hw as Kernels<Element>>::eq_round_into(el(a), el(b), el(e), of_el(r), el_mut(out_a), el_mut(out_b));
             (to_el(g1), to_el(ginf))
         }
+        fn fold_values(src: &[El], k: u32, weights: &[El], out: &mut [El]) {
+            <Hw as Kernels<Element>>::fold_values(el(src), k, el(weights), el_mut(out))
+        }
         fn window_products(w: u32, u: &[El], v: &[El], e: &[El], acc: &mut [El]) {
             <Hw as Kernels<Element>>::window_products(w, el(u), el(v), el(e), el_mut(acc))
         }
@@ -216,7 +219,8 @@ mod zcheck {
         }
     }
 
-    /// The in-memory buffers of the last zero-check (3 * 2^23 + 3 * 2^22 cells), reused by the next proof: as the prover's
+    /// The stored tables of the last zero-check (A's 3 * 2^21 and B's 2^23 cells after rho_1..3, then 2^w times fewer), reused
+    /// by the next proof: as the prover's
     /// other cell buffers, they are not zeroed or faulted in again.
     static BUFFERS: std::sync::Mutex<Option<ZeroCheckBuffers<El>>> = std::sync::Mutex::new(None);
 
@@ -242,7 +246,8 @@ mod zcheck {
             let l = r.len();
             let fixed: Vec<bool> = (0..l).map(|i| i < 7).collect();
             let point = EqPoint::new(r.iter().map(|x| El(*x)).collect(), fixed).expect("26 coordinates");
-            // window passes over the bits until the three folded tables fit 3 * 2^23 cells, then in memory
+            // windows of 3 rounds: two passes over the bits (rounds 1-3; rounds 4-6 while storing the tables bound by rho_1..3,
+            // 2^23 cells each), then passes over the stored tables, each binding the last window's 3 challenges
             let config = ZeroCheckConfig { window: 3, memory: 3 * (1 << 23) * 16, parallel: true };
             let bufs = BUFFERS.lock().map(|mut g| g.take()).ok().flatten().unwrap_or_default();
             let zc = ZeroCheck::<El, AgTab<'t>, NoSkip, HwEl>::build_in(a, b, c, point, El(cc), None, config, bufs).expect("zero-check shape");
