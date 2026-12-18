@@ -1,8 +1,8 @@
 diff --git a/Cargo.lock b/Cargo.lock
-index bbbe9a1f..2692c19d 100644
+index bbbe9a1f..8063fe93 100644
 --- a/Cargo.lock
 +++ b/Cargo.lock
-@@ -3,10 +3,43 @@
+@@ -3,10 +3,54 @@
  version = 4
  
  [[package]]
@@ -13,6 +13,7 @@ index bbbe9a1f..2692c19d 100644
 +name = "ark-codes"
 +version = "0.1.0"
 +dependencies = [
++ "ark-interop",
 + "ark-transforms",
 +]
 +
@@ -21,11 +22,16 @@ index bbbe9a1f..2692c19d 100644
 +version = "0.1.0"
 +dependencies = [
 + "ark-hashers",
++ "ark-interop",
 + "blake3",
 +]
 +
 +[[package]]
 +name = "ark-hashers"
++version = "0.1.0"
++
++[[package]]
++name = "ark-interop"
 +version = "0.1.0"
 +
 +[[package]]
@@ -41,16 +47,21 @@ index bbbe9a1f..2692c19d 100644
 +name = "ark-sc"
 +version = "0.1.0"
 +dependencies = [
-+ "ark-transforms",
++ "ark-hardware",
++ "ark-interop",
++ "rayon",
 +]
 +
 +[[package]]
 +name = "ark-transforms"
 +version = "0.1.0"
++dependencies = [
++ "ark-interop",
++]
  
  [[package]]
  name = "arrayvec"
-@@ -25,11 +58,10 @@ dependencies = [
+@@ -25,11 +69,10 @@ dependencies = [
  
  [[package]]
  name = "blake3"
@@ -64,7 +75,7 @@ index bbbe9a1f..2692c19d 100644
   "arrayvec",
   "cc",
   "cfg-if",
-@@ -64,9 +96,12 @@ checksum = "9330f8b2ff13f34540b44e946ef35111825727b38d33286ef986142615121801"
+@@ -64,9 +107,12 @@ checksum = "9330f8b2ff13f34540b44e946ef35111825727b38d33286ef986142615121801"
  
  [[package]]
  name = "constant_time_eq"
@@ -79,7 +90,7 @@ index bbbe9a1f..2692c19d 100644
  
  [[package]]
  name = "cpufeatures"
-@@ -157,9 +192,6 @@ version = "0.1.0"
+@@ -157,9 +203,6 @@ version = "0.1.0"
  name = "flock-benchmark-harness"
  version = "0.1.0"
  dependencies = [
@@ -89,19 +100,20 @@ index bbbe9a1f..2692c19d 100644
   "libc",
   "serde",
   "serde_json",
-@@ -190,6 +222,11 @@ dependencies = [
+@@ -190,6 +233,12 @@ dependencies = [
  name = "flock-prover"
  version = "0.1.0"
  dependencies = [
 + "ark-codes",
 + "ark-hardware",
++ "ark-interop",
 + "ark-mc",
 + "ark-sc",
 + "ark-transforms",
   "bincode",
   "blake3",
   "flock-core",
-@@ -291,6 +328,12 @@ dependencies = [
+@@ -291,6 +340,12 @@ dependencies = [
   "crossbeam-utils",
  ]
  
@@ -486,7 +498,7 @@ index 2b0f7e77..649f15c8 100644
      if !enabled() {
          return;
 diff --git a/crates/flock-core/src/lib.rs b/crates/flock-core/src/lib.rs
-index db92d32c..50df165f 100644
+index db92d32c..27386cc8 100644
 --- a/crates/flock-core/src/lib.rs
 +++ b/crates/flock-core/src/lib.rs
 @@ -1973,3 +1973,32 @@ fn linux_physical_cores() -> Option<usize> {
@@ -523,7 +535,7 @@ index db92d32c..50df165f 100644
 +    pub fn take() -> Vec<(String, u64, u64)> { std::mem::take(&mut *BUF.lock().unwrap()) }
 +}
 diff --git a/crates/flock-prover/Cargo.toml b/crates/flock-prover/Cargo.toml
-index 8565b20a..6a84c5b5 100644
+index 8565b20a..12d2693d 100644
 --- a/crates/flock-prover/Cargo.toml
 +++ b/crates/flock-prover/Cargo.toml
 @@ -16,6 +16,12 @@ flock-core = { path = "../flock-core" }

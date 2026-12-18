@@ -8,8 +8,9 @@ GF(2^128), for x86-64 with AVX-512.
 this code.
 
 The files under `src/` are the ones that were benchmarked. They are not a Cargo crate: they
-build as an example inside a patched copy of the Flock challenge tree, whose `flock-core` they use for field
-arithmetic, the NTT and the zero-check.
+build as an example inside a patched copy of the Flock challenge tree, whose crates they use for field
+arithmetic, the Fiat-Shamir challenger, the thread pool and the BLAKE3 witness (the full list is under "What still
+comes from Flock").
 
 ## Contents
 
@@ -38,8 +39,8 @@ git clone https://github.com/Layr-Labs/flock-challenge-multi.git tree
 git -C tree checkout 4e7f729f
 git -C tree apply /path/to/zo0k/rust/zook-x86/flock-tree.patch
 git clone https://github.com/arkworks-rs/pq.git /work/pq-mc-fix
-git -C /work/pq-mc-fix fetch origin z-tech/ark-sc
-git -C /work/pq-mc-fix checkout b5c454c    # arkworks-rs/pq PR #24 (ark-sc), on main 3c0449b
+git -C /work/pq-mc-fix fetch origin z-tech/ark-sc-zerocheck
+git -C /work/pq-mc-fix checkout a354680    # arkworks-rs/pq PR #30 (ark-sc's ZeroCheck), on PR #24's branch
 cp -R /path/to/zo0k/rust/zook-x86/src src
 cd src
 ./run.sh build        # Rust 1.97.0, -C target-cpu=native, profile "challenge"
@@ -57,13 +58,11 @@ It needs an x86-64 CPU with AVX-512. `run.sh` builds offline: fetch the tree's d
 A patch against `Layr-Labs/flock-challenge-multi` at `4e7f729f` (MIT OR Apache-2.0, by Succinct Labs,
 Benedikt Bunz and William Wang; the licence files are in that tree).
 
-- `flock-core`: what the prover passes to the zero-check (`ZookZc`: the AG skip's fixed coordinates, the hook for
-  the first-round message and its two hand-backs, given as an argument to a new entry point
-  `prove_packed_padded_capture_s_hat_v_c_with_precomputed_ab_and_identity_c_zook`), a live-quarters switch, a section
-  timer for diagnostics, and zero-check kernel additions. Nothing in Flock's NTT is changed.
+- `flock-core`: a section timer for diagnostics (`zook_util`, off unless `ZC_UTIL` is set; `gaptime::mark` also
+  records into it). Nothing else: the patch no longer touches Flock's zero-check, lincheck or NTT.
 - `flock-prover`: the dependencies on `ark-sc`, on `ark-mc` with its `parallel` feature, on `ark-transforms`, on `ark-codes`
-  with its `reed-solomon` feature and on `ark-hardware` with its `gf2-128` feature (path dependencies on `/work/pq-mc-fix`; the measured build had the PR's branch at `30229f6`
-  checked out at `/work/pq-codes`, which differs from `3c0449b` in no code the timed prover runs; `Cargo.lock` moves `blake3` to 1.8.9); one method made public (`r1cs_hashes/blake3.rs`); the allocator keeps blocks of 1 MiB and more for
+  with its `reed-solomon` feature, on `ark-hardware` with its `gf2-128` feature and on `ark-interop` (path dependencies
+  on `/work/pq-mc-fix`; `Cargo.lock` moves `blake3` to 1.8.9); the allocator keeps blocks of 1 MiB and more for
   the next proof and asks for huge pages on blocks of 2 MiB and more (`recycle_alloc.rs`).
 - `benchmark-tools/harness`: Flock's trusted driver with one change. The timer, sandbox, seed write, proof
   capture and score arithmetic are Flock's. Verification, which happens after the timed interval, calls this
@@ -115,12 +114,26 @@ gone from `src/`:
 prover's trees: `src/flock_verify_time.rs` times Flock's own verifier and imports `flock_prover::merkle::HashKind` for
 it, and two files set the `merkle_hash` field of Flock's set-up parameters.
 
-The prover still depends on Flock for everything that is not a Merkle tree: field arithmetic (`flock_core::field`),
-the GF(2^8) transform of the witness generation (`ntt::AdditiveNttGf8`), the zero-check (`zerocheck`), the lincheck (`lincheck`), the Fiat-Shamir challenger and its
-proof-of-work (`challenger`), the thread pool and scratch memory (`hot_pool`, `scratch`, and the pool-ownership
-calls), and from `flock-prover` the BLAKE3 circuit and witness (`r1cs_hashes`), `pcs`, `prover`, `seed_pipe`,
-`proof_io` and the recycling allocator. The code's transform over GF(2^128) no longer comes from Flock, neither its
-multipliers nor its AVX-512 kernels (last section).
+### What still comes from Flock
+
+What `src/` uses from the Flock tree, by module:
+
+- `flock_core::field`: the GF(2^128) element `F128`, `F256Unreduced`, `PHI_8_TABLE`, and two AVX-512 GHASH helpers
+  (`gf2_128::x86_64`) in the AG first-round kernel.
+- `flock_core::challenger` and `flock_prover::challenger`: the Fiat-Shamir challenger, its proof-of-work and
+  `sl1_grind_prewarm`; `flock_core::hash::HashKind` chooses the transcript's hash.
+- `flock_core::hot_pool`, `scratch` and the pool-ownership calls (`set_pool_owner`, `in_pool`, `is_pool_owner`,
+  `owns_whole_pool`, `ranked_pool_built`), and `flock_prover::init_perf_thread_pool`: the thread pool and scratch memory.
+- `flock_core::bits::transpose_8_strided_u64s_to_regs` in the witness generation.
+- `flock_core::zook_util`: the diagnostic timer the patch adds.
+- `flock_prover::r1cs_hashes::blake3` (the BLAKE3 circuit and compression), `seed_pipe` (the seed's compressions) and
+  `recycle_alloc` (the allocator).
+- `flock_core::ntt::AdditiveNttF128`: only in two tests, as the reference the code is compared with.
+- `src/flock_verify_time.rs` (not part of the prover) uses Flock's verifier and its proof format (`proof_io`,
+  `merkle::HashKind`, `Blake3Setup`).
+
+The zero-check, the lincheck, the code's transform over GF(2^128) (multipliers and AVX-512 kernels, last section) and
+the Merkle trees no longer come from Flock.
 
 Diagnostic paths that depended on the old tree code are gone: `ZC_COMMIT=old`, `ZC_SUBTREE`, `ZC_LEAF_ASM`, the timing
 stubs `ZC_P2_MODE` 1, 3 and 5, and the leaf self-check.
@@ -156,31 +169,52 @@ reduces the claim, and the same rule runs in the prover's transcript and in the 
 `ark_sc::Transcript`, `Ask` puts the opening's per-round callback behind it. Absorb and squeeze happen in the same order
 as before, so the proof bytes are the same.
 
-Flock's zero-check kernels are unchanged and stay in the Flock tree. They still call a `Challenger`: `StackCh` in
-`zfront.rs` turns their requests into the stacked instance's rounds. What the zero-check needs from Zook beyond the
-challenger (the AG skip's pins and first-round hook, the identity-C capture and the round-two fold weights) is now one
-argument, `flock_core::ZookZc`, instead of four process-wide `Mutex`es. Two pieces of shared state are left:
-`ZOOK_LIVE_QUARTERS`, read inside four of Flock's kernels, and `StackCh` itself (see "Not done" below).
+### The zero-check
 
-Measured in one session (c7i.4xlarge, 16 threads, zero knowledge on, 2026-12-17, in-process, 2 warm-ups and 3 runs
-per pass, four passes per build in the order B N N B N B B N, under `~/bench-run`, no disturbed run), against `main`
-(`a752c2e`, pq `3c0449b`):
+The zero-check is `ark_sc::ZeroCheck` (arkworks-rs/pq PR #30), called from module `zcheck` in `zfront.rs`; no Flock
+zero-check or lincheck code runs. The instance is `sum_x eq(r, x) a(x) b(x)` over 26 variables, where `a` and `b` are
+the packed bits of A and B folded by the 64 AG weights. After the skip, the rounds run in windows of three
+(`ZeroCheckConfig { window: 3, memory: 3 * 2^23 * 16 bytes, parallel: true }`):
 
-| | Prover (pass medians) | Zero-check | Opening | Level-0 commitment | Verifier | Proof |
-|---|---|---|---|---|---|---|
-| this change | 131.5 to 133.6 ms | 49.7 to 50.1 ms | 18.1 to 19.0 ms | 26.3 to 26.4 ms | 3.2 to 3.4 ms | 469,488 to 471,956 bytes |
-| `main` | 131.7 to 134.3 ms | 49.7 to 50.1 ms | 18.5 to 19.7 ms | 26.2 to 26.4 ms | 3.3 to 3.4 ms | 469,480 to 472,320 bytes |
+- rounds 1 to 3 read the bits, fold the low six variables (`fold_low_bits`) and take the window's 27 products;
+- rounds 4 to 6 read the bits again, fold nine variables and store the tables (2^23 entries each, written with
+  non-temporal stores, `store_values`);
+- every later window reads the stored tables, binding the previous window on the way (`fold_values`).
 
-The security level is unchanged: no parameter (code, queries, grinding) is touched.
+The inner loops are `ark-sc`'s `Hw` kernels (`ark_hardware::ark_transforms::gf2_128_zero_check`: GFNI and VPCLMULQDQ);
+`HwEl` in `zfront.rs` forwards them to Flock's element type. A's fourth quarter is zero and is not read; B's
+public-mask quarter is folded once from one block. The buffers are reused from one proof to the next. The AG skip's
+first round stays this prover's `SkipRule`. The shared state of the earlier version (`StackCh`, `ZookZc`,
+`ZOOK_LIVE_QUARTERS`) is gone, and `flock-tree.patch` no longer touches any zero-check or lincheck file.
+
+The proof bytes are unchanged: `./run.sh vector` gives the same 471,292-byte proof as `main`.
+
+Measured in one session (c7i.4xlarge, 16 threads, zero knowledge on, 2026-12-18, `ZK_OFF=0 ZOOK_WORKER_INPUT=closed
+Q_WARM=2 ./run.sh time 3`, four passes per build in the order B N N B N B B N, under `~/bench-run`), against `main`
+(B, Flock's zero-check) with this branch at pq `a354680` (N):
+
+| | Prover (pass medians) | Median | Zero-check lockstep | Projection x3 | z-fold x3 | Verifier | Proof |
+|---|---|---|---|---|---|---|---|
+| this branch | 164.8, 170.4, 167.1, 171.2 ms | 168.8 ms | 53.0 to 55.2 ms | 25.3 to 27.4 ms | 9.4 to 10.8 ms | 3.3 to 3.6 ms | 469,604 to 473,000 bytes |
+| `main` | 135.5, 137.4, 137.1, 138.3 ms | 137.3 ms | 51.3 to 52.3 ms | (in the lockstep) | 7.5 to 7.8 ms | 3.3 to 3.4 ms | 469,276 to 473,092 bytes |
+
+The security level is unchanged (100.8 bits, modeled): no parameter is touched. **This branch is 31.5 ms slower
+(+23%).** The front end without W2 is 89.9 to 93.8 ms against 60.1 to 61.6 ms; the commitment, opening and witness
+are the same in both. Per stage (diagnostic runs), rounds 1 to 3 take 26.0 ms and rounds 4 to 6 19.7 ms, against
+13 to 15 ms each in `main`.
+
+What was measured on the bottleneck: the products of a window run on the vector port that also does the
+carry-less multiplies, about 85% busy; the bit fold runs on the GFNI port; the two do not overlap on sibling threads
+(27.3 ms against 12.8 + 17.1 ms apart). A and B have no usable sparsity (about 5% zero 8-word suffixes).
 
 ### Not done
 
-- `StackCh` is not replaced by an `ark_sc::Strategy`. Flock's zero-check is one fused function that owns its round loop
-  (it draws each challenge itself, and fuses odd and even rounds). A strategy driven by the caller's loop would need that
-  function either split into resumable steps (a rewrite of about 1,100 lines of Flock's code, which this change keeps
-  unchanged) or run on its own thread with a hand-off per round (about 30 thread wake-ups per proof, on the timed path).
-- `ZOOK_LIVE_QUARTERS` stays a global: it is read in four of Flock's kernels (`lincheck.rs`, `multilinear.rs`,
-  `three_var.rs`, `univariate_skip_optimized.rs`), and passing it down changes each of their signatures.
+- Parity with `main`. Ideas not yet tried: a fused fold-and-products kernel that keeps the folded values in register
+  lanes; Karatsuba products in the window; 26 products instead of 27; B cut to A's live length in the stored passes;
+  a faster `fold_high_bits` (round one and the z-fold are 2 to 3 ms slower each).
+
+The earlier step (every sumcheck round through `ark-sc`, Flock's zero-check still running behind `StackCh`) measured
+131.5 to 133.6 ms against `main`'s 131.7 to 134.3 ms (2026-12-17, same method).
 
 ## The code: `ark-codes`
 
