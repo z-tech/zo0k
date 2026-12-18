@@ -221,6 +221,18 @@ The diagnostic rows use separate runs, with the first two warm-ups discarded and
 
 The pinned build folds packed inputs directly into the 27 product lanes and reuses scratch across four ranges per worker. The formal prover criterion failed. All five gates passed. The canonical 471,292-byte vector matched the reference, and every timed proof verified. The preceding formal build had a 31.5 ms gap (137.3 vs 168.8 ms).
 
+The direct compact writer and its matching reader reproduced the canonical proof. The replay includes allocation, the live A/B stores and the periodic fourth-quarter B fold.
+
+| Experimental writer/reader | Intermediate A+B, MiB | Full-size replay, ms |
+|---|---:|---:|
+| Retained | 224 | 25.37 |
+| Fused, dense | 224 | 26.15 |
+| Fused, compact | 209 | 26.57 |
+
+In the uninstrumented reversed-order whole-prover check, dense fusion took 151.80 ms versus 150.95 ms disabled. Binding the last identity-C coordinate after a 14-bit capture also reversed across two sequences.
+
+The 18-accumulator first sweep passed all five gates and reproduced every checked field and proof byte. Its standalone prover took 149.60 vs 149.25 ms retained in the first clean sequence and 148.80 vs 147.65 ms retained in reverse order. The retained build remains the formal result.
+
 The earlier step (every sumcheck round through `ark-sc`, Flock's zero-check still running behind `StackCh`) measured
 131.5 to 133.6 ms against `main`'s 131.7 to 134.3 ms (2026-12-17, same method).
 
