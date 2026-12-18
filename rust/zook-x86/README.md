@@ -189,6 +189,34 @@ first round stays this prover's `SkipRule`. The shared state of the earlier vers
 
 The proof bytes are unchanged: `./run.sh vector` gives the same 471,292-byte proof as `main`.
 
+### Four-group production benchmark
+
+The formal prover medians were **132.75 ms on main** and **155.10 ms on the four-group build**, a gap of **22.35 ms** (16.8%). Verifier medians were 3.20 ms and 3.30 ms. Main’s verifier pass spread was 0.20 ms.
+
+The prover missed the parity criterion. The verifier passed its tolerance. All five gates passed, all 24 timed proofs verified and the 471,292-byte canonical proof matched byte for byte. The formal comparison used main `a752c2e` and zo0k `13ffd87` with pq `1b8be31`. Each build ran four passes under the exclusive lock, with two warmups and three measured proofs per pass.
+
+| Pass medians, ms | Main | Four-group build |
+|---|---|---|
+| Prover | 133.0, 131.6, 132.5, 133.4 | 154.9, 155.3, 155.8, 154.1 |
+| Verifier | 3.2, 3.2, 3.3, 3.1 | 3.3, 3.3, 3.3, 3.3 |
+
+| Stage median, ms | Main | Four-group build |
+|---|---:|---:|
+| Prover | 132.75 | 155.10 |
+| Front end | 59.00 | 80.40 |
+| Witness generation | 28.50 | 28.05 |
+| Level-0 commitment | 25.70 | 26.05 |
+| Projection | 0.00 | 25.55 |
+| Zero-check and adapter | 50.20 | 44.15 |
+| Witness fold | 7.50 | 9.60 |
+| Tail | 1.35 | 1.20 |
+| Opening | 18.40 | 19.35 |
+| Verifier | 3.20 | 3.30 |
+
+Main includes projection in its zero-check interval. Compare the front-end total across builds. The earlier eight-pass formal gap was 22.75 ms. The same-session comparisons with the previous kernel measured a 2.60 ms and a 0.20 ms saving for the cleaned-up implementation.
+
+### Previous direct-lane benchmark
+
 The prover medians were **127.2 ms on main** and **149.95 ms on this branch**, a gap of **22.75 ms** (17.9%). Main’s four prover passes spanned 2.2 ms. Verifier medians were 3.25 and 3.2 ms, with a 0.1 ms baseline spread.
 
 B was `a752c2e`. N was `52e6170` with pq `96d9d1e`. The locked run used `ZK_OFF=0 ZOOK_WORKER_INPUT=closed Q_WARM=2 ./run.sh time 3` in B N N B N B B N order. Entries are pass medians or their ranges.
@@ -219,7 +247,7 @@ The diagnostic rows use separate runs, with the first two warm-ups discarded and
 | Rounds 10–26 | 0.94 | ≈0.6 | 0.87 | -0.07 |
 | Witness fold | 7.10 | 9.4–10.8 | 9.10 | +2.00 |
 
-The pinned build folds packed inputs directly into the 27 product lanes and reuses scratch across four ranges per worker. The formal prover criterion failed. All five gates passed. The canonical 471,292-byte vector matched the reference, and every timed proof verified. The preceding formal build had a 31.5 ms gap (137.3 vs 168.8 ms).
+The previous build folded packed inputs directly into the 27 product lanes and reused scratch across four ranges per worker. Its formal prover criterion failed. All five gates passed. The canonical 471,292-byte vector matched the reference, and every timed proof verified. The preceding formal build had a 31.5 ms gap (137.3 vs 168.8 ms).
 
 The direct compact writer and its matching reader reproduced the canonical proof. The replay includes allocation, the live A/B stores and the periodic fourth-quarter B fold.
 
