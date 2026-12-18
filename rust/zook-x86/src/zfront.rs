@@ -44,14 +44,15 @@ fn front_stacked<Ch: Challenger>(p: &Par, dom: &Dom, lc: &LinkConst, co: &Coins,
     // nothing, so `live3` leaves it out) beside the identity-C capture fold8 over all 2^32 bits
     let t0 = Instant::now();
     let live = if live3 { 3usize } else { 4 };
+    // eq(rZ[7..26), g) for the live groups, built once and in parallel from its two halves: the suffix's group weights and
+    // the capture's row weights are the same table
+    let w = flock_core::in_pool(|| eq_halves(&r[7..26], 9, live << 17));
     let (s, fold8) = flock_core::in_pool(|| rayon::join(
         || {
-            let (lo, hi) = (eqtab(&r[7..16]), eqtab(&r[16..26]));
-            let w: Vec<F> = (0..live << 17).into_par_iter().map(|g| lo[g & 511] * hi[g >> 9]).collect();
             let d7inv = F { lo: !0, hi: !0 }.inv();
             ag_kernel::ag_suffix(aw, bw, &w).into_iter().map(|x| x * d7inv).collect::<Vec<F>>()
         },
-        || zcheck::fold8(zw, &r[7..26], live)));
+        || zcheck::fold8(zw, &w)));
     crate::zc::um("r1 AG: suffix and fold8");
     drv.skip_ag(&s, &fold8);
     let t_ab = t0.elapsed().as_secs_f64();
@@ -95,7 +96,7 @@ fn front_stacked<Ch: Challenger>(p: &Par, dom: &Dom, lc: &LinkConst, co: &Coins,
     // the witness fold: zvec[k 2^14 + t] = sum_blk eq(rho_9..rho_24; blk) z[k 2^30 + blk 2^14 + t], beside the tail's
     // challenge-independent work (`tail_pre`; ZC_TAIL_PRE=0: in the tail)
     let t0 = Instant::now();
-    let eq = eqtab(&drv.rho[8..24]);
+    let eq = flock_core::in_pool(|| eq_halves(&drv.rho[8..24], 8, 1 << 16));
     let side = crate::envflag("ZC_TAIL_PRE", true);
     // SAFETY: the job only reads `drv`'s finished round data and calls the circuit's transpose (a pure function); it runs to
     // completion inside the join below, on one thread
@@ -114,9 +115,18 @@ fn front_stacked<Ch: Challenger>(p: &Par, dom: &Dom, lc: &LinkConst, co: &Coins,
     let t_tail = t0.elapsed().as_secs_f64();
     RealOut { out, mism, t_total: t_all.elapsed().as_secs_f64(), t_ab, t_zf, t_lock, t_tail }
 }
+/// `eqtab(pt)[..n]` (`n <= 2^pt.len()`), in parallel: entry g is the product of the tables of the low `k` coordinates at the
+/// low `k` bits of g and of the other coordinates at the rest.
+fn eq_halves(pt: &[F], k: usize, n: usize) -> Vec<F> {
+    use rayon::prelude::*;
+    assert!(k <= pt.len() && n <= 1 << pt.len());
+    let (lo, hi) = (eqtab(&pt[..k]), eqtab(&pt[k..]));
+    let mask = (1usize << k) - 1;
+    (0..n).into_par_iter().map(|g| lo[g & mask] * hi[g >> k]).collect()
+}
 /// Zook's zero-check on `ark-sc`: the tables, the masked strategy and the bit folds.
 mod zcheck {
-    use super::{eqtab, zs, F, Z0};
+    use super::{zs, F, Z0};
     use crate::zc::code::El;
     use ark_interop::RingElement;
     use ark_hardware::ark_transforms::gf2_128::Element;
@@ -317,18 +327,18 @@ mod zcheck {
     /// (ark-hardware's `fold_high_bits`, split over the pool).
     pub fn fold_rows(words: &[u64], k_low: u32, wh: &[F]) -> Vec<F> {
         let row_words = (1usize << k_low) / 64;
-        let wh: Vec<El> = wh.iter().map(|x| El(*x)).collect();
+        // SAFETY: `El` is a transparent `F128` (= F), so the weights are read in place
+        let wh: &[El] = unsafe { std::slice::from_raw_parts(wh.as_ptr().cast(), wh.len()) };
         let mut out = vec![El(Z0); 1 << k_low];
-        HwEl::fold_high_bits(&words[..wh.len() * row_words], k_low, &wh, &mut out);
+        HwEl::fold_high_bits(&words[..wh.len() * row_words], k_low, wh, &mut out);
         out.into_iter().map(|e| e.0).collect()
     }
 
-    /// The identity-C capture: fold8[bank 128 + v] = sum_y eq(r7, y) z[v + 128 bank + 8192 y] over y in {0,1}^19, where
-    /// `r7` = rZ[7..26) binds G bits 13..31. With `live` quarters below 4 the rest of z must be zero and is not read.
-    pub fn fold8(zw: &[u64], r7: &[F], live: usize) -> Vec<F> {
-        assert_eq!(r7.len(), 19);
-        let mut w = eqtab(r7);
-        w.truncate(live << 17);
-        fold_rows(zw, 13, &w)
+    /// The identity-C capture: fold8[bank 128 + v] = sum_y w[y] z[v + 128 bank + 8192 y] over the first `w.len()` rows y,
+    /// with `w` = eq(r7, y) for `r7` = rZ[7..26) (G bits 13..31). With `live` quarters below 4, `w` holds `live 2^17` rows and
+    /// the rest of z must be zero; it is not read.
+    pub fn fold8(zw: &[u64], w: &[F]) -> Vec<F> {
+        assert!(w.len() <= 1 << 19);
+        fold_rows(zw, 13, w)
     }
 }
