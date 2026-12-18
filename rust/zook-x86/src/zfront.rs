@@ -155,6 +155,9 @@ mod zcheck {
         fn window_products(w: u32, u: &[El], v: &[El], e: &[El], acc: &mut [El]) {
             <Hw as Kernels<Element>>::window_products(w, el(u), el(v), el(e), el_mut(acc))
         }
+        fn store_values(src: &[El], dst: &mut [El]) {
+            <Hw as Kernels<Element>>::store_values(el(src), el_mut(dst))
+        }
     }
 
     /// A buffer of field cells as its u64 words, low word first (bit G = bit G % 64 of word G / 64).
