@@ -4,9 +4,6 @@ pub mod zc {
     use flock_core::field::F128;
     /// A Merkle node in memory: 28 digest bytes and four zero bytes.
     pub type Hash = [u8; 32];
-    use flock_core::zerocheck::{self, PaddingSpec};
-    use flock_core::zerocheck::univariate_skip_optimized::Round1AbInner;
-    use flock_core::challenger::Challenger;
 
     // Apple tree kept per-subinstance scratch arenas; the x86 tree has one global pool. Arena selection is a no-op here.
     pub fn set_thread_arena(_i: usize) -> usize { 0 }
@@ -20,25 +17,6 @@ pub mod zc {
     pub fn um(label: &str) { flock_core::zook_util::mark(label) }
     #[inline]
     pub fn uctx(prefix: &str) { flock_core::zook_util::ctx(prefix) }
-
-    /// Apple `precompute_round1_ab_inner_packed_padded_with_tail(.., None, None)` == x86 `precompute_round1_ab_inner_packed_padded`.
-    pub fn precompute_ab(a: &[u8], b: &[u8], m: usize, k_skip: usize, padding: &PaddingSpec) -> Round1AbInner {
-        zerocheck::univariate_skip_optimized::precompute_round1_ab_inner_packed_padded(a, b, m, k_skip, zerocheck::shared_urm_inv_table(), padding)
-    }
-
-    /// Apple `..._with_precomputed_ab_and_lincheck_c` only reuses the lincheck stripe as an optional C-fold buffer; the x86
-    /// `..._with_precomputed_ab` computes the identical messages and claim without it.
-    #[allow(clippy::too_many_arguments)]
-    pub fn prove_zc<C: Challenger>(a: &[u8], b: &[u8], z: &[u8], _stripe: &[u8], m: usize, padding: &PaddingSpec, ab: Round1AbInner, zook: Option<&flock_core::ZookZc>, ch: &mut C)
-        -> (zerocheck::ZerocheckProof, zerocheck::ZerocheckClaim, zerocheck::CapturedSHatVC) {
-        // C = z (identity), exactly as Flock's ranked route: the identity-C fold produces the 64-bank fold8 capture Zook's tail reads.
-        let zf: &[F128] = unsafe { std::slice::from_raw_parts(z.as_ptr() as *const F128, z.len() / 16) };
-        zerocheck::prove_packed_padded_capture_s_hat_v_c_with_precomputed_ab_and_identity_c_zook(a, b, z, zf, m, padding, ab, zook, ch)
-    }
-
-    pub fn fold_z(stripe: &[u8], m: usize, k_log: usize, useful: usize, eq: &[F128]) -> Vec<F128> {
-        flock_core::lincheck::partial_fold_packed_z_fast_padded(stripe, m, k_log, useful, eq)
-    }
 
     /// `n` cells with unspecified contents (every cell must be written before it is read). Recycled by the allocator across proofs.
     pub fn uninit_cells(n: usize) -> Vec<F128> { let mut v = Vec::with_capacity(n); unsafe { v.set_len(n); } v }
@@ -158,10 +136,12 @@ pub mod zc {
     pub mod code {
         use super::F128;
         use ark_codes::{Encoder, ReedSolomon};
-        use ark_transforms::{FieldElement, RingElement, Subspace};
+        use ark_interop::{FieldElement, RingElement};
+        use ark_transforms::Subspace;
         use std::sync::{Arc, OnceLock};
         /// A field element as the library sees it: the library ships no field and asks for these operations.
         #[derive(Clone, Copy, PartialEq, Eq, Debug)]
+        #[repr(transparent)]
         pub struct El(pub F128);
         impl RingElement for El {
             const ZERO: Self = El(F128::ZERO);

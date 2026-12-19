@@ -18,11 +18,6 @@
 //   bench <runs> [lg_triples]       generator time (2^lg triples = 4 * 2^lg compressions), against Flock's generator in the same process
 //   zc <q0|q1|q2|flock> <runs> [bad]  one sub-instance through prove_fast_core at m = 30; prints digests of the zero-check
 //                                   messages and runs Flock's zero-check verifier on them (env FLOCK_WIDE_M=30 Q_SKIP_L0_COMMIT=1)
-#[path = "direct_t.rs"]
-mod direct_t;
-#[path = "partial_ab.rs"]
-mod partial_ab;
-pub fn partial_ab_selfcheck() { println!("partial AB scalar cases: {}", partial_ab::selfcheck().expect("partial AB oracle")); }
 
 use flock_core::field::F128;
 use flock_prover::r1cs_hashes::blake3::Compression;
@@ -55,17 +50,6 @@ pub fn canonical_enabled() -> bool {
         std::env::var_os("ZC_CANONICAL").as_deref() == Some(std::ffi::OsStr::new("1")));
     *ON
 }
-pub fn canonical_brand_enabled() -> bool {
-    static GENERIC: std::sync::LazyLock<bool> = std::sync::LazyLock::new(||
-        std::env::var_os("ZC_CANONICAL_GENERIC").as_deref() == Some(std::ffi::OsStr::new("1")));
-    canonical_enabled() && !*GENERIC
-}
-pub fn compact_ab_enabled() -> bool {
-    static ON: std::sync::LazyLock<bool> = std::sync::LazyLock::new(||
-        std::env::var_os("ZC_COMPACT_AB").as_deref() == Some(std::ffi::OsStr::new("1")));
-    canonical_brand_enabled() && *ON
-}
-
 /// Dummy B's fixed bit mask, multiplied by the circuit's pinned-one slot.
 /// This is deliberately limited to the shared canonical rows. Interior
 /// carry rows retain their actual values in each of the three live blocks.
@@ -103,14 +87,6 @@ pub fn fill_canonical_dummy_b(z: &[F128], b: &mut [F128], quarter_cells: usize) 
             for (word, x) in block.iter_mut().enumerate() { *x = dummy_b_mask_word(word) & mask; }
         }
     });
-}
-
-/// Remove exactly the B=1 rows restored by Flock's identity-C one-row
-/// lift. Rows0..17 and236..239 have A=z in every live Zook block. Do not
-/// remove row240 here: the separate window30-elision brand is left off.
-fn remove_canonical_one_rows(a: &mut [u64; W]) {
-    a[..18].fill(0);
-    a[236..240].fill(0);
 }
 
 pub const IV: [u32; 4] = [0x6A09E667, 0xBB67AE85, 0x3C6EF372, 0xA54FF53A];
@@ -694,114 +670,34 @@ pub mod fast8 {
     }
 }
 
-/// x86-64: the fast generator on stacked buffers (sub-instance j at cell offset `j * n * CELLS`), fused with Flock's streaming
-/// round-one AB projection: `ab_out` receives every live residual window of
-/// the three sub-instances and the zero projection of the dummy quarter.
-/// Dense storage uses 2048 bytes per block; the optional compact layout uses
-/// 1856 bytes for windows2..30, with the same logical dense extent. No stripes.
-/// The level-0 commitment's pass 1 for `generate_stacked_fast_p1` (see zc.rs): the transform, its geometry, the pad and carried
+/// The level-0 commitment's pass 1 for `generate_stacked_fast_source` (see zc.rs): the transform, its geometry, the pad and carried
 /// rows of the fourth quarter, and the ambient codeword buffer.
 #[cfg(target_arch = "x86_64")]
 pub struct P1Ctx<'a> { pub ntt: &'a crate::zc::code::Ntt, pub p1: &'a crate::zc::P1, pub tail: &'a [F128], pub data: &'a mut [F128] }
 
-
+/// x86-64: the fast generator on stacked buffers (sub-instance j at cell offset `j * n * CELLS`), optionally fused with pass 1 of
+/// the level-0 commitment. No stripes.
 #[cfg(target_arch = "x86_64")]
-pub fn generate_stacked_fast_source(blocks: BlockSource<'_>, z: &mut [F128], a: &mut [F128], b: &mut [F128], ab_out: Option<&mut [u8]>, p1: Option<P1Ctx>, skip_dummy_ab: bool) {
+pub fn generate_stacked_fast_source(blocks: BlockSource<'_>, z: &mut [F128], a: &mut [F128], b: &mut [F128], p1: Option<P1Ctx>) {
     use rayon::prelude::*;
     use std::sync::atomic::{AtomicBool, Ordering};
     let n = blocks.len() / 4;
     assert!(blocks.len() == 4 * n && n % 8 == 0 && n > 0);
     assert!(z.len() >= 3 * n * CELLS && a.len() >= 3 * n * CELLS && b.len() >= 3 * n * CELLS);
-    const BB: usize = K / 8; // bytes per block
-    const CBB: usize = 29 * 64; // residual windows2..30
-    let compact = compact_ab_enabled();
-    let ab_stride = if compact { CBB } else { BB };
-    if let Some(o) = &ab_out {
-        if compact {
-            assert_eq!(n, 1 << 16, "compact allocation is the ranked m=32 shape");
-            assert_eq!(o.len(), 4 * n * CBB);
-        } else { assert!(o.len() >= 3 * n * BB && o.len() % BB == 0); }
-    }
     let (zp, ap, bp) = (z.as_mut_ptr() as usize, a.as_mut_ptr() as usize, b.as_mut_ptr() as usize);
-    let (abp, ab_len) = match &ab_out { Some(o) => (o.as_ptr() as usize, o.len()), None => (0, 0) };
-    let inv = flock_core::zerocheck::shared_urm_inv_table();
-    let direct_ab = direct_t::prepare(inv);
-    let partial_ab = if compact { partial_ab::prepare(inv) } else { None };
-    let residual = canonical_brand_enabled();
-    let compact_plan = if compact {
-        ab_out.as_ref().map(|out| flock_core::zerocheck::univariate_skip_optimized::prepare_round1_ab_window_plan(inv, out, true))
-    } else { None };
-    let window_plans = compact_plan.map(|plan| std::array::from_fn::<_, 29, _>(|i| plan.for_window(i + 2)));
-    // One generated block (z, a, b at `sz`, `sa`, `sb`: W words each, hot) -> the global z, a, b (non-temporal) and its residual
-    // AB projection. `sa` is consumed (the canonical one rows are removed in place for the projection).
-    // SAFETY (caller): the staging pointers hold one block each; block `blk` of z, a, b and ab_out is owned by the caller.
-    // diagnostics only (invalid proofs): bit 0 skips the AB projection, bit 1 the z, a, b copy-out
+    // diagnostics only (invalid proofs): bit 1 skips the z, a, b copy-out
     let diag: u8 = std::env::var("ZC_GEN_DIAG").ok().and_then(|s| s.parse().ok()).unwrap_or(0);
-    let emit = |sz: *const u64, sa: *mut u64, sb: *const u64, blk: usize, images: &Option<flock_core::zerocheck::univariate_skip_optimized::Round1AbTableImages>| unsafe {
-        if diag & 2 != 0 {
-            if diag & 1 == 0 && abp != 0 {
-                if residual { remove_canonical_one_rows(&mut *(sa as *mut [u64; W])); }
-                let ab = std::slice::from_raw_parts(sa as *const u8, BB);
-                let bb = std::slice::from_raw_parts(sb as *const u8, BB);
-                let out = std::slice::from_raw_parts_mut((abp as *mut u8).add(blk * ab_stride), ab_stride);
-                if let Some(plans) = &window_plans { for win in 2..31 {
-                    let aw: &[u8; 64] = ab[win * 64..(win + 1) * 64].try_into().unwrap();
-                    let bw: &[u8; 64] = bb[win * 64..(win + 1) * 64].try_into().unwrap();
-                    let dst: &mut [u8; 64] = (&mut out[(win - 2) * 64..(win - 1) * 64]).try_into().unwrap();
-                    if partial_ab.is_some_and(|p| p.project(win, aw, bw, dst)) {
-                        // The task publishes all streaming stores with its existing fence.
-                    } else if let Some(p) = direct_ab { p.project(aw, bw, dst); } else {
-                    flock_core::zerocheck::univariate_skip_optimized::round1_ab_inner_window_with_images(aw, bw, dst, win, inv, plans[win - 2], (*images).expect("compact images"));
-                    }
-                } }
-            }
-            return;
-        }
-        if diag & 1 != 0 {
-            fast8::copy_out(sz, (zp as *mut u64).add(blk * W), W);
-            fast8::copy_out(sa, (ap as *mut u64).add(blk * W), W);
-            fast8::copy_out(sb, (bp as *mut u64).add(blk * W), W);
-            return;
-        }
-        // Publish the genuine witness before changing the hot A staging words into the residual projection input.
-        // Non-temporal stores capture source values in registers; the per-task sfence publishes them before join.
-        if residual {
-            fast8::copy_out(sz, (zp as *mut u64).add(blk * W), W);
-            fast8::copy_out(sa, (ap as *mut u64).add(blk * W), W);
-            fast8::copy_out(sb, (bp as *mut u64).add(blk * W), W);
-        }
-        if abp != 0 {
-            if residual {
-                let words: &mut [u64; W] = &mut *(sa as *mut [u64; W]);
-                remove_canonical_one_rows(words);
-            }
-            let ab = std::slice::from_raw_parts(sa as *const u8, BB);
-            let bb = std::slice::from_raw_parts(sb as *const u8, BB);
-            let out = std::slice::from_raw_parts_mut((abp as *mut u8).add(blk * ab_stride), ab_stride);
-            if let Some(plans) = &window_plans {
-                for win in 2..31 {
-                    let aw: &[u8; 64] = ab[win * 64..(win + 1) * 64].try_into().unwrap();
-                    let bw: &[u8; 64] = bb[win * 64..(win + 1) * 64].try_into().unwrap();
-                    let dst: &mut [u8; 64] = (&mut out[(win - 2) * 64..(win - 1) * 64]).try_into().unwrap();
-                    // Checked generic/static-hint dispatcher: this never assumes Flock's interior B masks.
-                    if partial_ab.is_some_and(|p| p.project(win, aw, bw, dst)) {
-                        // The task publishes all streaming stores with its existing fence.
-                    } else if let Some(p) = direct_ab { p.project(aw, bw, dst); } else {
-                    flock_core::zerocheck::univariate_skip_optimized::round1_ab_inner_window_with_images(
-                        aw, bw, dst, win, inv, plans[win - 2], (*images).expect("compact images"));
-                    }
-                }
-            } else {
-                flock_core::zerocheck::univariate_skip_optimized::precompute_round1_ab_inner_windows(ab, bb, out, inv, true);
-            }
-        }
-        if !residual {
-            fast8::copy_out(sz, (zp as *mut u64).add(blk * W), W);
-            fast8::copy_out(sa, (ap as *mut u64).add(blk * W), W);
-            fast8::copy_out(sb, (bp as *mut u64).add(blk * W), W);
-        }
+    // One generated block (z, a, b at `sz`, `sa`, `sb`: W words each, hot) -> the global z, a, b (non-temporal stores; the
+    // per-task fence publishes them).
+    // SAFETY (caller): the staging pointers hold one block each; block `blk` of z, a, b is owned by the caller.
+    let emit = |sz: *const u64, sa: *const u64, sb: *const u64, blk: usize| unsafe {
+        if diag & 2 != 0 { return; }
+        fast8::copy_out(sz, (zp as *mut u64).add(blk * W), W);
+        fast8::copy_out(sa, (ap as *mut u64).add(blk * W), W);
+        fast8::copy_out(sb, (bp as *mut u64).add(blk * W), W);
     };
-    let images_of = || compact_plan.map(|plan| flock_core::zerocheck::univariate_skip_optimized::round1_ab_table_images(inv, plan));
+    // SAFETY: sfence orders the task's non-temporal stores before the join that publishes them
+    let fence = || unsafe { core::arch::x86_64::_mm_sfence() };
     if let Some(cx) = p1 {
         let (ntt, pp, tail) = (cx.ntt, cx.p1, cx.tail);
         assert!(n == 1 << 16 && cx.data.len() == (1usize << 21) * pp.lanes);
@@ -809,9 +705,8 @@ pub fn generate_stacked_fast_source(blocks: BlockSource<'_>, z: &mut [F128], a: 
         assert!(ns % fast8::L == 0 && crate::zc::BLK * 2 == W);
         let dp = cx.data.as_mut_ptr() as usize;
         (0..pp.groups()).into_par_iter().for_each(|g| {
-            let images = images_of();
-            // SAFETY: group g owns blocks {g + i * stride} of every sub-instance in z, a, b and ab_out, and their rows of the
-            // codeword buffer (zc::P1::finish); the staging areas are this thread's.
+            // SAFETY: group g owns blocks {g + i * stride} of every sub-instance in z, a, b, and their rows of the codeword
+            // buffer (zc::P1::finish); the staging areas are this thread's.
             crate::zc::with_stage(0, pp.u_cells(), |u| crate::zc::with_stage(1, pp.l_cells(), |l| crate::zc::with_stage(2, 2 * 3 * fast8::L * crate::zc::BLK, |sab| unsafe {
                 let up = u.as_mut_ptr() as *mut u64; // z planes: block j of slot i at (j * ns + i) * W words
                 let (sa, sb) = (sab.as_mut_ptr() as *mut u64, (sab.as_mut_ptr() as *mut u64).add(3 * fast8::L * W));
@@ -823,21 +718,20 @@ pub fn generate_stacked_fast_source(blocks: BlockSource<'_>, z: &mut [F128], a: 
                         std::array::from_fn(|j| sb.add(j * fast8::L * W)));
                     for l in 0..fast8::L { for j in 0..3 {
                         let so = (j * fast8::L + l) * W;
-                        emit(up.add((j * ns + fast8::L * o + l) * W), sa.add(so), sb.add(so), j * n + tri[l], &images);
+                        emit(up.add((j * ns + fast8::L * o + l) * W), sa.add(so), sb.add(so), j * n + tri[l]);
                     } }
                 }
                 pp.finish(ntt, g, u, l, tail, dp as *mut F128);
             })));
-            flock_core::zerocheck::univariate_skip_optimized::abinner_publish_fence();
+            fence();
         });
     } else {
         (0..n / fast8::L).into_par_iter().with_min_len(4).for_each_init(
-            // The image handles stay in worker-local state; no raw table pointer crosses threads.
-            || (vec![0u64; fast8::STAGE], vec![0u64; fast8::STAGE], vec![0u64; fast8::STAGE], images_of()),
-            |(sz, sa, sb, images), g| {
+            || (vec![0u64; fast8::STAGE], vec![0u64; fast8::STAGE], vec![0u64; fast8::STAGE]),
+            |(sz, sa, sb), g| {
                 let i0 = g * fast8::L;
-                // SAFETY: batch g owns blocks i0..i0+8 of every sub-instance in z, a, b and ab_out (lengths checked above); the
-                // staging vectors hold STAGE words each.
+                // SAFETY: batch g owns blocks i0..i0+8 of every sub-instance in z, a, b (lengths checked above); the staging
+                // vectors hold STAGE words each.
                 unsafe {
                     match blocks {
                         BlockSource::Slice(v) => fast8::oct(&v[4 * i0..4 * (i0 + fast8::L)], sz.as_mut_ptr(), sa.as_mut_ptr(), sb.as_mut_ptr()),
@@ -849,30 +743,16 @@ pub fn generate_stacked_fast_source(blocks: BlockSource<'_>, z: &mut [F128], a: 
                     }
                     for l in 0..fast8::L { for j in 0..3 {
                         let so = (3 * l + j) * W;
-                        emit(sz.as_ptr().add(so), sa.as_mut_ptr().add(so), sb.as_ptr().add(so), j * n + i0 + l, images);
+                        emit(sz.as_ptr().add(so), sa.as_ptr().add(so), sb.as_ptr().add(so), j * n + i0 + l);
                     } }
-                    flock_core::zerocheck::univariate_skip_optimized::abinner_publish_fence();
                 }
+                fence();
             },
         );
-    }
-    // the zero quarter(s) behind the three sub-instances: the projection of an all-zero block, replicated
-    if abp != 0 && ab_len > 3 * n * ab_stride && !skip_dummy_ab {
-        let (zero, mut tz) = (vec![0u8; BB], vec![0u8; BB]);
-        flock_core::zerocheck::univariate_skip_optimized::precompute_round1_ab_inner_windows(&zero, &zero, &mut tz, inv, false);
-        let zero_projection = if compact { &tz[2 * 64..31 * 64] } else { &tz[..] };
-        let tail = unsafe { std::slice::from_raw_parts_mut((abp as *mut u8).add(3 * n * ab_stride), ab_len - 3 * n * ab_stride) };
-        tail.par_chunks_mut(ab_stride * 64).for_each(|c| for blk in c.chunks_mut(ab_stride) { blk.copy_from_slice(zero_projection); });
     }
     // once per process: the first batch against the reference generator, bit for bit
     static CHECKED: AtomicBool = AtomicBool::new(false);
     if diag == 0 && !CHECKED.swap(true, Ordering::Relaxed) {
-        if residual {
-            let kinds = row_kinds();
-            for j in 0..3 { for bit in (0..1152).chain(15104..15360) {
-                assert!(matches!(kinds[j * K + bit], 1 | 2 | 3), "one-row elision touched noncanonical row {j}:{bit}");
-            } }
-        }
         let mut t = Box::new(Tri { z: [0; 3 * W], a: [0; 3 * W], b: [0; 3 * W] });
         let (zw, aw, bw) = (u64s(z), u64s(a), u64s(b));
         for i in 0..fast8::L {
@@ -884,9 +764,8 @@ pub fn generate_stacked_fast_source(blocks: BlockSource<'_>, z: &mut [F128], a: 
                 assert!(zw[off..off + W] == t.z[j * W..(j + 1) * W], "fast8 z differs from the reference: triple {i} block {j}");
                 assert!(aw[off..off + W] == t.a[j * W..(j + 1) * W], "fast8 a differs from the reference: triple {i} block {j}");
                 assert!(bw[off..off + W] == t.b[j * W..(j + 1) * W], "fast8 b differs from the reference: triple {i} block {j}");
-                if residual {
-                    // Exact row predicate oracle for each live sub-instance,
-                    // checked independently of the optimized projection.
+                if canonical_enabled() {
+                    // the canonical rows of a live block (the dummy quarter's B mask assumes them)
                     for word in (0..18).chain(236..240) {
                         assert_eq!(aw[off + word], zw[off + word], "canonical A=z, block {j} word {word}");
                         assert_eq!(bw[off + word], u64::MAX, "canonical B=1, block {j} word {word}");
@@ -896,28 +775,6 @@ pub fn generate_stacked_fast_source(blocks: BlockSource<'_>, z: &mut [F128], a: 
                     assert_eq!(aw[off + 240] & !dummy_b_mask_word(240), 0);
                     for word in 241..W {
                         assert_eq!((zw[off + word], aw[off + word], bw[off + word]), (0, 0, 0));
-                    }
-                    // The residual plus removed-one projection must equal
-                    // the original GF(2^8) AB projection byte for byte.
-                    let mut ar: [u64; W] = aw[off..off + W].try_into().unwrap();
-                    remove_canonical_one_rows(&mut ar);
-                    let only_one: [u64; W] = std::array::from_fn(|w| aw[off + w] ^ ar[w]);
-                    let mut full = [0u8; BB];
-                    let mut rest = [0u8; BB];
-                    let mut ones = [0u8; BB];
-                    let bb = unsafe { std::slice::from_raw_parts(bw[off..].as_ptr().cast::<u8>(), BB) };
-                    for (words, output) in [(&aw[off..off + W], &mut full[..]), (&ar[..], &mut rest[..]), (&only_one[..], &mut ones[..])] {
-                        let aa = unsafe { std::slice::from_raw_parts(words.as_ptr().cast::<u8>(), BB) };
-                        flock_core::zerocheck::univariate_skip_optimized::precompute_round1_ab_inner_windows(aa, bb, output, inv, false);
-                    }
-                    for k in 0..BB { assert_eq!(full[k], rest[k] ^ ones[k], "residual AB byte {k}"); }
-                    if abp != 0 {
-                        let actual = unsafe { std::slice::from_raw_parts((abp as *const u8).add((j * n + i) * ab_stride), ab_stride) };
-                        let expected = if compact {
-                            assert!(rest[..2 * 64].iter().chain(rest[31 * 64..].iter()).all(|&x| x == 0), "omitted projection windows must be zero");
-                            &rest[2 * 64..31 * 64]
-                        } else { &rest[..] };
-                        assert_eq!(actual, expected, "published residual AB");
                     }
                 }
             }
