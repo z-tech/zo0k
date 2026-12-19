@@ -40,7 +40,7 @@ git -C tree checkout 4e7f729f
 git -C tree apply /path/to/zo0k/rust/zook-x86/flock-tree.patch
 git clone https://github.com/arkworks-rs/pq.git /work/pq-mc-fix
 git -C /work/pq-mc-fix fetch origin z-tech/ark-sc-zerocheck
-git -C /work/pq-mc-fix checkout 213a0d2    # arkworks-rs/pq PR #30 (ark-sc's ZeroCheck), on PR #24's branch
+git -C /work/pq-mc-fix checkout 29956ca    # arkworks-rs/pq PR #30 (ark-sc's ZeroCheck), on PR #24's branch
 cp -R /path/to/zo0k/rust/zook-x86/src src
 cd src
 ./run.sh build        # Rust 1.97.0, -C target-cpu=native, profile "challenge"
@@ -177,13 +177,19 @@ the packed bits of A and B folded by the 64 AG weights. After the skip, the roun
 (`ZeroCheckConfig { window: 3, memory: 3 * 2^23 * 16 bytes, parallel: true }`):
 
 - rounds 1 to 3 read the bits, fold the low six variables (`fold_low_bits`) and take the window's 27 products;
-- rounds 4 to 6 read the bits again, fold nine variables and store the tables (2^23 entries each, written with
-  non-temporal stores, `store_values`);
+- rounds 4 to 6 read the bits again, fold nine variables and store the tables (3 · 2^21 entries each, the three live
+  quarters, written with non-temporal stores, `store_values`);
 - every later window reads the stored tables, binding the previous window on the way (`fold_values`).
 
 The inner loops are `ark-sc`'s `Hw` kernels (`ark_hardware::ark_transforms::gf2_128_zero_check`: GFNI and VPCLMULQDQ);
-`HwEl` in `zfront.rs` forwards them to Flock's element type. A's fourth quarter is zero and is not read; B's
-public-mask quarter is folded once from one block. The buffers are reused from one proof to the next. The AG skip's
+`HwEl` in `zfront.rs` forwards them to Flock's element type. A's fourth quarter is zero and is not read. B's fourth
+quarter (the public mask, one block repeated) is not in B's table either: A is zero there, so the products vanish while
+the two quarter variables are Boolean and rounds 1 to 24 do not depend on it. Bound by rho_1..rho_24 it is one value d
+(the 256-word period bound by rho_1..rho_8), so B = B' + d x_25 x_26: `zcheck::Dq` adds its terms to the messages of
+rounds 25 and 26 (from A's stored values `ZeroCheck::stored()` gives at round 25) and to b(rho). Neither pass stores or
+reads that quarter (`ZC_DQ_TAIL=0`: the periodic table, stored with the others). The rounds run under flock_core's
+keep-awake guard (`HotPool`), as main's zero-check does: the pool's other workers spin between the parallel passes
+instead of sleeping (`ZC_ROUNDS_HOT=0`: off). The buffers are reused from one proof to the next. The AG skip's
 first round stays this prover's `SkipRule`. The shared state of the earlier version (`StackCh`, `ZookZc`,
 `ZOOK_LIVE_QUARTERS`) is gone, and `flock-tree.patch` no longer touches any zero-check or lincheck file.
 

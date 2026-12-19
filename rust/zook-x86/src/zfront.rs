@@ -63,17 +63,32 @@ fn front_stacked<Ch: Challenger>(p: &Par, dom: &Dom, lc: &LinkConst, co: &Coins,
     // `fill_uniform_dummy_b`), and is folded from one copy of that block
     let mask: Vec<u64> = (0..crate::q4::W).map(crate::q4::dummy_b_mask_word).collect();
     let (ta, tc) = (zcheck::AgTab::new(&aw[..live << 24], la), zcheck::AgTab::new(&[], la));
-    let tb = if live3 { zcheck::AgTab::periodic(&bw[..3 << 24], &mask, la) } else { zcheck::AgTab::new(bw, la) };
+    // B's fourth quarter meets A = 0 in every product while the quarter bits are Boolean: rounds 1-24 do not depend on it,
+    // and rounds 25, 26 and b(rho) take it in as one value (`zcheck::Dq`), so its table is neither stored nor read
+    // (ZC_DQ_TAIL=0: the periodic table, stored with the others)
+    let dq = live3 && crate::envflag("ZC_DQ_TAIL", true);
+    let tb = if dq {
+        zcheck::AgTab::new(&bw[..3 << 24], la)
+    } else if live3 {
+        zcheck::AgTab::periodic(&bw[..3 << 24], &mask, la)
+    } else {
+        zcheck::AgTab::new(bw, la)
+    };
     let (out, rounds) = {
         let zcm = co.zcm(p);
-        let mut st = zcheck::ZcRounds::new(&ta, &tb, &tc, &r, drv.cc, drv.run, zcm);
+        let mut st = zcheck::ZcRounds::new(&ta, &tb, &tc, &r, drv.cc, drv.run, zcm, dq.then(|| zcheck::Dq::new(&mask, &la)));
         let mut tr = crate::zc::sc::Ch(&mut *drv.ch);
         let mut buf = [El(Z0); 3];
         let steps = ark_sc::Strategy::steps(&st);
         // SAFETY: the loop runs to completion inside the pool visit, on one thread; the transcript is used by it alone
         // diagnostics only (ZC_ROUND_TIMES=1): the time of each round on stderr
         let times = crate::envflag("ZC_ROUND_TIMES", false);
+        let hot = crate::envflag("ZC_ROUNDS_HOT", true);
         let job = crate::AssertSend(|| {
+            // the pool's other workers spin between the rounds' parallel passes instead of sleeping: flock_core's keep-awake
+            // guard, which main's zero-check also holds through its rounds (schedule only; ZC_ROUNDS_HOT=0: off)
+            let _hot = if hot { flock_core::hot_pool::HotPool::start() } else { None };
+            if times { eprintln!("ZC_ROUNDS_HOT {}", _hot.is_some()); }
             let mut j = 0;
             while j < steps {
                 let t = Instant::now();
@@ -255,21 +270,47 @@ mod zcheck {
     /// claim, and the last unmasked claim (for the self-check).
     pub struct Rounds { pub msgs: Vec<[F; 3]>, pub unm: Vec<[F; 3]>, pub rho: Vec<F>, pub run: F, pub plain: F }
 
+    /// B's fourth quarter left out of B's table (A = 0 there; `ZC_DQ_TAIL`): with the table b' that is zero there,
+    /// b = b' + D for D = B's fourth quarter. A D = 0 at every point whose quarter bits (the last two variables) are Boolean,
+    /// so rounds 1 .. l-2 are those of a b'. D is the 2^8-word mask repeated, so bound by rho_1 .. rho_(l-2) it is one value
+    /// d (the folded period bound by rho_1 .. rho_8) at quarter 3: D = d x_(l-1) x_l. That adds to G in the last two rounds
+    /// (`ZcRounds::dq_message`) and to b(rho) at the end.
+    pub struct Dq {
+        /// the period folded by the skip weights: entry y = sum_s la[s] bit(s of mask word y)
+        period: Vec<El>,
+        d: F,
+        /// A at quarters 0, 1, 2 bound by rho_1 .. rho_(l-2) (quarter 3 is zero)
+        aq: [F; 3],
+    }
+    impl Dq {
+        pub fn new(mask: &[u64], la: &[El; 64]) -> Self {
+            assert_eq!(mask.len(), 256, "the period is 2^8 words");
+            let mut period = vec![El(Z0); mask.len()];
+            HwEl::fold_low_bits(mask, 6, la, &mut period);
+            Dq { period, d: Z0, aq: [Z0; 3] }
+        }
+    }
+
     /// The 26 rounds as one `ark_sc::Strategy`: `ZeroCheck`'s message `(c0, c2, c3)` of `h(Y) = eq-prefix eq(r_j, Y) G(Y)`, plus
     /// the zero-check mask of round j (c0 + the next round's mask sum, c2 + m_(j,2), c3 + m_(j,3)).
     pub struct ZcRounds<'t, 'c> {
         zc: ZeroCheck<'t, El, AgTab<'t>, NoSkip, HwEl>,
         zcm: &'c [F],
         l: usize,
+        /// the point rZ
+        r: Vec<F>,
         msgs: Vec<[F; 3]>, unm: Vec<[F; 3]>, rho: Vec<F>,
         /// the masked running claim, the verifier's
         run: F,
         /// the unmasked claim h_j(0) + h_j(1), for the self-check at the end
         plain: F,
+        dq: Option<Dq>,
     }
     impl<'t, 'c> ZcRounds<'t, 'c> {
-        /// `cc`: the unmasked claim sum_x eq(rZ, x) a^(x) b^(x) after round one; `run`: the masked claim after round one.
-        pub fn new(a: &'t AgTab<'t>, b: &'t AgTab<'t>, c: &'t AgTab<'t>, r: &[F], cc: F, run: F, zcm: &'c [F]) -> Self {
+        /// `cc`: the unmasked claim sum_x eq(rZ, x) a^(x) b^(x) after round one; `run`: the masked claim after round one;
+        /// `dq`: B's fourth quarter when `b` leaves it out.
+        #[allow(clippy::too_many_arguments)]
+        pub fn new(a: &'t AgTab<'t>, b: &'t AgTab<'t>, c: &'t AgTab<'t>, r: &[F], cc: F, run: F, zcm: &'c [F], dq: Option<Dq>) -> Self {
             let l = r.len();
             let fixed: Vec<bool> = (0..l).map(|i| i < 7).collect();
             let point = EqPoint::new(r.iter().map(|x| El(*x)).collect(), fixed).expect("26 coordinates");
@@ -278,13 +319,58 @@ mod zcheck {
             let config = ZeroCheckConfig { window: 3, memory: 3 * (1 << 23) * 16, parallel: true };
             let bufs = BUFFERS.lock().map(|mut g| g.take()).ok().flatten().unwrap_or_default();
             let zc = ZeroCheck::<El, AgTab<'t>, NoSkip, HwEl>::build_in(a, b, c, point, El(cc), None, config, bufs).expect("zero-check shape");
-            ZcRounds { zc, zcm, l, msgs: Vec::with_capacity(l), unm: Vec::with_capacity(l), rho: Vec::with_capacity(l), run, plain: cc }
+            ZcRounds { zc, zcm, l, r: r.to_vec(), msgs: Vec::with_capacity(l), unm: Vec::with_capacity(l), rho: Vec::with_capacity(l), run, plain: cc, dq }
         }
-        /// `Strategy::finish`, keeping the in-memory buffers for the next proof.
+        /// `Strategy::finish`, keeping the in-memory buffers for the next proof; with `Dq`, b(rho) = b'(rho) + d rho_(l-1) rho_l.
         pub fn finish_in(self) -> Result<ZeroCheckOutput<El>, Error> {
-            let (out, bufs) = self.zc.finish_in()?;
+            let (mut out, bufs) = self.zc.finish_in()?;
             if let Ok(mut g) = BUFFERS.lock() { *g = Some(bufs); }
+            if let Some(dq) = &self.dq {
+                let ch = &out.challenges;
+                let (x, y) = (ch[self.l - 2].0, ch[self.l - 1].0);
+                out.values[1] = El(out.values[1].0 + dq.d * x * y);
+            }
             Ok(out)
+        }
+        /// With `Dq`, round j of the last two (the quarter bits) adds scale eq(r_j, Y) dG(Y) to `out` (characteristic 2):
+        /// dG(0) = 0, and with dG(Y) = alpha Y + beta Y^2 the message (c0, c2, c3) gains (0, s ((1 + r_j) beta + alpha), s beta)
+        /// for the eq prefix s = prod_(i < j) eq(r_i, rho_i).
+        ///  - round l-1: G(Y) = sum_x eq(r_l, x) a(Y, x) b(Y, x), and A D is nonzero only at x = 1, where a = (1 + Y) a_q2
+        ///    (a_q3 = 0) and D = Y d: dG(1) = 0, dG(inf) = r_l d a_q2.
+        ///  - round l: a(Y) = (1 + Y) A0 + Y A1 with A0 = a_q0 + rho_(l-1) (a_q0 + a_q1), A1 = (1 + rho_(l-1)) a_q2, and
+        ///    D = rho_(l-1) Y d: dG(1) = A1 rho_(l-1) d, dG(inf) = (A0 + A1) rho_(l-1) d.
+        fn dq_message(&mut self, j: usize, out: &mut [El]) -> Result<(), Error> {
+            let l = self.l;
+            let Some(dq) = self.dq.as_mut() else { return Ok(()) };
+            let (g1, ginf) = if j + 1 == l {
+                // the window of the last two rounds reads the tables bound by rho_1 .. rho_(l-2): A's are a_q0, a_q1, a_q2
+                let (level, [sa, _, _]) = self.zc.stored().ok_or(Error::Sequence)?;
+                if level as usize != l - 2 || sa.len() > 3 {
+                    return Err(Error::Shape);
+                }
+                for (q, x) in dq.aq.iter_mut().enumerate() { *x = sa.get(q).map_or(Z0, |v| v.0); }
+                // eq(rho_1 .. rho_8, y), bit i of y for rho_(i+1)
+                let mut e = vec![F::ONE];
+                for &x in &self.rho[..8] {
+                    let n = e.len();
+                    for k in 0..n { let v = e[k]; e.push(v * x); e[k] = v * (F::ONE + x); }
+                }
+                dq.d = e.iter().zip(&dq.period).fold(Z0, |s, (w, t)| s + *w * t.0);
+                (Z0, self.r[l - 1] * dq.d * dq.aq[2])
+            } else {
+                let x = self.rho[l - 2];
+                let a0 = dq.aq[0] + x * (dq.aq[0] + dq.aq[1]);
+                let a1 = (F::ONE + x) * dq.aq[2];
+                let xd = x * dq.d;
+                (a1 * xd, (a0 + a1) * xd)
+            };
+            let (alpha, beta) = (g1 + ginf, ginf);
+            // eq(r, x) = 1 + r + x in characteristic 2
+            let s = (0..j - 1).fold(F::ONE, |s, i| s * (F::ONE + self.r[i] + self.rho[i]));
+            let e0 = F::ONE + self.r[j - 1];
+            out[1] = El(out[1].0 + s * (e0 * beta + alpha));
+            out[2] = El(out[2].0 + s * beta);
+            Ok(())
         }
         pub fn take_rounds(&mut self) -> Rounds {
             Rounds { msgs: std::mem::take(&mut self.msgs), unm: std::mem::take(&mut self.unm), rho: std::mem::take(&mut self.rho), run: self.run, plain: self.plain }
@@ -305,6 +391,7 @@ mod zcheck {
         fn message(&mut self, out: &mut [El]) -> Result<(), Error> {
             self.zc.message(out)?;
             let j = self.unm.len() + 1;
+            if j + 1 >= self.l { self.dq_message(j, out)?; }
             let nxt = if j < self.l { zs(self.zcm, j + 1, 1) + zs(self.zcm, j + 1, 2) + zs(self.zcm, j + 1, 3) } else { self.zcm[3 * self.l - 1] };
             let p = [out[0].0, out[1].0, out[2].0];
             let msg = [p[0] + nxt, p[1] + zs(self.zcm, j, 2), p[2] + zs(self.zcm, j, 3)];
