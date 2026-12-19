@@ -195,7 +195,39 @@ first round stays this prover's `SkipRule`. The shared state of the earlier vers
 
 The proof bytes are unchanged: `./run.sh vector` gives the same 471,292-byte proof as `main`.
 
-### Formal acceptance, 2026-12-19
+### Formal acceptance, 2026-12-19 (second run)
+
+The prover medians were **127.35 ms on main** and **132.4 ms on this branch**, a gap of **5.05 ms** (4.0%). The prover
+criterion (no slower than main) is not met. Verifier medians were 3.2 ms on main, with no spread across its four passes
+at the log's 0.1 ms resolution, and 3.25 ms here. All five gates passed on the committed build, the 471,292-byte
+canonical proof matched main byte for byte, and all 24 timed proofs verified. Modeled security is 100.8 bits in both
+builds (the same shape and profile id in every pass).
+
+B was main `a752c2e`; N was this branch at `4b241f0` with pq `29956ca`, under the same procedure as the first run.
+
+| Measure | main (B) | Zook (N) |
+|---|---:|---:|
+| Prover pass medians, ms | 127.8, 126.9, 125.4, 128.7 | 133.5, 130.2, 131.3, 133.7 |
+| Median prover, ms | 127.35 | 132.4 |
+| Front end without W2, ms | 55.4–55.7 | 59.5–60.5 |
+| Projection x3 (round one), ms | included in lockstep | 21.5–22.4 |
+| Zero-check lockstep and adapter, ms | 46.9–47.2 | 29.2–30.2 |
+| Witness fold x3, ms | 7.0–7.2 | 7.3–7.7 |
+| Witness, ms | 26.1–27.7 | 25.9–26.6 |
+| Level-0 commitment, ms | 25.0–25.3 | 25.0–25.3 |
+| Opening, ms | 17.8–19.2 | 17.7–19.4 |
+| Verifier pass medians, ms | 3.2, 3.2, 3.2, 3.2 | 3.2, 3.2, 3.3, 3.3 |
+| Timed proof sizes, bytes | 468,000–473,224 | 468,548–472,988 |
+| Modeled security, bits | 100.8 | 100.8 |
+
+Since the first run: B's fourth quarter is left out of the zero-check tables (`zcheck::Dq`), and the rounds run under
+the keep-awake guard. Section marks (`ZC_UTIL=1`) in the same session put round one level with main (21.3–22.3 ms here,
+22.0–22.5 ms on main); the gap is in the two sweeps over the bits: rounds 1–3 14.7–15.4 ms here against 12.15–12.41 ms
+on main, rounds 4–6 10.8–11.6 against 9.69–10.02 ms. Main's second sweep reads and stores fewer bytes (it skips B's
+four constant lines and A's one constant line per 32-line block and stores compact tables); its first sweep takes the
+27-point products at about half our cost.
+
+### Formal acceptance, 2026-12-19 (first run)
 
 The prover medians were **133.2 ms on main** and **139.95 ms on this branch**, a gap of **6.75 ms** (5.1%). Verifier
 medians were 3.25 ms and 3.2 ms; main's verifier pass spread was 0.1 ms. The prover criterion (no slower than main) is
