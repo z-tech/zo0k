@@ -40,7 +40,7 @@ git -C tree checkout 4e7f729f
 git -C tree apply /path/to/zo0k/rust/zook-x86/flock-tree.patch
 git clone https://github.com/arkworks-rs/pq.git /work/pq-mc-fix
 git -C /work/pq-mc-fix fetch origin z-tech/ark-sc-zerocheck
-git -C /work/pq-mc-fix checkout 29956ca    # arkworks-rs/pq PR #30 (ark-sc's ZeroCheck), on PR #24's branch
+git -C /work/pq-mc-fix checkout 17d6632    # arkworks-rs/pq PR #30 (ark-sc's ZeroCheck), on PR #24's branch
 cp -R /path/to/zo0k/rust/zook-x86/src src
 cd src
 ./run.sh build        # Rust 1.97.0, -C target-cpu=native, profile "challenge"
@@ -256,7 +256,7 @@ proofs per pass.
 
 Since the four-group benchmark below (gap 22.35 ms): the first window reads whole blocks with its suffix weights folded
 into the affine maps; the stored window (rounds 4 to 6) runs as eight-suffix tiles in one call per run, folds each
-word in one assembly block, folds the A and B tiles together (they share the maps), prefetches the next tile but one,
+word in one assembly block, folds the A and B tiles together (they share the maps), prefetches the next tile but one (a line at a time, as the first window now does: pq `17d6632`),
 and builds its tile weights with vector products instead of the portable scalar product; the witness fold and the
 identity-C capture work in a plane layout with per-worker sums; the round-one and witness-fold eq weights are built in
 parallel from two halves. Stage times in separate single runs of this build: rounds 1–3 15.0–15.3 ms, rounds 4–6
