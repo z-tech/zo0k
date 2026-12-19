@@ -189,7 +189,42 @@ first round stays this prover's `SkipRule`. The shared state of the earlier vers
 
 The proof bytes are unchanged: `./run.sh vector` gives the same 471,292-byte proof as `main`.
 
-### Four-group production benchmark
+### Formal acceptance, 2026-12-19
+
+The prover medians were **133.2 ms on main** and **139.95 ms on this branch**, a gap of **6.75 ms** (5.1%). Verifier
+medians were 3.25 ms and 3.2 ms; main's verifier pass spread was 0.1 ms. The prover criterion (no slower than main) is
+not met; the verifier is within tolerance. All five gates passed on the committed build, the 471,292-byte canonical
+proof matched main byte for byte, and all 24 timed proofs verified. Modeled security is 100.8 bits in both builds (no
+parameter changed).
+
+B was main `a752c2e`; N was this branch at `9cc1460` with pq `213a0d2`. The locked run used
+`ZK_OFF=0 ZOOK_WORKER_INPUT=closed Q_WARM=2 ./run.sh time 3` in B N N B N B B N order, two warm-ups and three measured
+proofs per pass.
+
+| Measure | main (B) | Zook (N) |
+|---|---:|---:|
+| Prover pass medians, ms | 133.9, 132.5, 132.5, 134.5 | 141.1, 140.2, 139.5, 139.7 |
+| Median prover, ms | 133.2 | 139.95 |
+| Front end without W2, ms | 58.2–59.4 | 64.9–65.9 |
+| Projection x3 (round one), ms | included in lockstep | 22.4–23.3 |
+| Zero-check lockstep and adapter, ms | 49.2–50.9 | 33.5–34.7 |
+| Witness fold x3, ms | 7.2–7.6 | 7.4–8.3 |
+| Witness, ms | 28.2–28.7 | 27.7–28.7 |
+| Level-0 commitment, ms | 25.5–25.8 | 25.6–26.2 |
+| Opening, ms | 19.2–20.1 | 19.2–19.4 |
+| Verifier pass medians, ms | 3.3, 3.2, 3.3, 3.2 | 3.2, 3.2, 3.3, 3.2 |
+| Timed proof sizes, bytes | 468,156–473,076 | 468,320–472,344 |
+| Modeled security, bits | 100.8 | 100.8 |
+
+Since the four-group benchmark below (gap 22.35 ms): the first window reads whole blocks with its suffix weights folded
+into the affine maps; the stored window (rounds 4 to 6) runs as eight-suffix tiles in one call per run, folds each
+word in one assembly block, folds the A and B tiles together (they share the maps), prefetches the next tile but one,
+and builds its tile weights with vector products instead of the portable scalar product; the witness fold and the
+identity-C capture work in a plane layout with per-worker sums; the round-one and witness-fold eq weights are built in
+parallel from two halves. Stage times in separate single runs of this build: rounds 1–3 15.0–15.3 ms, rounds 4–6
+12.4–13.4 ms, rounds 7–9 3.2–3.6 ms, rounds 10–26 0.65 ms in total.
+
+### Four-group production benchmark (previous)
 
 The formal prover medians were **132.75 ms on main** and **155.10 ms on the four-group build**, a gap of **22.35 ms** (16.8%). Verifier medians were 3.20 ms and 3.30 ms. Main’s verifier pass spread was 0.20 ms.
 
